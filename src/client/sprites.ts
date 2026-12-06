@@ -402,6 +402,10 @@ export class SpriteBank {
 
     const fw = ref.w / 3;
     const fh = ref.h / 4;
+    // Target world size stays 32x32 so 64x64 HD character frames render at exact 2x sub-tile
+    // pixel density (exact 1:1 native screen pixels at cam.zoom=2, and crisp 2x integer on Retina).
+    const dw = Math.min(fw, 32);
+    const dh = Math.min(fh, 32);
     let col = 1;
     // Hold stepping frame slightly longer (0.65) so leg strides read crisply in all 4 directions
     if (!sitting && vehicle === 0 && moving && footPhase < 0.65) {
@@ -412,16 +416,18 @@ export class SpriteBank {
 
     if (sitting) {
       // Clean 16-bit seated posture: shift up 7px so hips rest squarely on bench slats (y=27..33),
-      // render crisp 1:1 upper ~78% torso/head + neat tucked shoes/lower-legs at the front seat edge
-      const dx = Math.round(cx - fw / 2);
-      const dy = Math.round(cy - fh / 2 - 11);
-      const upperH = Math.round(fh * 0.78);
-      const legH = Math.round(fh * 0.16);
+      // render upper ~78% torso/head + neat tucked shoes/lower-legs at the front seat edge
+      const dx = Math.round(cx - dw / 2);
+      const dy = Math.round(cy - dh / 2 - 11);
+      const upperSrcH = Math.round(fh * 0.78);
+      const upperDstH = Math.round(dh * 0.78);
+      const legSrcH = Math.round(fh * 0.16);
+      const legDstH = Math.round(dh * 0.16);
       const legShiftX = dir === Dir.Right ? 2 : dir === Dir.Left ? -2 : 0;
       const seatShadow = this.getEllipseShadow(2, 7, 2.5, "rgba(0, 0, 0, 0.24)");
-      if (seatShadow) ctx.drawImage(seatShadow, Math.round(cx) - 7, dy + upperH - 1);
-      ctx.drawImage(ref.img, sx, sy, fw, upperH, dx, dy, fw, upperH);
-      ctx.drawImage(ref.img, sx, sy + fh - legH, fw, legH, dx + legShiftX, dy + upperH - 1, fw, legH);
+      if (seatShadow) ctx.drawImage(seatShadow, Math.round(cx) - 7, dy + upperDstH - 1);
+      ctx.drawImage(ref.img, sx, sy, fw, upperSrcH, dx, dy, dw, upperDstH);
+      ctx.drawImage(ref.img, sx, sy + fh - legSrcH, fw, legSrcH, dx + legShiftX, dy + upperDstH - 1, dw, legDstH);
       return;
     }
 
@@ -436,8 +442,8 @@ export class SpriteBank {
     }
 
     const riderOffsetY = vehicle !== 0 ? -5 + rideBob : 0;
-    const drawX = Math.round((cx - fw / 2) * 2) * 0.5;
-    const drawY = Math.round((cy - fh / 2 - 4 + riderOffsetY) * 2) * 0.5;
+    const drawX = Math.round((cx - dw / 2) * 2) * 0.5;
+    const drawY = Math.round((cy - dh / 2 - 4 + riderOffsetY) * 2) * 0.5;
     ctx.drawImage(
       ref.img,
       sx,
@@ -446,8 +452,8 @@ export class SpriteBank {
       fh,
       drawX,
       drawY,
-      fw,
-      fh
+      dw,
+      dh
     );
 
     if (vehicle !== 0) {

@@ -2,204 +2,204 @@
   "characters/akyuu.png": [
     2,
     2,
-    96,
-    128
+    192,
+    256
   ],
   "characters/alice.png": [
-    100,
+    196,
     2,
-    96,
-    128
+    192,
+    256
   ],
   "characters/aya.png": [
-    198,
+    390,
     2,
-    96,
-    128
+    192,
+    256
   ],
   "characters/chen.png": [
-    296,
+    584,
     2,
-    96,
-    128
+    192,
+    256
   ],
   "characters/cirno.png": [
-    394,
+    778,
     2,
-    96,
-    128
+    192,
+    256
   ],
   "characters/eirin.png": [
-    492,
+    972,
     2,
-    96,
-    128
+    192,
+    256
   ],
   "characters/flandre.png": [
-    590,
     2,
-    96,
-    128
+    260,
+    192,
+    256
   ],
   "characters/kaguya.png": [
-    688,
-    2,
-    96,
-    128
+    196,
+    260,
+    192,
+    256
   ],
   "characters/keine.png": [
-    786,
-    2,
-    96,
-    128
+    390,
+    260,
+    192,
+    256
   ],
   "characters/koishi.png": [
-    884,
-    2,
-    96,
-    128
+    584,
+    260,
+    192,
+    256
   ],
   "characters/kosuzu.png": [
-    2,
-    132,
-    96,
-    128
+    778,
+    260,
+    192,
+    256
   ],
   "characters/marisa.png": [
-    100,
-    132,
-    96,
-    128
+    972,
+    260,
+    192,
+    256
   ],
   "characters/meiling.png": [
-    198,
-    132,
-    96,
-    128
+    2,
+    518,
+    192,
+    256
   ],
   "characters/mokou.png": [
-    296,
-    132,
-    96,
-    128
+    196,
+    518,
+    192,
+    256
   ],
   "characters/mystia.png": [
-    394,
-    132,
-    96,
-    128
+    390,
+    518,
+    192,
+    256
   ],
   "characters/nitori.png": [
-    492,
-    132,
-    96,
-    128
+    584,
+    518,
+    192,
+    256
   ],
   "characters/patchouli.png": [
-    590,
-    132,
-    96,
-    128
+    778,
+    518,
+    192,
+    256
   ],
   "characters/ran.png": [
-    688,
-    132,
-    96,
-    128
+    972,
+    518,
+    192,
+    256
   ],
   "characters/reimu.png": [
-    786,
-    132,
-    96,
-    128
+    2,
+    776,
+    192,
+    256
   ],
   "characters/reisen.png": [
-    884,
-    132,
-    96,
-    128
+    196,
+    776,
+    192,
+    256
   ],
   "characters/remilia.png": [
-    2,
-    262,
-    96,
-    128
+    390,
+    776,
+    192,
+    256
   ],
   "characters/rinnosuke.png": [
-    100,
-    262,
-    96,
-    128
+    584,
+    776,
+    192,
+    256
   ],
   "characters/sakuya.png": [
-    198,
-    262,
-    96,
-    128
+    778,
+    776,
+    192,
+    256
   ],
   "characters/sanae.png": [
-    296,
-    262,
-    96,
-    128
+    972,
+    776,
+    192,
+    256
   ],
   "characters/suwako.png": [
-    394,
-    262,
-    96,
-    128
+    2,
+    1034,
+    192,
+    256
   ],
   "characters/youmu.png": [
-    492,
-    262,
-    96,
-    128
+    196,
+    1034,
+    192,
+    256
   ],
   "characters/yukari.png": [
-    590,
-    262,
-    96,
-    128
+    390,
+    1034,
+    192,
+    256
   ],
   "characters/yuyuko.png": [
-    688,
-    262,
-    96,
-    128
+    584,
+    1034,
+    192,
+    256
   ],
   "touhou/props/torii_gate.png": [
-    786,
-    262,
+    778,
+    1034,
     82,
     72
   ],
   "touhou/props/sakura_tree.png": [
-    870,
-    262,
+    862,
+    1034,
     68,
     66
   ],
   "touhou/props/paper_lantern_post.png": [
-    940,
-    262,
+    932,
+    1034,
     21,
     56
   ],
   "touhou/props/stone_lantern.png": [
-    963,
-    262,
+    955,
+    1034,
     21,
     52
   ],
   "touhou/props/lotus_boat.png": [
-    2,
-    392,
+    978,
+    1034,
     64,
     43
   ],
   "touhou/props/wooden_bench.png": [
-    68,
-    392,
+    1044,
+    1034,
     56,
     38
   ]

@@ -74,7 +74,7 @@ def main() -> None:
         if not any(k == key for k, _ in spawn_entries):
             world_entries.append((key, p))
 
-    pack_atlas(spawn_entries, WORLD / "spawn_atlas", max_w=1024)
+    pack_atlas(spawn_entries, WORLD / "spawn_atlas", max_w=1200)
     pack_atlas(world_entries, WORLD / "touhou_atlas", max_w=1024)
 
 
