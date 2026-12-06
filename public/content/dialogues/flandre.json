@@ -1,0 +1,17 @@
+{
+  "speakerName": "Flandre Scarlet — Independent Study Fellow",
+  "greetings": [
+    "Ooh! A new friend! Wanna play a Spell-Card game inside Boundary Hall? I promise not to squeeze too hard!",
+    "Sakuya let me come out to see the campus lanterns! They sparkle almost as much as my wings!"
+  ],
+  "options": [
+    {
+      "prompt": "What are you studying at Touhou University?",
+      "answer": "Applied Structural Disassembly! Professor Marisa said my prototype results are 'statistically alarming'—which sounds like an A+ to me!"
+    },
+    {
+      "prompt": "Are your crystal wings real?",
+      "answer": "Yep! One color for every school at the university... plus one extra just because!"
+    }
+  ]
+}

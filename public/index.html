@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content" />
+  <meta name="darkreader-lock" />
+  <meta name="format-detection" content="telephone=no" />
+  <link rel="icon" href="data:," />
+  <title>Real Touhou University — Playable Gensokyo Campus</title>
+
+  <meta name="twitter:card" content="player" />
+  <meta name="twitter:title" content="Real Touhou University — Playable Gensokyo Campus" />
+  <meta name="twitter:description" content="Explore Gensokyo National Touhou University in 16-bit pixel art — meet 28 Touhou characters, enter 11 campus halls, and practice Spell-Card Danmaku." />
+  <meta name="twitter:player:width" content="480" />
+  <meta name="twitter:player:height" content="480" />
+  <script>
+    (function(){try{var ua=navigator.userAgent||"";if(/Linux/i.test(ua)&&!/Android|CrOS/i.test(ua)&&/Chrome\//.test(ua)&&((navigator.maxTouchPoints||0)>0||matchMedia("(any-pointer: coarse)").matches)){var st=document.createElement("style"),last=1,upd=function(){var sw=screen?screen.width:0,iw=innerWidth,z=sw>0&&iw>sw*1.15?Math.round(iw/sw*1e3)/1e3:1;if(z!==last){last=z;st.textContent=z===1?"":"html{zoom:"+z+"}";if(!st.parentNode)(document.head||document.documentElement).appendChild(st)}};upd();addEventListener("resize",upd)}}catch(e){}})();
+    (function(){try{var h=(location.hostname||"").toLowerCase();if(/[?&](?:card|solo|local)(?:=|&|$)/.test(location.search)||location.protocol==="file:"||h.endsWith(".github.io")||h.endsWith(".pages.dev")||h.endsWith(".netlify.app"))return;var b=document.querySelector("base"),p=b&&b.getAttribute("href")?new URL(b.getAttribute("href"),location.href).pathname:location.pathname.replace(/\/(?:play|index\.html)?\/?$/,"");p=p.replace(/\/+$/,"");var m=/[?&]ch=(\d{1,4})(?:&|$)/.exec(location.search),c=m?m[1]:"";if(!c){try{c=sessionStorage.getItem("regame.ch")||""}catch(e){}}if(!/^[1-9]\d{0,3}$/.test(c))c="";var u=(location.protocol==="https:"?"wss://":"ws://")+location.host+(p&&p!=="/"?p:"")+"/ws"+(c?"?ch="+c:"");var w=new WebSocket(u);w.binaryType="arraybuffer";window.__earlyWs=w;window.__earlyWsQueue=[];w.onmessage=function(e){window.__earlyWsQueue&&window.__earlyWsQueue.push(e.data);};}catch(e){}})();
+  </script>
+
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: #1b1918; color: #f5f5f4;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      touch-action: none; overscroll-behavior: none; user-select: none;
+    }
+    #game { display: block; width: 100%; height: 100%; image-rendering: pixelated; cursor: pointer; outline: none; }
+    .hud-top {
+      position: fixed;
+      top: calc(10px + env(safe-area-inset-top, 0px));
+      left: calc(10px + env(safe-area-inset-left, 0px));
+      right: calc(10px + env(safe-area-inset-right, 0px));
+      display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+      pointer-events: none; z-index: 10;
+    }
+    .pill {
+      pointer-events: auto;
+      background: rgba(24, 24, 27, 0.92); color: #f5f5f4;
+      border: 1px solid rgba(255,255,255,0.18); border-radius: 6px;
+      padding: 5px 9px; font-size: 12px; cursor: pointer;
+    }
+    .pill:hover { background: rgba(39, 39, 42, 0.96); }
+    #status { cursor: default; color: #86efac; }
+    #status.offline { color: #fca5a5; }
+    #newtab-btn { display: none; margin-left: auto; }
+    #talk-prompt {
+      display: none; position: fixed;
+      bottom: calc(54px + env(safe-area-inset-bottom, 0px));
+      left: 50%; transform: translateX(-50%);
+      background: rgba(24, 24, 27, 0.92); color: #fde68a;
+      border: 1px solid rgba(253, 230, 138, 0.4); border-radius: 999px;
+      padding: 6px 14px; font-size: 12px; cursor: pointer; z-index: 15;
+    }
+    #talk-prompt.show { display: block; }
+    #talk-prompt.engaged {
+      background: rgba(39, 39, 42, 0.98);
+      border-color: #fde68a;
+      box-shadow: 0 0 0 2px rgba(253, 230, 138, 0.28);
+    }
+    #district-banner {
+      position: fixed; top: 52px; left: 50%; transform: translateX(-50%) translateY(-4px);
+      pointer-events: none; z-index: 14; opacity: 0;
+      background: rgba(24, 24, 27, 0.92); color: #fde68a;
+      border: 1px solid rgba(253, 230, 138, 0.32); border-radius: 999px;
+      padding: 4px 14px; font-size: 11px; letter-spacing: 0.04em;
+      transition: opacity 0.35s ease, transform 0.35s ease;
+    }
+    #district-banner.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    #minimap-wrap {
+      display: none; position: fixed;
+      bottom: calc(54px + env(safe-area-inset-bottom, 0px));
+      right: calc(12px + env(safe-area-inset-right, 0px));
+      z-index: 22;
+      background: rgba(15, 23, 42, 0.92); border: 1px solid rgba(255,255,255,0.24);
+      border-radius: 8px; padding: 5px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.52);
+      font-family: system-ui, sans-serif;
+    }
+    #minimap-wrap.open { display: flex; flex-direction: column; gap: 4px; }
+    #minimap-wrap.expanded {
+      bottom: auto; right: auto; top: 50%; left: 50%; transform: translate(-50%, -50%);
+      padding: 10px 12px; border-color: rgba(253, 230, 138, 0.48);
+      background: rgba(15, 23, 42, 0.97); box-shadow: 0 20px 60px rgba(0,0,0,0.75);
+      max-width: 94vw; z-index: 31;
+    }
+    #minimap-bar {
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+      font-size: 10.5px; color: #fde68a; font-weight: 600;
+    }
+    #minimap-wrap.expanded #minimap-bar { font-size: 13px; margin-bottom: 2px; }
+    #minimap-actions { display: flex; gap: 4px; }
+    #minimap-actions button {
+      background: rgba(255,255,255,0.1); color: #e4e4e7; border: 1px solid rgba(255,255,255,0.18);
+      border-radius: 4px; padding: 1px 6px; font-size: 10.5px; cursor: pointer;
+    }
+    #minimap-actions button:hover { background: rgba(253, 230, 138, 0.22); color: #fff; }
+    #minimap {
+      display: block; image-rendering: pixelated; cursor: pointer; border-radius: 4px;
+      border: 1px solid rgba(255,255,255,0.14); max-width: 100%; height: auto;
+    }
+    #minimap-wrap.expanded #minimap { cursor: crosshair; }
+    #minimap-legend {
+      display: none; flex-wrap: wrap; gap: 8px; justify-content: center;
+      font-size: 10.5px; color: #cbd5e1; padding-top: 2px;
+    }
+    #minimap-wrap.expanded #minimap-legend { display: flex; }
+    .mm-key { display: inline-flex; align-items: center; gap: 4px; }
+    .mm-dot { width: 8px; height: 8px; border-radius: 999px; display: inline-block; }
+    #minimap-footer { display: none; font-size: 11px; color: #94a3b8; text-align: center; min-height: 15px; }
+    #minimap-wrap.expanded #minimap-footer { display: block; }
+    #boot-curtain {
+      position: fixed; inset: 0; z-index: 50;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+      background: #1b1918; color: #f5f5f4;
+      transition: opacity 0.32s ease;
+    }
+    #boot-curtain.gone { opacity: 0; pointer-events: none; }
+    #boot-curtain .boot-title { font-size: 16px; font-weight: 700; color: #fde68a; letter-spacing: 0.04em; }
+    #boot-curtain .boot-sub { font-size: 12px; color: #a1a1aa; }
+    .hud-bottom {
+      position: fixed;
+      bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+      left: calc(10px + env(safe-area-inset-left, 0px));
+      right: calc(10px + env(safe-area-inset-right, 0px));
+      display: flex; justify-content: center; pointer-events: none; z-index: 10;
+    }
+    #chat-input {
+      pointer-events: auto; width: min(380px, 88vw);
+      background: rgba(24, 24, 27, 0.86); color: #fff;
+      border: 1px solid rgba(255,255,255,0.18); border-radius: 6px;
+      padding: 6px 10px; font-size: 12px; font-family: inherit; outline: none;
+      resize: none; overflow-y: auto; line-height: 1.35;
+      min-height: 29px; max-height: 86px;
+    }
+    #chat-input:focus { border-color: #fde68a; background: rgba(24, 24, 27, 0.96); }
+    #chat-input::placeholder { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    #dialogue {
+      display: none; position: fixed;
+      bottom: calc(52px + env(safe-area-inset-bottom, 0px));
+      left: 50%; transform: translateX(-50%);
+      width: min(450px, 92vw); background: rgba(24, 24, 27, 0.96);
+      border: 1px solid rgba(255,255,255,0.22); border-radius: 8px;
+      padding: 12px 14px; z-index: 20; font-family: system-ui, sans-serif;
+    }
+    #dialogue.open { display: block; }
+    #dlg-header { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; }
+    #dlg-body-row { display: flex; gap: 11px; align-items: flex-start; }
+    #dlg-portrait {
+      display: none; width: 76px; height: 76px; object-fit: cover; flex-shrink: 0;
+      border-radius: 6px; border: 1px solid rgba(253, 230, 138, 0.45);
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45);
+    }
+    #dlg-speaker { font-weight: 700; font-size: 13px; color: #fde68a; }
+    .modal-close-wrap { display: flex; align-items: center; gap: 8px; }
+    .modal-hint { font-size: 10.5px; color: #71717a; letter-spacing: 0.01em; }
+    #dlg-close { background: none; border: none; color: #a1a1aa; cursor: pointer; font-size: 17px; padding: 2px 6px; line-height: 1; }
+    #dlg-close:hover { color: #f4f4f5; }
+    #dlg-text { font-size: 13px; line-height: 1.45; color: #e4e4e7; margin-bottom: 8px; min-height: 20px; cursor: pointer; }
+    .md-code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.9em;
+      background: rgba(148, 163, 184, 0.22); color: #bae6fd;
+      border-radius: 4px; padding: 1px 4px;
+    }
+    .md-link { color: #38bdf8; text-decoration: underline; }
+    .md-link:hover { color: #7dd3fc; }
+    .md-line { display: flex; align-items: flex-start; gap: 6px; margin: 2px 0; }
+    .md-gap { height: 7px; }
+    .md-line:first-child { margin-top: 0; }
+    .md-line:last-child { margin-bottom: 0; }
+    .md-marker { color: #38bdf8; font-weight: 700; flex: 0 0 auto; min-width: 11px; text-align: center; }
+    .md-check {
+      display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto;
+      width: 12px; height: 12px; margin-top: 3px; border-radius: 3px;
+      border: 1.5px solid #94a3b8; font-size: 9px; line-height: 1; color: #fff;
+    }
+    .md-check.done { background: #16a34a; border-color: #22c55e; }
+    .md-done del { color: #a1a1aa; }
+    #dlg-options { display: flex; flex-direction: column; gap: 5px; transition: opacity 0.15s; }
+    #dlg-options button {
+      text-align: left; background: rgba(255,255,255,0.08); color: #f4f4f5;
+      border: 1px solid rgba(255,255,255,0.14); border-radius: 5px;
+      padding: 6px 9px; font-size: 12px; cursor: pointer;
+    }
+    #dlg-options button:hover, #dlg-options button.selected {
+      background: rgba(253, 230, 138, 0.2); border-color: rgba(253, 230, 138, 0.55);
+    }
+    .dpad {
+      display: none; position: fixed;
+      bottom: calc(54px + env(safe-area-inset-bottom, 0px));
+      left: calc(14px + env(safe-area-inset-left, 0px));
+      z-index: 12;
+      grid-template-columns: repeat(3, 38px); grid-template-rows: repeat(3, 38px); gap: 4px;
+    }
+    @media (pointer: coarse) { .dpad { display: grid; } }
+    .dpad button {
+      background: rgba(24, 24, 27, 0.72); color: #f5f5f4;
+      border: 1px solid rgba(255,255,255,0.2); border-radius: 6px; font-size: 16px;
+    }
+    #editor-bar {
+      display: none; position: fixed; top: 48px; left: 10px; right: 10px;
+      align-items: center; gap: 6px; flex-wrap: wrap; z-index: 16;
+      background: rgba(24, 24, 27, 0.92); border: 1px solid rgba(253, 224, 71, 0.45);
+      border-radius: 6px; padding: 6px 10px; font-size: 11px;
+    }
+    #editor-bar.open { display: flex; }
+    #ed-info { color: #fde047; margin-right: auto; }
+    #editor-bar button {
+      background: rgba(255,255,255,0.1); color: #f4f4f5;
+      border: 1px solid rgba(255,255,255,0.2); border-radius: 4px;
+      padding: 4px 8px; font-size: 11px; font-family: inherit; cursor: pointer;
+    }
+    #editor-bar button:hover { background: rgba(253, 224, 71, 0.2); }
+    #ed-save { background: rgba(34, 197, 94, 0.25) !important; border-color: #4ade80 !important; color: #bbf7d0 !important; }
+    #perf-hud {
+      display: none; position: fixed; top: 48px; right: 10px; z-index: 18;
+      background: rgba(9, 9, 11, 0.85); color: #a5f3fc;
+      border: 1px solid rgba(165, 243, 252, 0.25); border-radius: 6px;
+      padding: 6px 9px; font-size: 11px; line-height: 1.5; white-space: pre; pointer-events: none;
+    }
+    #perf-hud.open { display: block; }
+    #verify-modal, #name-modal {
+      display: none; position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
+      width: min(380px, 92vw); z-index: 34; background: rgba(24, 24, 27, 0.97);
+      border: 1px solid rgba(255,255,255,0.22); border-radius: 10px;
+      padding: 14px 16px; font-family: system-ui, sans-serif;
+    }
+    #verify-modal.open, #name-modal.open { display: block; }
+    #verify-modal h3, #name-modal h3 { font-size: 14px; color: #fde68a; margin-bottom: 6px; }
+    #verify-modal p, #name-modal p { font-size: 12px; color: #d4d4d8; line-height: 1.45; margin-bottom: 10px; }
+    #verify-modal input, #name-modal input {
+      width: 100%; background: rgba(0,0,0,0.45); color: #fff;
+      border: 1px solid rgba(255,255,255,0.2); border-radius: 6px;
+      padding: 7px 9px; font-size: 12px; margin-bottom: 8px; outline: none;
+    }
+    #verify-modal .row, #name-modal .row { display: flex; gap: 6px; flex-wrap: wrap; }
+    #verify-modal button, #verify-modal a, #name-modal button {
+      background: rgba(255,255,255,0.1); color: #fff; text-decoration: none;
+      border: 1px solid rgba(255,255,255,0.2); border-radius: 6px;
+      padding: 6px 10px; font-size: 12px; cursor: pointer;
+    }
+    #verify-modal a.primary, #name-modal button.primary { background: #1d9bf0; border-color: #1d9bf0; font-weight: 600; }
+    #verify-msg { font-size: 11px; color: #86efac; margin-top: 6px; min-height: 15px; }
+    #exit-room-btn { display: none; background: rgba(153, 27, 27, 0.9); border-color: rgba(252, 165, 165, 0.55); color: #fef2f2; font-weight: 600; }
+    #dismount-btn { display: none; background: rgba(2, 132, 199, 0.88); border-color: rgba(125, 211, 252, 0.55); color: #f0f9ff; font-weight: 600; }
+    #stand-btn { display: none; background: rgba(22, 101, 52, 0.9); border-color: rgba(134, 239, 172, 0.55); color: #f0fdf4; font-weight: 600; }
+    #boost-pill { display: none; cursor: default; color: #fde68a; border-color: rgba(250, 204, 21, 0.5); }
+    #activity-modal {
+      display: none; position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
+      width: min(420px, 94vw); max-height: 86vh; overflow-y: auto; z-index: 32;
+      background: rgba(17, 19, 24, 0.97); border: 1px solid rgba(253, 230, 138, 0.35);
+      border-radius: 10px; padding: 14px 16px; font-family: system-ui, sans-serif;
+      box-shadow: 0 18px 50px rgba(0,0,0,0.65);
+    }
+    #activity-modal.open { display: block; }
+    @keyframes modal-shake {
+      0%, 100% { transform: translate(-50%, -50%) translateX(0); }
+      20% { transform: translate(-50%, -50%) translateX(-6px); }
+      40% { transform: translate(-50%, -50%) translateX(6px); }
+      60% { transform: translate(-50%, -50%) translateX(-4px); }
+      80% { transform: translate(-50%, -50%) translateX(4px); }
+    }
+    #activity-modal.shake { animation: modal-shake 0.28s ease-in-out; border-color: rgba(250, 204, 21, 0.85); }
+    #act-header { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; }
+    #act-title { font-weight: 700; font-size: 14px; color: #fde68a; }
+    #act-close { background: none; border: none; color: #a1a1aa; cursor: pointer; font-size: 18px; padding: 2px 6px; line-height: 1; }
+    #act-close:hover { color: #f4f4f5; }
+    #act-body p { font-size: 12.5px; color: #d4d4d8; line-height: 1.48; margin-bottom: 10px; }
+    .act-notes { background: rgba(0,0,0,0.38); border: 1px solid rgba(255,255,255,0.12); border-radius: 6px; padding: 8px 10px; margin-bottom: 10px; max-height: 170px; overflow-y: auto; font-size: 12px; color: #e4e4e7; }
+    .act-note-row { padding: 4px 0; border-bottom: 1px solid rgba(255,255,255,0.07); line-height: 1.4; }
+    .act-note-row:last-child { border-bottom: none; }
+    .act-note-row strong { color: #fde68a; }
+    .act-note-empty { color: #71717a; font-style: italic; }
+    .act-form { display: flex; gap: 6px; flex-wrap: wrap; align-items: flex-end; }
+    .act-form input, .act-form textarea { flex: 1; min-width: 160px; background: rgba(0,0,0,0.45); color: #fff; border: 1px solid rgba(255,255,255,0.2); border-radius: 6px; padding: 7px 9px; font-size: 12px; font-family: inherit; outline: none; resize: none; line-height: 1.35; max-height: 76px; }
+    .act-form input:focus, .act-form textarea:focus { border-color: #fde68a; }
+    .act-btn { background: rgba(255,255,255,0.1); color: #f4f4f5; border: 1px solid rgba(255,255,255,0.2); border-radius: 6px; padding: 6px 10px; font-size: 12px; cursor: pointer; }
+    .act-btn:hover { background: rgba(253, 230, 138, 0.2); border-color: rgba(253, 230, 138, 0.55); }
+    .act-btn.primary { background: rgba(56, 189, 248, 0.22); border-color: #38bdf8; color: #e0f2fe; font-weight: 600; }
+    .tetris-wrap { display: flex; gap: 14px; align-items: flex-start; flex-wrap: wrap; justify-content: center; }
+    .tetris-canvas { border: 2px solid #4ade80; border-radius: 4px; image-rendering: pixelated; background: #111827; }
+    .tetris-side { flex: 1; min-width: 140px; font-size: 12px; color: #e4e4e7; }
+    .tetris-stat { margin-bottom: 6px; }
+    .tetris-stat strong { color: #86efac; }
+    .tetris-hint { font-size: 11px; color: #a1a1aa; margin: 8px 0; }
+    .tetris-btns { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+    @media (max-width: 640px) {
+      #district-banner { top: calc(78px + env(safe-area-inset-top, 0px)); }
+    }
+    @media (pointer: coarse) {
+      #chat-input, #verify-url, #name-input, .act-form input, .act-form textarea { font-size: 16px; }
+      #edit-btn { display: none; }
+      #minimap-wrap:not(.expanded) {
+        top: calc(82px + env(safe-area-inset-top, 0px));
+        bottom: auto;
+      }
+      #talk-prompt {
+        left: auto;
+        right: calc(14px + env(safe-area-inset-right, 0px));
+        transform: none;
+        max-width: calc(100vw - 160px);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+    }
+    body.embedded .hud-top { gap: 4px; }
+    body.embedded .pill { padding: 4px 7px; font-size: 11px; }
+    body.embedded #edit-btn, body.embedded #music-btn { display: none; }
+    body.card-capture .hud-top, body.card-capture .hud-bottom, body.card-capture .dpad, body.card-capture #talk-prompt, body.card-capture #editor-bar, body.card-capture #perf-hud, body.card-capture #district-banner, body.card-capture #minimap-wrap { display: none !important; }
+  </style>
+</head>
+<body>
+  <canvas id="game" tabindex="0"></canvas>
+  <div id="boot-curtain">
+    <div class="boot-title">⛩ Real Touhou University</div>
+    <div class="boot-sub">Crossing Vermilion Shrine Bridge over Misty Lake…</div>
+  </div>
+
+  <div class="hud-top">
+    <span id="status" class="pill">entering Gensokyo…</span>
+    <button id="name-btn" class="pill" type="button">Name: Scholar</button>
+    <button id="skin-btn" class="pill" type="button">Char: Reimu</button>
+    <button id="ride-btn" class="pill" type="button">Ride: Foot (B)</button>
+    <button id="music-btn" class="pill" type="button">BGM: Off</button>
+    <button id="verify-btn" class="pill" type="button" style="display:none">Verify X</button>
+    <button id="map-btn" class="pill" type="button">Map (M)</button>
+    <button id="edit-btn" class="pill" type="button">Edit (F2)</button>
+    <button id="exit-room-btn" class="pill" type="button">Exit Hall ↩</button>
+    <button id="dismount-btn" class="pill" type="button">Dismount (R)</button>
+    <button id="stand-btn" class="pill" type="button">Stand Up 🪑 (E)</button>
+    <span id="boost-pill" class="pill"></span>
+    <button id="fs-btn" class="pill" type="button" title="Fullscreen">⛶</button>
+    <button id="newtab-btn" class="pill" type="button">Open Full Tab ↗</button>
+  </div>
+
+  <div id="perf-hud"></div>
+  <div id="district-banner"></div>
+  <div id="minimap-wrap">
+    <div id="minimap-bar">
+      <span id="minimap-title">Map • Tap to Expand</span>
+      <span id="minimap-actions">
+        <button id="minimap-size-btn" type="button" title="Expand interactive map">⤢</button>
+        <button id="minimap-close-btn" type="button" aria-label="Close map">✕</button>
+      </span>
+    </div>
+    <canvas id="minimap"></canvas>
+    <div id="minimap-legend">
+      <span class="mm-key"><span class="mm-dot" style="background:#f59e0b"></span>Enterable Halls (9)</span>
+      <span class="mm-key"><span class="mm-dot" style="background:#9333ea;border:1px solid #fff"></span>Gap Express</span>
+      <span class="mm-key"><span class="mm-dot" style="background:#38bdf8"></span>Characters</span>
+      <span class="mm-key"><span class="mm-dot" style="background:#facc15;border:1px solid #fff"></span>You</span>
+    </div>
+    <div id="minimap-footer"></div>
+  </div>
+
+  <div id="name-modal">
+    <h3>Change Display Name</h3>
+    <input id="name-input" type="text" maxlength="24" placeholder="Enter your display name" />
+    <div class="row">
+      <button id="name-save" class="primary" type="button">Save</button>
+      <button id="name-close" type="button">Cancel</button>
+    </div>
+  </div>
+
+  <div id="verify-modal">
+    <h3>Verify your X @handle (Zero-OAuth)</h3>
+    <p>Post a tweet with your code <strong id="verify-code">-----</strong> to bind your real @handle and share a playable card of this town:</p>
+    <div class="row" style="margin-bottom:10px">
+      <a id="verify-intent" class="primary" href="#" target="_blank" rel="noopener">Post Verification Tweet ↗</a>
+    </div>
+    <input id="verify-url" type="url" placeholder="Paste your tweet URL (https://x.com/you/status/...)" />
+    <div class="row">
+      <button id="verify-submit" type="button">Verify</button>
+      <button id="verify-close" type="button">Close</button>
+    </div>
+    <div id="verify-msg"></div>
+  </div>
+
+  <div id="editor-bar">
+    <span id="ed-info">Drag buildings/objects • Shift+Click toggles walkability</span>
+    <select id="ed-tile-brush" style="background:#18181b;color:#fde68a;border:1px solid rgba(253,224,71,0.45);border-radius:4px;padding:3px 6px;font-size:11px;font-family:inherit;">
+      <option value="">Tool: Drag / Select</option>
+      <option value="K">Paint: Stone Flagstone</option>
+      <option value="G">Paint: Gensokyo Meadow</option>
+      <option value="F">Paint: Sakura Meadow</option>
+      <option value="P">Paint: Shrine Gravel</option>
+      <option value="Q">Paint: Boundary Plaza</option>
+      <option value="C">Paint: Bamboo Moss</option>
+      <option value="D">Paint: Temple Sand</option>
+      <option value="A">Paint: Village Slate</option>
+      <option value="H">Paint: Avenue Horiz</option>
+      <option value="V">Paint: Avenue Vert</option>
+      <option value="B">Paint: Vermilion Bridge</option>
+      <option value="R">Paint: Bridge Rail</option>
+      <option value="W">Paint: Misty Lake</option>
+      <option value="S">Paint: Embankment</option>
+    </select>
+    <button id="ed-undo" type="button">Undo</button>
+    <button id="ed-redo" type="button">Redo</button>
+    <button id="ed-add-prop" type="button">+ Add Sign</button>
+    <button id="ed-del" type="button">Delete</button>
+    <button id="ed-save" type="button">Save Live</button>
+  </div>
+
+  <button id="talk-prompt" type="button"></button>
+
+  <div id="dialogue">
+    <div id="dlg-header">
+      <span id="dlg-speaker"></span>
+      <span class="modal-close-wrap">
+        <span class="modal-hint">tap outside / Esc</span>
+        <button id="dlg-close" type="button" aria-label="Close dialogue">✕</button>
+      </span>
+    </div>
+    <div id="dlg-body-row">
+      <img id="dlg-portrait" alt="" />
+      <div id="dlg-text" style="flex:1"></div>
+    </div>
+    <div id="dlg-options"></div>
+  </div>
+
+  <div id="activity-modal">
+    <div id="act-header">
+      <span id="act-title"></span>
+      <span class="modal-close-wrap">
+        <span class="modal-hint">tap outside / Esc</span>
+        <button id="act-close" type="button" aria-label="Close activity">✕</button>
+      </span>
+    </div>
+    <div id="act-body"></div>
+  </div>
+
+  <div class="dpad" aria-label="Movement controls">
+    <span></span><button type="button" data-dir="0,1">▲</button><span></span>
+    <button type="button" data-dir="-1,0">◀</button><span></span><button type="button" data-dir="1,0">▶</button>
+    <span></span><button type="button" data-dir="0,-1">▼</button><span></span>
+  </div>
+
+  <div class="hud-bottom">
+    <textarea id="chat-input" rows="1" maxlength="200" placeholder="Enter to chat • Shift+Enter newline • **bold** / `code`"></textarea>
+  </div>
+
+  <script type="module" src="dist/main.js"></script>
+</body>
+</html>

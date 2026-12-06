@@ -1,0 +1,17 @@
+{
+  "speakerName": "Reisen Udongein Inaba — Chief Resident, Eientei Clinic",
+  "greetings": [
+    "Welcome to Eientei Campus Clinic! Please fill out triage form 4-A—and don't stare directly at my eyes if you're already dizzy.",
+    "Oh, hi! Master Eirin sent me to check the herb deliveries. Let me know if you need lunar eye drops after too much danmaku practice."
+  ],
+  "options": [
+    {
+      "prompt": "How is your Ethics Board case going?",
+      "answer": "Ugh, don't remind me! One little acoustic-wave calibration test and suddenly five committee chairs write twelve pages of dissenting opinions."
+    },
+    {
+      "prompt": "What does Eientei's Hourai Tea do?",
+      "answer": "Step inside the clinic and grab a cup—it grants a crisp campus movement boost! Zero immortality side effects, Master checked twice."
+    }
+  ]
+}

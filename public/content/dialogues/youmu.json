@@ -1,0 +1,17 @@
+{
+  "speakerName": "Youmu Konpaku — Campus Fencing & Garden Instructor",
+  "greetings": [
+    "Good day! I am trimming the sakura hedges along Hakurei Way—and trying to keep Lady Yuyuko from raiding Mystia's kitchen.",
+    "Ah, a student! Remember: there are very few exams that cannot be cut cleanly in half with steady focus."
+  ],
+  "options": [
+    {
+      "prompt": "Is that white floating orb your phantom half?",
+      "answer": "Yes, please don't poke it—it gets shy around freshmen and hides inside the sakura blossoms."
+    },
+    {
+      "prompt": "How is the Hakugyokurou exchange program going?",
+      "answer": "Wonderful! Though half the exchange students linger at Night Sparrow Izakaya instead of climbing the Netherworld stairs."
+    }
+  ]
+}

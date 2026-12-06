@@ -1,0 +1,1854 @@
+import { TownGrid, Vec2, WorldData } from "../shared/grid";
+import {
+  allInteriorDoors,
+  buildInteriorWorldData,
+  cloneActivityState,
+  getInteriorById,
+  getInteriorForBuilding,
+  InteriorDef,
+  InteriorDoor,
+  InteriorPortal,
+  interiorPortalAt,
+  INTERIORS,
+  InteriorStation,
+  isInteriorExitTile,
+  registerInteriors,
+  RoomActivityState,
+} from "../shared/interiors";
+import { Dir, vecToDir, VehicleKind } from "../shared/protocol";
+import { TileMapData } from "../shared/tiles";
+import type { ActivityController } from "./activities";
+import { setAmbientEnabled, setAmbientPreset } from "./ambient";
+import { appUrl } from "./base";
+import { DialogueController } from "./dialogue";
+import type { MapEditor } from "./editor";
+import { buzz } from "./haptics";
+import { HudController } from "./hud";
+import { dispatchInteraction, getNearbyPromptLabel } from "./interactions";
+import { loadArtPack } from "./interiorart/loader";
+import type { MinimapController } from "./minimap";
+import { NetClient } from "./net";
+import { FramePhase, FrameTimeProfiler, SlowFrameWatchdog } from "./perf";
+import { LocalPlayer, PendingInteract } from "./player";
+import { SortedPlacement, TownRenderer } from "./renderer";
+import { playSfx } from "./sfx";
+import { SpriteBank, TownConfig, WorldEntityDef } from "./sprites";
+import { cleanStored, safeLocalGet, safeLocalSet, safeSessionGet, safeSessionSet } from "./stored";
+import { TileMapRenderer } from "./tilemap";
+
+function loadImage(src: string): Promise<HTMLImageElement> {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.decoding = "async";
+    img.onload = () => {
+      if (typeof img.decode === "function") {
+        img.decode().then(() => resolve(img)).catch(() => resolve(img));
+      } else {
+        resolve(img);
+      }
+    };
+    img.onerror = reject;
+    img.src = src;
+  });
+}
+
+async function boot(): Promise<void> {
+  cleanStored();
+  const isCardMode = new URLSearchParams(location.search).has("card");
+  if (isCardMode) {
+    document.body.classList.add("card-capture");
+  }
+
+  // Spawn-style boot-stall copy + abandoned-boot beacon (`spawn-kernel-curtain` / `spawn-boot-left`)
+  const bootStartMs = performance.now();
+  let bootStage = "init";
+  let bootLeftSent = false;
+  const bootSubEl = document.querySelector<HTMLElement>("#boot-curtain .boot-sub");
+  const stallTimer1 = window.setTimeout(() => {
+    if (bootStage !== "shown" && bootSubEl) {
+      bootSubEl.textContent = "Still crossing the Great Hakurei Barrier…";
+    }
+  }, 4000);
+  const stallTimer2 = window.setTimeout(() => {
+    if (bootStage !== "shown" && bootSubEl) {
+      bootSubEl.textContent = "Taking longer than usual — still working on it…";
+    }
+  }, 9000);
+  window.addEventListener("pagehide", () => {
+    if (bootLeftSent || bootStage === "shown") return;
+    bootLeftSent = true;
+    try {
+      const payload = JSON.stringify({
+        stage: bootStage,
+        elapsedMs: Math.round(performance.now() - bootStartMs),
+        embedded: window.top !== window,
+      });
+      navigator.sendBeacon?.(appUrl("api/telemetry/boot-left"), new Blob([payload], { type: "application/json" }));
+    } catch {}
+  });
+
+  // Zero-waterfall inline #arrival boot
+  let arrival: {
+    config: TownConfig;
+    walkable: WorldData;
+    entities: WorldEntityDef[];
+    tiles?: TileMapData | null;
+    tilesetDataUrl?: string;
+    spawnAtlasFrames?: Record<string, [number, number, number, number]> | null;
+    atlasFrames?: Record<string, [number, number, number, number]> | null;
+    hashes?: Record<string, string>;
+    /** Set by the Bun server once interiors were hot-reloaded: the bundled copy is stale. */
+    liveInteriors?: boolean;
+  } | null = null;
+  const arrivalEl = document.getElementById("arrival");
+  if (arrivalEl?.textContent) {
+    try {
+      arrival = JSON.parse(arrivalEl.textContent);
+    } catch {}
+  }
+
+  let config: TownConfig;
+  let walkableData: WorldData;
+  let worldEntities: WorldEntityDef[];
+  let groundImg: HTMLImageElement;
+  let tilemap: TileMapRenderer | null = null;
+  let contentHashes: Record<string, string> = arrival?.hashes ?? {};
+
+  let spawnAtlasFrames: Record<string, [number, number, number, number]> | null = arrival?.spawnAtlasFrames ?? null;
+  let atlasFrames: Record<string, [number, number, number, number]> | null = arrival?.atlasFrames ?? null;
+
+  if (arrival) {
+    config = arrival.config;
+    walkableData = arrival.walkable;
+    worldEntities = arrival.entities;
+    const th = contentHashes["world/tileset.png"];
+    if (arrival.tiles) {
+      // Mount TileMapRenderer immediately with placeholder Image so WebSocket connects in parallel with tileset download!
+      const placeholderImg = new Image();
+      tilemap = new TileMapRenderer(arrival.tiles, placeholderImg);
+      const tsSrc = arrival.tilesetDataUrl || appUrl(th ? `content/world/tileset.png?h=${th}` : "content/world/tileset.png");
+      loadImage(tsSrc)
+        .then((tsImg) => tilemap?.setTileset(tsImg))
+        .catch(() => {});
+      groundImg = new Image();
+    } else {
+      const gh = contentHashes["world/ground.png"];
+      groundImg = new Image();
+      loadImage(appUrl(gh ? `content/world/ground.png?h=${gh}` : "content/world/ground.png"))
+        .then((img) => { groundImg = img; })
+        .catch(() => {});
+    }
+  } else {
+    let tilesData: TileMapData | null = null;
+    let tsImg: HTMLImageElement | null = null;
+    [config, walkableData, worldEntities, tilesData, tsImg, spawnAtlasFrames, atlasFrames] = await Promise.all([
+      fetch(appUrl("content/config.json")).then((r) => r.json() as Promise<TownConfig>),
+      fetch(appUrl("content/world/walkable.json")).then((r) => r.json() as Promise<WorldData>),
+      fetch(appUrl("content/world/entities.json")).then((r) => r.json() as Promise<WorldEntityDef[]>),
+      fetch(appUrl("content/world/tiles.json"))
+        .then((r) => (r.ok ? (r.json() as Promise<TileMapData>) : null))
+        .catch(() => null),
+      loadImage(appUrl("content/world/tileset.png")).catch(() => null),
+      fetch(appUrl("content/world/spawn_atlas.json"))
+        .then((r) => (r.ok ? r.json() : null))
+        .catch(() => null),
+      fetch(appUrl("content/world/touhou_atlas.json"))
+        .then((r) => (r.ok ? r.json() : null))
+        .catch(() => null),
+    ]);
+    if (tilesData && tsImg) {
+      tilemap = new TileMapRenderer(tilesData, tsImg);
+      groundImg = new Image();
+    } else {
+      groundImg = await loadImage(appUrl("content/world/ground.png"));
+    }
+  }
+
+  let grid = new TownGrid(walkableData);
+  const sprites = new SpriteBank();
+  sprites.setHashes(contentHashes);
+  let spawnAtlasReady = !spawnAtlasFrames;
+  const decodeAndIngest = (
+    src: string,
+    framesRef: Record<string, [number, number, number, number]>,
+    onDone?: () => void
+  ) => {
+    loadImage(src)
+      .then((img) => {
+        if (typeof createImageBitmap === "function") {
+          return createImageBitmap(img)
+            .then((bmp) => sprites.ingestAtlas(bmp, framesRef))
+            .catch(() => sprites.ingestAtlas(img, framesRef));
+        }
+        sprites.ingestAtlas(img, framesRef);
+      })
+      .catch(() => sprites.clearAtlasPending(framesRef))
+      .finally(() => onDone?.());
+  };
+  let worldAtlasStarted = false;
+  let onWorldAtlasDone: (() => void) | null = null;
+  const loadWorldAtlas = () => {
+    if (worldAtlasStarted) return;
+    worldAtlasStarted = true;
+    if (!atlasFrames) {
+      onWorldAtlasDone?.();
+      return;
+    }
+    const ah = contentHashes["world/touhou_atlas.webp"] ?? contentHashes["world/touhou_atlas.json"];
+    const atlasSrc = appUrl(ah ? `content/world/touhou_atlas.webp?h=${ah}` : "content/world/touhou_atlas.webp");
+    decodeAndIngest(atlasSrc, atlasFrames, () => onWorldAtlasDone?.());
+  };
+  if (atlasFrames) sprites.expectAtlas(atlasFrames);
+  if (spawnAtlasFrames) {
+    sprites.expectAtlas(spawnAtlasFrames);
+    const sh = contentHashes["world/spawn_atlas.webp"] ?? contentHashes["world/spawn_atlas.json"];
+    const spawnSrc = appUrl(sh ? `content/world/spawn_atlas.webp?h=${sh}` : "content/world/spawn_atlas.webp");
+    decodeAndIngest(spawnSrc, spawnAtlasFrames, () => {
+      spawnAtlasReady = true;
+      if (bootStage === "shown") loadWorldAtlas();
+    });
+  }
+
+  let buildingList: SortedPlacement[] = [];
+  let objectList: SortedPlacement[] = [];
+  let interactables: WorldEntityDef[] = [];
+  let worldVersion = 0;
+
+  function rebuildWorldIndex(): void {
+    worldVersion++;
+    const maxY = grid.originY + grid.height - 1;
+    buildingList = worldEntities
+      .filter((e) => e.sprite && e.kind === "building")
+      .map((e) => ({ ...e, sortY: (maxY - (e.y + (e.offY ?? 0)) + 1.0) * grid.tileSize + (e.pivotY ?? 16) }))
+      .sort((a, b) => a.sortY - b.sortY);
+    objectList = worldEntities
+      .filter((e) => e.sprite && (e.kind === "object" || e.kind === "prop"))
+      .map((e) => ({ ...e, sortY: (maxY - (e.y + (e.offY ?? 0)) + 1.0) * grid.tileSize + (e.pivotY ?? 16) }))
+      .sort((a, b) => a.sortY - b.sortY);
+    interactables = worldEntities.filter((e) => Boolean(e.interact || e.interactPreset || e.transitStation));
+    // Prioritize sprites near spawn first so high-RTT links render spawn immediately;
+    // off-screen sprites load lazily on-demand in renderer.ts.
+    const sx = walkableData.spawn.x;
+    const sy = walkableData.spawn.y;
+    for (const e of worldEntities) {
+      if (e.sprite && Math.abs(e.x - sx) <= 22 && Math.abs(e.y - sy) <= 18) {
+        sprites.get(e.sprite);
+      }
+    }
+    minimap?.markDirty();
+  }
+
+  let interiorsMod: typeof import("../shared/interiors") | null = null;
+  let interiorsPromise: Promise<typeof import("../shared/interiors")> | null = null;
+  function ensureInteriors(): Promise<typeof import("../shared/interiors")> {
+    if (interiorsMod) return Promise.resolve(interiorsMod);
+    if (!interiorsPromise) {
+      interiorsPromise = import("../shared/interiors").then((m) => {
+        interiorsMod = m;
+        return m;
+      });
+    }
+    return interiorsPromise;
+  }
+
+  let minimap: MinimapController | null = null;
+  let minimapLoading: Promise<MinimapController> | null = null;
+  let activities: ActivityController | null = null;
+  let activitiesLoading: Promise<ActivityController> | null = null;
+  rebuildWorldIndex();
+
+  const skins = [...config.playableSkins];
+  for (const fn of config.fixedNpcs) {
+    if (!skins.some((s) => s.sprite === fn.sprite)) skins.push({ id: fn.id, name: fn.name, sprite: fn.sprite });
+  }
+
+  const hash = new URLSearchParams(location.hash.replace(/^#/, ""));
+  let myName = hash.get("name") || safeLocalGet("regame.name");
+  let mySkinIdx = hash.has("skin") ? Number(hash.get("skin")) : Number(safeLocalGet("regame.skin") || "-1");
+  let sessionId = hash.get("sid") || safeSessionGet("regame.sid");
+  let authToken = hash.get("tok") || safeLocalGet("regame.tok");
+  if (hash.get("tok")) {
+    safeLocalSet("regame.tok", authToken);
+    try {
+      // Strip sensitive handoff token from URL hash/history after persisting
+      history.replaceState(history.state, "", location.pathname + location.search);
+    } catch {}
+  }
+  if (!sessionId) {
+    sessionId = Math.random().toString(36).slice(2) + Date.now().toString(36);
+    safeSessionSet("regame.sid", sessionId);
+  }
+  // Channel (town instance): `?ch=N` deep link wins, else stay in this tab's last channel across refreshes
+  const validChannel = (v: number) => (Number.isInteger(v) && v > 0 && v <= 4096 ? v : 0);
+  let myChannel =
+    validChannel(Number(new URLSearchParams(location.search).get("ch"))) ||
+    validChannel(Number(safeSessionGet("regame.ch")));
+  let savedState: {
+    roomId?: string;
+    x?: number;
+    y?: number;
+    dir?: number;
+    returnX?: number;
+    returnY?: number;
+    vehicle?: number;
+    boostUntilEpoch?: number;
+    boostLabel?: string;
+  } | null = null;
+  try {
+    const rawState = safeLocalGet("regame.state");
+    if (rawState) savedState = JSON.parse(rawState);
+  } catch {}
+  if (!Number.isFinite(mySkinIdx) || mySkinIdx < 0 || mySkinIdx >= config.playableSkins.length) {
+    mySkinIdx = Math.floor(Math.random() * config.playableSkins.length);
+  }
+  if (!myName) myName = config.playableSkins[mySkinIdx]?.name || "Traveler";
+  if (!hash.has("name") && !hash.has("skin")) {
+    try {
+      if (!localStorage.getItem("regame.name")) localStorage.setItem("regame.name", myName);
+      if (localStorage.getItem("regame.skin") === null) localStorage.setItem("regame.skin", String(mySkinIdx));
+    } catch {}
+  }
+
+  // Restore lightweight client-side persisted location & room (if still walkable)
+  let activeInterior: InteriorDef | null = null;
+  let activeInteriorGrid: TownGrid | null = null;
+  let activeRoomState: RoomActivityState | null = null;
+  let hasSavedSpawn = false;
+  let initialSpawn: Vec2 = grid.randomWalkableNear(walkableData.spawn.x, walkableData.spawn.y, 4);
+  let initialDir: Dir = Dir.Down;
+  let returnOutdoorPos: Vec2 = { x: initialSpawn.x, y: initialSpawn.y };
+
+  if (savedState && typeof savedState === "object") {
+    const savedDir =
+      typeof savedState.dir === "number" && Number.isFinite(savedState.dir)
+        ? ((Math.floor(savedState.dir) & 3) as Dir)
+        : Dir.Down;
+    const savedRoom = typeof savedState.roomId === "string" ? savedState.roomId : "outside";
+    const hasCoords =
+      typeof savedState.x === "number" && Number.isFinite(savedState.x) &&
+      typeof savedState.y === "number" && Number.isFinite(savedState.y);
+
+    if (savedRoom !== "outside") {
+      const im = await ensureInteriors();
+      const def = im.getInteriorById(savedRoom);
+      if (def) {
+        const inGrid = new TownGrid(im.buildInteriorWorldData(def));
+        const rx = hasCoords ? Math.round(savedState.x!) : def.spawn.x;
+        const ry = hasCoords ? Math.round(savedState.y!) : def.spawn.y;
+        activeInterior = def;
+        activeInteriorGrid = inGrid;
+        activeRoomState = im.cloneActivityState(def.initialActivity);
+        initialSpawn = inGrid.isWalkable(rx, ry) ? { x: rx, y: ry } : { x: def.spawn.x, y: def.spawn.y };
+        initialDir = savedDir;
+        const hasRet =
+          typeof savedState.returnX === "number" && Number.isFinite(savedState.returnX) &&
+          typeof savedState.returnY === "number" && Number.isFinite(savedState.returnY);
+        const rOx = hasRet ? Math.round(savedState.returnX!) : def.returnDoor.x;
+        const rOy = hasRet ? Math.round(savedState.returnY!) : def.returnDoor.y;
+        returnOutdoorPos = grid.isWalkable(rOx, rOy) ? { x: rOx, y: rOy } : { x: def.returnDoor.x, y: def.returnDoor.y };
+        hasSavedSpawn = true;
+      }
+    } else if (hasCoords) {
+      const rx = Math.round(savedState.x!);
+      const ry = Math.round(savedState.y!);
+      if (grid.isWalkable(rx, ry)) {
+        initialSpawn = { x: rx, y: ry };
+        initialDir = savedDir;
+        returnOutdoorPos = { x: rx, y: ry };
+        hasSavedSpawn = true;
+      }
+    }
+  }
+
+  if (activeInterior?.art) void loadArtPack(activeInterior.art);
+  setAmbientPreset(activeInterior?.ambient);
+
+  const basePlayerSpeed = config.tuning?.playerSpeed ?? 4.2;
+  const player = new LocalPlayer(initialSpawn, basePlayerSpeed);
+  player.dir = initialDir;
+
+  const canvas = document.getElementById("game") as HTMLCanvasElement;
+  const renderer = new TownRenderer(canvas, (activeInteriorGrid ?? grid).tileToPixel(player.x, player.y));
+  renderer.setInteriorHashes(contentHashes);
+
+  // Building interior & vehicle runtime state (synced with server rooms)
+  let nearbyStation: InteriorStation | null = null;
+  let nearbyPortal: InteriorPortal | null = null;
+  let nearbyDoor: { def: InteriorDef; door: InteriorDoor } | null = null;
+  let portalCooldownUntil = 0;
+  let pendingStation: InteriorStation | null = null;
+  let myVehicle: VehicleKind =
+    !activeInterior && (savedState?.vehicle === 1 || savedState?.vehicle === 2)
+      ? (savedState.vehicle as VehicleKind)
+      : 0;
+  let boostUntil = 0;
+  let boostLabel = "";
+  let lastBoostSec = -1;
+  if (savedState?.boostUntilEpoch && Number.isFinite(savedState.boostUntilEpoch)) {
+    const rem = Math.min(30_000, savedState.boostUntilEpoch - Date.now());
+    if (rem > 500) {
+      boostUntil = performance.now() + rem;
+      boostLabel = typeof savedState.boostLabel === "string" ? savedState.boostLabel.slice(0, 32) : "☕ Caffeinated";
+    }
+  }
+  const activeGrid = () => activeInteriorGrid ?? grid;
+
+  let lastSavedKey = "";
+  let lastSaveAt = 0;
+  let mySitting = false;
+  let seatReturnPos: Vec2 = { x: initialSpawn.x, y: initialSpawn.y };
+  let seatedEntityId: string | null = null;
+  let activeBenchDialogueEntity: WorldEntityDef | null = null;
+  let enteringRoomGen = 0;
+
+  function isBenchEntity(ent: WorldEntityDef): boolean {
+    return (
+      ent.interactPreset === "bench" ||
+      ent.interactPreset === "wooden_bench" ||
+      Boolean(ent.sprite?.includes("wooden_bench")) ||
+      Boolean(ent.sprite?.includes("common_bench")) ||
+      Boolean(ent.sprite?.includes("killian_stone_bench")) ||
+      Boolean(ent.sprite?.includes("cafe_table"))
+    );
+  }
+
+  // Inspectable props and seats of art-pack interiors, as WorldEntityDefs for findNearby / clicks / sitting
+  const interiorEntityCache = new WeakMap<InteriorDef, WorldEntityDef[]>();
+  function interiorEntities(def: InteriorDef | null): WorldEntityDef[] {
+    if (!def) return [];
+    let list = interiorEntityCache.get(def);
+    if (!list) {
+      list = [];
+      for (const p of def.props ?? []) {
+        const seats = p.seats?.length ?? 0;
+        if (!p.interact && seats === 0) continue;
+        const footprint: [number, number][] = [];
+        for (let dy = 0; dy < (p.h ?? 1); dy++) for (let dx = 0; dx < (p.w ?? 1); dx++) footprint.push([dx, dy]);
+        list.push({
+          id: p.id,
+          kind: "object",
+          layer: 10,
+          sprite: p.sprite,
+          x: p.x,
+          y: p.y,
+          footprint,
+          interact: p.interact ? { speaker: p.interact.speaker, facts: p.interact.facts } : undefined,
+          interactPreset: seats > 0 ? "bench" : undefined,
+        });
+      }
+      interiorEntityCache.set(def, list);
+    }
+    return list;
+  }
+
+  /** Swap in the live interior definitions (hot reload; the bundle carries the build-time copy). */
+  function refreshInteriors(hash: string | undefined): Promise<void> {
+    return fetch(appUrl(hash ? `content/world/interiors.json?h=${hash}` : "content/world/interiors.json"))
+      .then((r) => (r.ok ? (r.json() as Promise<InteriorDef[]>) : null))
+      .then((d) => {
+        if (!Array.isArray(d)) return;
+        registerInteriors(d);
+        if (activeInterior) {
+          const next = getInteriorById(activeInterior.id);
+          if (next) {
+            activeInterior = next;
+            activeInteriorGrid = new TownGrid(buildInteriorWorldData(next));
+          }
+        }
+      })
+      .catch(() => {});
+  }
+
+  function persistPlayerState(force = false, nowMs?: number): void {
+    const now = nowMs ?? performance.now();
+    // Skip synchronous localStorage IPC while actively walking; saves immediately on stop, room-switch, or pagehide
+    if (!force && (player.moving || now - lastSaveAt < 1000)) return;
+    const roomId = activeInterior?.id ?? "outside";
+    const rx = mySitting ? Math.round(seatReturnPos.x) : Math.round(player.x);
+    const ry = mySitting ? Math.round(seatReturnPos.y) : Math.round(player.y);
+    const retX = activeInterior ? Math.round(returnOutdoorPos.x) : rx;
+    const retY = activeInterior ? Math.round(returnOutdoorPos.y) : ry;
+    const key = `${roomId}:${rx}:${ry}:${player.dir}:${retX}:${retY}:${myVehicle}`;
+    if (!force && key === lastSavedKey) return;
+    lastSavedKey = key;
+    lastSaveAt = now;
+    try {
+      const boostRem = boostUntil - now;
+      localStorage.setItem(
+        "regame.state",
+        JSON.stringify({
+          roomId,
+          x: rx,
+          y: ry,
+          dir: player.dir,
+          returnX: activeInterior ? retX : undefined,
+          returnY: activeInterior ? retY : undefined,
+          vehicle: !activeInterior && myVehicle !== 0 ? myVehicle : undefined,
+          boostUntilEpoch: boostRem > 500 ? Math.round(Date.now() + boostRem) : undefined,
+          boostLabel: boostRem > 500 ? boostLabel : undefined,
+        })
+      );
+    } catch {}
+  }
+
+  function setVehicle(next: VehicleKind, announce = true): void {
+    if (activeInterior && next !== 0) return;
+    if (myVehicle === next) return;
+    myVehicle = next;
+    hud.setVehicle(myVehicle);
+    persistPlayerState(true);
+    if (next !== 0) {
+      playSfx(next === 2 ? "moto" : "bike");
+      buzz("selection");
+      if (announce) {
+        const line = next === 2 ? "⚙ Hopped on Nitori's Kappa Steam Scooter!" : "🧹 Mounted Marisa's Magic Broom!";
+        player.chatText = line;
+        player.chatUntil = performance.now() + 3600;
+        net.sendChat(line);
+      }
+    } else if (announce) {
+      buzz("light");
+    }
+  }
+
+  function sitOnEntity(ent: WorldEntityDef): void {
+    const g = activeGrid();
+    // Interiors: seats come from the prop definition; outdoors: 2 slots per bench / café table
+    const prop = activeInterior ? activeInterior.props?.find((p) => p.id === ent.id) : undefined;
+    if (activeInterior && !prop?.seats?.length) return;
+    if (!mySitting) {
+      const rx = Math.round(player.x);
+      const ry = Math.round(player.y);
+      if (g.isWalkable(rx, ry)) {
+        seatReturnPos = { x: rx, y: ry };
+      } else {
+        seatReturnPos =
+          g.findNearestWalkable(ent.x, ent.y - 1, 3, net.myId) ??
+          g.findNearestWalkable(ent.x, ent.y, 4, net.myId) ??
+          { x: ent.x, y: ent.y - 1 };
+      }
+    }
+    if (myVehicle !== 0) setVehicle(0, false);
+
+    // 2 seats per bench or café table so two friends can sit side-by-side or across from each other!
+    const isCafe = !prop && Boolean(ent.sprite?.includes("cafe_table"));
+    const slots: Array<{ x: number; y: number; dir: Dir }> = prop
+      ? prop.seats!.map((st) => ({ x: st.x, y: st.y, dir: (st.dir & 3) as Dir }))
+      : isCafe
+        ? [
+            { x: ent.x - 0.44, y: ent.y + 0.02, dir: Dir.Right },
+            { x: ent.x + 0.44, y: ent.y + 0.02, dir: Dir.Left },
+          ]
+        : [
+            { x: ent.x - 0.26, y: ent.y + 0.08, dir: Dir.Down },
+            { x: ent.x + 0.26, y: ent.y + 0.08, dir: Dir.Down },
+          ];
+
+    const slotOccupied = (sx: number, sy: number) => {
+      for (const r of net.entities.values()) {
+        if (!r.isNpc && r.sitting && Math.hypot(r.x - sx, r.y - sy) < 0.32) return true;
+      }
+      return false;
+    };
+
+    // Nearest free slot to where the player walked up from
+    let chosen: { x: number; y: number; dir: Dir } | null = null;
+    let bestD = Infinity;
+    for (const slot of slots) {
+      if (slotOccupied(slot.x, slot.y)) continue;
+      const d = Math.hypot(player.x - slot.x, player.y - slot.y);
+      if (d < bestD) {
+        bestD = d;
+        chosen = slot;
+      }
+    }
+    if (!chosen) {
+      player.chatText = isCafe ? "☕ Both chairs are taken!" : "🪑 Every seat here is taken!";
+      player.chatUntil = performance.now() + 2600;
+      buzz("warning");
+      return;
+    }
+
+    player.seatAt(chosen.x, chosen.y, chosen.dir);
+    mySitting = true;
+    seatedEntityId = ent.id;
+    hud.setSitting(true);
+    playSfx("step");
+    buzz("selection");
+    persistPlayerState(true);
+  }
+
+  function standUp(silent = false, dirVec?: { dx: number; dy: number }): void {
+    if (!mySitting) return;
+    mySitting = false;
+    seatedEntityId = null;
+    hud.setSitting(false);
+    const g = activeGrid();
+    let dest: Vec2 | null = null;
+    let standDir: Dir = Dir.Down;
+    if (dirVec && (dirVec.dx !== 0 || dirVec.dy !== 0)) {
+      standDir = vecToDir(dirVec.dx, dirVec.dy, Dir.Down);
+      const candX = Math.round(player.x) + dirVec.dx;
+      const candY = Math.round(player.y) + dirVec.dy;
+      if (g.isWalkable(candX, candY) && !g.isBlocked(candX, candY, net.myId)) {
+        dest = { x: candX, y: candY };
+      }
+    }
+    if (!dest) {
+      dest = g.isWalkable(seatReturnPos.x, seatReturnPos.y)
+        ? seatReturnPos
+        : g.findNearestWalkable(player.x, player.y - 1, 4, net.myId) ??
+          (activeInterior
+            ? { x: activeInterior.spawn.x, y: activeInterior.spawn.y }
+            : grid.randomWalkableNear(walkableData.spawn.x, walkableData.spawn.y, 4));
+    }
+    player.correctTo(dest.x, dest.y, standDir);
+    if (!silent) buzz("light");
+    persistPlayerState(true);
+  }
+
+  // Lazy-load MapEditor (~20 KB) only when user clicks Edit, presses F2, or opens ?edit
+  let editor: MapEditor | null = null;
+  let editorLoading: Promise<MapEditor> | null = null;
+  function ensureEditor(enableOnLoad = true): Promise<MapEditor> {
+    if (editor) {
+      if (enableOnLoad) editor.setEnabled(true);
+      return Promise.resolve(editor);
+    }
+    if (!editorLoading) {
+      editorLoading = import("./editor").then(({ MapEditor: EditorCtor }) => {
+        const inst = new EditorCtor({
+          getGrid: () => grid,
+          getTileMap: () => tilemap,
+          getSprites: () => sprites,
+          getWalkableData: () => walkableData,
+          getEntities: () => worldEntities,
+          setEntities: (next) => { worldEntities = next; },
+          getPlayerTile: () => ({ x: Math.round(player.x), y: Math.round(player.y) }),
+          onChanged: rebuildWorldIndex,
+        });
+        editor = inst;
+        if (enableOnLoad && !inst.enabled) inst.setEnabled(true);
+        return inst;
+      });
+    }
+    return editorLoading;
+  }
+  document.getElementById("edit-btn")?.addEventListener("click", () => {
+    if (!editor) void ensureEditor(true);
+  });
+  if (new URLSearchParams(location.search).has("edit")) {
+    void ensureEditor(true);
+  }
+
+  const dialogue = new DialogueController((npcId) => net.sendTalk(npcId, false));
+
+  function ensureActivities(): Promise<ActivityController> {
+    if (activities) return Promise.resolve(activities);
+    if (!activitiesLoading) {
+      activitiesLoading = import("./activities").then(({ ActivityController }) => {
+        const ctrl = new ActivityController({
+          sendNote: (text) => net.sendRoomAction("note", { text }),
+          sendScore: (value) => net.sendRoomAction("score", { value }),
+          sendCounter: () => net.sendRoomAction("counter"),
+          sayBubble: (text) => {
+            player.chatText = text;
+            player.chatUntil = performance.now() + 5000;
+            net.sendChat(text);
+          },
+          grantSpeedBoost: (durationMs, label) => {
+            boostUntil = performance.now() + durationMs;
+            boostLabel = label;
+            persistPlayerState(true);
+          },
+        });
+        ctrl.jukebox.onStateChange = (playing) => hud.setMusicDucked(playing);
+        activities = ctrl;
+        if (activeInterior) ctrl.setRoomState(activeInterior, activeRoomState);
+        return ctrl;
+      });
+    }
+    return activitiesLoading;
+  }
+
+  // Pre-warm interior renderer + props atlas + interiors + activities right after world atlas finishes
+  let interiorPrewarmScheduled = false;
+  onWorldAtlasDone = () => {
+    if (interiorPrewarmScheduled) return;
+    interiorPrewarmScheduled = true;
+    const run = () => {
+      void ensureInteriors();
+      void renderer.ensureInteriorRendererReady(sprites);
+      void ensureActivities();
+    };
+    const ric = (window as Window & { requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number })
+      .requestIdleCallback;
+    if (typeof ric === "function") {
+      ric(run, { timeout: 1200 });
+    } else {
+      window.setTimeout(run, 400);
+    }
+  };
+
+  // Mobile D-pad: dismiss dialogue or simple info popups immediately so players never feel stuck;
+  // for interactive mini-game/form modals, shake + haptic so the reason movement is paused is obvious.
+  player.bindDpad((dx, dy) => {
+    if (hud.isModalOpen || minimap?.isExpanded) return;
+    if (mySitting) {
+      standUp(true, { dx, dy });
+    }
+    if (dialogue.isOpen) {
+      activeBenchDialogueEntity = null;
+      dialogue.close();
+      pendingStation = null;
+    } else if (activities?.isSimpleCard) {
+      activities.close();
+      pendingStation = null;
+    } else if (activities?.isOpen) {
+      activities.shake();
+    }
+  });
+
+  /** Optimistically show an interior zone (enter, stairs, hatch); holds fade until renderer/atlas/art-pack are ready. */
+  async function switchInterior(def: InteriorDef, x: number, y: number, dir: Dir): Promise<void> {
+    const gen = ++enteringRoomGen;
+    renderer.holdFade();
+    if (mySitting) standUp(true);
+    if (myVehicle !== 0) {
+      myVehicle = 0;
+      hud.setVehicle(0);
+    }
+    activeBenchDialogueEntity = null;
+    dialogue.close();
+    activities?.close();
+    minimap?.close();
+    if (editor?.enabled) editor.setEnabled(false);
+
+    try {
+      await Promise.all([
+        renderer.ensureInteriorRendererReady(sprites),
+        ensureActivities(),
+        def.art ? loadArtPack(def.art).catch(() => null) : Promise.resolve(null),
+      ]);
+      if (gen !== enteringRoomGen) return;
+
+      activeInterior = def;
+      activeInteriorGrid = new TownGrid(buildInteriorWorldData(def));
+      activeRoomState = cloneActivityState(def.initialActivity);
+      pendingStation = null;
+      nearbyStation = null;
+      nearbyPortal = null;
+      portalCooldownUntil = performance.now() + 700;
+      player.snapTo(x, y, dir);
+      const px = activeInteriorGrid.tileToPixel(x, y);
+      renderer.snapCamera(px.x, px.y);
+      hud.setInBuilding(true);
+      activities?.setRoomState(def, activeRoomState);
+      setAmbientPreset(def.ambient);
+      persistPlayerState(true);
+    } finally {
+      if (gen === enteringRoomGen) renderer.releaseFade();
+    }
+  }
+
+  function enterBuilding(def: InteriorDef, door?: InteriorDoor): void {
+    if (!activeInterior) {
+      returnOutdoorPos = { x: Math.round(player.x), y: Math.round(player.y) };
+    }
+    void switchInterior(
+      def,
+      door ? door.spawnX : def.spawn.x,
+      door ? door.spawnY : def.spawn.y,
+      door ? ((door.dir & 3) as Dir) : Dir.Up
+    );
+    net.sendEnter(def.buildingId, def.id, door?.id);
+    buzz("selection");
+  }
+
+  /** Stairs / hatches between zones, or side exits straight to an outdoor tile. */
+  function usePortal(portal: InteriorPortal): void {
+    if (!activeInterior || performance.now() < portalCooldownUntil) return;
+    portalCooldownUntil = performance.now() + 700;
+    if (portal.to === "outside") {
+      returnOutdoorPos = { x: portal.toX, y: portal.toY };
+      exitBuilding(portal.id);
+      return;
+    }
+    const def = getInteriorById(portal.to);
+    if (!def) return;
+    switchInterior(def, portal.toX, portal.toY, (portal.dir & 3) as Dir);
+    net.sendPortal(portal.id, def.id);
+    playSfx("transit");
+    buzz("selection");
+  }
+
+  function exitBuilding(viaPortalId?: string): void {
+    if (!activeInterior) return;
+    enteringRoomGen++;
+    const def = activeInterior;
+    activeBenchDialogueEntity = null;
+    dialogue.close();
+    activities?.close();
+    activities?.jukebox.stop();
+    activeInterior = null;
+    activeInteriorGrid = null;
+    activeRoomState = null;
+    pendingStation = null;
+    nearbyStation = null;
+    if (mySitting) {
+      mySitting = false;
+      seatedEntityId = null;
+      hud.setSitting(false);
+    }
+    const dest = grid.isWalkable(returnOutdoorPos.x, returnOutdoorPos.y)
+      ? returnOutdoorPos
+      : def.returnDoor;
+    player.snapTo(dest.x, dest.y, Dir.Down);
+    const px = grid.tileToPixel(dest.x, dest.y);
+    renderer.snapCamera(px.x, px.y);
+    renderer.triggerFade();
+    hud.setInBuilding(false);
+    activities?.setRoomState(null, null);
+    setAmbientPreset(null);
+    persistPlayerState(true);
+    if (viaPortalId) net.sendPortal(viaPortalId, "outside");
+    else net.sendExit();
+    buzz("light");
+  }
+
+  function interactWithStation(st: InteriorStation): void {
+    if (!activeInterior) return;
+    pendingStation = null;
+    player.path.length = 0;
+    player.dir = vecToDir(st.x - player.x, st.y - player.y, player.dir);
+    if (st.kind === "plaque" && st.facts && st.facts.length > 0) {
+      dialogue.openLandmark(st.id, `${st.icon} ${st.label}`, st.facts);
+    } else {
+      const room = activeInterior;
+      void ensureActivities().then((ctrl) => {
+        if (activeInterior?.id === room.id) {
+          ctrl.openStation(room, st, activeRoomState);
+        }
+      });
+    }
+  }
+
+  function interactWith(target: PendingInteract): void {
+    if (!activeInterior && target.kind === "world" && getInteriorForBuilding(target.entity.id)) {
+      enterBuilding(getInteriorForBuilding(target.entity.id)!);
+      return;
+    }
+    if (target.kind === "world" && isBenchEntity(target.entity)) {
+      // Indoor seats (benches, reading chairs) sit directly; outdoor benches open their plaque with a sit option
+      if (activeInterior) {
+        sitOnEntity(target.entity);
+        return;
+      }
+      const ent = target.entity;
+      const isCafe = Boolean(ent.sprite?.includes("cafe_table"));
+      const preset = ent.interact ?? (ent.interactPreset ? config.interactPresets?.[ent.interactPreset] : undefined);
+      const speaker = preset?.speaker ?? (isCafe ? "Sidewalk Café Table" : "Park Bench");
+      const facts =
+        preset?.facts && preset.facts.length > 0
+          ? preset.facts
+          : ["A quiet Gensokyo cedar bench overlooking Misty Lake."];
+      buzz("selection");
+      player.path.length = 0;
+      player.pending = null;
+      player.engagedTarget = null;
+      player.dir = vecToDir(ent.x - player.x, ent.y - player.y, player.dir);
+      const seatOpt = mySitting && seatedEntityId === ent.id
+        ? { prompt: "🚶 Stand up", answer: "", onSelect: () => { activeBenchDialogueEntity = null; standUp(); } }
+        : { prompt: isCafe ? "☕ Pull up a chair & sit" : "🪑 Sit down on bench", answer: "", onSelect: () => { activeBenchDialogueEntity = null; sitOnEntity(ent); } };
+      activeBenchDialogueEntity = ent;
+      dialogue.openLandmark(ent.id, speaker, facts, [seatOpt]);
+      return;
+    }
+    if (
+      !activeInterior &&
+      target.kind === "world" &&
+      (target.entity.interactPreset === "bluebike" || target.entity.sprite?.includes("bluebike"))
+    ) {
+      buzz("selection");
+      player.path.length = 0;
+      player.pending = null;
+      player.engagedTarget = null;
+      player.dir = vecToDir(target.entity.x - player.x, target.entity.y - player.y, player.dir);
+      const infoFacts = config.interactPresets?.bluebike?.facts ?? [
+        "Bluebikes is Metro Boston's bike-share network connecting Harvard, MIT, Kendall, and Back Bay!",
+      ];
+      const opts = [
+        {
+          prompt: myVehicle === 1 ? "🚲 Keep riding Bluebike" : "🚲 Rent Bluebike (+65% speed)",
+          answer: "",
+          onSelect: () => setVehicle(1, true),
+        },
+        {
+          prompt: myVehicle === 2 ? "🛵 Keep riding Crimson Vespa" : "🛵 Hop on Crimson Vespa Moto (+80% speed)",
+          answer: "",
+          onSelect: () => setVehicle(2, true),
+        },
+        ...(myVehicle !== 0
+          ? [
+              {
+                prompt: "🅿️ Park ride & walk on foot",
+                answer: "",
+                onSelect: () => setVehicle(0, true),
+              },
+            ]
+          : []),
+        {
+          prompt: "ℹ️ About Boston Bluebikes",
+          answer: infoFacts[Math.floor(Math.random() * infoFacts.length)],
+        },
+      ];
+      dialogue.open(
+        "🚲 Bluebike & Vespa Dock",
+        myVehicle !== 0
+          ? "Want to switch rides, park at the dock, or cruise down Memorial Drive?"
+          : "Pick a ride to zip across Cambridge & Boston (press R anytime to park!):",
+        opts
+      );
+      return;
+    }
+    playSfx(target.kind === "world" ? "transit" : "talk");
+    dispatchInteraction(target, {
+      player,
+      dialogue,
+      net,
+      getGrid: () => grid,
+      getConfig: () => config,
+      getWorldEntities: () => worldEntities,
+      getContentHashes: () => contentHashes,
+    });
+  }
+
+  const hud = new HudController({
+    sessionId,
+    audioSrc: config.audio ? appUrl(`content/${config.audio}`) : "",
+    cardMode: isCardMode,
+    getToken: () => authToken,
+    getChannel: () => myChannel,
+    onMusicChange: (on) => {
+      setAmbientEnabled(on);
+      if (!config.audio) {
+        void ensureActivities().then((ctrl) => {
+          if (on) {
+            if (ctrl.jukebox.mode === 0) ctrl.jukebox.cycle();
+          } else {
+            ctrl.jukebox.stop();
+          }
+        });
+      }
+    },
+    onRideCycleClick: () => {
+      if (activeInterior) return;
+      const next = ((myVehicle + 1) % 3) as VehicleKind;
+      setVehicle(next, true);
+    },
+    onTokenChange: (tok) => {
+      authToken = tok;
+      safeLocalSet("regame.tok", tok);
+    },
+    getName: () => myName,
+    getSkinIdx: () => mySkinIdx,
+    getSkinName: (i) => config.playableSkins[i]?.name ?? "Default",
+    skinCount: () => config.playableSkins.length,
+    onNameChange: (name) => {
+      myName = name;
+      safeLocalSet("regame.name", name);
+      net.updateMeta(myName, mySkinIdx);
+    },
+    onSkinChange: (idx) => {
+      mySkinIdx = idx;
+      safeLocalSet("regame.skin", String(idx));
+      net.updateMeta(myName, mySkinIdx);
+    },
+    onChat: (text) => {
+      player.chatText = text;
+      player.chatUntil = performance.now() + Math.min(9500, 5000 + text.length * 45);
+      net.sendChat(text);
+    },
+    onTalkPromptClick: () => {
+      if (dialogue.isOpen || activities?.isOpen) return;
+      if (mySitting) { standUp(); return; }
+      if (activeInterior && nearbyStation) interactWithStation(nearbyStation);
+      else if (!activeInterior && nearbyDoor) enterBuilding(nearbyDoor.def, nearbyDoor.door);
+      else if (player.nearbyTarget) interactWith(player.nearbyTarget);
+      else if (activeInterior && nearbyPortal) usePortal(nearbyPortal);
+    },
+    onExitBuildingClick: () => exitBuilding(),
+    onDismountClick: () => setVehicle(0, true),
+    onStandClick: () => standUp(),
+    onDisconnectForHandoff: () => net.disconnect(),
+  });
+
+  function ensureMinimap(toggle = false): Promise<MinimapController> {
+    if (minimap) {
+      if (toggle) minimap.toggleOpen();
+      return Promise.resolve(minimap);
+    }
+    if (!minimapLoading) {
+      minimapLoading = import("./minimap").then(({ MinimapController }) => {
+        const mm = new MinimapController({
+          getGrid: () => grid,
+          getTileData: () => tilemap?.getData() ?? null,
+          getBuildings: () => buildingList,
+          getObjects: () => objectList,
+          getConfig: () => config,
+          getEntities: () => net.entities,
+          getPlayer: () => player,
+          getOutdoorPos: () => (activeInterior ? returnOutdoorPos : player),
+          getMyId: () => net.myId,
+          isIndoors: () => Boolean(activeInterior),
+          onWalkTo: (dest) => {
+            if (activeInterior) return false;
+            if (mySitting) standUp(true);
+            const startX = Math.round(player.toX);
+            const startY = Math.round(player.toY);
+            const path =
+              grid.findPath(startX, startY, dest.x, dest.y, net.myId, true, grid.width * grid.height) ??
+              grid.findPath(startX, startY, dest.x, dest.y, net.myId, false, grid.width * grid.height);
+            if (path && path.length > 0) {
+              player.setPath(path);
+              player.pending = null;
+              player.engagedTarget = null;
+              player.clickRing = { x: dest.x, y: dest.y, ok: true, until: performance.now() + 900 };
+              return true;
+            }
+            return startX === dest.x && startY === dest.y;
+          },
+        });
+        minimap = mm;
+        return mm;
+      });
+    }
+    return minimapLoading.then((mm) => {
+      if (toggle) mm.toggleOpen();
+      return mm;
+    });
+  }
+  document.getElementById("map-btn")?.addEventListener("click", () => {
+    if (!activeInterior) void ensureMinimap(true);
+  });
+
+  if (activeInterior) {
+    void renderer.ensureInteriorRendererReady(sprites);
+    void ensureActivities();
+    hud.setInBuilding(true);
+  } else if (myVehicle !== 0) {
+    hud.setVehicle(myVehicle);
+  }
+
+  let hasConnectedOnce = false;
+  const net = new NetClient(
+    myName,
+    mySkinIdx,
+    sessionId,
+    {
+      getSpawnHint: () => {
+        if (!hasSavedSpawn && !hasConnectedOnce) return null;
+        return {
+          roomId: activeInterior?.id ?? "outside",
+          x: mySitting ? Math.round(seatReturnPos.x) : Math.round(player.x),
+          y: mySitting ? Math.round(seatReturnPos.y) : Math.round(player.y),
+          dir: player.dir,
+          returnX: activeInterior ? Math.round(returnOutdoorPos.x) : undefined,
+          returnY: activeInterior ? Math.round(returnOutdoorPos.y) : undefined,
+        };
+      },
+      onWelcome: (_id, name, skinIdx, x, y, spectating, hashes) => {
+        contentHashes = hashes;
+        sprites.setHashes(hashes);
+        renderer.setInteriorHashes(hashes);
+        if (!myName) myName = name;
+        if (!Number.isFinite(mySkinIdx) || mySkinIdx < 0) {
+          mySkinIdx = skinIdx % config.playableSkins.length;
+        }
+        // Only adopt server's random default spawn for first-time visitors without a restored position
+        if (!hasSavedSpawn && !hasConnectedOnce && grid.isWalkable(Math.round(x), Math.round(y))) {
+          player.snapTo(Math.round(x), Math.round(y));
+          const px = grid.tileToPixel(player.x, player.y);
+          renderer.snapCamera(px.x, px.y);
+        }
+        hasConnectedOnce = true;
+        hud.nameBtn.textContent = spectating ? "Spectating" : `Name: ${myName}`;
+        hud.skinBtn.textContent = `Char: ${skins[mySkinIdx]?.name ?? "Reimu"}`;
+      },
+      onStatus: (c, h, r, n) => hud.setStatus(c, h, r, n),
+      getViewTiles: () => renderer.viewTiles(grid.tileSize),
+      onChannel: (ch) => {
+        myChannel = ch;
+        hud.setChannel(ch);
+        safeSessionSet("regame.ch", String(ch));
+      },
+      onCorrect: (x, y, dir) => {
+        if (mySitting) {
+          mySitting = false;
+          seatedEntityId = null;
+          hud.setSitting(false);
+        }
+        player.correctTo(x, y, dir);
+        buzz("warning");
+      },
+      onRoom: (roomId, x, y, activity) => {
+        if (roomId === "outside") {
+          enteringRoomGen++;
+          const roomChanged = activeInterior !== null;
+          if (roomChanged) {
+            activeBenchDialogueEntity = null;
+            dialogue.close();
+            activities?.close();
+            activities?.jukebox.stop();
+            pendingStation = null;
+            nearbyStation = null;
+          }
+          activeInterior = null;
+          activeInteriorGrid = null;
+          activeRoomState = null;
+          hud.setInBuilding(false);
+          activities?.setRoomState(null, null);
+          setAmbientPreset(null);
+          if (roomChanged || Math.hypot(player.x - x, player.y - y) > 1.25) {
+            player.snapTo(x, y, roomChanged ? Dir.Down : player.dir);
+            const px = grid.tileToPixel(player.x, player.y);
+            renderer.snapCamera(px.x, px.y);
+          }
+          if (roomChanged) renderer.triggerFade();
+          else renderer.releaseFade();
+          persistPlayerState(true);
+        } else {
+          const def = getInteriorById(roomId);
+          if (!def) return;
+          const needsRoomSwitch = activeInterior?.id !== def.id;
+          const gen = needsRoomSwitch ? ++enteringRoomGen : enteringRoomGen;
+          if (needsRoomSwitch) renderer.holdFade();
+          void Promise.all([
+            renderer.ensureInteriorRendererReady(sprites),
+            ensureActivities(),
+            def.art ? loadArtPack(def.art).catch(() => null) : Promise.resolve(null),
+          ])
+            .then(() => {
+              if (needsRoomSwitch && gen !== enteringRoomGen) return;
+              const roomChanged = activeInterior?.id !== def.id;
+              if (roomChanged) {
+                if (mySitting) standUp(true);
+                activeBenchDialogueEntity = null;
+                dialogue.close();
+                activities?.close();
+                activities?.jukebox.stop();
+                if (editor?.enabled) editor.setEnabled(false);
+                pendingStation = null;
+                nearbyStation = null;
+                activeInterior = def;
+                activeInteriorGrid = new TownGrid(buildInteriorWorldData(def));
+                setAmbientPreset(def.ambient);
+                if (myVehicle !== 0) {
+                  myVehicle = 0;
+                  hud.setVehicle(0);
+                }
+                minimap?.close();
+              }
+              activeRoomState = activity ?? cloneActivityState(def.initialActivity);
+              hud.setInBuilding(true);
+              activities?.setRoomState(def, activeRoomState);
+              if (roomChanged || Math.hypot(player.x - x, player.y - y) > 1.25) {
+                player.snapTo(x, y, roomChanged ? Dir.Up : player.dir);
+                const px = activeInteriorGrid!.tileToPixel(player.x, player.y);
+                renderer.snapCamera(px.x, px.y);
+              }
+              persistPlayerState(true);
+            })
+            .finally(() => {
+              if (needsRoomSwitch && gen === enteringRoomGen) renderer.releaseFade();
+            });
+        }
+      },
+      onRoomState: (roomId, activity) => {
+        if (activeInterior && activeInterior.id === roomId) {
+          activeRoomState = activity;
+          activities?.setRoomState(activeInterior, activity);
+        }
+      },
+      onPatch: async (version, changed, hashes) => {
+        contentHashes = hashes;
+        sprites.setHashes(hashes);
+        renderer.setInteriorHashes(hashes);
+        let needRebuild = false;
+        const tasks: Promise<void>[] = [];
+        for (const rel of changed) {
+          const h = hashes[rel] ?? String(version);
+          if (rel === "world/interiors.json") {
+            tasks.push(refreshInteriors(h));
+          } else if (rel === "world/entities.json") {
+            if (!editor?.isBusy) {
+              tasks.push(
+                fetch(appUrl(`content/world/entities.json?h=${h}`))
+                  .then((r) => r.json())
+                  .then((d) => {
+                    worldEntities = d;
+                    needRebuild = true;
+                  })
+              );
+            }
+          } else if (rel === "world/walkable.json") {
+            if (!editor?.isBusy) {
+              tasks.push(
+                fetch(appUrl(`content/world/walkable.json?h=${h}`))
+                  .then((r) => r.json())
+                  .then((d) => {
+                    walkableData = d;
+                    grid = new TownGrid(walkableData);
+                    needRebuild = true;
+                  })
+              );
+            }
+          } else if (rel === "world/tiles.json") {
+            if (!editor?.isBusy) {
+              tasks.push(
+                fetch(appUrl(`content/world/tiles.json?h=${h}`))
+                  .then((r) => r.json() as Promise<TileMapData>)
+                  .then((td) => {
+                    if (tilemap) tilemap.setData(td);
+                  })
+              );
+            }
+          } else if (rel === "world/tileset.png") {
+            tasks.push(
+              loadImage(appUrl(`content/world/tileset.png?h=${h}`)).then((tsImg) => {
+                if (tilemap) tilemap.setTileset(tsImg);
+              })
+            );
+          } else if (rel === "config.json") {
+            tasks.push(
+              fetch(appUrl(`content/config.json?h=${h}`))
+                .then((r) => r.json() as Promise<TownConfig>)
+                .then((nextCfg) => {
+                  config = nextCfg;
+                })
+            );
+          } else if (rel === "world/ground.png") {
+            tasks.push(
+              loadImage(appUrl(`content/world/ground.png?h=${h}`)).then((img) => {
+                groundImg = img;
+              })
+            );
+          } else if (rel.startsWith("sprites/")) {
+            sprites.invalidate(rel.slice("sprites/".length));
+          } else if (rel.startsWith("interiors/")) {
+            renderer.invalidateInteriorImage(rel);
+          } else if (rel.startsWith("dialogues/")) {
+            dialogue.invalidate(rel.slice("dialogues/".length));
+          }
+        }
+        // Use allSettled so a single failed asset never prevents rebuilding loaded world JSONs
+        if (tasks.length > 0) await Promise.allSettled(tasks);
+        if (needRebuild) rebuildWorldIndex();
+        editor?.setInfo(`Live-patched v${version} (${changed.length} file${changed.length === 1 ? "" : "s"})`);
+      },
+    },
+    config.tuning?.fallbackHosts ?? [],
+    myChannel
+  );
+  net.setLocalBoot({ config, walkable: walkableData, entities: worldEntities, hashes: contentHashes });
+  if (myChannel > 0) hud.setChannel(myChannel);
+  if (arrival?.liveInteriors) void refreshInteriors(contentHashes["world/interiors.json"]);
+  if (!isCardMode) net.connect();
+
+  // Keep the server-side AOI window matched to the viewport (debounced; NetClient drops no-op changes)
+  let viewResizeTimer: ReturnType<typeof setTimeout> | null = null;
+  window.addEventListener("resize", () => {
+    if (viewResizeTimer !== null) clearTimeout(viewResizeTimer);
+    viewResizeTimer = setTimeout(() => {
+      viewResizeTimer = null;
+      const v = renderer.viewTiles(grid.tileSize);
+      net.sendView(v.w, v.h);
+    }, 300);
+  });
+
+  // Global keyboard & pointer wiring
+  // Spawn-style gesture-law guard: prevent accidental pinch-zoom / Ctrl+wheel browser zoom on the game surface
+  const gestureOpts: AddEventListenerOptions = { capture: true, passive: false };
+  const blockZoom = (ev: Event) => {
+    if (ev.cancelable) ev.preventDefault();
+  };
+  window.addEventListener("touchstart", (ev) => { if (ev.touches.length > 1) blockZoom(ev); }, gestureOpts);
+  window.addEventListener("touchmove", (ev) => { if (ev.touches.length > 1) blockZoom(ev); }, gestureOpts);
+  window.addEventListener("gesturestart", blockZoom, gestureOpts);
+  window.addEventListener("gesturechange", blockZoom, gestureOpts);
+  window.addEventListener("gestureend", blockZoom, gestureOpts);
+  window.addEventListener("wheel", (ev) => { if (ev.ctrlKey) blockZoom(ev); }, gestureOpts);
+
+  let lastModalDismissAt = 0;
+  window.addEventListener("keydown", (e) => {
+    if (hud.isModalOpen) {
+      if (e.key === "Escape") {
+        hud.closeModals();
+        lastModalDismissAt = performance.now();
+        e.preventDefault();
+      }
+      return;
+    }
+    const actWasOpen = Boolean(activities?.isOpen);
+    const actRes = activities ? activities.handleKey(e) : "none";
+    if (actRes === "handled") {
+      if (actWasOpen && !activities?.isOpen) lastModalDismissAt = performance.now();
+      e.preventDefault();
+      return;
+    }
+    if (actRes === "passthrough") return;
+    if (!activeInterior) {
+      if (editor) {
+        if (editor.handleKey(e)) { e.preventDefault(); return; }
+      } else if (e.key === "F2") {
+        e.preventDefault();
+        void ensureEditor(true);
+        return;
+      }
+    }
+    if (e.key === "F3") { renderer.togglePerf(); e.preventDefault(); return; }
+    if (document.activeElement === hud.chatInput) return;
+    if (dialogue.isOpen) {
+      if (activeBenchDialogueEntity && (e.key === "e" || e.key === "E")) {
+        const benchEnt = activeBenchDialogueEntity;
+        activeBenchDialogueEntity = null;
+        dialogue.close();
+        if (mySitting && seatedEntityId === benchEnt.id) standUp();
+        else sitOnEntity(benchEnt);
+        e.preventDefault();
+        return;
+      }
+      const dlgRes = dialogue.handleKey(e.key);
+      if (!dialogue.isOpen) {
+        activeBenchDialogueEntity = null;
+        lastModalDismissAt = performance.now();
+      }
+      if (dlgRes === "handled") { e.preventDefault(); return; }
+      // "dismiss_and_move": dialogue closed on movement key — fall through so player walks immediately
+    }
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.key === "Enter") { hud.chatInput.focus(); e.preventDefault(); return; }
+    if (e.key === "Escape") {
+      if (minimap?.isExpanded) { minimap.setExpanded(false); lastModalDismissAt = performance.now(); e.preventDefault(); return; }
+      if (mySitting) { standUp(); e.preventDefault(); return; }
+      if (player.engagedTarget) { player.engagedTarget = null; e.preventDefault(); return; }
+      if (activeInterior && performance.now() - lastModalDismissAt > 800) { exitBuilding(); e.preventDefault(); return; }
+    }
+    if ((e.key === "m" || e.key === "M") && !activeInterior) { void ensureMinimap(true); e.preventDefault(); return; }
+    if ((e.key === "b" || e.key === "B") && !activeInterior) {
+      setVehicle(((myVehicle + 1) % 3) as VehicleKind, true);
+      e.preventDefault();
+      return;
+    }
+    if ((e.key === "r" || e.key === "R") && myVehicle !== 0 && !activeInterior) {
+      setVehicle(0, true);
+      e.preventDefault();
+      return;
+    }
+    if (e.key === "e" || e.key === "E") {
+      if (mySitting) { standUp(); e.preventDefault(); return; }
+      if (activeInterior && nearbyStation) { interactWithStation(nearbyStation); e.preventDefault(); return; }
+      if (!activeInterior && nearbyDoor) { enterBuilding(nearbyDoor.def, nearbyDoor.door); e.preventDefault(); return; }
+      if (player.nearbyTarget) { interactWith(player.nearbyTarget); e.preventDefault(); return; }
+      if (activeInterior && nearbyPortal) { usePortal(nearbyPortal); e.preventDefault(); return; }
+    }
+    if (mySitting) {
+      const lower = e.key.toLowerCase();
+      let dirVec: { dx: number; dy: number } | null = null;
+      if (lower === "w" || e.key === "ArrowUp") dirVec = { dx: 0, dy: 1 };
+      else if (lower === "s" || e.key === "ArrowDown") dirVec = { dx: 0, dy: -1 };
+      else if (lower === "a" || e.key === "ArrowLeft") dirVec = { dx: -1, dy: 0 };
+      else if (lower === "d" || e.key === "ArrowRight") dirVec = { dx: 1, dy: 0 };
+      if (dirVec) {
+        standUp(true, dirVec);
+        e.preventDefault();
+        return;
+      }
+    }
+    if (player.onKeyDown(e.key)) { pendingStation = null; e.preventDefault(); }
+  });
+  window.addEventListener("keyup", (e) => player.onKeyUp(e.key));
+  window.addEventListener("blur", () => player.clearInput());
+
+  let pointerDownPos: Vec2 | null = null;
+  let editorConsumedDown = false;
+  canvas.addEventListener("pointerdown", (e) => {
+    pointerDownPos = { x: e.clientX, y: e.clientY };
+    if (document.activeElement === hud.chatInput) hud.chatInput.blur();
+    // Capture keyboard focus inside cross-origin X.com Player Card iframes so WASD/Arrows don't scroll the host timeline
+    try {
+      window.focus();
+      canvas.focus({ preventScroll: true });
+    } catch {}
+    if (!activeInterior && editor) {
+      const wpx = renderer.screenToWorldPx(e.clientX, e.clientY);
+      editorConsumedDown = editor.onPointerDown(wpx, grid.pixelToTile(wpx.x, wpx.y), e.shiftKey);
+    } else {
+      editorConsumedDown = false;
+    }
+  });
+  canvas.addEventListener("pointermove", (e) => {
+    if (!activeInterior && editor?.enabled) {
+      const wpx = renderer.screenToWorldPx(e.clientX, e.clientY);
+      editor.onPointerMove(wpx, grid.pixelToTile(wpx.x, wpx.y));
+    }
+  });
+  const finishEditorOrClick = (e: PointerEvent) => {
+    const consumed = (!activeInterior && (editor?.onPointerUp() ?? false)) || editorConsumedDown;
+    editorConsumedDown = false;
+    if (consumed) { pointerDownPos = null; return; }
+    if (!pointerDownPos) return;
+    const drag = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
+    pointerDownPos = null;
+    if (drag > 14 || (!activeInterior && editor?.enabled && e.shiftKey)) return;
+
+    // Clicking/tapping outside modals on the canvas dismisses them cleanly
+    if (minimap?.isExpanded) {
+      minimap.setExpanded(false);
+      buzz("light");
+      return;
+    }
+    if (hud.isModalOpen) {
+      hud.closeModals();
+      buzz("light");
+      return;
+    }
+    if (activities?.isOpen) {
+      const wasSimple = activities.isSimpleCard;
+      activities.close();
+      buzz("light");
+      if (wasSimple) {
+        if (mySitting) standUp(false);
+        pendingStation = null;
+        const curGrid = activeGrid();
+        player.walkToTile(renderer.screenToTile(e.clientX, e.clientY, curGrid), curGrid, net.myId);
+      }
+      return;
+    }
+    if (dialogue.isOpen) {
+      activeBenchDialogueEntity = null;
+      dialogue.close();
+      if (mySitting) standUp(false);
+      pendingStation = null;
+      buzz("light");
+      const curGrid = activeGrid();
+      player.walkToTile(renderer.screenToTile(e.clientX, e.clientY, curGrid), curGrid, net.myId);
+      return;
+    }
+
+    const curGrid = activeGrid();
+    const clickedTile = renderer.screenToTile(e.clientX, e.clientY, curGrid);
+    if (mySitting) {
+      const clickedSameBench =
+        seatedEntityId !== null &&
+        Math.hypot(clickedTile.x - player.x, clickedTile.y - player.y) <= 1.0;
+      standUp(false);
+      if (clickedSameBench) return;
+    }
+    if (activeInterior) {
+      for (const st of activeInterior.stations) {
+        if (Math.hypot(clickedTile.x - st.x, clickedTile.y - st.y) <= 1.1) {
+          if (Math.hypot(player.x - st.x, player.y - st.y) <= 1.65) {
+            interactWithStation(st);
+            return;
+          }
+          const app = curGrid.findApproachCell(Math.round(player.toX), Math.round(player.toY), st.x, st.y, net.myId);
+          if (app) {
+            const p = curGrid.findPath(Math.round(player.toX), Math.round(player.toY), app.x, app.y, net.myId, true);
+            if (p) {
+              player.setPath(p);
+              pendingStation = st;
+              player.clickRing = { x: app.x, y: app.y, ok: true, until: performance.now() + 450 };
+              buzz("light");
+              return;
+            }
+          }
+        }
+      }
+      pendingStation = null;
+      player.handleTileClick(clickedTile, curGrid, net.myId, net.npcs, interiorEntities(activeInterior), interactWith);
+      return;
+    }
+    player.handleTileClick(clickedTile, grid, net.myId, net.npcs, interactables, interactWith);
+  };
+  canvas.addEventListener("pointerup", finishEditorOrClick);
+  canvas.addEventListener("pointercancel", () => {
+    editor?.onPointerUp();
+    editorConsumedDown = false;
+    pointerDownPos = null;
+  });
+
+  // Fixed 60 Hz local sim accumulator decoupled from display refresh (net TX stays independently throttled at 15 Hz)
+  const FIXED_DT = 1 / 60;
+  let simAccum = 0;
+  let prev = performance.now();
+
+  const handleWakeup = () => {
+    prev = performance.now();
+    simAccum = 0;
+    net.onWakeup();
+  };
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) {
+      player.clearInput();
+      persistPlayerState(true);
+    }
+    else handleWakeup();
+  });
+  window.addEventListener("pagehide", () => persistPlayerState(true));
+  window.addEventListener("pageshow", (ev) => {
+    if (ev.persisted && !document.hidden) handleWakeup();
+  });
+  document.addEventListener("resume", () => {
+    if (!document.hidden) handleWakeup();
+  });
+  // Spawn-style `page-hidden-clock` OS lid-sleep drift detector (Date.now() vs performance.now())
+  let lastWallNow = Date.now();
+  let lastPerfNow = performance.now();
+  window.setInterval(() => {
+    const wall = Date.now();
+    const perf = performance.now();
+    const drift = (wall - lastWallNow) - (perf - lastPerfNow);
+    lastWallNow = wall;
+    lastPerfNow = perf;
+    if (Math.abs(drift) >= 1500 && !document.hidden) handleWakeup();
+  }, 1000);
+
+  const districtEl = document.getElementById("district-banner");
+  let lastDistrict = "";
+  let lastDistrictInteriorId = "";
+  let lastDistrictTx = NaN;
+  let lastDistrictTy = NaN;
+  let districtHideAt = 0;
+  let lastPromptScanAt = 0;
+
+  function detectDistrict(tx: number, ty: number): string {
+    if (config.districts && config.districts.length > 0) {
+      for (const d of config.districts) {
+        if (tx >= d.x1 && tx <= d.x2 && ty >= d.y1 && ty <= d.y2) return d.name;
+      }
+    }
+    if (ty >= -2 && ty <= 2) {
+      if (tx >= -2 && tx <= 2) return "Vermilion Shrine Bridge · Misty Lake";
+      return "Misty Lake";
+    }
+    if (ty === 3 || ty === -3) return "Misty Lake Promenade";
+    if (ty > 3) return tx < 0 ? "Misty Lake & Scarlet Quarter" : "Youkai Mountain & Boundary Quad";
+    return tx >= 0 ? "Hakurei Shrine & History Quarter" : "Bamboo Forest & Eientei Campus";
+  }
+
+  const profiler = new FrameTimeProfiler();
+  const watchdog = new SlowFrameWatchdog();
+  let watchFrames = 0;
+  let watchAt = performance.now();
+
+  // Reusable render option object (zero per-frame object allocations at 60-120 Hz)
+  const renderOpts = {
+    now: 0,
+    dt: 0,
+    simMs: 0,
+    rttMs: 0,
+    jitterMs: 0,
+    slowLine: undefined as string | undefined,
+    grid,
+    groundImg,
+    tilemap,
+    interior: null as InteriorDef | null,
+    sprites,
+    skins,
+    worldVersion,
+    buildingList,
+    objectList,
+    entities: net.entities,
+    local: player,
+    renderX: player.x,
+    renderY: player.y,
+    myName,
+    mySkinIdx,
+    myVehicle: 0 as VehicleKind,
+    myTyping: false,
+    mySitting: false,
+    dialogueOpen: false,
+    editMode: false,
+    hoverTile: null as Vec2 | null,
+    selectedEntityId: null as string | null,
+  };
+
+  let windowFocused = typeof document === "undefined" ? true : document.hasFocus();
+  let lastRenderAt = 0;
+  window.addEventListener("focus", () => { windowFocused = true; });
+  window.addEventListener("blur", () => { windowFocused = false; });
+
+  function frame(now: number): void {
+    // Skip rendering while tab is hidden; cap to 60 FPS on 120 Hz ProMotion displays and 15 FPS when unfocused
+    if (document.hidden) {
+      requestAnimationFrame(frame);
+      return;
+    }
+    const minFrameMs = windowFocused ? 15.5 : 66;
+    if (lastRenderAt > 0 && now - lastRenderAt < minFrameMs) {
+      requestAnimationFrame(frame);
+      return;
+    }
+    lastRenderAt = now;
+    const perfOn = renderer.perfOn;
+    if (perfOn) profiler.begin(now);
+    const dt = Math.min(0.05, (now - prev) / 1000);
+    prev = now;
+    watchFrames++;
+    if (now - watchAt >= 1000) {
+      const fps = (watchFrames * 1000) / Math.max(1, now - watchAt);
+      watchFrames = 0;
+      watchAt = now;
+      if (watchdog.sample(fps, !document.hidden && bootStage === "shown", now) === "stepdown") {
+        renderer.stepDownQuality();
+      }
+    }
+
+    if (districtEl) {
+      if (activeInterior) {
+        if (activeInterior.id !== lastDistrictInteriorId) {
+          lastDistrictInteriorId = activeInterior.id;
+          const dist = `${activeInterior.title} • ${activeInterior.subtitle}`;
+          lastDistrict = dist;
+          lastDistrictTx = NaN;
+          lastDistrictTy = NaN;
+          districtEl.textContent = dist;
+          districtEl.classList.add("show");
+          districtHideAt = now + 3400;
+        }
+      } else {
+        lastDistrictInteriorId = "";
+        const tx = Math.round(player.x);
+        const ty = Math.round(player.y);
+        if (tx !== lastDistrictTx || ty !== lastDistrictTy) {
+          lastDistrictTx = tx;
+          lastDistrictTy = ty;
+          const dist = detectDistrict(tx, ty);
+          if (dist !== lastDistrict) {
+            lastDistrict = dist;
+            districtEl.textContent = dist;
+            districtEl.classList.add("show");
+            districtHideAt = now + 2400;
+          }
+        }
+      }
+      if (districtHideAt > 0 && now >= districtHideAt) {
+        districtHideAt = 0;
+        districtEl.classList.remove("show");
+      }
+    }
+
+    // Speed calculation: vehicles (Bluebike +65%, Vespa +80%) & café caffeine boost
+    const hasBoost = now < boostUntil;
+    const rideMult = !activeInterior ? (myVehicle === 2 ? 1.8 : myVehicle === 1 ? 1.65 : 1.0) : 1.0;
+    const boostMult = hasBoost ? (rideMult > 1 ? 1.2 : 1.4) : 1.0;
+    player.speed = basePlayerSpeed * rideMult * boostMult;
+    const boostSec = hasBoost ? Math.ceil((boostUntil - now) / 1000) : 0;
+    if (boostSec !== lastBoostSec) {
+      lastBoostSec = boostSec;
+      hud.setBoost(boostSec > 0 ? `${boostLabel} ${boostSec}s` : null);
+    }
+
+    const tSim0 = perfOn ? performance.now() : 0;
+    dialogue.tick(now);
+
+    const curGrid = activeGrid();
+    const locked = dialogue.isOpen || Boolean(activities?.isOpen) || hud.isModalOpen || Boolean(minimap?.isExpanded);
+    simAccum += dt;
+    if (simAccum >= FIXED_DT) {
+      // Rebuild local occupancy only at 30 Hz AND only while player is actually moving/inputting
+      if (player.hasActiveMotion()) {
+        curGrid.clearOccupants();
+        for (const e of net.entities.values()) {
+          if (e.sitting) continue;
+          const dx = e.tx - player.x;
+          const dy = e.ty - player.y;
+          if (dx * dx + dy * dy <= 576) {
+            curGrid.claim(Math.round(e.tx), Math.round(e.ty), e.id);
+          }
+        }
+      }
+      while (simAccum >= FIXED_DT) {
+        player.stepFixed(FIXED_DT, curGrid, net.myId, locked || mySitting, net.entities, interactWith);
+        simAccum -= FIXED_DT;
+      }
+      if (activeInterior && !player.moving) {
+        const portal = interiorPortalAt(activeInterior, player.x, player.y);
+        if (portal && !locked) {
+          usePortal(portal);
+        } else if (isInteriorExitTile(activeInterior, player.x, player.y)) {
+          exitBuilding();
+        } else if (pendingStation && Math.hypot(player.x - pendingStation.x, player.y - pendingStation.y) <= 1.65) {
+          interactWithStation(pendingStation);
+        }
+      }
+      persistPlayerState(false, now);
+
+      // Update nearby prompt at 30 Hz (not 60-120 Hz display refresh)
+      if (now - lastPromptScanAt >= 33) {
+        lastPromptScanAt = now;
+        if (activeInterior && !mySitting) {
+          player.nearbyTarget = null;
+          nearbyStation = null;
+          nearbyPortal = null;
+          nearbyDoor = null;
+          if (!locked) {
+            let bestD2 = 1.65 * 1.65;
+            for (let i = 0; i < activeInterior.stations.length; i++) {
+              const st = activeInterior.stations[i];
+              const sdx = st.x - player.x;
+              const sdy = st.y - player.y;
+              const d2 = sdx * sdx + sdy * sdy;
+              if (d2 < bestD2) {
+                bestD2 = d2;
+                nearbyStation = st;
+              }
+            }
+          }
+          // Indoor NPCs, inspectable props and seats (stations win when both are in reach)
+          const nearby = nearbyStation ? null : player.findNearby(locked, net.npcs, interiorEntities(activeInterior));
+          if (!nearbyStation && !nearby && !locked && activeInterior.portals) {
+            for (const pt of activeInterior.portals) {
+              if (pt.tiles.some((t) => Math.hypot(t.x - player.x, t.y - player.y) <= 1.5)) {
+                nearbyPortal = pt;
+                break;
+              }
+            }
+          }
+          if (nearbyStation) {
+            hud.setTalkPrompt(`${nearbyStation.icon} ${nearbyStation.label}`, "station", true);
+          } else if (nearby) {
+            const seat = nearby.kind === "world" && isBenchEntity(nearby.entity);
+            const seatLabel = nearby.kind === "world" && nearby.entity.sprite?.includes("table") ? "Reading Chair" : "Bench";
+            hud.setTalkPrompt(seat ? seatLabel : getNearbyPromptLabel(nearby, config), seat ? "sit" : nearby.kind, Boolean(player.engagedTarget));
+          } else if (nearbyPortal) {
+            hud.setTalkPrompt(nearbyPortal.label, "enter", false);
+          } else {
+            hud.setTalkPrompt(null, "station", false);
+          }
+        } else if (mySitting) {
+          nearbyStation = null;
+          player.nearbyTarget = null;
+          hud.setTalkPrompt("Stand Up 🪑 (E / WASD)", "stand", true);
+        } else {
+          nearbyStation = null;
+          nearbyPortal = null;
+          nearbyDoor = null;
+          if (!locked && !editor?.enabled) {
+            for (const d of allInteriorDoors()) {
+              if (Math.hypot(d.door.x - player.x, d.door.y - player.y) <= 1.6) {
+                nearbyDoor = d;
+                break;
+              }
+            }
+          }
+          const nearby = player.findNearby(locked || Boolean(editor?.enabled), net.npcs, interactables);
+          const enterDef = nearby?.kind === "world" ? getInteriorForBuilding(nearby.entity.id) : undefined;
+          const isRideDock =
+            nearby?.kind === "world" &&
+            (nearby.entity.interactPreset === "bluebike" || Boolean(nearby.entity.sprite?.includes("bluebike")));
+          const isSeat = nearby?.kind === "world" && isBenchEntity(nearby.entity);
+          const isCafeSeat = isSeat && Boolean(nearby?.entity.sprite?.includes("cafe_table"));
+          const nearbyLabel = enterDef
+            ? enterDef.doorLabel
+            : isRideDock
+              ? "Bluebike / Vespa"
+              : isSeat
+                ? (isCafeSeat ? "Café Chair" : "Bench")
+                : getNearbyPromptLabel(nearby, config);
+          if (nearbyDoor) {
+            hud.setTalkPrompt(nearbyDoor.door.label, "enter", false);
+          } else {
+            hud.setTalkPrompt(
+              nearbyLabel,
+              enterDef ? "enter" : isRideDock ? "ride" : isSeat ? "sit" : (nearby?.kind ?? "npc"),
+              Boolean(player.engagedTarget)
+            );
+          }
+        }
+      }
+    }
+    player.decayVisualError(dt);
+    const simAlpha = simAccum / FIXED_DT;
+    const renderX = player.prevX + (player.x - player.prevX) * simAlpha + player.visErrX;
+    const renderY = player.prevY + (player.y - player.prevY) * simAlpha + player.visErrY;
+
+    const myTyping = hud.isTyping(now);
+    if (perfOn) profiler.to(FramePhase.Net, performance.now());
+    net.maybeSendPing(now);
+    net.maybeSendPos(
+      now,
+      player.x,
+      player.y,
+      player.dir,
+      player.moving,
+      player.stepParity,
+      activeInterior ? 0 : myVehicle,
+      myTyping,
+      mySitting
+    );
+    net.tickEntities(now, dt);
+
+    const simMs = perfOn ? performance.now() - tSim0 : 0;
+    if (perfOn) profiler.to(FramePhase.Render, performance.now());
+    renderOpts.now = now;
+    renderOpts.dt = dt;
+    renderOpts.simMs = simMs;
+    renderOpts.rttMs = net.clock.rttMs;
+    renderOpts.jitterMs = net.jitterMs;
+    renderOpts.slowLine = perfOn ? profiler.lastSummary(now) : undefined;
+    renderOpts.grid = activeGrid();
+    renderOpts.groundImg = groundImg;
+    renderOpts.tilemap = tilemap;
+    renderOpts.interior = activeInterior;
+    renderOpts.worldVersion = worldVersion;
+    renderOpts.buildingList = buildingList;
+    renderOpts.objectList = objectList;
+    renderOpts.renderX = renderX;
+    renderOpts.renderY = renderY;
+    renderOpts.myName = myName;
+    renderOpts.mySkinIdx = mySkinIdx;
+    renderOpts.myVehicle = activeInterior ? 0 : myVehicle;
+    renderOpts.myTyping = myTyping;
+    renderOpts.mySitting = mySitting;
+    renderOpts.dialogueOpen = dialogue.isOpen || Boolean(activities?.isOpen);
+    renderOpts.editMode = !activeInterior && Boolean(editor?.enabled);
+    renderOpts.hoverTile = editor?.hoverTile ?? null;
+    renderOpts.selectedEntityId = editor?.selectedEntityId ?? null;
+    renderer.render(renderOpts);
+
+    if (perfOn) profiler.to(FramePhase.Hud, performance.now());
+    minimap?.render(now);
+
+    if (bootCurtain && (spawnAtlasReady || now >= curtainFallbackAt)) {
+      bootStage = "shown";
+      window.clearTimeout(stallTimer1);
+      window.clearTimeout(stallTimer2);
+      bootCurtain.classList.add("gone");
+      bootCurtain = null;
+      // Stream non-spawn world atlas strictly after first frame is revealed
+      loadWorldAtlas();
+      // Interior art packs (code-split procedural painters) load in idle time so doors open instantly
+      const prefetchArt = () => {
+        for (const def of INTERIORS) if (def.art) void loadArtPack(def.art);
+      };
+      const ric = (window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => void }).requestIdleCallback;
+      if (ric) ric(prefetchArt, { timeout: 4000 });
+      else setTimeout(prefetchArt, 1500);
+    }
+
+    if (perfOn) profiler.end(performance.now());
+    requestAnimationFrame(frame);
+  }
+
+  let bootCurtain = document.getElementById("boot-curtain");
+  const curtainFallbackAt = performance.now() + 800;
+  requestAnimationFrame(frame);
+}
+
+boot().catch((err) => {
+  console.error(err);
+  const el = document.getElementById("status");
+  if (el) el.textContent = "load error";
+});

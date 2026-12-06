@@ -1,0 +1,1409 @@
+import { TownGrid, Vec2 } from "../shared/grid";
+import { allInteriorDoors, InteriorDef, INTERIORS, interiorsVersion } from "../shared/interiors";
+import { Dir, VehicleKind } from "../shared/protocol";
+import type { InteriorRenderer } from "./interior";
+import type { ArtObject, BakedZone, ViewRect } from "./interiorart/types";
+import { AtlasLabel, kthSmallest, LabelAtlas } from "./labelatlas";
+import { InlineSpan, MarkdownLine, MarkdownLineKind, parseMarkdownLines } from "./markdown";
+import { RemoteEntity } from "./net";
+import { LocalPlayer } from "./player";
+import { SkinDef, SpriteBank, SpriteRef, WorldEntityDef } from "./sprites";
+import { TileMapRenderer } from "./tilemap";
+
+interface CharSlot {
+  px: number;
+  py: number;
+  sprite: string;
+  dir: Dir;
+  moving: boolean;
+  parity: number;
+  phase: number;
+  name: string;
+  chat: string;
+  isLocal: boolean;
+  isNpc: boolean;
+  talking: boolean;
+  thought: boolean;
+  vehicle: VehicleKind;
+  sitting: boolean;
+  scale: number;
+  /** Squared pixel distance to the local player (crowd label LOD). */
+  distSq: number;
+}
+
+export interface SortedPlacement extends WorldEntityDef {
+  sortY: number;
+  // Lazily resolved pixel bounds for zero-allocation static rendering
+  _img?: SpriteRef;
+  _drawX?: number;
+  _drawY?: number;
+  _w?: number;
+  _h?: number;
+  _bottomY?: number;
+  _layer?: number;
+  _visStamp?: number;
+  _bobs?: boolean;
+}
+
+interface DrawItem {
+  bottomY: number;
+  layer: number;
+  char: CharSlot | null;
+  ent: SortedPlacement | null;
+  art: ArtObject | null;
+}
+
+interface CachedSpriteLabel {
+  canvas: HTMLCanvasElement;
+  w: number;
+  h: number;
+  /** Frame number of the last draw (frame-stamped LRU: hits never touch the Map). */
+  lastUsed: number;
+  bytes: number;
+}
+
+const CHUNK_SHIFT = 8; // 256px spatial chunks for static buildings & objects
+const LABEL_SCALE = 2; // 2x supersampled offscreen text for crisp zoomed rendering
+const LABEL_ATLAS_SIZE = 1024; // one shared 1024x1024 nameplate texture (~4 MB)
+// Per-frame creation budgets: joining a crowd never bakes hundreds of labels/bubbles in one frame
+const NEW_LABELS_PER_FRAME = 12;
+const NEW_BUBBLES_PER_FRAME = 3;
+// Chat bubbles are unique text: cap them by count and bytes, and free them shortly after chats expire
+const BUBBLE_CACHE_MAX = 160;
+const BUBBLE_BYTES_MAX = 16 * 1024 * 1024;
+const BUBBLE_IDLE_FRAMES = 180;
+// Crowd level-of-detail: above this many visible characters, only the nearest ones (plus anyone
+// chatting/typing) get nameplates
+const CROWD_LOD_CHARS = 60;
+const CROWD_LOD_LABELS = 24;
+// Skip the spawn pop-in animation when many characters appear at once (room change, teleport)
+const POP_IN_MAX = 20;
+const CIURA_GAPS = [701, 301, 132, 57, 23, 10, 4, 1] as const;
+const TYPING_FRAMES = ["✎ •", "✎ ••", "✎ •••"];
+
+function isBobbingSprite(sp?: string): boolean {
+  return Boolean(
+    sp && (sp.endsWith("charles_sailboat.png") || sp.endsWith("swan_boat.png") || sp.endsWith("charles_rowing_shell.png"))
+  );
+}
+
+export class TownRenderer {
+  readonly ctx: CanvasRenderingContext2D;
+  cam = { x: 0, y: 0, zoom: 2 };
+  perfOn = new URLSearchParams(location.search).has("perf");
+
+  private perfHud: HTMLElement;
+  private vw = 0;
+  private vh = 0;
+  private rectLeft = 0;
+  private rectTop = 0;
+  private rectW = 1;
+  private rectH = 1;
+  private dpr = 1;
+  private dprScale = 1;
+  private fpsSmooth = 60;
+  private simMsSmooth = 0;
+  private drawMsSmooth = 0;
+  private lastPerfPaint = 0;
+
+  private charPool: CharSlot[] = [];
+  private activeChars: CharSlot[] = [];
+  private drawPool: DrawItem[] = [];
+  private drawCount = 0;
+
+  // Static spatial chunk index rebuilt only when outdoor world entities, grid, or sprite loads change
+  private chunkMap = new Map<number, SortedPlacement[]>();
+  private indexedWorldVer = -1;
+  private indexedSpriteVer = -1;
+  private indexedGrid: TownGrid | null = null;
+  private visStamp = 0;
+
+  // Nameplates live in one shared atlas texture; lookups are color -> name (no per-frame key strings)
+  private labelAtlas: LabelAtlas | null = null;
+  private labelAtlasResetFrame = -1;
+  private nameLabels = new Map<string, Map<string, AtlasLabel>>();
+  private frameNo = 0;
+  private labelBudget = 0;
+  private bubbleBudget = 0;
+  private bubbleBytes = 0;
+  private labelCutoffSq = Infinity;
+  private lodScratch = new Float64Array(256);
+  private chatBubbleCache = new Map<string, CachedSpriteLabel>();
+  private typingBubbleCache = new Map<string, CachedSpriteLabel>();
+  private iconBubbleCache = new Map<string, CachedSpriteLabel>();
+  private measureCtx: CanvasRenderingContext2D;
+  private interiorRenderer: InteriorRenderer | null = null;
+  private interiorRendererPromise: Promise<InteriorRenderer | null> | null = null;
+  private interiorHashes: Record<string, string> = {};
+  private cachedInteriorId = "";
+  private cachedInteriorProps: SortedPlacement[] = [];
+  private cachedInteriorPropsComplete = false;
+  private fadeAlpha = 0;
+  private fadeHold = false;
+  private visDoorX = new Int32Array(32);
+  private visDoorY = new Int32Array(32);
+  private readonly viewRect: ViewRect = { minX: 0, minY: 0, maxX: 0, maxY: 0 };
+
+  triggerFade(): void {
+    this.fadeHold = false;
+    this.fadeAlpha = 1;
+  }
+
+  holdFade(): void {
+    this.fadeAlpha = 1;
+    this.fadeHold = true;
+  }
+
+  releaseFade(): void {
+    this.fadeHold = false;
+  }
+
+  private loadInteriorRenderer(): Promise<InteriorRenderer | null> {
+    if (this.interiorRenderer) return Promise.resolve(this.interiorRenderer);
+    if (!this.interiorRendererPromise) {
+      this.interiorRendererPromise = import("./interior")
+        .then(({ InteriorRenderer }) => {
+          const ir = new InteriorRenderer();
+          ir.setHashes(this.interiorHashes);
+          this.interiorRenderer = ir;
+          return ir;
+        })
+        .catch(() => {
+          this.interiorRendererPromise = null;
+          return null;
+        });
+    }
+    return this.interiorRendererPromise;
+  }
+
+  ensureInteriorRenderer(): void {
+    void this.loadInteriorRenderer();
+  }
+
+  async ensureInteriorRendererReady(sprites: SpriteBank): Promise<void> {
+    const ir = await this.loadInteriorRenderer();
+    if (!ir) return;
+    await ir.ensurePropsAtlas(sprites);
+    this.cachedInteriorPropsComplete = false;
+  }
+
+  setInteriorHashes(hashes: Record<string, string>): void {
+    this.interiorHashes = hashes;
+    this.interiorRenderer?.setHashes(hashes);
+  }
+
+  invalidateInteriorImage(relPath: string): void {
+    this.interiorRenderer?.invalidateImage(relPath);
+  }
+
+  snapCamera(px: number, py: number): void {
+    this.cam.x = px;
+    this.cam.y = py;
+  }
+
+  constructor(private canvas: HTMLCanvasElement, startPx: Vec2) {
+    this.ctx = canvas.getContext("2d", { alpha: false })!;
+    const mc = document.createElement("canvas");
+    mc.width = 1;
+    mc.height = 1;
+    this.measureCtx = mc.getContext("2d")!;
+    this.cam.x = startPx.x;
+    this.cam.y = startPx.y;
+    this.perfHud = document.getElementById("perf-hud")!;
+    this.perfHud.classList.toggle("open", this.perfOn);
+    this.resize();
+    window.addEventListener("resize", () => this.resize());
+    window.visualViewport?.addEventListener("resize", () => this.resize());
+  }
+
+  togglePerf(): void {
+    this.perfOn = !this.perfOn;
+    this.perfHud.classList.toggle("open", this.perfOn);
+  }
+
+  stepDownQuality(): boolean {
+    if (this.dprScale <= 0.5) return false;
+    // On Retina (>=1.75x) displays, drop straight to 0.5 (integer 1.0x DPR) instead of fractional 1.5x shimmer
+    const isRetina = (window.devicePixelRatio || 1) >= 1.75;
+    this.dprScale = isRetina || this.dprScale <= 0.75 ? 0.5 : 0.75;
+    this.resize();
+    return true;
+  }
+
+  resize(): void {
+    this.vw = window.innerWidth;
+    this.vh = window.innerHeight;
+    // Cap backing store to ~1080p (~2.1M px): phones & embedded cards stay at crisp 2x DPR,
+    // while large Retina desktop windows step cleanly to integer 1.0x DPR (4x less GPU/WindowServer fill-rate
+    // with razor-sharp 2x nearest-neighbor pixel art and zero fractional shimmer).
+    const nativeDpr = Math.min(window.devicePixelRatio || 1, 2);
+    const maxPx = 1920 * 1080;
+    const area = Math.max(1, this.vw * this.vh);
+    const fitDpr = Math.sqrt(maxPx / area);
+    let rawDpr = nativeDpr * this.dprScale;
+    if (rawDpr > fitDpr) {
+      rawDpr = fitDpr >= 1 ? 1 : Math.max(0.5, fitDpr);
+    }
+    this.dpr = Math.max(0.5, rawDpr);
+    const bw = Math.floor(this.vw * this.dpr) & ~1;
+    const bh = Math.floor(this.vh * this.dpr) & ~1;
+    this.canvas.width = Math.max(2, bw);
+    this.canvas.height = Math.max(2, bh);
+    this.canvas.style.width = `${bw / this.dpr}px`;
+    this.canvas.style.height = `${bh / this.dpr}px`;
+    const rect = this.canvas.getBoundingClientRect();
+    this.rectLeft = rect.left;
+    this.rectTop = rect.top;
+    this.rectW = rect.width || this.vw || 1;
+    this.rectH = rect.height || this.vh || 1;
+    this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    this.cam.zoom = Math.min(this.vw, this.vh) < 360 ? 1 : 2;
+  }
+
+  /** Visible world area in tiles at the current zoom (reported to the server to size this client's AOI). */
+  viewTiles(tileSize = 32): { w: number; h: number } {
+    const z = this.cam.zoom || 1;
+    return { w: this.vw / z / tileSize, h: this.vh / z / tileSize };
+  }
+
+  screenToWorldPx(clientX: number, clientY: number): Vec2 {
+    return {
+      x: this.cam.x + (clientX - this.rectLeft - this.rectW / 2) / this.cam.zoom,
+      y: this.cam.y + (clientY - this.rectTop - this.rectH / 2) / this.cam.zoom,
+    };
+  }
+
+  screenToTile(clientX: number, clientY: number, grid: TownGrid): Vec2 {
+    const px = this.screenToWorldPx(clientX, clientY);
+    return grid.pixelToTile(px.x, px.y);
+  }
+
+  private rebuildStaticChunks(
+    buildingList: SortedPlacement[],
+    objectList: SortedPlacement[],
+    grid: TownGrid,
+    sprites: SpriteBank
+  ): void {
+    this.chunkMap.clear();
+    const originX = grid.originX;
+    const maxY = grid.originY + grid.height - 1;
+    const ts = grid.tileSize;
+
+    const indexList = (list: SortedPlacement[], layer: number) => {
+      for (let i = 0; i < list.length; i++) {
+        const p = list[i];
+        p._layer = layer;
+        p._bobs = isBobbingSprite(p.sprite);
+        const img = p.sprite ? sprites.get(p.sprite) : null;
+        let minX: number;
+        let minY: number;
+        let maxX: number;
+        let maxYpx: number;
+        if (img) {
+          const w = img.w;
+          const h = img.h;
+          const pivX0 = p.pivotX ?? w / 2;
+          const pivY0 = p.pivotY ?? h / 2;
+          const worldPxX = (p.x + 0.5 + (p.offX ?? 0) - originX) * ts;
+          const worldPxY = (maxY - (p.y + 0.5 + (p.offY ?? 0)) + 1.0) * ts;
+          const drawY = Math.round(worldPxY - (h - pivY0));
+          const drawX = p.flipX ? Math.round(worldPxX - (w - pivX0)) : Math.round(worldPxX - pivX0);
+          p._img = img;
+          p._drawX = drawX;
+          p._drawY = drawY;
+          p._w = w;
+          p._h = h;
+          p._bottomY = drawY + h;
+          minX = drawX;
+          minY = drawY;
+          maxX = drawX + w;
+          maxYpx = drawY + h;
+        } else {
+          p._img = undefined;
+          p._bottomY = p.sortY;
+          const cx = (p.x - originX) * ts;
+          minX = cx - 96;
+          maxX = cx + 96;
+          minY = p.sortY - 192;
+          maxYpx = p.sortY + 32;
+        }
+        const cx0 = Math.floor(minX) >> CHUNK_SHIFT;
+        const cx1 = Math.floor(maxX) >> CHUNK_SHIFT;
+        const cy0 = Math.floor(minY) >> CHUNK_SHIFT;
+        const cy1 = Math.floor(maxYpx) >> CHUNK_SHIFT;
+        for (let cx = cx0; cx <= cx1; cx++) {
+          const base = (cx + 1024) << 11;
+          for (let cy = cy0; cy <= cy1; cy++) {
+            const key = base | (cy + 1024);
+            let bucket = this.chunkMap.get(key);
+            if (!bucket) {
+              bucket = [];
+              this.chunkMap.set(key, bucket);
+            }
+            bucket.push(p);
+          }
+        }
+      }
+    };
+
+    indexList(buildingList, 10);
+    indexList(objectList, 20);
+  }
+
+  /** Incrementally update only entities whose lazy sprite just finished loading. */
+  private updateDirtyStaticSprites(
+    buildingList: SortedPlacement[],
+    objectList: SortedPlacement[],
+    grid: TownGrid,
+    sprites: SpriteBank,
+    dirty: Set<string>
+  ): void {
+    const originX = grid.originX;
+    const maxY = grid.originY + grid.height - 1;
+    const ts = grid.tileSize;
+
+    const patchList = (list: SortedPlacement[], layer: number) => {
+      for (let i = 0; i < list.length; i++) {
+        const p = list[i];
+        if (!p.sprite || !dirty.has(p.sprite)) continue;
+        const img = sprites.get(p.sprite);
+        if (!img) continue;
+        p._layer = layer;
+        const w = img.w;
+        const h = img.h;
+        const pivX0 = p.pivotX ?? w / 2;
+        const pivY0 = p.pivotY ?? h / 2;
+        const worldPxX = (p.x + 0.5 + (p.offX ?? 0) - originX) * ts;
+        const worldPxY = (maxY - (p.y + 0.5 + (p.offY ?? 0)) + 1.0) * ts;
+        const drawY = Math.round(worldPxY - (h - pivY0));
+        const drawX = p.flipX ? Math.round(worldPxX - (w - pivX0)) : Math.round(worldPxX - pivX0);
+        p._img = img;
+        p._drawX = drawX;
+        p._drawY = drawY;
+        p._w = w;
+        p._h = h;
+        p._bottomY = drawY + h;
+
+        const cx0 = Math.floor(drawX) >> CHUNK_SHIFT;
+        const cx1 = Math.floor(drawX + w) >> CHUNK_SHIFT;
+        const cy0 = Math.floor(drawY) >> CHUNK_SHIFT;
+        const cy1 = Math.floor(drawY + h) >> CHUNK_SHIFT;
+        for (let cx = cx0; cx <= cx1; cx++) {
+          const base = (cx + 1024) << 11;
+          for (let cy = cy0; cy <= cy1; cy++) {
+            const key = base | (cy + 1024);
+            let bucket = this.chunkMap.get(key);
+            if (!bucket) {
+              bucket = [];
+              this.chunkMap.set(key, bucket);
+            }
+            if (!bucket.includes(p)) bucket.push(p);
+          }
+        }
+      }
+    };
+
+    patchList(buildingList, 10);
+    patchList(objectList, 20);
+  }
+
+  render(opts: {
+    now: number;
+    dt: number;
+    simMs: number;
+    rttMs: number;
+    jitterMs?: number;
+    slowLine?: string;
+    grid: TownGrid;
+    groundImg: HTMLImageElement;
+    tilemap: TileMapRenderer | null;
+    interior: InteriorDef | null;
+    sprites: SpriteBank;
+    skins: SkinDef[];
+    worldVersion: number;
+    buildingList: SortedPlacement[];
+    objectList: SortedPlacement[];
+    entities: Map<number, RemoteEntity>;
+    local: LocalPlayer;
+    renderX: number;
+    renderY: number;
+    myName: string;
+    mySkinIdx: number;
+    myVehicle: VehicleKind;
+    myTyping: boolean;
+    mySitting: boolean;
+    dialogueOpen: boolean;
+    editMode: boolean;
+    hoverTile: Vec2 | null;
+    selectedEntityId: string | null;
+  }): void {
+    const {
+      now, dt, simMs, rttMs, jitterMs, slowLine, grid, groundImg, tilemap, interior, sprites, skins, worldVersion,
+      buildingList, objectList, entities, local, renderX, renderY,
+      myName, mySkinIdx, myVehicle, myTyping, mySitting, dialogueOpen, editMode, hoverTile, selectedEntityId,
+    } = opts;
+
+    const tDraw0 = this.perfOn ? performance.now() : 0;
+    if (dt > 0) {
+      this.fpsSmooth = this.fpsSmooth * 0.9 + (1 / dt) * 0.1;
+    }
+    if (this.perfOn) this.simMsSmooth = this.simMsSmooth * 0.85 + simMs * 0.15;
+
+    // Never index outdoor static chunks while inside a building interior (`grid` is the interior's 16x12 grid!)
+    if (!interior) {
+      if (this.indexedWorldVer !== worldVersion || this.indexedGrid !== grid) {
+        this.indexedWorldVer = worldVersion;
+        this.indexedGrid = grid;
+        this.indexedSpriteVer = sprites.loadedVersion;
+        sprites.consumeDirtySprites();
+        this.rebuildStaticChunks(buildingList, objectList, grid, sprites);
+      } else if (this.indexedSpriteVer !== sprites.loadedVersion) {
+        this.indexedSpriteVer = sprites.loadedVersion;
+        const dirty = sprites.consumeDirtySprites();
+        if (dirty === null) {
+          // Atlas batch or reset — full re-index
+          this.rebuildStaticChunks(buildingList, objectList, grid, sprites);
+        } else if (dirty.size > 0) {
+          // Incremental update for only newly loaded lazy sprites (avoids full-town chunkMap rebuild)
+          this.updateDirtyStaticSprites(buildingList, objectList, grid, sprites, dirty);
+        }
+      }
+    }
+
+    const ctx = this.ctx;
+    const originX = grid.originX;
+    const maxY = grid.originY + grid.height - 1;
+    const ts = grid.tileSize;
+    this.frameNo++;
+    this.labelBudget = NEW_LABELS_PER_FRAME;
+    this.bubbleBudget = NEW_BUBBLES_PER_FRAME;
+    if ((this.frameNo & 127) === 0) this.sweepChatBubbles();
+
+    // Inline tileToPixel for local target (zero Vec2 allocation)
+    const targetPxX = (renderX + 0.5 - originX) * ts;
+    const targetPxY = (maxY - renderY + 0.5) * ts;
+    const camAlpha = 1 - Math.exp(-dt * 8);
+    this.cam.x += (targetPxX - this.cam.x) * camAlpha;
+    this.cam.y += (targetPxY - this.cam.y) * camAlpha;
+
+    const vw = this.vw;
+    const vh = this.vh;
+    const zoom = this.cam.zoom;
+    const halfW = vw / (2 * zoom);
+    const halfH = vh / (2 * zoom);
+    const worldW = interior ? interior.width * 32 : tilemap ? tilemap.widthPx : groundImg.width > 0 ? groundImg.width : grid.width * ts;
+    const worldH = interior ? interior.height * 32 : tilemap ? tilemap.heightPx : groundImg.height > 0 ? groundImg.height : grid.height * ts;
+    if (worldW <= halfW * 2) this.cam.x = worldW / 2;
+    else this.cam.x = Math.max(halfW, Math.min(worldW - halfW, this.cam.x));
+    if (worldH <= halfH * 2) this.cam.y = worldH / 2;
+    else this.cam.y = Math.max(halfH, Math.min(worldH - halfH, this.cam.y));
+
+    const viewMinX = this.cam.x - halfW;
+    const viewMaxX = this.cam.x + halfW;
+    const viewMinY = this.cam.y - halfH;
+    const viewMaxY = this.cam.y + halfH;
+
+    const dpr = this.dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.imageSmoothingEnabled = false;
+    // Skip full-screen fillRect overdraw when opaque outdoor tilemap covers 100% of the viewport
+    if (interior || !tilemap || viewMinX < 0 || viewMinY < 0 || viewMaxX > worldW || viewMaxY > worldH) {
+      ctx.fillStyle = interior ? (this.interiorRenderer?.getBgColor(interior) ?? "#1b1918") : "#1b1918";
+      ctx.fillRect(0, 0, vw, vh);
+    }
+
+    // Direct world transform without per-frame ctx.save()/restore(), snapped to physical pixels for smooth panning
+    const worldScale = dpr * zoom;
+    const worldTx = Math.round((vw / 2 - this.cam.x * zoom) * dpr);
+    const worldTy = Math.round((vh / 2 - this.cam.y * zoom) * dpr);
+    ctx.setTransform(worldScale, 0, 0, worldScale, worldTx, worldTy);
+
+    const zone: BakedZone | null = interior && this.interiorRenderer ? this.interiorRenderer.zoneFor(interior) : null;
+    const view = this.viewRect;
+    view.minX = viewMinX;
+    view.minY = viewMinY;
+    view.maxX = viewMaxX;
+    view.maxY = viewMaxY;
+    if (zone) {
+      // Art-pack interior: draw only the visible part of the baked background
+      const bg = zone.background;
+      const sx = Math.max(0, Math.floor(viewMinX));
+      const sy = Math.max(0, Math.floor(viewMinY));
+      const ex = Math.min(bg.width, Math.ceil(viewMaxX));
+      const ey = Math.min(bg.height, Math.ceil(viewMaxY));
+      if (ex > sx && ey > sy) ctx.drawImage(bg, sx, sy, ex - sx, ey - sy, sx, sy, ex - sx, ey - sy);
+      zone.drawUnder?.(ctx, now, view);
+    } else if (interior) {
+      if (!this.interiorRenderer) {
+        this.ensureInteriorRenderer();
+      } else {
+        // Themed room (also the placeholder while an art pack loads): props/rugs come from the interior atlas
+        if (!interior.art && ((interior.props && interior.props.length > 0) || (interior.rugs && interior.rugs.length > 0))) {
+          void this.interiorRenderer.ensurePropsAtlas(sprites);
+        }
+        this.interiorRenderer.draw(ctx, interior, now, sprites);
+      }
+    } else if (tilemap) {
+      tilemap.draw(ctx, viewMinX, viewMinY, viewMaxX, viewMaxY, now);
+    } else {
+      const sx = Math.max(0, Math.floor(viewMinX));
+      const sy = Math.max(0, Math.floor(viewMinY));
+      const ex = Math.min(groundImg.width, Math.ceil(viewMaxX));
+      const ey = Math.min(groundImg.height, Math.ceil(viewMaxY));
+      if (ex > sx && ey > sy) {
+        ctx.drawImage(groundImg, sx, sy, ex - sx, ey - sy, sx, sy, ex - sx, ey - sy);
+      }
+    }
+
+    // Subtle animated gold doorstep markers on outdoor enterable buildings (batched, zero per-frame string allocs)
+    if (!interior) {
+      let visDoors = 0;
+      const dMinX = viewMinX - 32;
+      const dMaxX = viewMaxX + 32;
+      const dMinY = viewMinY - 32;
+      const dMaxY = viewMaxY + 32;
+      const doors = this.doorMarkers();
+      for (let i = 0; i < doors.length; i++) {
+        const door = doors[i];
+        const dpx = (door.x + 0.5 - originX) * ts;
+        const dpy = (maxY - door.y + 0.5) * ts;
+        if (dpx < dMinX || dpx > dMaxX || dpy < dMinY || dpy > dMaxY) continue;
+        if (visDoors >= this.visDoorX.length) {
+          const nextX = new Int32Array(this.visDoorX.length * 2);
+          const nextY = new Int32Array(this.visDoorY.length * 2);
+          nextX.set(this.visDoorX);
+          nextY.set(this.visDoorY);
+          this.visDoorX = nextX;
+          this.visDoorY = nextY;
+        }
+        this.visDoorX[visDoors] = Math.round(dpx);
+        this.visDoorY[visDoors] = Math.round(dpy);
+        visDoors++;
+      }
+      if (visDoors > 0) {
+        const pulse = 0.55 + 0.35 * Math.sin(now * 0.005);
+        const bobY = Math.round(Math.sin(now * 0.005) * 1.5);
+        // Pass 1: all glowing doorway mats
+        ctx.fillStyle = "#facc15";
+        ctx.globalAlpha = pulse * 0.22;
+        for (let i = 0; i < visDoors; i++) {
+          ctx.fillRect(this.visDoorX[i] - 10, this.visDoorY[i] - 6, 20, 12);
+        }
+        // Pass 2: all pixel chevrons pointing north into doorways
+        ctx.fillStyle = "#fef08a";
+        ctx.globalAlpha = pulse;
+        for (let i = 0; i < visDoors; i++) {
+          const cx = this.visDoorX[i];
+          const cy = this.visDoorY[i] - 2 + bobY;
+          ctx.fillRect(cx - 1, cy - 3, 2, 2);
+          ctx.fillRect(cx - 3, cy - 1, 6, 2);
+          ctx.fillRect(cx - 5, cy + 1, 3, 2);
+          ctx.fillRect(cx + 2, cy + 1, 3, 2);
+        }
+        ctx.globalAlpha = 1;
+      }
+    }
+
+    // Viewport-culled edit-mode walkable overlay
+    if (editMode && !interior) {
+      ctx.fillStyle = "rgba(34, 197, 94, 0.24)";
+      const lx0 = Math.max(0, Math.floor(viewMinX / ts));
+      const lx1 = Math.min(grid.width - 1, Math.ceil(viewMaxX / ts));
+      const row0 = Math.max(0, Math.floor(viewMinY / ts));
+      const row1 = Math.min(grid.height - 1, Math.ceil(viewMaxY / ts));
+      for (let row = row0; row <= row1; row++) {
+        const ly = grid.height - 1 - row;
+        const rowBase = ly * grid.width;
+        const py = row * ts + 1;
+        for (let lx = lx0; lx <= lx1; lx++) {
+          if (grid.walkable[rowBase + lx]) {
+            ctx.fillRect(lx * ts + 1, py, ts - 2, ts - 2);
+          }
+        }
+      }
+      if (hoverTile) {
+        const hpx = (hoverTile.x + 0.5 - originX) * ts;
+        const hpy = (maxY - hoverTile.y + 0.5) * ts;
+        ctx.strokeStyle = "#fde047";
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(hpx - 16, hpy - 16, 32, 32);
+      }
+    }
+
+    if (local.clickRing && now < local.clickRing.until) {
+      const rpx = (local.clickRing.x + 0.5 - originX) * ts;
+      const rpy = (maxY - local.clickRing.y + 0.5) * ts;
+      const rem = Math.max(0, Math.min(1, (local.clickRing.until - now) / 450));
+      const radius = 4 + (1 - rem) * 10;
+      ctx.globalAlpha = rem * 0.9;
+      ctx.strokeStyle = local.clickRing.ok ? "#ffffff" : "#ef4444";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(rpx, rpy, radius, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
+
+    // Frustum-culled active character assembly (zero off-screen char sorting/text cost)
+    const charMinX = viewMinX - 56;
+    const charMaxX = viewMaxX + 56;
+    const charMinY = viewMinY - 72;
+    const charMaxY = viewMaxY + 56;
+    const skinCount = skins.length;
+
+    this.activeChars.length = 0;
+    let poppingIn = 0;
+    for (const r of entities.values()) {
+      const px = (r.x + 0.5 - originX) * ts;
+      const py = (maxY - r.y + 0.5) * ts;
+      if (px < charMinX || px > charMaxX || py < charMinY || py > charMaxY) continue;
+      const age = (now - r.spawnedAt) / 180;
+      const c = this.allocChar();
+      const ddx = px - targetPxX;
+      const ddy = py - targetPxY;
+      c.distSq = ddx * ddx + ddy * ddy;
+      c.px = px;
+      c.py = py;
+      c.sprite = skins[r.skinIdx % skinCount]?.sprite ?? "characters/player.png";
+      c.dir = r.dir;
+      c.moving = r.moving;
+      c.parity = r.stepParity;
+      c.phase = r.animTime % 1;
+      c.name = r.name;
+      c.chat = now < r.chatUntil ? r.chatText : "";
+      c.isLocal = false;
+      c.isNpc = r.isNpc;
+      c.talking = r.talking;
+      c.thought = r.thought;
+      c.vehicle = r.vehicle;
+      c.sitting = r.sitting;
+      if (age >= 1) {
+        c.scale = 1;
+      } else {
+        const inv = 1 - Math.max(0, age);
+        c.scale = 1 - inv * inv * inv;
+      }
+      if (c.scale < 0.99) poppingIn++;
+    }
+    if (poppingIn > POP_IN_MAX) {
+      for (let i = 0; i < this.activeChars.length; i++) this.activeChars[i].scale = 1;
+    }
+    this.labelCutoffSq = this.computeLabelCutoff();
+
+    const lc = this.allocChar();
+    lc.px = targetPxX;
+    lc.py = targetPxY;
+    lc.sprite = skins[mySkinIdx % skinCount]?.sprite ?? "characters/player.png";
+    lc.dir = local.dir;
+    lc.moving = local.moving;
+    lc.parity = local.stepParity;
+    lc.phase = local.stepProgress;
+    lc.name = myName;
+    lc.chat = now < local.chatUntil ? local.chatText : "";
+    lc.isLocal = true;
+    lc.isNpc = false;
+    lc.talking = dialogueOpen;
+    lc.thought = myTyping;
+    lc.vehicle = myVehicle;
+    lc.sitting = mySitting;
+    lc.scale = 1;
+    lc.distSq = 0;
+
+    // Unified 3/4 bottom-baseline Y-sorting using pooled DrawItems & spatial chunk culling
+    this.drawCount = 0;
+    for (let i = 0; i < this.activeChars.length; i++) {
+      const c = this.activeChars[i];
+      // Seated characters render cleanly IN FRONT of bench backrests / café chairs (layer 20, bottomY = py + 14)
+      if (c.sitting) {
+        this.pushDraw(c.py + 18, 25, c, null, null);
+      } else {
+        this.pushDraw(c.py + 11, 15, c, null, null);
+      }
+    }
+
+    if (zone) {
+      // Interior art objects join the same bottom-baseline Y-sort as characters (columns occlude people)
+      const objs = zone.objects;
+      for (let i = 0; i < objs.length; i++) {
+        const o = objs[i];
+        if (o.x + o.w < viewMinX - 16 || o.x > viewMaxX + 16 || o.y + o.h < viewMinY - 16 || o.y > viewMaxY + 16) continue;
+        this.pushDraw(o.baseY, 10, null, null, o);
+      }
+    }
+
+    if (!interior) {
+      const visMinX = viewMinX - 16;
+      const visMaxX = viewMaxX + 16;
+      const visMinY = viewMinY - 16;
+      const visMaxY = viewMaxY + 16;
+      const cx0 = Math.floor(visMinX) >> CHUNK_SHIFT;
+      const cx1 = Math.floor(visMaxX) >> CHUNK_SHIFT;
+      const cy0 = Math.floor(visMinY) >> CHUNK_SHIFT;
+      const cy1 = Math.floor(visMaxY) >> CHUNK_SHIFT;
+      const stamp = ++this.visStamp;
+
+      for (let cx = cx0; cx <= cx1; cx++) {
+        const base = (cx + 1024) << 11;
+        for (let cy = cy0; cy <= cy1; cy++) {
+          const bucket = this.chunkMap.get(base | (cy + 1024));
+          if (!bucket) continue;
+          for (let i = 0; i < bucket.length; i++) {
+            const p = bucket[i];
+            if (p._visStamp === stamp) continue;
+            p._visStamp = stamp;
+            if (p._img) {
+              if (p._drawX! + p._w! < visMinX || p._drawX! > visMaxX || p._drawY! + p._h! < visMinY || p._drawY! > visMaxY) {
+                continue;
+              }
+            }
+            this.pushDraw(p._bottomY ?? p.sortY, p._layer ?? 10, null, p, null);
+          }
+        }
+      }
+    } else if (!interior.art && interior.props && interior.props.length > 0) {
+      // Y-sorted pixel-art interior furniture & props (cached per room to avoid per-frame allocations)
+      // Art-pack zones skip this: their prop sprites are pack keys, not atlas paths (they'd 404 as images)
+      if (this.cachedInteriorId !== interior.id || !this.cachedInteriorPropsComplete) {
+        const ts = 32;
+        const maxY = interior.height - 1;
+        const list: SortedPlacement[] = [];
+        let complete = true;
+        for (let i = 0; i < interior.props.length; i++) {
+          const pr = interior.props[i];
+          const img = sprites.get(pr.sprite);
+          if (!img) {
+            complete = false;
+            continue;
+          }
+          const px = (pr.x + 0.5) * ts;
+          const py = (maxY - pr.y + 0.5) * ts;
+          const pivotX = pr.pivotX ?? img.w / 2;
+          const pivotY = pr.pivotY ?? 14;
+          const drawX = Math.round(px - pivotX);
+          const drawY = Math.round(py + pivotY - img.h);
+          const bottomY = py + pivotY;
+          list.push({
+            id: pr.id,
+            kind: "prop",
+            layer: pr.layer ?? 16,
+            sprite: pr.sprite,
+            x: pr.x,
+            y: pr.y,
+            pivotX,
+            pivotY,
+            flipX: pr.flipX,
+            sortY: bottomY,
+            _img: img,
+            _drawX: drawX,
+            _drawY: drawY,
+            _w: img.w,
+            _h: img.h,
+            _bottomY: bottomY,
+            _layer: pr.layer ?? 16,
+          });
+        }
+        this.cachedInteriorId = interior.id;
+        this.cachedInteriorProps = list;
+        this.cachedInteriorPropsComplete = complete;
+      }
+      for (let i = 0; i < this.cachedInteriorProps.length; i++) {
+        const ent = this.cachedInteriorProps[i];
+        this.pushDraw(ent._bottomY!, ent._layer!, null, ent, null);
+      }
+    }
+    const pool = this.drawPool;
+    const count = this.drawCount;
+    this.sortDrawPool(pool, count);
+
+    // Ground-shadow pass: every standing/riding shadow in one run of same-texture draws (batched),
+    // before the Y-sorted pass so buildings in front still cover them. Seated shadows stay inline
+    // (they must render on top of the bench they sit on).
+    for (let i = 0; i < this.activeChars.length; i++) {
+      const c = this.activeChars[i];
+      if (!c.sitting) sprites.drawShadow(ctx, c.px, c.py, c.dir, c.vehicle);
+    }
+
+    for (let i = 0; i < count; i++) {
+      const item = pool[i];
+      const art = item.art;
+      if (art) {
+        ctx.drawImage(art.img, art.x, art.y);
+        continue;
+      }
+      const c = item.char;
+      if (c) {
+        if (c.scale < 0.99) {
+          // Spawn pop-in: direct scaled transform (no save/restore state stack)
+          const s = worldScale * c.scale;
+          ctx.setTransform(s, 0, 0, s, worldTx + Math.round(c.px) * worldScale, worldTy + Math.round(c.py + 10) * worldScale);
+          sprites.drawCharacter(ctx, c.sprite, 0, -10, c.dir, c.moving, c.parity, c.phase, c.vehicle, c.sitting, false);
+          ctx.setTransform(worldScale, 0, 0, worldScale, worldTx, worldTy);
+        } else {
+          sprites.drawCharacter(ctx, c.sprite, c.px, c.py, c.dir, c.moving, c.parity, c.phase, c.vehicle, c.sitting, false);
+        }
+      } else {
+        const ent = item.ent!;
+        const sel = editMode && ent.id === selectedEntityId;
+        const bob = ent._bobs ? Math.round(Math.sin(now * 0.0022 + ent.x * 0.9) * 1.3) : 0;
+        if (ent._img && ent.sprite) {
+          sprites.drawCachedPlacement(
+            ctx,
+            ent.sprite,
+            ent._img,
+            ent._drawX!,
+            ent._drawY! + bob,
+            ent._w!,
+            ent._h!,
+            Boolean(ent.flipX),
+            sel
+          );
+        } else if (bob !== 0) {
+          ctx.setTransform(worldScale, 0, 0, worldScale, worldTx, worldTy + bob * worldScale);
+          sprites.drawEntity(ctx, ent, originX, maxY, ts, sel);
+          ctx.setTransform(worldScale, 0, 0, worldScale, worldTx, worldTy);
+        } else {
+          sprites.drawEntity(ctx, ent, originX, maxY, ts, sel);
+        }
+      }
+    }
+
+    if (zone) {
+      // Interior light & atmosphere (god rays, dust motes, station sparkles) over objects and characters
+      zone.drawOver?.(ctx, now, view);
+    } else if (interior && this.interiorRenderer) {
+      this.interiorRenderer.drawForeground(ctx, interior);
+      this.interiorRenderer.drawStationBadges(ctx, interior, now);
+    }
+
+    // Nameplates first (all from the shared atlas texture -> batched), then speech bubbles on top
+    for (let i = 0; i < this.activeChars.length; i++) {
+      this.drawLabel(this.activeChars[i]);
+    }
+    for (let i = 0; i < this.activeChars.length; i++) {
+      this.drawBubble(this.activeChars[i], now);
+    }
+
+    // Smooth room-transition fade curtain (reset to screen-space transform first, zero string alloc)
+    if (this.fadeAlpha > 0.01) {
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.fillStyle = "#0c0a09";
+      ctx.globalAlpha = this.fadeAlpha;
+      ctx.fillRect(0, 0, vw, vh);
+      ctx.globalAlpha = 1;
+      if (!this.fadeHold) {
+        this.fadeAlpha = Math.max(0, this.fadeAlpha - dt * 4.5);
+      }
+    }
+    if (this.perfOn) {
+      const drawMs = performance.now() - tDraw0;
+      this.drawMsSmooth = this.drawMsSmooth * 0.85 + drawMs * 0.15;
+      if (now - this.lastPerfPaint > 200) {
+        this.lastPerfPaint = now;
+        const jitPart = jitterMs !== undefined ? ` (jit ${Math.round(jitterMs)} ms)` : "";
+        this.perfHud.textContent =
+          `FPS   : ${Math.round(this.fpsSmooth)}\n` +
+          `Sim   : ${this.simMsSmooth.toFixed(2)} ms\n` +
+          `Draw  : ${this.drawMsSmooth.toFixed(2)} ms\n` +
+          `RTT   : ${Math.round(rttMs)} ms${jitPart}\n` +
+          `Vis   : ${this.activeChars.length} chars / ${count} draws` +
+          (Number.isFinite(this.labelCutoffSq) ? ` (LOD labels)\n` : `\n`) +
+          `Zoom  : ${zoom}x (DPR ${this.dpr.toFixed(2)}, Q ${Math.round(this.dprScale * 100)}%)` +
+          (slowLine ? `\n${slowLine}` : "");
+      }
+    }
+  }
+
+  private doorCache: { version: number; list: Array<{ x: number; y: number }> } = { version: -1, list: [] };
+
+  /** Outdoor tiles in front of every enterable entrance (main building doors + extra interior doors). */
+  private doorMarkers(): Array<{ x: number; y: number }> {
+    const v = interiorsVersion();
+    if (this.doorCache.version !== v) {
+      const list: Array<{ x: number; y: number }> = [];
+      for (const def of INTERIORS) if (def.buildingId) list.push(def.returnDoor);
+      for (const d of allInteriorDoors()) list.push({ x: d.door.x, y: d.door.y });
+      this.doorCache = { version: v, list };
+    }
+    return this.doorCache.list;
+  }
+
+  private allocChar(): CharSlot {
+    const idx = this.activeChars.length;
+    let slot = this.charPool[idx];
+    if (!slot) {
+      slot = {
+        px: 0, py: 0, sprite: "", dir: Dir.Down, moving: false, parity: 0, phase: 0,
+        name: "", chat: "", isLocal: false, isNpc: false, talking: false, thought: false, vehicle: 0, sitting: false, scale: 1,
+        distSq: 0,
+      };
+      this.charPool.push(slot);
+    }
+    this.activeChars.push(slot);
+    return slot;
+  }
+
+  private pushDraw(
+    bottomY: number,
+    layer: number,
+    char: CharSlot | null,
+    ent: SortedPlacement | null,
+    art: ArtObject | null
+  ): void {
+    const idx = this.drawCount++;
+    let item = this.drawPool[idx];
+    if (!item) {
+      item = { bottomY, layer, char, ent, art };
+      this.drawPool.push(item);
+    } else {
+      item.bottomY = bottomY;
+      item.layer = layer;
+      item.char = char;
+      item.ent = ent;
+      item.art = art;
+    }
+  }
+
+  /** Fast in-place comb/insertion hybrid sort on pool[0..n) with zero allocations. */
+  private sortDrawPool(arr: DrawItem[], n: number): void {
+    if (n <= 1) return;
+    // Shell sort with Ciura gap sequence (cache-friendly, O(n log n) practical, 0 allocations)
+    for (let g = 0; g < CIURA_GAPS.length; g++) {
+      const gap = CIURA_GAPS[g];
+      if (gap >= n) continue;
+      for (let i = gap; i < n; i++) {
+        const temp = arr[i];
+        const tb = temp.bottomY;
+        const tl = temp.layer;
+        let j = i;
+        while (j >= gap) {
+          const prev = arr[j - gap];
+          if (prev.bottomY < tb || (prev.bottomY === tb && prev.layer <= tl)) break;
+          arr[j] = prev;
+          j -= gap;
+        }
+        arr[j] = temp;
+      }
+    }
+  }
+
+  /**
+   * Squared-distance cutoff for nameplates: Infinity normally; in crowds (> CROWD_LOD_CHARS visible)
+   * the distance of the CROWD_LOD_LABELS-th nearest remote character (quickselect, no allocation).
+   */
+  private computeLabelCutoff(): number {
+    const chars = this.activeChars;
+    const n = chars.length;
+    if (n <= CROWD_LOD_CHARS) return Infinity;
+    if (this.lodScratch.length < n) this.lodScratch = new Float64Array(Math.max(n, this.lodScratch.length * 2));
+    const a = this.lodScratch;
+    for (let i = 0; i < n; i++) a[i] = chars[i].distSq;
+    return kthSmallest(a, n, Math.min(n - 1, CROWD_LOD_LABELS));
+  }
+
+  private getNameLabel(name: string, color: string): AtlasLabel | null {
+    let bucket = this.nameLabels.get(color);
+    if (!bucket) {
+      bucket = new Map();
+      this.nameLabels.set(color, bucket);
+    }
+    const hit = bucket.get(name);
+    if (hit) return hit;
+    if (this.labelBudget <= 0) return null;
+    this.labelBudget--;
+    const atlas = (this.labelAtlas ??= new LabelAtlas(LABEL_ATLAS_SIZE, LABEL_SCALE, () => {
+      if (this.labelAtlasResetFrame === this.frameNo) {
+        // Already reset once this frame (>250 active chatting/visible labels); avoid intra-frame thrash
+        this.labelBudget = 0;
+        return;
+      }
+      this.labelAtlasResetFrame = this.frameNo;
+      this.nameLabels.clear();
+      // Allow all currently visible characters to repaint seamlessly on the same frame after an atlas reset
+      this.labelBudget = Math.max(this.labelBudget, this.activeChars.length);
+    }));
+    this.measureCtx.font = "bold 7px monospace";
+    const w = Math.ceil(this.measureCtx.measureText(name).width) + 6;
+    const h = 10;
+    const label = atlas.add(w, h, (g) => {
+      g.fillStyle = "rgba(0,0,0,0.62)";
+      g.fillRect(0, 0, w, h);
+      g.font = "bold 7px monospace";
+      g.textAlign = "center";
+      g.fillStyle = color;
+      g.fillText(name, w / 2, 7.5);
+    });
+    // `add` may have cleared the atlas (and nameLabels) to make room: re-resolve the bucket
+    let target = this.nameLabels.get(color);
+    if (!target) {
+      target = new Map();
+      this.nameLabels.set(color, target);
+    }
+    target.set(name, label);
+    return label;
+  }
+
+  private freeBubble(cache: Map<string, CachedSpriteLabel>, key: string, entry: CachedSpriteLabel): void {
+    entry.canvas.width = 0;
+    entry.canvas.height = 0;
+    if (cache === this.chatBubbleCache) this.bubbleBytes -= entry.bytes;
+    cache.delete(key);
+  }
+
+  /** Free chat bubbles that have not been drawn for BUBBLE_IDLE_FRAMES (their chat expired). */
+  private sweepChatBubbles(): void {
+    const cutoff = this.frameNo - BUBBLE_IDLE_FRAMES;
+    for (const [key, entry] of this.chatBubbleCache) {
+      if (entry.lastUsed < cutoff) this.freeBubble(this.chatBubbleCache, key, entry);
+    }
+  }
+
+  /** Evict least-recently-drawn bubbles until `cache` is under its count/byte budget (only on a miss). */
+  private evictBubbles(cache: Map<string, CachedSpriteLabel>, incomingBytes: number): void {
+    const isChat = cache === this.chatBubbleCache;
+    while (
+      cache.size > 0 &&
+      (cache.size >= BUBBLE_CACHE_MAX || (isChat && this.bubbleBytes + incomingBytes > BUBBLE_BYTES_MAX))
+    ) {
+      let oldestKey = "";
+      let oldest: CachedSpriteLabel | null = null;
+      for (const [key, entry] of cache) {
+        if (!oldest || entry.lastUsed < oldest.lastUsed) {
+          oldest = entry;
+          oldestKey = key;
+        }
+      }
+      if (!oldest) break;
+      this.freeBubble(cache, oldestKey, oldest);
+    }
+  }
+
+  private fontForSpan(sp: InlineSpan): string {
+    if (sp.code) return "7.5px ui-monospace, SFMono-Regular, Menlo, monospace";
+    if (sp.bold && sp.italic) return "italic bold 8px sans-serif";
+    if (sp.bold) return "bold 8px sans-serif";
+    if (sp.italic) return "italic 8px sans-serif";
+    return "8px sans-serif";
+  }
+
+  private wrapMarkdownLines(
+    g: CanvasRenderingContext2D,
+    mdLines: MarkdownLine[],
+    maxW: number,
+    maxLines: number
+  ): Array<{
+    kind: MarkdownLineKind;
+    marker?: string;
+    firstOfBlock: boolean;
+    indent: number;
+    runs: Array<InlineSpan & { w: number }>;
+    width: number;
+  }> {
+    const out: Array<{
+      kind: MarkdownLineKind;
+      marker?: string;
+      firstOfBlock: boolean;
+      indent: number;
+      runs: Array<InlineSpan & { w: number }>;
+      width: number;
+    }> = [];
+
+    for (let li = 0; li < mdLines.length; li++) {
+      if (out.length >= maxLines) break;
+      const ml = mdLines[li];
+      let indent = 0;
+      if (ml.kind === "bullet" || ml.kind === "todo" || ml.kind === "done") {
+        indent = 10;
+      } else if (ml.kind === "ordered") {
+        g.font = "bold 7.5px sans-serif";
+        indent = Math.max(11, Math.ceil(g.measureText(ml.marker ?? "1.").width) + 3);
+      }
+      const lineMaxW = Math.max(24, maxW - indent);
+      let curRuns: Array<InlineSpan & { w: number }> = [];
+      let curW = 0;
+      let isFirst = true;
+
+      const pushLine = () => {
+        out.push({
+          kind: ml.kind,
+          marker: ml.marker,
+          firstOfBlock: isFirst,
+          indent,
+          runs: curRuns,
+          width: indent + curW,
+        });
+        curRuns = [];
+        curW = 0;
+        isFirst = false;
+      };
+
+      const appendPiece = (sp: InlineSpan, piece: string, pw: number) => {
+        const prev = curRuns[curRuns.length - 1];
+        if (
+          prev &&
+          !sp.code &&
+          !prev.code &&
+          prev.bold === sp.bold &&
+          prev.italic === sp.italic &&
+          prev.strike === sp.strike &&
+          prev.href === sp.href
+        ) {
+          prev.text += piece;
+          prev.w += pw;
+        } else {
+          curRuns.push({ ...sp, text: piece, w: pw });
+        }
+        curW += pw;
+      };
+
+      const spans = ml.spans;
+      for (let s = 0; s < spans.length; s++) {
+        const sp = spans[s];
+        g.font = this.fontForSpan(sp);
+        if (sp.code) {
+          const pad = 4;
+          const fullW = Math.ceil(g.measureText(sp.text).width) + pad;
+          if (fullW <= lineMaxW) {
+            if (curW > 0 && curW + fullW > lineMaxW) {
+              if (out.length === maxLines - 1) {
+                appendPiece({ text: "…" }, "…", Math.ceil(g.measureText("…").width));
+                pushLine();
+                return out;
+              }
+              pushLine();
+            }
+            appendPiece(sp, sp.text, fullW);
+            continue;
+          }
+        }
+
+        const tokens = sp.text.match(/\s+|[^\s]+/g) ?? [sp.text];
+        for (let t = 0; t < tokens.length; t++) {
+          const tok = tokens[t];
+          const tw = g.measureText(tok).width;
+          if (curW === 0 && /^\s+$/.test(tok)) continue;
+          if (curW + tw <= lineMaxW) {
+            appendPiece(sp, tok, tw);
+            continue;
+          }
+          if (curW > 0 && tw <= lineMaxW) {
+            if (out.length === maxLines - 1) {
+              g.font = "8px sans-serif";
+              appendPiece({ text: "…" }, "…", Math.ceil(g.measureText("…").width));
+              pushLine();
+              return out;
+            }
+            pushLine();
+            if (!/^\s+$/.test(tok)) appendPiece(sp, tok, tw);
+            continue;
+          }
+          const chars = Array.from(tok);
+          for (let ci = 0; ci < chars.length; ci++) {
+            const ch = chars[ci];
+            const cw = g.measureText(ch).width;
+            if (curW > 0 && curW + cw > lineMaxW) {
+              if (out.length === maxLines - 1) {
+                g.font = "8px sans-serif";
+                appendPiece({ text: "…" }, "…", Math.ceil(g.measureText("…").width));
+                pushLine();
+                return out;
+              }
+              pushLine();
+              if (ch === " ") continue;
+            }
+            appendPiece(sp, ch, cw);
+          }
+        }
+      }
+
+      if (curRuns.length > 0 || isFirst) {
+        if (out.length === maxLines - 1 && li < mdLines.length - 1) {
+          g.font = "8px sans-serif";
+          appendPiece({ text: "…" }, "…", Math.ceil(g.measureText("…").width));
+        }
+        pushLine();
+      }
+    }
+
+    if (out.length === 0) {
+      out.push({ kind: "text", firstOfBlock: true, indent: 0, runs: [], width: 0 });
+    }
+    return out;
+  }
+
+  private getBubbleSprite(text: string, style: "chat" | "typing" | "icon"): CachedSpriteLabel | null {
+    const cache =
+      style === "chat" ? this.chatBubbleCache : style === "typing" ? this.typingBubbleCache : this.iconBubbleCache;
+    let cached = cache.get(text);
+    if (cached) {
+      cached.lastUsed = this.frameNo;
+      return cached;
+    }
+    if (style === "chat") {
+      if (this.bubbleBudget <= 0) return null;
+      this.bubbleBudget--;
+    }
+    const baseFont = style === "chat" ? "8px sans-serif" : style === "typing" ? "bold 8px sans-serif" : "9px sans-serif";
+    this.measureCtx.font = baseFont;
+
+    const maxInnerW = style === "chat" ? 176 : 72;
+    const styledLines =
+      style === "chat"
+        ? this.wrapMarkdownLines(this.measureCtx, parseMarkdownLines(text), maxInnerW, 6)
+        : [
+            {
+              kind: "text" as MarkdownLineKind,
+              firstOfBlock: true,
+              indent: 0,
+              runs: [{ text, w: Math.ceil(this.measureCtx.measureText(text).width) }],
+              width: Math.ceil(this.measureCtx.measureText(text).width),
+            },
+          ];
+
+    let widest = 0;
+    for (let i = 0; i < styledLines.length; i++) {
+      const mw = Math.ceil(styledLines[i].width);
+      if (mw > widest) widest = mw;
+    }
+    const lineH = 11;
+    const padX = 6;
+    const padY = 3;
+    const w = Math.max(style === "typing" ? 30 : 20, Math.min(maxInnerW, widest) + padX * 2);
+    const bodyH = styledLines.length * lineH + padY * 2;
+    const tailH = 3;
+
+    const canvasW = (w + 2) * LABEL_SCALE;
+    const canvasH = (bodyH + tailH + 2) * LABEL_SCALE;
+    const bytes = canvasW * canvasH * 4;
+    this.evictBubbles(cache, bytes);
+    const c = document.createElement("canvas");
+    c.width = canvasW;
+    c.height = canvasH;
+    const g = c.getContext("2d")!;
+    g.scale(LABEL_SCALE, LABEL_SCALE);
+
+    const fill = style === "typing" ? "rgba(254, 252, 232, 0.96)" : "rgba(255, 255, 255, 0.96)";
+    const stroke = style === "typing" ? "rgba(202, 138, 4, 0.85)" : "rgba(24, 24, 27, 0.78)";
+    const r = 3;
+    g.fillStyle = fill;
+    g.strokeStyle = stroke;
+    g.lineWidth = 0.9;
+    g.beginPath();
+    g.moveTo(1 + r, 1);
+    g.lineTo(1 + w - r, 1);
+    g.quadraticCurveTo(1 + w, 1, 1 + w, 1 + r);
+    g.lineTo(1 + w, 1 + bodyH - r);
+    g.quadraticCurveTo(1 + w, 1 + bodyH, 1 + w - r, 1 + bodyH);
+    g.lineTo(1 + w / 2 + 2.5, 1 + bodyH);
+    g.lineTo(1 + w / 2, 1 + bodyH + tailH);
+    g.lineTo(1 + w / 2 - 2.5, 1 + bodyH);
+    g.lineTo(1 + r, 1 + bodyH);
+    g.quadraticCurveTo(1, 1 + bodyH, 1, 1 + bodyH - r);
+    g.lineTo(1, 1 + r);
+    g.quadraticCurveTo(1, 1, 1 + r, 1);
+    g.closePath();
+    g.fill();
+    g.stroke();
+
+    if (style !== "chat") {
+      g.font = baseFont;
+      g.textAlign = "center";
+      g.fillStyle = style === "typing" ? "#854d0e" : "#18181b";
+      g.fillText(text, 1 + w / 2, 1 + padY + lineH - 2, maxInnerW + 2);
+    } else {
+      g.textAlign = "left";
+      const alignLeft = styledLines.length > 1 || styledLines.some((l) => l.kind !== "text");
+      for (let i = 0; i < styledLines.length; i++) {
+        const line = styledLines[i];
+        const startX = alignLeft ? 1 + padX : 1 + (w - Math.min(maxInnerW, line.width)) / 2;
+        const baselineY = 1 + padY + (i + 1) * lineH - 2.5;
+
+        if (line.firstOfBlock) {
+          if (line.kind === "bullet") {
+            g.fillStyle = "#0284c7";
+            g.beginPath();
+            g.arc(startX + 3.5, baselineY - 2.6, 1.5, 0, Math.PI * 2);
+            g.fill();
+          } else if (line.kind === "todo") {
+            g.fillStyle = "#ffffff";
+            g.strokeStyle = "#64748b";
+            g.lineWidth = 0.9;
+            g.fillRect(startX + 1, baselineY - 6.2, 6, 6);
+            g.strokeRect(startX + 1, baselineY - 6.2, 6, 6);
+          } else if (line.kind === "done") {
+            g.fillStyle = "#16a34a";
+            g.fillRect(startX + 1, baselineY - 6.2, 6, 6);
+            g.strokeStyle = "#ffffff";
+            g.lineWidth = 1.1;
+            g.beginPath();
+            g.moveTo(startX + 2.2, baselineY - 3.3);
+            g.lineTo(startX + 3.6, baselineY - 1.9);
+            g.lineTo(startX + 5.9, baselineY - 4.9);
+            g.stroke();
+          } else if (line.kind === "ordered") {
+            g.font = "bold 7.5px sans-serif";
+            g.fillStyle = "#334155";
+            g.fillText(line.marker ?? "1.", startX, baselineY);
+          }
+        }
+
+        let x = startX + line.indent;
+        const isDone = line.kind === "done";
+        for (let j = 0; j < line.runs.length; j++) {
+          const run = line.runs[j];
+          g.font = this.fontForSpan(run);
+          if (run.code) {
+            const pillW = Math.ceil(g.measureText(run.text).width) + 4;
+            g.fillStyle = "#e2e8f0";
+            g.fillRect(x, baselineY - 7.5, pillW, 9.5);
+            g.fillStyle = isDone ? "#64748b" : "#0f172a";
+            g.fillText(run.text, x + 2, baselineY);
+            x += pillW;
+          } else {
+            g.fillStyle = run.href ? "#0284c7" : isDone ? "#71717a" : "#18181b";
+            g.fillText(run.text, x, baselineY);
+            const rw = g.measureText(run.text).width;
+            if (run.strike || isDone) {
+              g.fillStyle = "#71717a";
+              g.fillRect(x, baselineY - 2.8, rw, 0.8);
+            }
+            if (run.href) {
+              g.fillStyle = "#0284c7";
+              g.fillRect(x, baselineY + 1, rw, 0.7);
+            }
+            x += rw;
+          }
+        }
+      }
+    }
+    cached = { canvas: c, w: w + 2, h: bodyH + tailH + 2, lastUsed: this.frameNo, bytes };
+    if (style === "chat") this.bubbleBytes += bytes;
+    cache.set(text, cached);
+    return cached;
+  }
+
+  private drawLabel(c: CharSlot): void {
+    // Crowd LOD: far characters skip nameplates unless they are chatting / typing / talking
+    if (!c.isLocal && !c.chat && !c.thought && !c.talking && c.distSq > this.labelCutoffSq) return;
+    const color = c.isLocal ? "#fde68a" : c.isNpc ? "#a5f3fc" : "#ffffff";
+    const ns = this.getNameLabel(c.name, color);
+    if (!ns || !this.labelAtlas) return;
+    const yName = Math.round((c.py - (c.sitting ? 29 : 22)) * 2) * 0.5;
+    this.ctx.drawImage(this.labelAtlas.canvas, ns.sx, ns.sy, ns.sw, ns.sh, Math.round((c.px - ns.w / 2) * 2) * 0.5, yName - 7, ns.w, ns.h);
+  }
+
+  private drawBubble(c: CharSlot, now: number): void {
+    let bs: CachedSpriteLabel | null = null;
+    if (c.chat) {
+      bs = this.getBubbleSprite(c.chat.length > 200 ? c.chat.slice(0, 200) : c.chat, "chat");
+    } else if (!c.isNpc && c.thought) {
+      // Live animated typing bubble for human players composing a chat message
+      const frame = TYPING_FRAMES[Math.floor(now / 320) % TYPING_FRAMES.length];
+      bs = this.getBubbleSprite(frame, "typing");
+    } else if (c.talking || c.thought) {
+      bs = this.getBubbleSprite(c.talking ? "💬" : "•••", "icon");
+    }
+    if (!bs) return;
+    const yName = Math.round((c.py - (c.sitting ? 29 : 22)) * 2) * 0.5;
+    this.ctx.drawImage(bs.canvas, Math.round((c.px - bs.w / 2) * 2) * 0.5, yName - 8 - bs.h, bs.w, bs.h);
+  }
+}

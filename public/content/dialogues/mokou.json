@@ -1,0 +1,17 @@
+{
+  "speakerName": "Fujiwara no Mokou — Bamboo Forest Trail Guide",
+  "greetings": [
+    "Hey. Lost in the Bamboo Quarter? Stick to the gravel walk and the stone lanterns and you won't end up walking in circles.",
+    "Need a light for a camp lantern or directions to Mystia's stall? I walk this beat every evening."
+  ],
+  "options": [
+    {
+      "prompt": "You guide freshmen through the Bamboo Forest?",
+      "answer": "Someone's gotta do it. Eientei's rabbits think sending first-years into ditches counts as 'orientation.'"
+    },
+    {
+      "prompt": "Any tips for surviving Touhou University?",
+      "answer": "Eat well at Mystia's, don't pick fights with Kaguya before coffee, and take a breather by the lake when things get noisy."
+    }
+  ]
+}

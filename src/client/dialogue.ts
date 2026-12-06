@@ -1,0 +1,264 @@
+import { appUrl } from "./base";
+import { MarkdownLine, markdownVisibleLength, parseMarkdownLines, renderMarkdownToDom } from "./markdown";
+
+export interface DialogueOption {
+  prompt: string;
+  answer: string;
+  onSelect?: () => void;
+}
+
+export interface DialogueJson {
+  speakerName: string;
+  portrait?: string;
+  greetings: string[];
+  options: DialogueOption[];
+}
+
+export class DialogueController {
+  isOpen = false;
+  activeNpcId = 0;
+
+  get hasOptions(): boolean {
+    return this.options.length > 0;
+  }
+
+  private box: HTMLElement;
+  private speakerEl: HTMLElement;
+  private portraitEl: HTMLImageElement | null;
+  private textEl: HTMLElement;
+  private optionsEl: HTMLElement;
+  private fullLines: MarkdownLine[] = [];
+  private fullVisibleLen = 0;
+  private shownChars = 0;
+  private typing = false;
+  private options: DialogueOption[] = [];
+  private selectedIdx = 0;
+  private lastTick = 0;
+  private onCloseCb: (npcId: number) => void;
+  private cache = new Map<string, DialogueJson>();
+  private landmarkCounts = new Map<string, number>();
+  private openGen = 0;
+
+  constructor(onClose: (npcId: number) => void) {
+    this.onCloseCb = onClose;
+    this.box = document.getElementById("dialogue")!;
+    this.speakerEl = document.getElementById("dlg-speaker")!;
+    this.portraitEl = document.getElementById("dlg-portrait") as HTMLImageElement | null;
+    this.textEl = document.getElementById("dlg-text")!;
+    this.optionsEl = document.getElementById("dlg-options")!;
+    document.getElementById("dlg-close")!.addEventListener("click", () => this.close());
+    this.textEl.addEventListener("click", () => {
+      if (!this.isOpen) return;
+      if (this.typing) {
+        this.finishTyping();
+      } else if (this.options.length === 0) {
+        this.close();
+      }
+    });
+  }
+
+  invalidate(dialogueFile: string): void {
+    this.cache.delete(dialogueFile);
+  }
+
+  private setPortrait(portraitPath?: string): void {
+    if (!this.portraitEl) return;
+    if (portraitPath) {
+      this.portraitEl.src = appUrl(`content/${portraitPath}`);
+      this.portraitEl.style.display = "block";
+    } else {
+      this.portraitEl.removeAttribute("src");
+      this.portraitEl.style.display = "none";
+    }
+  }
+
+  async openNpc(npcId: number, fallbackName: string, dialogueFile?: string, hash?: string): Promise<void> {
+    const gen = ++this.openGen;
+    let data: DialogueJson | null = null;
+    if (dialogueFile) {
+      data = this.cache.get(dialogueFile) ?? null;
+      if (!data) {
+        try {
+          const url = appUrl(hash ? `content/dialogues/${dialogueFile}?h=${hash}` : `content/dialogues/${dialogueFile}`);
+          const resp = await fetch(url);
+          if (resp.ok) {
+            data = (await resp.json()) as DialogueJson;
+            this.cache.set(dialogueFile, data);
+          }
+        } catch {}
+      }
+    }
+    if (gen !== this.openGen) {
+      if (npcId && npcId !== this.activeNpcId) this.onCloseCb(npcId);
+      return;
+    }
+    const speaker = data?.speakerName || fallbackName;
+    const greetings = data?.greetings?.length ? data.greetings : ["Lovely breeze over Misty Lake today!"];
+    const greet = greetings[Math.floor(Math.random() * greetings.length)];
+    this.open(speaker, greet, data?.options ?? [], npcId, data?.portrait);
+  }
+
+  openLandmark(
+    id: string,
+    speaker: string,
+    facts: string[],
+    options: DialogueOption[] = [],
+    portrait?: string
+  ): void {
+    if (facts.length === 0) return;
+    if (facts.length === 1) {
+      this.open(speaker, facts[0], options, 0, portrait);
+      return;
+    }
+    const count = this.landmarkCounts.get(id) ?? 0;
+    const idx = count % facts.length;
+    this.landmarkCounts.set(id, count + 1);
+    const step = idx + 1;
+    const isSecretReveal = facts.length >= 3 && idx === facts.length - 1;
+    const label = isSecretReveal
+      ? `${speaker} [${step}/${facts.length}] ✨`
+      : `${speaker} [${step}/${facts.length}]`;
+    this.open(label, facts[idx], options, 0, portrait);
+  }
+
+  open(
+    speaker: string,
+    text: string,
+    options: DialogueOption[] = [],
+    npcId = 0,
+    portrait?: string
+  ): void {
+    this.openGen++;
+    if (this.activeNpcId && this.activeNpcId !== npcId) {
+      this.onCloseCb(this.activeNpcId);
+    }
+    this.isOpen = true;
+    this.activeNpcId = npcId;
+    this.speakerEl.textContent = speaker;
+    this.setPortrait(portrait);
+    this.options = options;
+    this.selectedIdx = 0;
+    this.startTyping(text);
+    this.renderOptions();
+    this.box.classList.add("open");
+  }
+
+  close(): void {
+    this.openGen++;
+    if (!this.isOpen) return;
+    const prevNpc = this.activeNpcId;
+    this.isOpen = false;
+    this.activeNpcId = 0;
+    this.typing = false;
+    this.setPortrait(undefined);
+    this.box.classList.remove("open");
+    if (prevNpc) this.onCloseCb(prevNpc);
+  }
+
+  tick(now: number): void {
+    if (!this.isOpen || !this.typing) return;
+    if (now - this.lastTick < 18) return;
+    this.lastTick = now;
+    this.shownChars = Math.min(this.fullVisibleLen, this.shownChars + 2);
+    renderMarkdownToDom(this.textEl, this.fullLines, this.shownChars);
+    if (this.shownChars >= this.fullVisibleLen) {
+      this.typing = false;
+      this.optionsEl.style.opacity = "1";
+    }
+  }
+
+  handleKey(key: string): "handled" | "dismiss_and_move" | false {
+    if (!this.isOpen) return false;
+    if (key === "Escape") {
+      this.close();
+      return "handled";
+    }
+    if (this.typing && (key === "Enter" || key === " " || key === "e" || key === "E")) {
+      this.finishTyping();
+      return "handled";
+    }
+    const lower = key.toLowerCase();
+    if (this.options.length > 0) {
+      if (key === "ArrowDown" || lower === "s") {
+        this.selectedIdx = (this.selectedIdx + 1) % this.options.length;
+        this.renderOptions();
+        return "handled";
+      }
+      if (key === "ArrowUp" || lower === "w") {
+        this.selectedIdx = (this.selectedIdx - 1 + this.options.length) % this.options.length;
+        this.renderOptions();
+        return "handled";
+      }
+      if (key === "Enter" || key === " " || lower === "e") {
+        this.choose(this.selectedIdx);
+        return "handled";
+      }
+      const num = parseInt(key, 10);
+      if (num >= 1 && num <= this.options.length) {
+        this.choose(num - 1);
+        return "handled";
+      }
+      if (key === "ArrowLeft" || key === "ArrowRight" || lower === "a" || lower === "d") {
+        this.close();
+        return "dismiss_and_move";
+      }
+      return "handled";
+    }
+    if (key === "Enter" || key === " " || lower === "e") {
+      this.close();
+      return "handled";
+    }
+    if (
+      key === "ArrowUp" || key === "ArrowDown" || key === "ArrowLeft" || key === "ArrowRight" ||
+      lower === "w" || lower === "a" || lower === "s" || lower === "d"
+    ) {
+      this.close();
+      return "dismiss_and_move";
+    }
+    return "handled";
+  }
+
+  private startTyping(text: string): void {
+    this.fullLines = parseMarkdownLines(text);
+    this.fullVisibleLen = markdownVisibleLength(this.fullLines);
+    this.shownChars = 0;
+    this.typing = this.fullVisibleLen > 0;
+    this.lastTick = performance.now();
+    this.textEl.textContent = "";
+    this.optionsEl.style.opacity = this.typing ? "0.35" : "1";
+  }
+
+  private finishTyping(): void {
+    this.shownChars = this.fullVisibleLen;
+    renderMarkdownToDom(this.textEl, this.fullLines, this.fullVisibleLen);
+    this.typing = false;
+    this.optionsEl.style.opacity = "1";
+  }
+
+  private choose(index: number): void {
+    const opt = this.options[index];
+    if (!opt) return;
+    if (opt.onSelect) {
+      this.close();
+      opt.onSelect();
+      return;
+    }
+    this.startTyping(opt.answer);
+    this.renderOptions();
+  }
+
+  private renderOptions(): void {
+    this.optionsEl.innerHTML = "";
+    this.options.forEach((opt, i) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "dlg-opt" + (i === this.selectedIdx ? " selected" : "");
+      btn.textContent = `${i + 1}. ${opt.prompt}`;
+      btn.addEventListener("click", () => {
+        this.selectedIdx = i;
+        this.choose(i);
+      });
+      this.optionsEl.appendChild(btn);
+    });
+  }
+}

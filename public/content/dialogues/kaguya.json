@@ -1,0 +1,17 @@
+{
+  "speakerName": "Kaguya Houraisan — Chair of Impossible Requests",
+  "greetings": [
+    "Welcome to the Bamboo Quarter! Tell me—which of my Five Impossible Requests would you pick for a senior capstone?",
+    "Ah, a fresh face! I was just debating whether to host another Moon-Viewing Exhibition or challenge Mokou to a sprint across the bridge."
+  ],
+  "options": [
+    {
+      "prompt": "What are the Five Impossible Capstone Topics?",
+      "answer": "A Jeweled Branch from Hourai, a Fire-Rat Robe, a Dragon's Neck Jewel... or getting all seven Touhou University deans to agree on one budget."
+    },
+    {
+      "prompt": "How is Eientei's Wi-Fi—er, boundary signal?",
+      "answer": "Flawless! Though Nitori keeps trying to inspect our lunar receivers."
+    }
+  ]
+}

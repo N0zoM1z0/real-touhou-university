@@ -1,0 +1,457 @@
+import { Dir, VehicleKind } from "../shared/protocol";
+import { appUrl } from "./base";
+import { VehicleRenderer } from "./vehicles";
+
+export interface SkinDef {
+  id: string;
+  name: string;
+  sprite: string;
+}
+
+export interface DistrictDef {
+  name: string;
+  x1: number;
+  y1: number;
+  x2: number;
+  y2: number;
+}
+
+export interface TransitStopDef {
+  id: string;
+  name: string;
+  x: number;
+  y: number;
+}
+
+export interface InteractActionDef {
+  label: string;
+  url?: string;
+  modal?: "verify" | "signup";
+}
+
+export interface InteractPresetDef {
+  speaker: string;
+  facts: string[];
+  action?: InteractActionDef;
+}
+
+export interface TownConfig {
+  townName: string;
+  audio: string;
+  tuning?: {
+    playerSpeed?: number;
+    npcSpeed?: number;
+    aoiRadius?: number;
+    maxPlayers?: number;
+    fallbackHosts?: string[];
+  };
+  districts?: DistrictDef[];
+  transitStops?: TransitStopDef[];
+  interactPresets?: Record<string, InteractPresetDef>;
+  playableSkins: SkinDef[];
+  fixedNpcs: Array<{
+    id: string;
+    name: string;
+    x: number;
+    y: number;
+    facing: [number, number];
+    sprite: string;
+    dialogue: string;
+  }>;
+  wanderingNpcs: Array<{ id: string; name: string; sprite: string; dialogue: string }>;
+}
+
+export interface WorldEntityDef {
+  id: string;
+  kind: "building" | "object" | "prop" | "npc";
+  layer: number;
+  sprite?: string;
+  x: number;
+  y: number;
+  offX?: number;
+  offY?: number;
+  pivotX?: number;
+  pivotY?: number;
+  flipX?: boolean;
+  locked?: boolean;
+  footprint?: [number, number][];
+  interactRange?: number;
+  interactPreset?: string;
+  transitStation?: string;
+  interact?: {
+    speaker: string;
+    portrait?: string;
+    text?: string;
+    facts?: string[];
+    action?: InteractActionDef;
+    dialogue?: string;
+  };
+}
+
+export type SpriteDrawable = HTMLImageElement | HTMLCanvasElement | ImageBitmap;
+
+export interface SpriteRef {
+  img: SpriteDrawable;
+  sx: number;
+  sy: number;
+  w: number;
+  h: number;
+}
+
+const EMPTY_DIRTY_SET = new Set<string>();
+
+export class SpriteBank {
+  private cache = new Map<string, SpriteRef>();
+  private flippedCache = new Map<string, HTMLCanvasElement>();
+  private loading = new Set<string>();
+  private atlasPending = new Set<string>();
+  private failedUntil = new Map<string, number>();
+  private failCount = new Map<string, number>();
+  private hashes: Record<string, string> = {};
+  private shadowCanvas: HTMLCanvasElement | null = null;
+  /** Cached ellipse shadows: [vehicle side view, vehicle front/back view, seated]. */
+  private ellipseShadows: Array<HTMLCanvasElement | null> = [null, null, null];
+  private vehicles = new VehicleRenderer();
+  private atlasTextures = new Set<SpriteDrawable>();
+  private dirtySprites = new Set<string>();
+  loadedVersion = 0;
+
+  /** Returns sprite keys loaded since the last call (null means full re-index needed, e.g. atlas ingest). */
+  consumeDirtySprites(): Set<string> | null {
+    if (this.dirtySprites.has("*")) {
+      this.dirtySprites.clear();
+      return null;
+    }
+    if (this.dirtySprites.size === 0) return EMPTY_DIRTY_SET;
+    const out = new Set(this.dirtySprites);
+    this.dirtySprites.clear();
+    return out;
+  }
+
+  setHashes(hashes: Record<string, string>): void {
+    this.hashes = hashes;
+  }
+
+  /** Mark sprites that will arrive in boston_atlas.webp so individual HTTP fetches are suppressed. */
+  expectAtlas(frames: Record<string, [number, number, number, number]>): void {
+    for (const key of Object.keys(frames)) this.atlasPending.add(key);
+  }
+
+  private dropFlipped(key: string): void {
+    const c = this.flippedCache.get(key);
+    if (c) {
+      c.width = 0;
+      c.height = 0;
+      this.flippedCache.delete(key);
+    }
+  }
+
+  /** Register zero-copy UV sub-rects into a single atlas texture (0 offscreen canvases created!). */
+  ingestAtlas(atlasImg: SpriteDrawable, frames: Record<string, [number, number, number, number]>): void {
+    this.atlasTextures.add(atlasImg);
+    for (const [key, [sx, sy, w, h]] of Object.entries(frames)) {
+      const prev = this.cache.get(key);
+      if (prev && prev.img !== atlasImg && !this.atlasTextures.has(prev.img) && "close" in prev.img) {
+        try { (prev.img as ImageBitmap).close(); } catch {}
+      }
+      this.cache.set(key, { img: atlasImg, sx, sy, w, h });
+      this.dropFlipped(key);
+      this.atlasPending.delete(key);
+      this.loading.delete(key);
+    }
+    this.dirtySprites.add("*");
+    this.loadedVersion++;
+  }
+
+  /** Release atlas lock if an atlas download fails, falling back to individual sprite PNGs. */
+  clearAtlasPending(frames?: Record<string, [number, number, number, number]>): void {
+    if (frames) {
+      for (const key of Object.keys(frames)) this.atlasPending.delete(key);
+    } else {
+      this.atlasPending.clear();
+    }
+    this.dirtySprites.add("*");
+    this.loadedVersion++;
+  }
+
+  invalidate(spritePath: string): void {
+    const prev = this.cache.get(spritePath);
+    if (prev && !this.atlasTextures.has(prev.img) && "close" in prev.img) {
+      try { (prev.img as ImageBitmap).close(); } catch {}
+    }
+    this.cache.delete(spritePath);
+    this.dropFlipped(spritePath);
+    this.atlasPending.delete(spritePath);
+    this.loading.delete(spritePath);
+    this.failedUntil.delete(spritePath);
+    this.failCount.delete(spritePath);
+    this.dirtySprites.add(spritePath);
+    this.loadedVersion++;
+    this.get(spritePath);
+  }
+
+  get(spritePath: string): SpriteRef | null {
+    const ref = this.cache.get(spritePath);
+    if (ref && ref.w > 0) return ref;
+    if (this.atlasPending.has(spritePath)) return null;
+    if (!this.loading.has(spritePath)) {
+      const retryAt = this.failedUntil.get(spritePath);
+      if (retryAt !== undefined && performance.now() < retryAt) return null;
+      this.loading.add(spritePath);
+      const el = new Image();
+      el.decoding = "async";
+      el.onload = () => {
+        const commit = (drawable: SpriteDrawable, w: number, h: number) => {
+          this.cache.set(spritePath, { img: drawable, sx: 0, sy: 0, w, h });
+          this.dropFlipped(spritePath);
+          this.loading.delete(spritePath);
+          this.failedUntil.delete(spritePath);
+          this.failCount.delete(spritePath);
+          this.dirtySprites.add(spritePath);
+          this.loadedVersion++;
+        };
+        if (typeof createImageBitmap === "function") {
+          createImageBitmap(el)
+            .then((bmp) => commit(bmp, bmp.width, bmp.height))
+            .catch(() => commit(el, el.naturalWidth, el.naturalHeight));
+        } else {
+          commit(el, el.naturalWidth, el.naturalHeight);
+        }
+      };
+      el.onerror = () => {
+        this.loading.delete(spritePath);
+        const tries = (this.failCount.get(spritePath) ?? 0) + 1;
+        this.failCount.set(spritePath, tries);
+        // Stop hammering missing 404 sprites after 3 attempts (invalidate() still resets on live-patch)
+        if (tries >= 3) {
+          this.failedUntil.set(spritePath, Infinity);
+        } else {
+          const backoffMs = 1000 * (1 << (tries - 1));
+          this.failedUntil.set(spritePath, performance.now() + backoffMs);
+        }
+      };
+      const h = this.hashes[`sprites/${spritePath}`];
+      el.src = appUrl(h ? `content/sprites/${spritePath}?h=${h}` : `content/sprites/${spritePath}`);
+    }
+    return null;
+  }
+
+  private getFlipped(spritePath: string, ref: SpriteRef): HTMLCanvasElement | null {
+    let c = this.flippedCache.get(spritePath);
+    if (c) return c;
+    if (typeof document === "undefined") return null;
+    c = document.createElement("canvas");
+    c.width = ref.w;
+    c.height = ref.h;
+    const g = c.getContext("2d");
+    if (g) {
+      g.imageSmoothingEnabled = false;
+      g.translate(ref.w, 0);
+      g.scale(-1, 1);
+      g.drawImage(ref.img, ref.sx, ref.sy, ref.w, ref.h, 0, 0, ref.w, ref.h);
+    }
+    this.flippedCache.set(spritePath, c);
+    return c;
+  }
+
+  /** Pre-baked soft ellipse (rx x ry, fill) so per-character shadows are plain drawImage calls. */
+  private getEllipseShadow(slot: number, rx: number, ry: number, fill: string): HTMLCanvasElement | null {
+    const cached = this.ellipseShadows[slot];
+    if (cached) return cached;
+    if (typeof document === "undefined") return null;
+    const c = document.createElement("canvas");
+    c.width = Math.ceil(rx * 2);
+    c.height = Math.ceil(ry * 2);
+    const g = c.getContext("2d");
+    if (g) {
+      g.fillStyle = fill;
+      g.beginPath();
+      g.ellipse(rx, ry, rx, ry, 0, 0, Math.PI * 2);
+      g.fill();
+    }
+    this.ellipseShadows[slot] = c;
+    return c;
+  }
+
+  /** Ground shadow under a standing or riding character (drawn in the renderer's batched shadow pass). */
+  drawShadow(ctx: CanvasRenderingContext2D, cx: number, cy: number, dir: Dir, vehicle: VehicleKind): void {
+    const sx = Math.round(cx * 2) * 0.5;
+    const sy = Math.round((cy + 11) * 2) * 0.5;
+    if (vehicle !== 0) {
+      // Slightly wider shadow under a bike or Vespa
+      const side = dir === Dir.Left || dir === Dir.Right;
+      const rx = side ? 13 : 9;
+      const img = this.getEllipseShadow(side ? 0 : 1, rx, 4, "rgba(0, 0, 0, 0.28)");
+      if (img) ctx.drawImage(img, sx - rx, sy - 4);
+      return;
+    }
+    const shadow = this.getShadow();
+    if (shadow) {
+      ctx.drawImage(shadow, sx - 10, Math.round((cy + 6) * 2) * 0.5);
+    } else {
+      ctx.fillStyle = "rgba(0, 0, 0, 0.22)";
+      ctx.beginPath();
+      ctx.ellipse(sx, sy, 8, 3.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  private getShadow(): HTMLCanvasElement | null {
+    if (this.shadowCanvas) return this.shadowCanvas;
+    if (typeof document === "undefined") return null;
+    const c = document.createElement("canvas");
+    c.width = 20;
+    c.height = 10;
+    const g = c.getContext("2d");
+    if (g) {
+      g.fillStyle = "rgba(0, 0, 0, 0.22)";
+      g.beginPath();
+      g.ellipse(10, 5, 8, 3.5, 0, 0, Math.PI * 2);
+      g.fill();
+    }
+    this.shadowCanvas = c;
+    return c;
+  }
+
+  getEntityRect(
+    p: WorldEntityDef,
+    originX: number,
+    maxY: number,
+    tileSize: number
+  ): { x: number; y: number; w: number; h: number } | null {
+    if (!p.sprite) return null;
+    const ref = this.get(p.sprite);
+    if (!ref) return null;
+    const pivX0 = p.pivotX ?? ref.w / 2;
+    const pivY0 = p.pivotY ?? ref.h / 2;
+    const worldPxX = (p.x + 0.5 + (p.offX ?? 0) - originX) * tileSize;
+    const worldPxY = (maxY - (p.y + 0.5 + (p.offY ?? 0)) + 1.0) * tileSize;
+    const drawY = Math.round(worldPxY - (ref.h - pivY0));
+    const drawX = p.flipX
+      ? Math.round(worldPxX - (ref.w - pivX0))
+      : Math.round(worldPxX - pivX0);
+    return { x: drawX, y: drawY, w: ref.w, h: ref.h };
+  }
+
+  /** Zero-copy atlas sub-rect draw path used by TownRenderer. */
+  drawCachedPlacement(
+    ctx: CanvasRenderingContext2D,
+    spritePath: string,
+    ref: SpriteRef,
+    drawX: number,
+    drawY: number,
+    w: number,
+    h: number,
+    flipX: boolean,
+    selected = false
+  ): void {
+    if (flipX) {
+      const flipped = this.getFlipped(spritePath, ref);
+      if (flipped) ctx.drawImage(flipped, drawX, drawY);
+    } else {
+      ctx.drawImage(ref.img, ref.sx, ref.sy, ref.w, ref.h, drawX, drawY, ref.w, ref.h);
+    }
+    if (selected) {
+      ctx.strokeStyle = "#fde047";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(drawX, drawY, w, h);
+    }
+  }
+
+  drawEntity(
+    ctx: CanvasRenderingContext2D,
+    p: WorldEntityDef,
+    originX: number,
+    maxY: number,
+    tileSize: number,
+    selected = false
+  ): void {
+    if (!p.sprite) return;
+    const ref = this.get(p.sprite);
+    if (!ref) return;
+    const pivX0 = p.pivotX ?? ref.w / 2;
+    const pivY0 = p.pivotY ?? ref.h / 2;
+    const worldPxX = (p.x + 0.5 + (p.offX ?? 0) - originX) * tileSize;
+    const worldPxY = (maxY - (p.y + 0.5 + (p.offY ?? 0)) + 1.0) * tileSize;
+    const drawY = Math.round(worldPxY - (ref.h - pivY0));
+    const drawX = p.flipX
+      ? Math.round(worldPxX - (ref.w - pivX0))
+      : Math.round(worldPxX - pivX0);
+    this.drawCachedPlacement(ctx, p.sprite, ref, drawX, drawY, ref.w, ref.h, Boolean(p.flipX), selected);
+  }
+
+  drawCharacter(
+    ctx: CanvasRenderingContext2D,
+    spritePath: string,
+    cx: number,
+    cy: number,
+    dir: Dir,
+    moving: boolean,
+    stepParity: number,
+    footPhase: number,
+    vehicle: VehicleKind = 0,
+    sitting = false,
+    withShadow = true
+  ): void {
+    const ref = this.get(spritePath);
+    if (!ref) {
+      ctx.fillStyle = "#f5d76e";
+      ctx.fillRect(Math.round(cx - 5), Math.round(cy - 10), 10, 14);
+      return;
+    }
+
+    const fw = ref.w / 3;
+    const fh = ref.h / 4;
+    let col = 1;
+    // Hold stepping frame slightly longer (0.65) so leg strides read crisply in all 4 directions
+    if (!sitting && vehicle === 0 && moving && footPhase < 0.65) {
+      col = stepParity ? 2 : 0;
+    }
+    const sx = ref.sx + Math.round(col * fw);
+    const sy = ref.sy + Math.round(dir * fh);
+
+    if (sitting) {
+      // Clean 16-bit seated posture: shift up 7px so hips rest squarely on bench slats (y=27..33),
+      // render crisp 1:1 upper ~78% torso/head + neat tucked shoes/lower-legs at the front seat edge
+      const dx = Math.round(cx - fw / 2);
+      const dy = Math.round(cy - fh / 2 - 11);
+      const upperH = Math.round(fh * 0.78);
+      const legH = Math.round(fh * 0.16);
+      const legShiftX = dir === Dir.Right ? 2 : dir === Dir.Left ? -2 : 0;
+      const seatShadow = this.getEllipseShadow(2, 7, 2.5, "rgba(0, 0, 0, 0.24)");
+      if (seatShadow) ctx.drawImage(seatShadow, Math.round(cx) - 7, dy + upperH - 1);
+      ctx.drawImage(ref.img, sx, sy, fw, upperH, dx, dy, fw, upperH);
+      ctx.drawImage(ref.img, sx, sy + fh - legH, fw, legH, dx + legShiftX, dy + upperH - 1, fw, legH);
+      return;
+    }
+
+    if (withShadow) this.drawShadow(ctx, cx, cy, dir, vehicle);
+
+    const rideBob = vehicle !== 0 && moving ? (footPhase < 0.5 ? -0.5 : 0) : 0;
+
+    const vehX = Math.round(cx * 2) * 0.5;
+    const vehY = Math.round((cy + rideBob) * 2) * 0.5;
+    if (vehicle !== 0) {
+      this.vehicles.drawBack(ctx, vehX, vehY, dir, vehicle, moving, footPhase);
+    }
+
+    const riderOffsetY = vehicle !== 0 ? -5 + rideBob : 0;
+    const drawX = Math.round((cx - fw / 2) * 2) * 0.5;
+    const drawY = Math.round((cy - fh / 2 - 4 + riderOffsetY) * 2) * 0.5;
+    ctx.drawImage(
+      ref.img,
+      sx,
+      sy,
+      fw,
+      fh,
+      drawX,
+      drawY,
+      fw,
+      fh
+    );
+
+    if (vehicle !== 0) {
+      this.vehicles.drawFront(ctx, vehX, vehY, dir, vehicle, moving, footPhase);
+    }
+  }
+}

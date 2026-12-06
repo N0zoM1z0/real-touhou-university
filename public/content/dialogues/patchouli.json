@@ -1,0 +1,22 @@
+{
+  "speakerName": "Prof. Patchouli Knowledge — Elemental Magic Theory",
+  "portrait": "portraits/patchouli-mobile.webp",
+  "greetings": [
+    "Keep your voice down near Misty Lake Library. Seven-day elemental resonance does not tolerate shouting or damp umbrellas.",
+    "Ah, a visitor. If you see Marisa leaving with armfuls of 'self-propelled' grimoires, kindly alert Sakuya immediately."
+  ],
+  "options": [
+    {
+      "prompt": "Tell me about Misty Lake Library.",
+      "answer": "Thirty-six thousand catalogued volumes across the Scarlet Annex—though several shelves prefer hovering near the ceiling during full moons. Step inside to browse the reading floor."
+    },
+    {
+      "prompt": "Why does Interlibrary Loans list you as a 'high-risk precedent'?",
+      "answer": "Because I rejected an overdue notice on the grounds that 120 years is statistically insufficient to establish permanence. I stand by my methodology."
+    },
+    {
+      "prompt": "What is Seven-Day Elemental Theory?",
+      "answer": "Fire, Water, Wood, Metal, Earth, Sun, and Moon—composed cleanly without blowing holes in the roof. Unlike *certain* Applied Magic labs next door."
+    }
+  ]
+}

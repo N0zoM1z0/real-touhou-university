@@ -1,0 +1,22 @@
+{
+  "speakerName": "Prof. Nitori Kawashiro — Kappa Engineering",
+  "portrait": "portraits/nitori-mobile.webp",
+  "greetings": [
+    "Ally! Welcome to Youkai Mountain's finest engineering lab! Have you tried our Kappa Steam Scooter or the **thXX Reconstruction Arcade** inside?",
+    "Hey, fellow tinkerer! Step inside **Kappa Engineering Workshop**—I wired up a Hisoutensoku calibration console and a genuine Touhou local DAT jukebox!"
+  ],
+  "options": [
+    {
+      "prompt": "What's inside the Kappa Engineering Workshop?",
+      "answer": "Three things: our Hisoutensoku reactor tuner, the Spell-Card Danmaku Practicum cabinet, and our **Touhou Source Reconstruction Terminal** linking straight to `th08-web` and `N0zoM1z0/th01..th20`!"
+    },
+    {
+      "prompt": "Wait—can I play original TH08 music in here?",
+      "answer": "Yep! We never distribute retail files, of course—strictly clean-room! Drop your own legally owned `thbgm.dat` into the Workshop Jukebox and it streams straight from your browser memory!"
+    },
+    {
+      "prompt": "Tell me about the Kappa Steam Scooter.",
+      "answer": "Click **Kappa Scooter** in the top HUD! Brass chassis, optical camo turn signals (invisible to critics), and cucumber-cooled suspension."
+    }
+  ]
+}

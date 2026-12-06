@@ -1,0 +1,17 @@
+{
+  "speakerName": "Hong Meiling — Gatekeeper, Scarlet Academic Gatehouse",
+  "greetings": [
+    "Halt—oh, a Touhou University student! Welcome to the Scarlet Gate! And no, I was NOT napping—I was meditating with my eyes closed!",
+    "Lovely afternoon by the lake, isn't it? Keep an eye out for Sakuya for me, will you?"
+  ],
+  "options": [
+    {
+      "prompt": "Do you teach Martial Arts on campus?",
+      "answer": "Tai Chi by Misty Lake every morning at 6 AM! Best way to warm up before a full day of dodging danmaku."
+    },
+    {
+      "prompt": "Does Marisa ever try to sneak past your gate?",
+      "answer": "She flies straight OVER it on her broom! Honestly, what's the point of a grand wrought-iron gate when half the faculty can fly?!"
+    }
+  ]
+}

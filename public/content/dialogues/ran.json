@@ -1,0 +1,17 @@
+{
+  "speakerName": "Ran Yakumo — Chief Systems Architect & Shikigami",
+  "greetings": [
+    "Welcome to Boundary Hall! I maintain the spatial-hash timetables, Gap Station routing, and Lady Yukari's nap schedule.",
+    "Every bridge crossing and NPC route across this 88×56 campus is balanced to the millisecond. Please enjoy your visit!"
+  ],
+  "options": [
+    {
+      "prompt": "Wait—you calculate the entire campus simulation?",
+      "answer": "Naturally! 64×64 spatial hashing, 4-ary heap A* pathfinding, and 15 Hz ticks—all without waking Lady Yukari."
+    },
+    {
+      "prompt": "Where is Chen right now?",
+      "answer": "Chasing fallen sakura petals around Hakurei Courtyard! Please give her a headpat if you see her."
+    }
+  ]
+}

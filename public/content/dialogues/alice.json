@@ -1,0 +1,17 @@
+{
+  "speakerName": "Alice Margatroid — Autonomous Doll Robotics Lecturer",
+  "greetings": [
+    "Hello there. Watch your ankles—Shanghai and Hourai are calibrating autonomous pathfinding along the courtyard.",
+    "Welcome to the Seven-Day Quarter. Precision beats raw firepower, no matter what Marisa tells the freshmen."
+  ],
+  "options": [
+    {
+      "prompt": "Are your dolls running A* pathfinding?",
+      "answer": "Four-ary heap A* across every bridge on campus, thank you very much. Though Shanghai still insists on stopping by Mystia's stall for grilled skewers."
+    },
+    {
+      "prompt": "What's your joint project with Kappa Engineering?",
+      "answer": "Multi-agent puppet choreography! Nitori brings the gears; I bring the elegance."
+    }
+  ]
+}

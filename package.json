@@ -1,0 +1,14 @@
+{
+  "name": "real-touhou-university",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "bun test",
+    "check": "bunx -p typescript tsc --noEmit",
+    "build": "bun build src/client/main.ts --outdir public/dist --minify --splitting --target browser",
+    "start": "bun run src/server/server.ts",
+    "dev": "bun run build && bun run src/server/server.ts",
+    "export-content": "uv run --python 3.12 --with UnityPy --with Pillow python3 tools/export_content.py"
+  }
+}

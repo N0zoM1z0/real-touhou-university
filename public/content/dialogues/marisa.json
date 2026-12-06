@@ -1,0 +1,22 @@
+{
+  "speakerName": "Prof. Marisa Kirisame — Applied Magic & Prototyping",
+  "portrait": "portraits/marisa-mobile.webp",
+  "greetings": [
+    "Yo! Welcome to the flashiest campus in Gensokyo, ze! Wanna see how fast a Magic Broom clears Misty Lake?",
+    "Heya! Grab a broom from the rack or drop by the **Seven-Day Lab**—we're testing a totally reproducible Master Spark prototype!"
+  ],
+  "options": [
+    {
+      "prompt": "How do I ride a Magic Broom on campus?",
+      "answer": "Look for the **Magic Broom** button in the top HUD (or press `R` to dismount)! You'll zip across campus with a trail of gold stars—just don't fly low through Hakurei Gate, da ze!"
+    },
+    {
+      "prompt": "Patchouli says two grimoires are missing from Revision 7...",
+      "answer": "Whoa, hey! I didn't *borrow* 'em—the books followed me out the door! I'm returning them right after I finish my thesis... eventually."
+    },
+    {
+      "prompt": "What is your class 'Reproducible Failure' about?",
+      "answer": "Anyone can make a magic circle explode once. Real scientists document the blast radius, tune the mini-hakkero, and make it explode *prettily* on command!"
+    }
+  ]
+}

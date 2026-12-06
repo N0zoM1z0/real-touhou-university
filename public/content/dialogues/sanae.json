@@ -1,0 +1,17 @@
+{
+  "speakerName": "Sanae Kochiya — Lecturer, Moriya Faith & Public Life",
+  "greetings": [
+    "Welcome to the Youkai Mountain campus! Remember: you mustn't be held back by common sense in Gensokyo—or in freshman seminar!",
+    "Hi! Are you here for Faith, Pluralism & Public Life, or to admire our giant Hisoutensoku engineering model?"
+  ],
+  "options": [
+    {
+      "prompt": "What do you teach at Moriya Hall?",
+      "answer": "FCP-104 Comparative Miracles & Civic Policy! Plus I advise the **Hisoutensoku Robotics Club**—giant robots are totally valid public outreach!"
+    },
+    {
+      "prompt": "How's the friendly rivalry with Hakurei Shrine?",
+      "answer": "Completely collegial! Though Reimu did glare when we put a faith-registration QR—er, talisman—on her notice board."
+    }
+  ]
+}

@@ -1,0 +1,177 @@
+/**
+ * Tail-aware auto-disconnecting Web Audio SFX engine (inspired by Spawn's `kernel:sound`).
+ * - Lazily unlocks AudioContext on first user gesture (safe on iOS Safari / WebKit).
+ * - Reference-counts active voices and disconnects the master BiquadFilterNode + GainNode
+ *   after a 500ms (~30-frame) decay tail so idle audio graphs burn zero mobile CPU/battery.
+ */
+
+export type SfxKind = "chat" | "talk" | "step" | "transit" | "bike" | "moto";
+
+const FILTER_TAIL_MS = 500; // ~30 frames at 60 Hz for click-free filter ring-down
+
+let ctx: AudioContext | null = null;
+let masterGain: GainNode | null = null;
+let masterFilter: BiquadFilterNode | null = null;
+let graphConnected = false;
+let activeVoices = 0;
+let disconnectTimer: ReturnType<typeof setTimeout> | null = null;
+let ambientActive = false;
+
+/** The interior ambience bed is playing (keeps the shared AudioContext from being suspended). */
+export function setAmbientActive(on: boolean): void {
+  ambientActive = on;
+}
+
+/** Expose the singleton AudioContext (for CafeJukebox) so we never spawn multiple OS audio threads. */
+export function getSharedAudioContext(): AudioContext | null {
+  return ensureGraph();
+}
+
+/** Suspend the shared AudioContext when nothing is playing (saves mobile CPU/battery). */
+export function suspendAudioIfIdle(): void {
+  if (activeVoices === 0 && !ambientActive && ctx && ctx.state === "running") {
+    ctx.suspend().catch(() => {});
+  }
+}
+
+function ensureGraph(): AudioContext | null {
+  if (typeof window === "undefined") return null;
+  const Ctor = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+  if (!Ctor) return null;
+  if (!ctx) {
+    try {
+      ctx = new Ctor();
+      masterFilter = ctx.createBiquadFilter();
+      masterFilter.type = "lowpass";
+      masterFilter.frequency.value = 3200;
+      masterGain = ctx.createGain();
+      masterGain.gain.value = 0.14;
+    } catch {
+      return null;
+    }
+  }
+  if (ctx.state === "suspended") {
+    ctx.resume().catch(() => {});
+  }
+  return ctx;
+}
+
+function connectGraph(ac: AudioContext): void {
+  if (disconnectTimer !== null) {
+    clearTimeout(disconnectTimer);
+    disconnectTimer = null;
+  }
+  if (!graphConnected && masterFilter && masterGain) {
+    masterFilter.connect(masterGain);
+    masterGain.connect(ac.destination);
+    graphConnected = true;
+  }
+}
+
+function releaseVoice(): void {
+  activeVoices = Math.max(0, activeVoices - 1);
+  if (activeVoices === 0 && graphConnected && disconnectTimer === null) {
+    disconnectTimer = setTimeout(() => {
+      disconnectTimer = null;
+      if (activeVoices === 0 && graphConnected && masterFilter && masterGain) {
+        try {
+          masterFilter.disconnect();
+          masterGain.disconnect();
+        } catch {}
+        graphConnected = false;
+      }
+    }, FILTER_TAIL_MS);
+  }
+}
+
+export function playSfx(kind: SfxKind): void {
+  const ac = ensureGraph();
+  if (!ac || !masterFilter) return;
+  if (ac.state === "suspended") {
+    ac.resume().then(() => {
+      if (ac.state === "running") playSfxRunning(ac, kind);
+    }).catch(() => {});
+    return;
+  }
+  if (ac.state !== "running") return;
+  playSfxRunning(ac, kind);
+}
+
+function playSfxRunning(ac: AudioContext, kind: SfxKind): void {
+  if (!masterFilter) return;
+  connectGraph(ac);
+
+  const now = ac.currentTime;
+  const osc = ac.createOscillator();
+  const env = ac.createGain();
+
+  let dur = 0.08;
+  if (kind === "chat") {
+    osc.type = "triangle";
+    osc.frequency.setValueAtTime(587.33, now); // D5
+    osc.frequency.exponentialRampToValueAtTime(880, now + 0.065); // A5
+    env.gain.setValueAtTime(0.001, now);
+    env.gain.linearRampToValueAtTime(0.45, now + 0.01);
+    env.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+    dur = 0.095;
+  } else if (kind === "talk") {
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(440, now);
+    osc.frequency.exponentialRampToValueAtTime(523.25, now + 0.05);
+    env.gain.setValueAtTime(0.001, now);
+    env.gain.linearRampToValueAtTime(0.35, now + 0.008);
+    env.gain.exponentialRampToValueAtTime(0.001, now + 0.075);
+    dur = 0.08;
+  } else if (kind === "transit") {
+    osc.type = "triangle";
+    osc.frequency.setValueAtTime(329.63, now); // E4
+    osc.frequency.setValueAtTime(440, now + 0.07); // A4
+    osc.frequency.setValueAtTime(659.25, now + 0.14); // E5
+    env.gain.setValueAtTime(0.001, now);
+    env.gain.linearRampToValueAtTime(0.5, now + 0.015);
+    env.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+    dur = 0.26;
+  } else if (kind === "bike") {
+    // Crisp bicycle bell double-ring (ding-ding!)
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(1760, now);
+    env.gain.setValueAtTime(0.001, now);
+    env.gain.linearRampToValueAtTime(0.55, now + 0.006);
+    env.gain.exponentialRampToValueAtTime(0.01, now + 0.11);
+    env.gain.linearRampToValueAtTime(0.55, now + 0.13);
+    env.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
+    dur = 0.27;
+  } else if (kind === "moto") {
+    // Retro Vespa engine blip (vroom!)
+    osc.type = "sawtooth";
+    osc.frequency.setValueAtTime(92, now);
+    osc.frequency.exponentialRampToValueAtTime(190, now + 0.14);
+    osc.frequency.exponentialRampToValueAtTime(125, now + 0.3);
+    env.gain.setValueAtTime(0.001, now);
+    env.gain.linearRampToValueAtTime(0.42, now + 0.015);
+    env.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
+    dur = 0.33;
+  } else {
+    // Subtle soft footstep tap
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(150, now);
+    osc.frequency.exponentialRampToValueAtTime(75, now + 0.035);
+    env.gain.setValueAtTime(0.001, now);
+    env.gain.linearRampToValueAtTime(0.2, now + 0.004);
+    env.gain.exponentialRampToValueAtTime(0.001, now + 0.04);
+    dur = 0.045;
+  }
+
+  activeVoices++;
+  osc.connect(env);
+  env.connect(masterFilter);
+  osc.onended = () => {
+    try {
+      osc.disconnect();
+      env.disconnect();
+    } catch {}
+    releaseVoice();
+  };
+  osc.start(now);
+  osc.stop(now + dur);
+}

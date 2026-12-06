@@ -1,0 +1,22 @@
+{
+  "speakerName": "Prof. Eirin Yagokoro — Lunar Medicine & Life Science",
+  "portrait": "portraits/eirin-mobile.webp",
+  "greetings": [
+    "Welcome to Eientei Campus Clinic. Please state your symptoms clearly before crossing the bamboo path—and no, 'danmaku fatigue' does not require an Hourai Elixir.",
+    "Good afternoon. Our Lunar Pharmacy dispenses remedies for spell-card burns, mist-induced drowsiness, and midterm panic."
+  ],
+  "options": [
+    {
+      "prompt": "Can I visit inside Eientei Clinic?",
+      "answer": "Certainly. Walk right through the main shoji doors. We have an Hourai Herbal Tea counter that will put an extra spring in your step—completely side-effect free. Mostly."
+    },
+    {
+      "prompt": "Why does the Moon-Rabbit Shuttle timetable vanish during emergencies?",
+      "answer": "Tewi edits the schedule whenever she thinks it will be amusing. Use the **Gap Station** if you prefer deterministic arrival times."
+    },
+    {
+      "prompt": "Is the Bamboo Forest safe for students?",
+      "answer": "Stay on the stone lanterns along the Three-Breath Bamboo Way and you will arrive cleanly. Wander off-trail and Mokou will have to escort you back."
+    }
+  ]
+}

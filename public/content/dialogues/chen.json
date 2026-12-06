@@ -1,0 +1,17 @@
+{
+  "speakerName": "Chen — Junior Campus Messenger",
+  "greetings": [
+    "Nyaa! Welcome to Touhou University! Lady Ran told me to greet visitors—and NOT to chase the lotus boats!",
+    "Hi!! Have you tried riding a Magic Broom yet? It goes super zoomy across Vermilion Bridge!"
+  ],
+  "options": [
+    {
+      "prompt": "What's your favorite place to explore?",
+      "answer": "The rooftop overlook of Boundary Hall! You can see all the way from Misty Lake to Youkai Mountain!"
+    },
+    {
+      "prompt": "Are you studying here too?",
+      "answer": "Uh-huh! Intro to Shikigami Arithmetic! I already beat Cirno at counting to ten!"
+    }
+  ]
+}

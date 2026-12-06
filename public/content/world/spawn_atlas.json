@@ -1,0 +1,206 @@
+{
+  "characters/akyuu.png": [
+    2,
+    2,
+    96,
+    128
+  ],
+  "characters/alice.png": [
+    100,
+    2,
+    96,
+    128
+  ],
+  "characters/aya.png": [
+    198,
+    2,
+    96,
+    128
+  ],
+  "characters/chen.png": [
+    296,
+    2,
+    96,
+    128
+  ],
+  "characters/cirno.png": [
+    394,
+    2,
+    96,
+    128
+  ],
+  "characters/eirin.png": [
+    492,
+    2,
+    96,
+    128
+  ],
+  "characters/flandre.png": [
+    590,
+    2,
+    96,
+    128
+  ],
+  "characters/kaguya.png": [
+    688,
+    2,
+    96,
+    128
+  ],
+  "characters/keine.png": [
+    786,
+    2,
+    96,
+    128
+  ],
+  "characters/koishi.png": [
+    884,
+    2,
+    96,
+    128
+  ],
+  "characters/kosuzu.png": [
+    2,
+    132,
+    96,
+    128
+  ],
+  "characters/marisa.png": [
+    100,
+    132,
+    96,
+    128
+  ],
+  "characters/meiling.png": [
+    198,
+    132,
+    96,
+    128
+  ],
+  "characters/mokou.png": [
+    296,
+    132,
+    96,
+    128
+  ],
+  "characters/mystia.png": [
+    394,
+    132,
+    96,
+    128
+  ],
+  "characters/nitori.png": [
+    492,
+    132,
+    96,
+    128
+  ],
+  "characters/patchouli.png": [
+    590,
+    132,
+    96,
+    128
+  ],
+  "characters/ran.png": [
+    688,
+    132,
+    96,
+    128
+  ],
+  "characters/reimu.png": [
+    786,
+    132,
+    96,
+    128
+  ],
+  "characters/reisen.png": [
+    884,
+    132,
+    96,
+    128
+  ],
+  "characters/remilia.png": [
+    2,
+    262,
+    96,
+    128
+  ],
+  "characters/rinnosuke.png": [
+    100,
+    262,
+    96,
+    128
+  ],
+  "characters/sakuya.png": [
+    198,
+    262,
+    96,
+    128
+  ],
+  "characters/sanae.png": [
+    296,
+    262,
+    96,
+    128
+  ],
+  "characters/suwako.png": [
+    394,
+    262,
+    96,
+    128
+  ],
+  "characters/youmu.png": [
+    492,
+    262,
+    96,
+    128
+  ],
+  "characters/yukari.png": [
+    590,
+    262,
+    96,
+    128
+  ],
+  "characters/yuyuko.png": [
+    688,
+    262,
+    96,
+    128
+  ],
+  "touhou/props/torii_gate.png": [
+    786,
+    262,
+    82,
+    72
+  ],
+  "touhou/props/sakura_tree.png": [
+    870,
+    262,
+    68,
+    66
+  ],
+  "touhou/props/paper_lantern_post.png": [
+    940,
+    262,
+    21,
+    56
+  ],
+  "touhou/props/stone_lantern.png": [
+    963,
+    262,
+    21,
+    52
+  ],
+  "touhou/props/lotus_boat.png": [
+    2,
+    392,
+    64,
+    43
+  ],
+  "touhou/props/wooden_bench.png": [
+    68,
+    392,
+    56,
+    38
+  ]
+}

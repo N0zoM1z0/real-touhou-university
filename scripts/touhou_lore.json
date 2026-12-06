@@ -1,0 +1,132 @@
+{
+  "presets": {
+    "sakura_tree": {
+      "speaker": "Gensokyo Sakura Tree",
+      "facts": [
+        "Petals drift year-round near Boundary Hall. The Academic Calendar Committee has given up debating whether spring is late or early.",
+        "Saigyou Ayakashi's smaller, far more compliant cousin. Guaranteed 0% accidental spring-stealing incidents since Term 3.",
+        "Students claim sitting underneath before Keine's History exam adds +9% memory retention — mostly because it is too pretty to panic under."
+      ]
+    },
+    "bamboo_cluster": {
+      "speaker": "Lost Bamboo Grove",
+      "facts": [
+        "Tall stalks of the Bamboo Forest of the Lost. The University installed three-breath path markers after twelve freshmen walked in circles for a semester.",
+        "Eientei's Lunar Pharmacy harvests morning dew here. Please do not carve equations into the culms — Tewi replaces them with traps.",
+        "Every stalk looks identical until you walk past it twice and realize the clinic moved slightly to the left."
+      ]
+    },
+    "autumn_maple": {
+      "speaker": "Youkai Mountain Maple",
+      "facts": [
+        "Blazing crimson leaves personally audited by the Aki sisters every October. Peak foliage is mandatory on campus.",
+        "Tengu photographers perch on the upper branches to capture candid shots of professors arriving late to faculty senate.",
+        "Smells faintly of roasted sweet potatoes and wind-carried Bunbunmaru headlines."
+      ]
+    },
+    "cedar_tree": {
+      "speaker": "Sacred Shrine Cedar",
+      "facts": [
+        "Centuries-old mountain cedar transplanted from the Hakurei hillside. Its roots allegedly pass through two separate boundaries.",
+        "Standing beneath the canopy lowers your incident-stress index by 18% (self-reported, sample size: one drowsy shrine maiden).",
+        "Kanako once asked if Moriya Shrine could claim half the timber for faith-outreach banners. The motion was tabled indefinitely."
+      ]
+    },
+    "torii_gate": {
+      "speaker": "Vermilion Torii Gate",
+      "facts": [
+        "Walk calmly through the center boundary threshold — low-altitude broom flight is strictly banned within 12 paces of the gate.",
+        "Repainted every spring by students fulfilling Boundary Studies practicum credits.",
+        "A faint silver talisman tucked under the crossbeam keeps Outside World smartphones from receiving spam calls inside campus."
+      ]
+    },
+    "stone_lantern": {
+      "speaker": "Mossy Stone Toro Lantern",
+      "facts": [
+        "Lit at dusk by tiny cooperative will-o'-the-wisps on a campus work-study stipend.",
+        "During full-moon nights near Eientei, the flame shifts subtly from warm amber to pale lunar silver.",
+        "Still works during mist anomalies when every Kappa streetlamp flickers."
+      ]
+    },
+    "donation_box": {
+      "speaker": "Hakurei Donation & Repair Box",
+      "facts": [
+        "Officially labeled 'Campus Gate Maintenance Fund.' Reimu moved it back to Hakurei Shrine three times last month.",
+        "Administration gave up chaining it down and simply painted a polite return-to-campus arrow underneath.",
+        "Drop a coin for good luck on your Danmaku Practicum! (Receipts are not issued; karmic ROI varies wildly.)"
+      ]
+    },
+    "wooden_bench": {
+      "speaker": "Campus Cedar Bench",
+      "facts": [
+        "Press **E** to sit and watch Gensokyo walk by. Seats up to two scholars, or one sleeping gatekeeper.",
+        "Scored 99.9% comfort on the Hieda Chronicle Seating Survey (Cirno rated it '9/9, needs more ice').",
+        "Popular spot for reviewing Spell-Card Rules before your thesis defense."
+      ]
+    },
+    "lotus_boat": {
+      "speaker": "Misty Lake Lotus Skiff",
+      "facts": [
+        "Drifts peacefully across Misty Lake. Rumored to be chartered by fairies whenever the lake isn't frozen solid.",
+        "Please do not lean over the side to debate water-magic with Wakasagihime without a buoyancy talisman.",
+        "The pink lotus blossoms bloom even when Cirno attempts to flash-freeze the southern pier."
+      ]
+    },
+    "ice_floe": {
+      "speaker": "Cirno's Study Ice Floe",
+      "facts": [
+        "A suspiciously crisp geometric ice platform floating near the shore. Carved into the side: 'THE STRONGEST STUDY SPOT (9)'.",
+        "Keeps iced matcha cold indefinitely. Also freezes your inkwell if you linger past ten minutes.",
+        "Patchouli filed three complaints about ambient humidity drift; Cirno framed all three as diplomas."
+      ]
+    },
+    "notice_board": {
+      "speaker": "Gensokyo Campus Bulletin Board",
+      "facts": [
+        "Pinned notices: 'Lost: 2 Grimoires (Marisa insists they followed her)' • 'Spring Spell-Card Festival Permits Due' • 'Misty Lake Ferry Delayed by Fog'.",
+        "A fresh Bunbunmaru extra is tacked over the official Provost memo. Nobody dares take it down before Aya finishes her second printing.",
+        "Tip: Press **M** to open the interactive campus map, or enter **Boundary Hall** & **Kappa Workshop** for playable Danmaku & Touhou archives!"
+      ]
+    },
+    "paper_lantern_post": {
+      "speaker": "Campus Paper Lantern Post",
+      "facts": [
+        "Warm chochin lantern glowing along the lakeside promenade. Painted with the Touhou University seal.",
+        "Doubles as a broom-navigation beacon during Scarlet Mist weather alerts.",
+        "During the Night Festival, Mystia hangs spare menu cards from the crossbar."
+      ]
+    },
+    "campus_dorm_east": {
+      "speaker": "East Quad Residential Hall",
+      "facts": [
+        "Student dormitory governed by the Residential Compatibility Charter — wingspan, moon-phase sensitivity, and midnight chanting hours are all declared up front.",
+        "Second-floor balconies overlook Misty Lake; residents routinely hang freshly washed talismans out to dry.",
+        "Quiet hours begin at 11 PM unless a nocturnal fairy choir submits Form 9-B three days in advance."
+      ]
+    },
+    "campus_dorm_west": {
+      "speaker": "Village Courtyard Residence",
+      "facts": [
+        "Traditional timber-and-plaster housing for visiting Human Village scholars and transfer students.",
+        "Includes a communal kotatsu lounge where Heated Debates on Spell-Card Ethics routinely turn into tea parties.",
+        "Every room comes with a complimentary umbrella (Kogasa insists on checking the hallway rack once a week)."
+      ]
+    }
+  },
+  "spriteToPreset": {
+    "touhou/props/sakura_tree.png": "sakura_tree",
+    "touhou/props/bamboo_cluster.png": "bamboo_cluster",
+    "touhou/props/autumn_maple.png": "autumn_maple",
+    "touhou/props/cedar_tree.png": "cedar_tree",
+    "touhou/props/torii_gate.png": "torii_gate",
+    "touhou/props/stone_lantern.png": "stone_lantern",
+    "touhou/props/donation_box.png": "donation_box",
+    "touhou/props/wooden_bench.png": "wooden_bench",
+    "touhou/props/lotus_boat.png": "lotus_boat",
+    "touhou/props/ice_floe.png": "ice_floe",
+    "touhou/props/notice_board.png": "notice_board",
+    "touhou/props/paper_lantern_post.png": "paper_lantern_post",
+    "touhou/campus_dorm_east.png": "campus_dorm_east",
+    "touhou/campus_dorm_west.png": "campus_dorm_west"
+  }
+}

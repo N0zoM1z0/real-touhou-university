@@ -1,0 +1,22 @@
+{
+  "speakerName": "Dean Keine Kamishirasawa — History & Records",
+  "portrait": "portraits/keine-mobile.webp",
+  "greetings": [
+    "Good day! Have you logged your attendance? Please do not tell me history ate your homework—I know very well what I have and haven't eaten.",
+    "Welcome to the History Quarter. Remember: distinguish what happened, what was recorded, and what people were permitted to remember."
+  ],
+  "options": [
+    {
+      "prompt": "Can I take the Touhou University Entrance Exam?",
+      "answer": "Step inside **Hieda History Hall**! The Terakoya Examination Desk is open to all visitors—test your Gensokyo scholarship and sign the Hieda Chronicle."
+    },
+    {
+      "prompt": "What happened to last week's roll call?",
+      "answer": "After students claimed history erased their tardiness, I held an unannounced roll call. Somehow *that* roll call vanished from two archives by sunset."
+    },
+    {
+      "prompt": "Any advice for freshmen?",
+      "answer": "Visit Hieda no Akyuu in the archives, respect the Village curfew on full-moon nights, and never cite a Bunbunmaru headline as a primary source."
+    }
+  ]
+}

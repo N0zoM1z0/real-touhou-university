@@ -1,0 +1,653 @@
+{
+  "townName": "Real Touhou University",
+  "audio": "",
+  "tuning": {
+    "playerSpeed": 4.4,
+    "npcSpeed": 2.2,
+    "aoiRadius": 20,
+    "maxPlayers": 200,
+    "channelSoftCap": 150,
+    "maxChannels": 64,
+    "fallbackHosts": []
+  },
+  "pois": [
+    {
+      "name": "Vermilion Shrine Bridge",
+      "x": 0,
+      "y": 0
+    },
+    {
+      "name": "Boundary Hall Plaza",
+      "x": 12,
+      "y": 11
+    },
+    {
+      "name": "Misty Lake Library",
+      "x": -16,
+      "y": 12
+    },
+    {
+      "name": "Seven-Day Magic Lab",
+      "x": -29,
+      "y": 12
+    },
+    {
+      "name": "Scarlet Academic Gate",
+      "x": -33,
+      "y": 4
+    },
+    {
+      "name": "Suzunaan Bookshop",
+      "x": -6,
+      "y": 4
+    },
+    {
+      "name": "Kappa Engineering Workshop",
+      "x": 27,
+      "y": 12
+    },
+    {
+      "name": "Bunbunmaru Tengu Press",
+      "x": 39,
+      "y": 12
+    },
+    {
+      "name": "Moriya Shrine Courtyard",
+      "x": 28,
+      "y": 20
+    },
+    {
+      "name": "Eientei Campus Clinic",
+      "x": -24,
+      "y": -13
+    },
+    {
+      "name": "Mystia's Night Sparrow",
+      "x": -9,
+      "y": -13
+    },
+    {
+      "name": "Hakurei Shrine Courtyard",
+      "x": 28,
+      "y": -14
+    },
+    {
+      "name": "Hieda History Hall",
+      "x": 11,
+      "y": -13
+    },
+    {
+      "name": "Kourindou Appraisal",
+      "x": 11,
+      "y": -23
+    },
+    {
+      "name": "Three-Breath Bamboo Way",
+      "x": -18,
+      "y": -14
+    }
+  ],
+  "playableSkins": [
+    {
+      "id": "reimu",
+      "name": "Reimu Hakurei",
+      "sprite": "characters/reimu.png"
+    },
+    {
+      "id": "marisa",
+      "name": "Marisa Kirisame",
+      "sprite": "characters/marisa.png"
+    },
+    {
+      "id": "yukari",
+      "name": "Yukari Yakumo",
+      "sprite": "characters/yukari.png"
+    },
+    {
+      "id": "keine",
+      "name": "Keine Kamishirasawa",
+      "sprite": "characters/keine.png"
+    },
+    {
+      "id": "patchouli",
+      "name": "Patchouli Knowledge",
+      "sprite": "characters/patchouli.png"
+    },
+    {
+      "id": "eirin",
+      "name": "Eirin Yagokoro",
+      "sprite": "characters/eirin.png"
+    },
+    {
+      "id": "nitori",
+      "name": "Nitori Kawashiro",
+      "sprite": "characters/nitori.png"
+    },
+    {
+      "id": "aya",
+      "name": "Aya Shameimaru",
+      "sprite": "characters/aya.png"
+    },
+    {
+      "id": "sakuya",
+      "name": "Sakuya Izayoi",
+      "sprite": "characters/sakuya.png"
+    },
+    {
+      "id": "remilia",
+      "name": "Remilia Scarlet",
+      "sprite": "characters/remilia.png"
+    },
+    {
+      "id": "flandre",
+      "name": "Flandre Scarlet",
+      "sprite": "characters/flandre.png"
+    },
+    {
+      "id": "cirno",
+      "name": "Cirno",
+      "sprite": "characters/cirno.png"
+    },
+    {
+      "id": "alice",
+      "name": "Alice Margatroid",
+      "sprite": "characters/alice.png"
+    },
+    {
+      "id": "youmu",
+      "name": "Youmu Konpaku",
+      "sprite": "characters/youmu.png"
+    },
+    {
+      "id": "yuyuko",
+      "name": "Yuyuko Saigyouji",
+      "sprite": "characters/yuyuko.png"
+    },
+    {
+      "id": "reisen",
+      "name": "Reisen U. Inaba",
+      "sprite": "characters/reisen.png"
+    },
+    {
+      "id": "kaguya",
+      "name": "Kaguya Houraisan",
+      "sprite": "characters/kaguya.png"
+    },
+    {
+      "id": "mokou",
+      "name": "Fujiwara no Mokou",
+      "sprite": "characters/mokou.png"
+    },
+    {
+      "id": "sanae",
+      "name": "Sanae Kochiya",
+      "sprite": "characters/sanae.png"
+    },
+    {
+      "id": "suwako",
+      "name": "Suwako Moriya",
+      "sprite": "characters/suwako.png"
+    },
+    {
+      "id": "akyuu",
+      "name": "Hieda no Akyuu",
+      "sprite": "characters/akyuu.png"
+    },
+    {
+      "id": "kosuzu",
+      "name": "Kosuzu Motoori",
+      "sprite": "characters/kosuzu.png"
+    },
+    {
+      "id": "rinnosuke",
+      "name": "Rinnosuke Morichika",
+      "sprite": "characters/rinnosuke.png"
+    },
+    {
+      "id": "mystia",
+      "name": "Mystia Lorelei",
+      "sprite": "characters/mystia.png"
+    },
+    {
+      "id": "meiling",
+      "name": "Hong Meiling",
+      "sprite": "characters/meiling.png"
+    },
+    {
+      "id": "ran",
+      "name": "Ran Yakumo",
+      "sprite": "characters/ran.png"
+    },
+    {
+      "id": "chen",
+      "name": "Chen",
+      "sprite": "characters/chen.png"
+    },
+    {
+      "id": "koishi",
+      "name": "Koishi Komeiji",
+      "sprite": "characters/koishi.png"
+    }
+  ],
+  "fixedNpcs": [
+    {
+      "id": "npc_reimu",
+      "name": "Prof. Reimu",
+      "x": 28,
+      "y": -11,
+      "facing": [
+        0,
+        -1
+      ],
+      "sprite": "characters/reimu.png",
+      "dialogue": "reimu.json"
+    },
+    {
+      "id": "npc_yukari",
+      "name": "Prof. Yukari",
+      "x": 12,
+      "y": 12,
+      "facing": [
+        0,
+        -1
+      ],
+      "sprite": "characters/yukari.png",
+      "dialogue": "yukari.json"
+    },
+    {
+      "id": "npc_keine",
+      "name": "Dean Keine",
+      "x": 11,
+      "y": -12,
+      "facing": [
+        0,
+        -1
+      ],
+      "sprite": "characters/keine.png",
+      "dialogue": "keine.json"
+    },
+    {
+      "id": "npc_patchouli",
+      "name": "Prof. Patchouli",
+      "x": -16,
+      "y": 13,
+      "facing": [
+        0,
+        -1
+      ],
+      "sprite": "characters/patchouli.png",
+      "dialogue": "patchouli.json"
+    },
+    {
+      "id": "npc_marisa",
+      "name": "Prof. Marisa",
+      "x": -29,
+      "y": 13,
+      "facing": [
+        0,
+        -1
+      ],
+      "sprite": "characters/marisa.png",
+      "dialogue": "marisa.json"
+    },
+    {
+      "id": "npc_eirin",
+      "name": "Prof. Eirin",
+      "x": -24,
+      "y": -12,
+      "facing": [
+        0,
+        -1
+      ],
+      "sprite": "characters/eirin.png",
+      "dialogue": "eirin.json"
+    },
+    {
+      "id": "npc_nitori",
+      "name": "Prof. Nitori",
+      "x": 27,
+      "y": 13,
+      "facing": [
+        0,
+        -1
+      ],
+      "sprite": "characters/nitori.png",
+      "dialogue": "nitori.json"
+    },
+    {
+      "id": "npc_aya",
+      "name": "Prof. Aya",
+      "x": 39,
+      "y": 13,
+      "facing": [
+        0,
+        -1
+      ],
+      "sprite": "characters/aya.png",
+      "dialogue": "aya.json"
+    },
+    {
+      "id": "npc_meiling",
+      "name": "Meiling",
+      "x": -33,
+      "y": 5,
+      "facing": [
+        0,
+        -1
+      ],
+      "sprite": "characters/meiling.png",
+      "dialogue": "meiling.json"
+    },
+    {
+      "id": "npc_rinnosuke",
+      "name": "Rinnosuke",
+      "x": 11,
+      "y": -23,
+      "facing": [
+        0,
+        -1
+      ],
+      "sprite": "characters/rinnosuke.png",
+      "dialogue": "rinnosuke.json"
+    },
+    {
+      "id": "npc_mystia",
+      "name": "Mystia",
+      "x": -9,
+      "y": -12,
+      "facing": [
+        0,
+        -1
+      ],
+      "sprite": "characters/mystia.png",
+      "dialogue": "mystia.json"
+    },
+    {
+      "id": "npc_kosuzu",
+      "name": "Kosuzu",
+      "x": -6,
+      "y": 5,
+      "facing": [
+        0,
+        -1
+      ],
+      "sprite": "characters/kosuzu.png",
+      "dialogue": "kosuzu.json"
+    }
+  ],
+  "wanderingNpcs": [
+    {
+      "id": "npc_sakuya",
+      "name": "Sakuya",
+      "sprite": "characters/sakuya.png",
+      "dialogue": "sakuya.json"
+    },
+    {
+      "id": "npc_remilia",
+      "name": "Remilia",
+      "sprite": "characters/remilia.png",
+      "dialogue": "remilia.json"
+    },
+    {
+      "id": "npc_flandre",
+      "name": "Flandre",
+      "sprite": "characters/flandre.png",
+      "dialogue": "flandre.json"
+    },
+    {
+      "id": "npc_cirno",
+      "name": "Cirno",
+      "sprite": "characters/cirno.png",
+      "dialogue": "cirno.json"
+    },
+    {
+      "id": "npc_alice",
+      "name": "Alice",
+      "sprite": "characters/alice.png",
+      "dialogue": "alice.json"
+    },
+    {
+      "id": "npc_youmu",
+      "name": "Youmu",
+      "sprite": "characters/youmu.png",
+      "dialogue": "youmu.json"
+    },
+    {
+      "id": "npc_yuyuko",
+      "name": "Yuyuko",
+      "sprite": "characters/yuyuko.png",
+      "dialogue": "yuyuko.json"
+    },
+    {
+      "id": "npc_reisen",
+      "name": "Reisen",
+      "sprite": "characters/reisen.png",
+      "dialogue": "reisen.json"
+    },
+    {
+      "id": "npc_kaguya",
+      "name": "Kaguya",
+      "sprite": "characters/kaguya.png",
+      "dialogue": "kaguya.json"
+    },
+    {
+      "id": "npc_mokou",
+      "name": "Mokou",
+      "sprite": "characters/mokou.png",
+      "dialogue": "mokou.json"
+    },
+    {
+      "id": "npc_sanae",
+      "name": "Sanae",
+      "sprite": "characters/sanae.png",
+      "dialogue": "sanae.json"
+    },
+    {
+      "id": "npc_suwako",
+      "name": "Suwako",
+      "sprite": "characters/suwako.png",
+      "dialogue": "suwako.json"
+    },
+    {
+      "id": "npc_akyuu",
+      "name": "Akyuu",
+      "sprite": "characters/akyuu.png",
+      "dialogue": "akyuu.json"
+    },
+    {
+      "id": "npc_ran",
+      "name": "Ran",
+      "sprite": "characters/ran.png",
+      "dialogue": "ran.json"
+    },
+    {
+      "id": "npc_chen",
+      "name": "Chen",
+      "sprite": "characters/chen.png",
+      "dialogue": "chen.json"
+    },
+    {
+      "id": "npc_koishi",
+      "name": "Koishi",
+      "sprite": "characters/koishi.png",
+      "dialogue": "koishi.json"
+    }
+  ],
+  "districts": [
+    {
+      "name": "Misty Lake & Scarlet Quarter",
+      "x1": -40,
+      "y1": 3,
+      "x2": -2,
+      "y2": 27
+    },
+    {
+      "name": "Youkai Mountain & Boundary Quad",
+      "x1": 2,
+      "y1": 3,
+      "x2": 47,
+      "y2": 27
+    },
+    {
+      "name": "Bamboo Forest & Eientei Campus",
+      "x1": -40,
+      "y1": -28,
+      "x2": -2,
+      "y2": -3
+    },
+    {
+      "name": "Hakurei Shrine & History Quarter",
+      "x1": 2,
+      "y1": -28,
+      "x2": 47,
+      "y2": -3
+    },
+    {
+      "name": "Misty Lake Bridges",
+      "x1": -40,
+      "y1": -2,
+      "x2": 47,
+      "y2": 2
+    }
+  ],
+  "transitStops": [
+    {
+      "id": "misty_lake",
+      "name": "Misty Lake Library",
+      "x": -24,
+      "y": 5
+    },
+    {
+      "id": "youkai_mountain",
+      "name": "Youkai Mountain Workshop",
+      "x": 39,
+      "y": 5
+    },
+    {
+      "id": "eientei",
+      "name": "Eientei Bamboo Clinic",
+      "x": -33,
+      "y": -12
+    },
+    {
+      "id": "hakurei_gate",
+      "name": "Hakurei Shrine Gate",
+      "x": 39,
+      "y": -12
+    }
+  ],
+  "interactPresets": {
+    "sakura_tree": {
+      "speaker": "Gensokyo Sakura Tree",
+      "facts": [
+        "Petals drift year-round near Boundary Hall. The Academic Calendar Committee has given up debating whether spring is late or early.",
+        "Saigyou Ayakashi's smaller, far more compliant cousin. Guaranteed 0% accidental spring-stealing incidents since Term 3.",
+        "Students claim sitting underneath before Keine's History exam adds +9% memory retention — mostly because it is too pretty to panic under."
+      ]
+    },
+    "bamboo_cluster": {
+      "speaker": "Lost Bamboo Grove",
+      "facts": [
+        "Tall stalks of the Bamboo Forest of the Lost. The University installed three-breath path markers after twelve freshmen walked in circles for a semester.",
+        "Eientei's Lunar Pharmacy harvests morning dew here. Please do not carve equations into the culms — Tewi replaces them with traps.",
+        "Every stalk looks identical until you walk past it twice and realize the clinic moved slightly to the left."
+      ]
+    },
+    "autumn_maple": {
+      "speaker": "Youkai Mountain Maple",
+      "facts": [
+        "Blazing crimson leaves personally audited by the Aki sisters every October. Peak foliage is mandatory on campus.",
+        "Tengu photographers perch on the upper branches to capture candid shots of professors arriving late to faculty senate.",
+        "Smells faintly of roasted sweet potatoes and wind-carried Bunbunmaru headlines."
+      ]
+    },
+    "cedar_tree": {
+      "speaker": "Sacred Shrine Cedar",
+      "facts": [
+        "Centuries-old mountain cedar transplanted from the Hakurei hillside. Its roots allegedly pass through two separate boundaries.",
+        "Standing beneath the canopy lowers your incident-stress index by 18% (self-reported, sample size: one drowsy shrine maiden).",
+        "Kanako once asked if Moriya Shrine could claim half the timber for faith-outreach banners. The motion was tabled indefinitely."
+      ]
+    },
+    "torii_gate": {
+      "speaker": "Vermilion Torii Gate",
+      "facts": [
+        "Walk calmly through the center boundary threshold — low-altitude broom flight is strictly banned within 12 paces of the gate.",
+        "Repainted every spring by students fulfilling Boundary Studies practicum credits.",
+        "A faint silver talisman tucked under the crossbeam keeps Outside World smartphones from receiving spam calls inside campus."
+      ]
+    },
+    "stone_lantern": {
+      "speaker": "Mossy Stone Toro Lantern",
+      "facts": [
+        "Lit at dusk by tiny cooperative will-o'-the-wisps on a campus work-study stipend.",
+        "During full-moon nights near Eientei, the flame shifts subtly from warm amber to pale lunar silver.",
+        "Still works during mist anomalies when every Kappa streetlamp flickers."
+      ]
+    },
+    "donation_box": {
+      "speaker": "Hakurei Donation & Repair Box",
+      "facts": [
+        "Officially labeled 'Campus Gate Maintenance Fund.' Reimu moved it back to Hakurei Shrine three times last month.",
+        "Administration gave up chaining it down and simply painted a polite return-to-campus arrow underneath.",
+        "Drop a coin for good luck on your Danmaku Practicum! (Receipts are not issued; karmic ROI varies wildly.)"
+      ]
+    },
+    "wooden_bench": {
+      "speaker": "Campus Cedar Bench",
+      "facts": [
+        "Press **E** to sit and watch Gensokyo walk by. Seats up to two scholars, or one sleeping gatekeeper.",
+        "Scored 99.9% comfort on the Hieda Chronicle Seating Survey (Cirno rated it '9/9, needs more ice').",
+        "Popular spot for reviewing Spell-Card Rules before your thesis defense."
+      ]
+    },
+    "lotus_boat": {
+      "speaker": "Misty Lake Lotus Skiff",
+      "facts": [
+        "Drifts peacefully across Misty Lake. Rumored to be chartered by fairies whenever the lake isn't frozen solid.",
+        "Please do not lean over the side to debate water-magic with Wakasagihime without a buoyancy talisman.",
+        "The pink lotus blossoms bloom even when Cirno attempts to flash-freeze the southern pier."
+      ]
+    },
+    "ice_floe": {
+      "speaker": "Cirno's Study Ice Floe",
+      "facts": [
+        "A suspiciously crisp geometric ice platform floating near the shore. Carved into the side: 'THE STRONGEST STUDY SPOT (9)'.",
+        "Keeps iced matcha cold indefinitely. Also freezes your inkwell if you linger past ten minutes.",
+        "Patchouli filed three complaints about ambient humidity drift; Cirno framed all three as diplomas."
+      ]
+    },
+    "notice_board": {
+      "speaker": "Gensokyo Campus Bulletin Board",
+      "facts": [
+        "Pinned notices: 'Lost: 2 Grimoires (Marisa insists they followed her)' • 'Spring Spell-Card Festival Permits Due' • 'Misty Lake Ferry Delayed by Fog'.",
+        "A fresh Bunbunmaru extra is tacked over the official Provost memo. Nobody dares take it down before Aya finishes her second printing.",
+        "Tip: Press **M** to open the interactive campus map, or enter **Boundary Hall** & **Kappa Workshop** for playable Danmaku & Touhou archives!"
+      ]
+    },
+    "paper_lantern_post": {
+      "speaker": "Campus Paper Lantern Post",
+      "facts": [
+        "Warm chochin lantern glowing along the lakeside promenade. Painted with the Touhou University seal.",
+        "Doubles as a broom-navigation beacon during Scarlet Mist weather alerts.",
+        "During the Night Festival, Mystia hangs spare menu cards from the crossbar."
+      ]
+    },
+    "campus_dorm_east": {
+      "speaker": "East Quad Residential Hall",
+      "facts": [
+        "Student dormitory governed by the Residential Compatibility Charter — wingspan, moon-phase sensitivity, and midnight chanting hours are all declared up front.",
+        "Second-floor balconies overlook Misty Lake; residents routinely hang freshly washed talismans out to dry.",
+        "Quiet hours begin at 11 PM unless a nocturnal fairy choir submits Form 9-B three days in advance."
+      ]
+    },
+    "campus_dorm_west": {
+      "speaker": "Village Courtyard Residence",
+      "facts": [
+        "Traditional timber-and-plaster housing for visiting Human Village scholars and transfer students.",
+        "Includes a communal kotatsu lounge where Heated Debates on Spell-Card Ethics routinely turn into tea parties.",
+        "Every room comes with a complimentary umbrella (Kogasa insists on checking the hallway rack once a week)."
+      ]
+    }
+  }
+}

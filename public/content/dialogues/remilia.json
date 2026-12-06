@@ -1,0 +1,17 @@
+{
+  "speakerName": "Remilia Scarlet — Patron of the Scarlet Annex",
+  "greetings": [
+    "Hm? A scholar strolling beneath my parasol's shadow? Very well—enjoy Misty Lake Library; I funded the stained glass myself.",
+    "Fate decrees that you will have an extraordinary semester here. You may thank me later with black tea."
+  ],
+  "options": [
+    {
+      "prompt": "Why does the Scarlet Devil Mansion have an annex on campus?",
+      "answer": "Keeping Patchouli's thirty-six thousand books in one basement was charming, but watching scholars cross the lake to admire our architecture is far more entertaining."
+    },
+    {
+      "prompt": "Are you planning another Scarlet Mist incident?",
+      "answer": "Heavens, no—not during midterms! The Ethics Review Board makes you fill out fourteen forms in triplicate now."
+    }
+  ]
+}

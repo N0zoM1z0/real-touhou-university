@@ -1,0 +1,17 @@
+{
+  "speakerName": "Hieda no Akyuu — Chief Archivist, Hieda Knowledge Graph",
+  "greetings": [
+    "Welcome! Every event at Touhou University appears differently in official minutes, Bunbunmaru, and campus rumors. My job is keeping the red thread intact.",
+    "Good day! If you discover an undocumented campus easter egg, please log it at Hieda History Hall."
+  ],
+  "options": [
+    {
+      "prompt": "What is the Hieda Campus Index?",
+      "answer": "Our living chronicle linking every building, professor, incident, and spell card across Gensokyo. Step inside Hieda Hall to sign our guestbook!"
+    },
+    {
+      "prompt": "How accurate are Aya's newspapers?",
+      "answer": "Roughly 40% fact, 40% dramatic wind physics, and 20% quotes nobody remembers saying—still essential primary sources!"
+    }
+  ]
+}

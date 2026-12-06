@@ -1,0 +1,17 @@
+{
+  "speakerName": "Rinnosuke Morichika — Director, Kourindou Appraisal & Lost Property",
+  "greetings": [
+    "Welcome to Kourindou. Before you ask—no, that glowing Outside World rectangle in your pocket is not a spell card, though it behaves like one.",
+    "Ah, a visitor. If you lost an umbrella, a grimoire, or a miniature hakkero, check our Campus Lost Property ledger."
+  ],
+  "options": [
+    {
+      "prompt": "What's the strangest Outside World artifact on display?",
+      "answer": "A tiny box marked 'USB-C' that Marisa insists is a 'Universal Spell-Card Battery.' I haven't had the heart to correct her yet."
+    },
+    {
+      "prompt": "Can I buy anything at Kourindou?",
+      "answer": "Everything here is priceless... meaning I usually decide not to sell it right after you express interest."
+    }
+  ]
+}

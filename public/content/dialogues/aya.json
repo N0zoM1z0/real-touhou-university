@@ -1,0 +1,22 @@
+{
+  "speakerName": "Prof. Aya Shameimaru — Tengu Journalism & Media",
+  "portrait": "portraits/aya-mobile.webp",
+  "greetings": [
+    "Ayaya! Hold that pose—'Transfer Student Spotted Exploring Real Touhou University!' That's front-page gold!",
+    "Welcome to the Bunbunmaru Bureau! Fast windways, faster headlines, and retractions printed in a tasteful 4-point font!"
+  ],
+  "options": [
+    {
+      "prompt": "What's the biggest campus story today?",
+      "answer": "Rumors say someone built an entire playable 16-bit Gensokyo University with zero dependencies! Also, Cirno claims she aced an exam by writing `9` on every line."
+    },
+    {
+      "prompt": "How fast is the Tengu Express Windway?",
+      "answer": "Faster than a Magic Broom, slightly slower than Yukari's gaps—and we provide complimentary wind-tousled hair on arrival."
+    },
+    {
+      "prompt": "Can I visit the Bunbunmaru Press office?",
+      "answer": "Doors are wide open right here on Youkai Mountain! Leave a tip on our press guestbook inside—anonymous sources always welcome."
+    }
+  ]
+}

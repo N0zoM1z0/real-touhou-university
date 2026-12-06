@@ -1,0 +1,22 @@
+{
+  "speakerName": "Prof. Yukari Yakumo — Founding Sage of Boundary Studies",
+  "portrait": "portraits/yukari-mobile.webp",
+  "greetings": [
+    "Ara, you crossed the Vermilion Bridge right on time. Boundaries are most interesting precisely where everyone assumes they are fixed.",
+    "Welcome to Gensokyo's premier university. Mind the Gap Stations—I tuned them myself so commuters arrive slightly before they regret walking."
+  ],
+  "options": [
+    {
+      "prompt": "Wait—did a classroom really disappear last week?",
+      "answer": "I merely moved Room 204 between presence and absence to prove the syllabus never says a lecture hall must remain on campus. The make-up notice is still taped inside."
+    },
+    {
+      "prompt": "How do the Yakumo Gap Transit Pavilions work?",
+      "answer": "Walk up to any purple-glowing **Gap Station** on campus and press **E**. You can fold straight across Misty Lake, Youkai Mountain, Eientei, or Hakurei Gate in a heartbeat."
+    },
+    {
+      "prompt": "What is on your Boundary Topology midterm?",
+      "answer": "Question One asks you to redraw the boundary of Question One. Most students stare at the paper for forty minutes—and that is already half the lesson."
+    }
+  ]
+}

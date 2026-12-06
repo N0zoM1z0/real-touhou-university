@@ -1,0 +1,17 @@
+{
+  "speakerName": "Mystia Lorelei — Chef-Owner, Night Sparrow Dining Hall",
+  "greetings": [
+    "Irasshaimase!! Welcome to Night Sparrow Izakaya! Fresh grilled lamprey skewers, herbal broth, and live evening songs!",
+    "Hungry from crossing all four quadrants? Step inside my dining pavilion for a warm meal and a speed boost!"
+  ],
+  "options": [
+    {
+      "prompt": "What's on tonight's campus special?",
+      "answer": "Charcoal-grilled Lamprey Skewers (great for night-blindness during Imperishable Night!) paired with Eientei ginger tea."
+    },
+    {
+      "prompt": "How is the Night Sparrow Culinary Club doing?",
+      "answer": "Thirty-nine members strong! Mostly because Yuyuko signed up under four different aliases."
+    }
+  ]
+}

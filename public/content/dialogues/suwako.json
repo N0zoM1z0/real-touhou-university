@@ -1,0 +1,17 @@
+{
+  "speakerName": "Suwako Moriya — Professor Emeritus of Native Faith",
+  "greetings": [
+    "Kero-kero! Enjoying the stroll around campus? Nice stone paths you've got here—very earthy!",
+    "Heya! Don't let Kanako bury you in grant proposals—come sit by the river and watch the frogs."
+  ],
+  "options": [
+    {
+      "prompt": "Love your hat! Do the eyes really blink?",
+      "answer": "Only when a student tries to sneak out of lecture early. Works better than attendance sheets!"
+    },
+    {
+      "prompt": "What's your favorite spot on campus?",
+      "answer": "The Misty Lake waterfront! Good water, lively fairies, and close enough to smell Mystia's food stall."
+    }
+  ]
+}

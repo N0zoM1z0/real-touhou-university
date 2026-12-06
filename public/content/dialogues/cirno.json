@@ -1,0 +1,17 @@
+{
+  "speakerName": "Cirno — President, Ice-Math Study Club",
+  "greetings": [
+    "Aha! Gaze upon the STRONGEST honor student at Touhou University! I built my own study floe right on Misty Lake!",
+    "Hey! If you need tutoring in Perfect Math, I charge two shaved-ice cones per theorem!"
+  ],
+  "options": [
+    {
+      "prompt": "What is your favorite Spell Card?",
+      "answer": "Ice Sign 'Icicle Fall'! Go try dodging it in the **Boundary Hall Danmaku Practicum**—bet you can't beat my high score of 9,999!"
+    },
+    {
+      "prompt": "Wait—isn't there a blind spot right in front of you on Easy mode?",
+      "answer": "T-THAT IS AN INTENTIONAL PEDAGOGICAL FEATURE FOR FRESHMEN! Next question!"
+    }
+  ]
+}

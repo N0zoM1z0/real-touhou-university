@@ -1,0 +1,22 @@
+{
+  "speakerName": "Prof. Reimu Hakurei — Boundary & Incident Studies",
+  "portrait": "portraits/reimu-mobile.webp",
+  "greetings": [
+    "Welcome to Touhou University. If you see the donation box wandering off campus again, leave it alone—it knows the way home.",
+    "Oh, a new student? Good. Keep the barrier intact, obey the Spell-Card Rules, and please don't start an incident before lunch."
+  ],
+  "options": [
+    {
+      "prompt": "What do you teach in Incident Studies?",
+      "answer": "BIS-101 Incident De-escalation and Hakurei Barrier Practicum. Usually I find the culprit before the report is finished, then remember students still need notes on the method."
+    },
+    {
+      "prompt": "Can I practice Spell-Card Danmaku here?",
+      "answer": "Step right inside **Boundary Hall**! We built a live Spell-Card Practicum simulator inside. Hold `Shift` to focus your hitbox, graze bullets for points, and try not to break the furniture."
+    },
+    {
+      "prompt": "Why is there an arrow painted under the repair box?",
+      "answer": "Administration got tired of chaining it down after I carried it back to the shrine three times this month. Honestly, it belongs by the steps."
+    }
+  ]
+}

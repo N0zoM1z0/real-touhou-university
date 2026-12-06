@@ -1,0 +1,1896 @@
+[
+  {
+    "id": "boundary_hall",
+    "title": "Boundary Hall — Main Atrium",
+    "doorLabel": "Boundary Hall",
+    "subtitle": "Grand Academic Atrium · Stairway to Sage's Gap Mezzanine (North-East)",
+    "theme": "rotunda",
+    "width": 20,
+    "height": 12,
+    "spawn": {
+      "x": 9,
+      "y": 2
+    },
+    "exitTiles": [
+      {
+        "x": 8,
+        "y": 0
+      },
+      {
+        "x": 9,
+        "y": 0
+      },
+      {
+        "x": 10,
+        "y": 0
+      },
+      {
+        "x": 11,
+        "y": 0
+      }
+    ],
+    "returnDoor": {
+      "x": 12,
+      "y": 14
+    },
+    "layout": [
+      "####################",
+      "#BB..TT......TT..BB#",
+      "#B................B#",
+      "#....RRRRRRRRRR....#",
+      "#....R........R....#",
+      "#..C.R........R.C..#",
+      "#..C.R........R.C..#",
+      "#....R........R....#",
+      "#....RRRRRRRRRR....#",
+      "#..................#",
+      "#..TT..........TT..#",
+      "########DDDD########"
+    ],
+    "props": [
+      {
+        "id": "boundary_hall_p0",
+        "sprite": "interiors/mahogany_bookshelf.png",
+        "x": 1,
+        "y": 10
+      },
+      {
+        "id": "boundary_hall_p1",
+        "sprite": "interiors/guestbook_podium.png",
+        "x": 5,
+        "y": 10
+      },
+      {
+        "id": "boundary_hall_p2",
+        "sprite": "interiors/widener_oak_lamp_table.png",
+        "x": 13,
+        "y": 10
+      },
+      {
+        "id": "boundary_hall_p3",
+        "sprite": "interiors/mahogany_bookshelf.png",
+        "x": 17,
+        "y": 10
+      },
+      {
+        "id": "boundary_hall_p4",
+        "sprite": "interiors/mahogany_bookshelf.png",
+        "x": 1,
+        "y": 9
+      },
+      {
+        "id": "boundary_hall_p5",
+        "sprite": "interiors/mahogany_bookshelf.png",
+        "x": 18,
+        "y": 9
+      },
+      {
+        "id": "boundary_hall_p6",
+        "sprite": "interiors/bookshop_reading_chair.png",
+        "x": 3,
+        "y": 6
+      },
+      {
+        "id": "boundary_hall_p7",
+        "sprite": "interiors/bookshop_reading_chair.png",
+        "x": 16,
+        "y": 6
+      },
+      {
+        "id": "boundary_hall_p8",
+        "sprite": "interiors/bookshop_reading_chair.png",
+        "x": 3,
+        "y": 5
+      },
+      {
+        "id": "boundary_hall_p9",
+        "sprite": "interiors/bookshop_reading_chair.png",
+        "x": 16,
+        "y": 5
+      },
+      {
+        "id": "boundary_hall_p10",
+        "sprite": "interiors/widener_oak_lamp_table.png",
+        "x": 3,
+        "y": 1
+      },
+      {
+        "id": "boundary_hall_p11",
+        "sprite": "interiors/guestbook_podium.png",
+        "x": 15,
+        "y": 1
+      }
+    ],
+    "rugs": [
+      {
+        "sprite": "interiors/rug_rotunda_medallion.png",
+        "x": 9.5,
+        "y": 5.5
+      }
+    ],
+    "stations": [
+      {
+        "id": "danmaku_atrium",
+        "x": 6,
+        "y": 9,
+        "kind": "tetris",
+        "label": "Spell-Card Danmaku Practicum",
+        "icon": "☯",
+        "accent": "#ef4444"
+      },
+      {
+        "id": "boundary_board",
+        "x": 13,
+        "y": 9,
+        "kind": "whiteboard",
+        "label": "Boundary Incident Ledger",
+        "icon": "📜",
+        "accent": "#a855f7"
+      },
+      {
+        "id": "atrium_jukebox",
+        "x": 4,
+        "y": 2,
+        "kind": "jukebox",
+        "label": "Prismriver Chamber Jukebox",
+        "icon": "♪",
+        "accent": "#f59e0b"
+      },
+      {
+        "id": "atrium_plaque",
+        "x": 15,
+        "y": 2,
+        "kind": "plaque",
+        "label": "Founding Charter Plaque",
+        "icon": "⛩",
+        "accent": "#eab308",
+        "facts": [
+          "Charter of Gensokyo National Touhou University: Seven Schools united under one Great Hakurei Barrier.",
+          "Walk up the North-East stairs to visit Yukari's **Sage's Gap Mezzanine** and the **Boundary Spire Overlook**!"
+        ]
+      }
+    ],
+    "initialActivity": {
+      "notes": [
+        {
+          "author": "Prof. Yukari",
+          "text": "Room 204 has been temporarily folded into Tuesday. Make-up slips are inside."
+        },
+        {
+          "author": "Prof. Reimu",
+          "text": "Stop leaving offering coins on the Danmaku console—put them in the shrine box!"
+        }
+      ],
+      "highScore": 9999,
+      "highScoreBy": "Cirno (claimed)",
+      "counter": 9,
+      "counterLabel": "Calibrations"
+    },
+    "buildingId": "bldg_boundary_hall",
+    "ambient": "hall",
+    "portals": [
+      {
+        "id": "to_mezzanine",
+        "tiles": [
+          {
+            "x": 16,
+            "y": 9
+          },
+          {
+            "x": 17,
+            "y": 9
+          }
+        ],
+        "to": "boundary_mezzanine",
+        "toX": 3,
+        "toY": 2,
+        "dir": 3,
+        "label": "Stairs to Sage's Gap Mezzanine"
+      }
+    ],
+    "npcs": [
+      {
+        "id": "in_ran",
+        "name": "Ran Yakumo",
+        "sprite": "characters/ran.png",
+        "dialogue": "ran.json",
+        "x": 9,
+        "y": 7,
+        "dir": 0,
+        "patrol": [
+          {
+            "x": 7,
+            "y": 7
+          },
+          {
+            "x": 12,
+            "y": 7
+          },
+          {
+            "x": 12,
+            "y": 4
+          },
+          {
+            "x": 7,
+            "y": 4
+          }
+        ],
+        "lines": [
+          "All 4 bridges and Gap Stations operating within 0.2 ms tolerance.",
+          "Try the Spell-Card Danmaku Practicum on the north desk!",
+          "The stairs at the northeast corner lead up to Lady Yukari's Mezzanine."
+        ]
+      },
+      {
+        "id": "in_chen",
+        "name": "Chen",
+        "sprite": "characters/chen.png",
+        "dialogue": "chen.json",
+        "x": 14,
+        "y": 5,
+        "dir": 1,
+        "lines": [
+          "Nyaa! Welcome to Boundary Hall!",
+          "Hold Shift inside the Danmaku Practicum to see your tiny hitbox!"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "boundary_mezzanine",
+    "title": "Boundary Hall — Sage's Gap Mezzanine",
+    "doorLabel": "Sage's Gap Mezzanine",
+    "subtitle": "Upper Gallery · Stairs Down (SW) · Ladder to Spire Roof (NE)",
+    "theme": "library",
+    "width": 16,
+    "height": 10,
+    "spawn": {
+      "x": 3,
+      "y": 2
+    },
+    "exitTiles": [],
+    "returnDoor": {
+      "x": 12,
+      "y": 14
+    },
+    "layout": [
+      "################",
+      "#BBB..TTTT..BBB#",
+      "#B............B#",
+      "#...RRRRRRRR...#",
+      "#...R......R...#",
+      "#...R......R...#",
+      "#...RRRRRRRR...#",
+      "#..............#",
+      "#..C........C..#",
+      "################"
+    ],
+    "props": [
+      {
+        "id": "boundary_mezzanine_p0",
+        "sprite": "interiors/mahogany_bookshelf.png",
+        "x": 1,
+        "y": 8
+      },
+      {
+        "id": "boundary_mezzanine_p1",
+        "sprite": "interiors/mahogany_bookshelf.png",
+        "x": 3,
+        "y": 8
+      },
+      {
+        "id": "boundary_mezzanine_p2",
+        "sprite": "interiors/widener_oak_lamp_table.png",
+        "x": 6,
+        "y": 8
+      },
+      {
+        "id": "boundary_mezzanine_p3",
+        "sprite": "interiors/guestbook_podium.png",
+        "x": 8,
+        "y": 8
+      },
+      {
+        "id": "boundary_mezzanine_p4",
+        "sprite": "interiors/mahogany_bookshelf.png",
+        "x": 12,
+        "y": 8
+      },
+      {
+        "id": "boundary_mezzanine_p5",
+        "sprite": "interiors/mahogany_bookshelf.png",
+        "x": 14,
+        "y": 8
+      },
+      {
+        "id": "boundary_mezzanine_p6",
+        "sprite": "interiors/mahogany_bookshelf.png",
+        "x": 1,
+        "y": 7
+      },
+      {
+        "id": "boundary_mezzanine_p7",
+        "sprite": "interiors/mahogany_bookshelf.png",
+        "x": 14,
+        "y": 7
+      },
+      {
+        "id": "boundary_mezzanine_p8",
+        "sprite": "interiors/bookshop_reading_chair.png",
+        "x": 3,
+        "y": 1
+      },
+      {
+        "id": "boundary_mezzanine_p9",
+        "sprite": "interiors/bookshop_reading_chair.png",
+        "x": 12,
+        "y": 1
+      }
+    ],
+    "rugs": [
+      {
+        "sprite": "interiors/rug_persian_runner.png",
+        "x": 7.5,
+        "y": 4.5
+      }
+    ],
+    "stations": [
+      {
+        "id": "gap_guestbook",
+        "x": 7,
+        "y": 7,
+        "kind": "guestbook",
+        "label": "Boundary Topology Seminar Notes",
+        "icon": "✦",
+        "accent": "#c084fc"
+      },
+      {
+        "id": "mezz_quiz",
+        "x": 10,
+        "y": 7,
+        "kind": "hbs_quiz",
+        "label": "Boundary Seminar Cold-Call",
+        "icon": "🎓",
+        "accent": "#818cf8"
+      }
+    ],
+    "initialActivity": {
+      "notes": [
+        {
+          "author": "Yukari Yakumo",
+          "text": "Midterm Prompt: Define the boundary between a game and a university."
+        }
+      ],
+      "highScore": 0,
+      "highScoreBy": "",
+      "counter": 9,
+      "counterLabel": "Calibrations"
+    },
+    "ambient": "library",
+    "portals": [
+      {
+        "id": "down_to_atrium",
+        "tiles": [
+          {
+            "x": 1,
+            "y": 1
+          },
+          {
+            "x": 2,
+            "y": 1
+          }
+        ],
+        "to": "boundary_hall",
+        "toX": 15,
+        "toY": 8,
+        "dir": 0,
+        "label": "Stairs down to Main Atrium"
+      },
+      {
+        "id": "up_to_roof",
+        "tiles": [
+          {
+            "x": 12,
+            "y": 7
+          },
+          {
+            "x": 13,
+            "y": 7
+          }
+        ],
+        "to": "boundary_roof",
+        "toX": 3,
+        "toY": 2,
+        "dir": 3,
+        "label": "Hatch to Boundary Spire Overlook"
+      }
+    ],
+    "npcs": [
+      {
+        "id": "in_yukari",
+        "name": "Prof. Yukari",
+        "sprite": "characters/yukari.png",
+        "dialogue": "yukari.json",
+        "x": 8,
+        "y": 5,
+        "dir": 0,
+        "lines": [
+          "You found the Mezzanine. Climb the northeast hatch for the finest view in Gensokyo.",
+          "Remember: the boundary between 'playable' and 'real' is wonderfully thin."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "boundary_roof",
+    "title": "Boundary Hall — Spire Rooftop Overlook",
+    "doorLabel": "Boundary Spire Roof",
+    "subtitle": "Open Sky Above Misty Lake & Youkai Mountain · Hatch Down (SW)",
+    "theme": "radar",
+    "width": 14,
+    "height": 9,
+    "spawn": {
+      "x": 3,
+      "y": 2
+    },
+    "exitTiles": [],
+    "returnDoor": {
+      "x": 12,
+      "y": 14
+    },
+    "layout": [
+      "##############",
+      "#............#",
+      "#..RRRRRRRR..#",
+      "#..R......R..#",
+      "#..R..TT..R..#",
+      "#..R......R..#",
+      "#..RRRRRRRR..#",
+      "#............#",
+      "##############"
+    ],
+    "props": [
+      {
+        "id": "boundary_roof_p0",
+        "sprite": "interiors/tetris_arcade_console.png",
+        "x": 6,
+        "y": 4
+      }
+    ],
+    "rugs": [
+      {
+        "sprite": "interiors/rug_rotunda_medallion.png",
+        "x": 6.5,
+        "y": 4.0
+      }
+    ],
+    "stations": [
+      {
+        "id": "roof_danmaku",
+        "x": 6,
+        "y": 5,
+        "kind": "tetris",
+        "label": "Rooftop Spell-Card Duel",
+        "icon": "☯",
+        "accent": "#f43f5e"
+      },
+      {
+        "id": "roof_plaque",
+        "x": 8,
+        "y": 5,
+        "kind": "plaque",
+        "label": "Yin-Yang Spire Telescope",
+        "icon": "🔭",
+        "accent": "#38bdf8",
+        "facts": [
+          "From the Boundary Hall roof you can see Misty Lake's four vermilion bridges, Eientei's bamboo canopy, and the summit of Youkai Mountain.",
+          "A tiny note taped to the spire reads: 'Marisa was here — better view than my broom, ze!'"
+        ]
+      }
+    ],
+    "initialActivity": {
+      "notes": [],
+      "highScore": 0,
+      "highScoreBy": "",
+      "counter": 9,
+      "counterLabel": "Calibrations"
+    },
+    "ambient": "roof",
+    "portals": [
+      {
+        "id": "down_to_mezz",
+        "tiles": [
+          {
+            "x": 2,
+            "y": 1
+          },
+          {
+            "x": 3,
+            "y": 1
+          }
+        ],
+        "to": "boundary_mezzanine",
+        "toX": 12,
+        "toY": 6,
+        "dir": 1,
+        "label": "Hatch down to Sage's Mezzanine"
+      }
+    ],
+    "npcs": [
+      {
+        "id": "in_koishi",
+        "name": "Koishi",
+        "sprite": "characters/koishi.png",
+        "dialogue": "koishi.json",
+        "x": 10,
+        "y": 4,
+        "dir": 1,
+        "lines": [
+          "Hehe~ You actually climbed all the way up here!",
+          "The wind smells like sakura petals and roasted lamprey!"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "misty_lake_library",
+    "title": "Misty Lake Library — Scarlet Annex",
+    "doorLabel": "Misty Lake Library",
+    "subtitle": "36,000+ Arcane Volumes · Please Keep Elemental Resonance Quiet",
+    "theme": "library",
+    "width": 18,
+    "height": 10,
+    "spawn": {
+      "x": 8,
+      "y": 2
+    },
+    "exitTiles": [
+      {
+        "x": 7,
+        "y": 0
+      },
+      {
+        "x": 8,
+        "y": 0
+      },
+      {
+        "x": 9,
+        "y": 0
+      },
+      {
+        "x": 10,
+        "y": 0
+      }
+    ],
+    "returnDoor": {
+      "x": -16,
+      "y": 13
+    },
+    "layout": [
+      "##################",
+      "#BBBB..TTTT..BBBB#",
+      "#B..............B#",
+      "#..BB..RRRR..BB..#",
+      "#..BB..R..R..BB..#",
+      "#......R..R......#",
+      "#..TT..RRRR..TT..#",
+      "#................#",
+      "#..C..........C..#",
+      "#######DDDD#######"
+    ],
+    "props": [
+      {
+        "id": "misty_lake_library_p0",
+        "sprite": "interiors/mahogany_bookshelf.png",
+        "x": 1,
+        "y": 8
+      },
+      {
+        "id": "misty_lake_library_p1",
+        "sprite": "interiors/mahogany_bookshelf.png",
+        "x": 3,
+        "y": 8
+      },
+      {
+        "id": "misty_lake_library_p2",
+        "sprite": "interiors/widener_oak_lamp_table.png",
+        "x": 7,
+        "y": 8
+      },
+      {
+        "id": "misty_lake_library_p3",
+        "sprite": "interiors/guestbook_podium.png",
+        "x": 9,
+        "y": 8
+      },
+      {
+        "id": "misty_lake_library_p4",
+        "sprite": "interiors/mahogany_bookshelf.png",
+        "x": 13,
+        "y": 8
+      },
+      {
+        "id": "misty_lake_library_p5",
+        "sprite": "interiors/mahogany_bookshelf.png",
+        "x": 15,
+        "y": 8
+      },
+      {
+        "id": "misty_lake_library_p6",
+        "sprite": "interiors/mahogany_bookshelf.png",
+        "x": 1,
+        "y": 7
+      },
+      {
+        "id": "misty_lake_library_p7",
+        "sprite": "interiors/mahogany_bookshelf.png",
+        "x": 16,
+        "y": 7
+      },
+      {
+        "id": "misty_lake_library_p8",
+        "sprite": "interiors/mahogany_bookshelf.png",
+        "x": 3,
+        "y": 6
+      },
+      {
+        "id": "misty_lake_library_p9",
+        "sprite": "interiors/mahogany_bookshelf.png",
+        "x": 13,
+        "y": 6
+      },
+      {
+        "id": "misty_lake_library_p10",
+        "sprite": "interiors/mahogany_bookshelf.png",
+        "x": 3,
+        "y": 5
+      },
+      {
+        "id": "misty_lake_library_p11",
+        "sprite": "interiors/mahogany_bookshelf.png",
+        "x": 13,
+        "y": 5
+      },
+      {
+        "id": "misty_lake_library_p12",
+        "sprite": "interiors/widener_oak_lamp_table.png",
+        "x": 3,
+        "y": 3
+      },
+      {
+        "id": "misty_lake_library_p13",
+        "sprite": "interiors/guestbook_podium.png",
+        "x": 13,
+        "y": 3
+      },
+      {
+        "id": "misty_lake_library_p14",
+        "sprite": "interiors/bookshop_reading_chair.png",
+        "x": 3,
+        "y": 1
+      },
+      {
+        "id": "misty_lake_library_p15",
+        "sprite": "interiors/bookshop_reading_chair.png",
+        "x": 14,
+        "y": 1
+      }
+    ],
+    "rugs": [
+      {
+        "sprite": "interiors/rug_persian_runner.png",
+        "x": 8.5,
+        "y": 4.5
+      }
+    ],
+    "stations": [
+      {
+        "id": "lib_guestbook",
+        "x": 8,
+        "y": 7,
+        "kind": "guestbook",
+        "label": "Interlibrary Loan & Grimoire Ledger",
+        "icon": "📚",
+        "accent": "#a855f7"
+      },
+      {
+        "id": "lib_jukebox",
+        "x": 4,
+        "y": 2,
+        "kind": "jukebox",
+        "label": "Voile Chamber Jukebox",
+        "icon": "♪",
+        "accent": "#c084fc"
+      },
+      {
+        "id": "lib_plaque",
+        "x": 13,
+        "y": 2,
+        "kind": "plaque",
+        "label": "Shelf 7 — Missing Grimoire Notice",
+        "icon": "🔖",
+        "accent": "#f43f5e",
+        "facts": [
+          "Two Seven-Day Elemental monographs are currently listed as 'indefinitely accompanying Prof. Marisa Kirisame.'",
+          "Sakuya checks the return chute every hour on the hour."
+        ]
+      }
+    ],
+    "initialActivity": {
+      "notes": [
+        {
+          "author": "Patchouli",
+          "text": "Reminder: Return borrowed grimoires before the next century."
+        },
+        {
+          "author": "Marisa",
+          "text": "I'll bring 'em back right after I finish this Master Spark draft, ze!"
+        }
+      ],
+      "highScore": 0,
+      "highScoreBy": "",
+      "counter": 9,
+      "counterLabel": "Calibrations"
+    },
+    "buildingId": "bldg_library",
+    "ambient": "library",
+    "npcs": [
+      {
+        "id": "in_patchouli",
+        "name": "Prof. Patchouli",
+        "sprite": "characters/patchouli.png",
+        "dialogue": "patchouli.json",
+        "x": 11,
+        "y": 5,
+        "dir": 1,
+        "lines": [
+          "Silence in the stacks, please.",
+          "120 years is still insufficient to establish permanence."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "seven_day_lab",
+    "title": "Seven-Day Elemental Laboratory",
+    "doorLabel": "Seven-Day Lab",
+    "subtitle": "School of Magic Theory & Applied Prototyping",
+    "theme": "lab",
+    "width": 18,
+    "height": 9,
+    "spawn": {
+      "x": 8,
+      "y": 2
+    },
+    "exitTiles": [
+      {
+        "x": 7,
+        "y": 0
+      },
+      {
+        "x": 8,
+        "y": 0
+      },
+      {
+        "x": 9,
+        "y": 0
+      },
+      {
+        "x": 10,
+        "y": 0
+      }
+    ],
+    "returnDoor": {
+      "x": -29,
+      "y": 13
+    },
+    "layout": [
+      "##################",
+      "#BB..TT....TT..BB#",
+      "#................#",
+      "#..TT..RRRR..TT..#",
+      "#......R..R......#",
+      "#..C...RRRR...C..#",
+      "#................#",
+      "#..BB........BB..#",
+      "#######DDDD#######"
+    ],
+    "props": [
+      {
+        "id": "seven_day_lab_p0",
+        "sprite": "interiors/mahogany_bookshelf.png",
+        "x": 1,
+        "y": 7
+      },
+      {
+        "id": "seven_day_lab_p1",
+        "sprite": "interiors/tetris_arcade_console.png",
+        "x": 5,
+        "y": 7
+      },
+      {
+        "id": "seven_day_lab_p2",
+        "sprite": "interiors/robotic_arm_bench.png",
+        "x": 11,
+        "y": 7
+      },
+      {
+        "id": "seven_day_lab_p3",
+        "sprite": "interiors/mahogany_bookshelf.png",
+        "x": 15,
+        "y": 7
+      },
+      {
+        "id": "seven_day_lab_p4",
+        "sprite": "interiors/robotic_arm_bench.png",
+        "x": 3,
+        "y": 5
+      },
+      {
+        "id": "seven_day_lab_p5",
+        "sprite": "interiors/tetris_arcade_console.png",
+        "x": 13,
+        "y": 5
+      },
+      {
+        "id": "seven_day_lab_p6",
+        "sprite": "interiors/lounge_armchair.png",
+        "x": 3,
+        "y": 3
+      },
+      {
+        "id": "seven_day_lab_p7",
+        "sprite": "interiors/lounge_armchair.png",
+        "x": 14,
+        "y": 3
+      },
+      {
+        "id": "seven_day_lab_p8",
+        "sprite": "interiors/mahogany_bookshelf.png",
+        "x": 3,
+        "y": 1
+      },
+      {
+        "id": "seven_day_lab_p9",
+        "sprite": "interiors/mahogany_bookshelf.png",
+        "x": 13,
+        "y": 1
+      }
+    ],
+    "rugs": [
+      {
+        "sprite": "interiors/rug_tech_grid.png",
+        "x": 8.5,
+        "y": 4.0
+      }
+    ],
+    "stations": [
+      {
+        "id": "lab_danmaku",
+        "x": 6,
+        "y": 6,
+        "kind": "tetris",
+        "label": "Mini-Hakkero Danmaku Practicum",
+        "icon": "★",
+        "accent": "#facc15"
+      },
+      {
+        "id": "lab_trainer",
+        "x": 11,
+        "y": 6,
+        "kind": "ai_train",
+        "label": "Elemental & thXX Calibration Deck",
+        "icon": "⚡",
+        "accent": "#38bdf8"
+      },
+      {
+        "id": "lab_whiteboard",
+        "x": 4,
+        "y": 4,
+        "kind": "whiteboard",
+        "label": "Reproducible Failure Chalkboard",
+        "icon": "✎",
+        "accent": "#a78bfa"
+      }
+    ],
+    "initialActivity": {
+      "notes": [
+        {
+          "author": "Marisa",
+          "text": "Lab Rule #1: If it sparkles and shakes the roof tiles, log the parameters!"
+        }
+      ],
+      "highScore": 14200,
+      "highScoreBy": "Marisa Kirisame",
+      "counter": 9,
+      "counterLabel": "Mini-Hakkero Runs"
+    },
+    "buildingId": "bldg_seven_day",
+    "ambient": "hall",
+    "npcs": [
+      {
+        "id": "in_marisa",
+        "name": "Prof. Marisa",
+        "sprite": "characters/marisa.png",
+        "dialogue": "marisa.json",
+        "x": 13,
+        "y": 4,
+        "dir": 1,
+        "lines": [
+          "Step right up and test your dodging on my Master Spark simulator, ze!",
+          "Safety goggles are optional—starlight isn't!"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "kappa_workshop",
+    "title": "Kappa Engineering Workshop (KPE)",
+    "doorLabel": "Kappa Workshop",
+    "subtitle": "Hisoutensoku Prototyping · th08-web & Legal thbgm.dat Terminal",
+    "theme": "medialab",
+    "width": 18,
+    "height": 9,
+    "spawn": {
+      "x": 8,
+      "y": 2
+    },
+    "exitTiles": [
+      {
+        "x": 7,
+        "y": 0
+      },
+      {
+        "x": 8,
+        "y": 0
+      },
+      {
+        "x": 9,
+        "y": 0
+      },
+      {
+        "x": 10,
+        "y": 0
+      }
+    ],
+    "returnDoor": {
+      "x": 27,
+      "y": 13
+    },
+    "layout": [
+      "##################",
+      "#TT..TT....TT..TT#",
+      "#................#",
+      "#..TT..RRRR..TT..#",
+      "#......R..R......#",
+      "#..C...RRRR...C..#",
+      "#................#",
+      "#..BB........BB..#",
+      "#######DDDD#######"
+    ],
+    "props": [
+      {
+        "id": "kappa_workshop_p0",
+        "sprite": "interiors/robotic_arm_bench.png",
+        "x": 1,
+        "y": 7
+      },
+      {
+        "id": "kappa_workshop_p1",
+        "sprite": "interiors/tetris_arcade_console.png",
+        "x": 5,
+        "y": 7
+      },
+      {
+        "id": "kappa_workshop_p2",
+        "sprite": "interiors/robotic_arm_bench.png",
+        "x": 11,
+        "y": 7
+      },
+      {
+        "id": "kappa_workshop_p3",
+        "sprite": "interiors/tetris_arcade_console.png",
+        "x": 15,
+        "y": 7
+      },
+      {
+        "id": "kappa_workshop_p4",
+        "sprite": "interiors/robotic_arm_bench.png",
+        "x": 3,
+        "y": 5
+      },
+      {
+        "id": "kappa_workshop_p5",
+        "sprite": "interiors/tetris_arcade_console.png",
+        "x": 13,
+        "y": 5
+      },
+      {
+        "id": "kappa_workshop_p6",
+        "sprite": "interiors/lounge_armchair.png",
+        "x": 3,
+        "y": 3
+      },
+      {
+        "id": "kappa_workshop_p7",
+        "sprite": "interiors/lounge_armchair.png",
+        "x": 14,
+        "y": 3
+      },
+      {
+        "id": "kappa_workshop_p8",
+        "sprite": "interiors/mahogany_bookshelf.png",
+        "x": 3,
+        "y": 1
+      },
+      {
+        "id": "kappa_workshop_p9",
+        "sprite": "interiors/mahogany_bookshelf.png",
+        "x": 13,
+        "y": 1
+      }
+    ],
+    "rugs": [
+      {
+        "sprite": "interiors/rug_tech_grid.png",
+        "x": 8.5,
+        "y": 4.0
+      }
+    ],
+    "stations": [
+      {
+        "id": "kappa_thxx",
+        "x": 6,
+        "y": 6,
+        "kind": "ai_train",
+        "label": "thXX Reconstruction & Local thbgm.dat Terminal",
+        "icon": "⚙",
+        "accent": "#14b8a6"
+      },
+      {
+        "id": "kappa_danmaku",
+        "x": 11,
+        "y": 6,
+        "kind": "tetris",
+        "label": "Danmaku Engine Benchmark Cabinet",
+        "icon": "☯",
+        "accent": "#f97316"
+      },
+      {
+        "id": "kappa_jukebox",
+        "x": 13,
+        "y": 4,
+        "kind": "jukebox",
+        "label": "Kappa FM / Local TH08 Jukebox",
+        "icon": "♪",
+        "accent": "#22d3ee"
+      }
+    ],
+    "initialActivity": {
+      "notes": [],
+      "highScore": 18500,
+      "highScoreBy": "Nitori Kawashiro",
+      "counter": 9,
+      "counterLabel": "Hisoutensoku Builds"
+    },
+    "buildingId": "bldg_kappa_workshop",
+    "ambient": "hall",
+    "npcs": [
+      {
+        "id": "in_nitori",
+        "name": "Prof. Nitori",
+        "sprite": "characters/nitori.png",
+        "dialogue": "nitori.json",
+        "x": 4,
+        "y": 4,
+        "dir": 2,
+        "lines": [
+          "Check out the thXX Terminal! Launch th08-web or drop your own legal thbgm.dat locally!",
+          "Zero retail files bundled—100% clean-room Kappa engineering!"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "tengu_press",
+    "title": "Bunbunmaru Tengu Press & Media School",
+    "doorLabel": "Bunbunmaru Press",
+    "subtitle": "Breaking News Before It Happens · Campus Dispatch Desk",
+    "theme": "stata",
+    "width": 16,
+    "height": 8,
+    "spawn": {
+      "x": 7,
+      "y": 2
+    },
+    "exitTiles": [
+      {
+        "x": 6,
+        "y": 0
+      },
+      {
+        "x": 7,
+        "y": 0
+      },
+      {
+        "x": 8,
+        "y": 0
+      },
+      {
+        "x": 9,
+        "y": 0
+      }
+    ],
+    "returnDoor": {
+      "x": 39,
+      "y": 13
+    },
+    "layout": [
+      "################",
+      "#BB..TT..TT..BB#",
+      "#..............#",
+      "#..TT.RRRR.TT..#",
+      "#.....RRRR.....#",
+      "#..C........C..#",
+      "#..............#",
+      "######DDDD######"
+    ],
+    "props": [
+      {
+        "id": "tengu_press_p0",
+        "sprite": "interiors/mahogany_bookshelf.png",
+        "x": 1,
+        "y": 6
+      },
+      {
+        "id": "tengu_press_p1",
+        "sprite": "interiors/guestbook_podium.png",
+        "x": 5,
+        "y": 6
+      },
+      {
+        "id": "tengu_press_p2",
+        "sprite": "interiors/widener_oak_lamp_table.png",
+        "x": 9,
+        "y": 6
+      },
+      {
+        "id": "tengu_press_p3",
+        "sprite": "interiors/mahogany_bookshelf.png",
+        "x": 13,
+        "y": 6
+      },
+      {
+        "id": "tengu_press_p4",
+        "sprite": "interiors/widener_oak_lamp_table.png",
+        "x": 3,
+        "y": 4
+      },
+      {
+        "id": "tengu_press_p5",
+        "sprite": "interiors/guestbook_podium.png",
+        "x": 11,
+        "y": 4
+      },
+      {
+        "id": "tengu_press_p6",
+        "sprite": "interiors/lounge_armchair.png",
+        "x": 3,
+        "y": 2
+      },
+      {
+        "id": "tengu_press_p7",
+        "sprite": "interiors/lounge_armchair.png",
+        "x": 12,
+        "y": 2
+      }
+    ],
+    "rugs": [
+      {
+        "sprite": "interiors/rug_persian_runner.png",
+        "x": 7.5,
+        "y": 3.5
+      }
+    ],
+    "stations": [
+      {
+        "id": "press_board",
+        "x": 7,
+        "y": 5,
+        "kind": "whiteboard",
+        "label": "Bunbunmaru Scoop & Tip Board",
+        "icon": "📰",
+        "accent": "#ef4444"
+      },
+      {
+        "id": "press_plaque",
+        "x": 11,
+        "y": 4,
+        "kind": "plaque",
+        "label": "Front-Page Archive Wall",
+        "icon": "📷",
+        "accent": "#f59e0b",
+        "facts": [
+          "Headline #104: 'EXTRA! REAL TOUHOU UNIVERSITY OPENS ALL FOUR BRIDGES — FAIRIES DEMAND ICE LANE!'",
+          "Headline #105: 'SCANDAL? CIRNO CAUGHT STUDYING — CLAIMS IT WAS STRICTLY FOR 9 MINUTES!'"
+        ]
+      }
+    ],
+    "initialActivity": {
+      "notes": [
+        {
+          "author": "Aya Shameimaru",
+          "text": "SCOOP: Mysterious transfer student spotted testing every bench on campus!"
+        }
+      ],
+      "highScore": 0,
+      "highScoreBy": "",
+      "counter": 9,
+      "counterLabel": "Calibrations"
+    },
+    "buildingId": "bldg_tengu_press",
+    "ambient": "hall",
+    "npcs": [
+      {
+        "id": "in_aya",
+        "name": "Prof. Aya",
+        "sprite": "characters/aya.png",
+        "dialogue": "aya.json",
+        "x": 5,
+        "y": 4,
+        "dir": 2,
+        "lines": [
+          "Ayaya! Leave a hot campus scoop on the newsroom board!",
+          "Remember: speed of publication beats verifying both sides!"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "eientei_clinic",
+    "title": "Eientei Campus Clinic & Lunar Pharmacy",
+    "doorLabel": "Eientei Clinic",
+    "subtitle": "School of Lunar Medicine · Hourai Herbal Tea Counter",
+    "theme": "cafe",
+    "width": 16,
+    "height": 8,
+    "spawn": {
+      "x": 7,
+      "y": 2
+    },
+    "exitTiles": [
+      {
+        "x": 6,
+        "y": 0
+      },
+      {
+        "x": 7,
+        "y": 0
+      },
+      {
+        "x": 8,
+        "y": 0
+      },
+      {
+        "x": 9,
+        "y": 0
+      }
+    ],
+    "returnDoor": {
+      "x": -24,
+      "y": -12
+    },
+    "layout": [
+      "################",
+      "#BB..TTTTTT..BB#",
+      "#..............#",
+      "#..C..RRRR..C..#",
+      "#.....R..R.....#",
+      "#..C..RRRR..C..#",
+      "#..............#",
+      "######DDDD######"
+    ],
+    "props": [
+      {
+        "id": "eientei_clinic_p0",
+        "sprite": "interiors/mahogany_bookshelf.png",
+        "x": 1,
+        "y": 6
+      },
+      {
+        "id": "eientei_clinic_p1",
+        "sprite": "interiors/cafe_espresso_counter.png",
+        "x": 5,
+        "y": 6
+      },
+      {
+        "id": "eientei_clinic_p2",
+        "sprite": "interiors/cafe_espresso_counter.png",
+        "x": 7,
+        "y": 6
+      },
+      {
+        "id": "eientei_clinic_p3",
+        "sprite": "interiors/cafe_espresso_counter.png",
+        "x": 9,
+        "y": 6
+      },
+      {
+        "id": "eientei_clinic_p4",
+        "sprite": "interiors/mahogany_bookshelf.png",
+        "x": 13,
+        "y": 6
+      },
+      {
+        "id": "eientei_clinic_p5",
+        "sprite": "interiors/lounge_armchair.png",
+        "x": 3,
+        "y": 4
+      },
+      {
+        "id": "eientei_clinic_p6",
+        "sprite": "interiors/lounge_armchair.png",
+        "x": 12,
+        "y": 4
+      },
+      {
+        "id": "eientei_clinic_p7",
+        "sprite": "interiors/lounge_armchair.png",
+        "x": 3,
+        "y": 2
+      },
+      {
+        "id": "eientei_clinic_p8",
+        "sprite": "interiors/lounge_armchair.png",
+        "x": 12,
+        "y": 2
+      }
+    ],
+    "rugs": [
+      {
+        "sprite": "interiors/rug_persian_runner.png",
+        "x": 7.5,
+        "y": 3.0
+      }
+    ],
+    "stations": [
+      {
+        "id": "eientei_tea",
+        "x": 7,
+        "y": 5,
+        "kind": "coffee",
+        "label": "Hourai Herbal Tea Counter (Speed Boost!)",
+        "icon": "🍵",
+        "accent": "#10b981"
+      },
+      {
+        "id": "eientei_jukebox",
+        "x": 12,
+        "y": 5,
+        "kind": "jukebox",
+        "label": "Bamboo Moon-Viewing Jukebox",
+        "icon": "♪",
+        "accent": "#60a5fa"
+      }
+    ],
+    "initialActivity": {
+      "notes": [],
+      "highScore": 0,
+      "highScoreBy": "",
+      "counter": 9,
+      "counterLabel": "Calibrations"
+    },
+    "buildingId": "bldg_eientei",
+    "ambient": "library",
+    "npcs": [
+      {
+        "id": "in_reisen",
+        "name": "Reisen",
+        "sprite": "characters/reisen.png",
+        "dialogue": "reisen.json",
+        "x": 4,
+        "y": 4,
+        "dir": 2,
+        "lines": [
+          "Welcome to Eientei Clinic! Have a cup of Hourai Herbal Tea for a speed boost!",
+          "Master Eirin double-checked the dosage—mostly."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "mystia_izakaya",
+    "title": "Mystia's Night Sparrow Dining Hall",
+    "doorLabel": "Night Sparrow Izakaya",
+    "subtitle": "Campus Izakaya · Charcoal-Grilled Lamprey & Evening Songs",
+    "theme": "pub",
+    "width": 16,
+    "height": 8,
+    "spawn": {
+      "x": 7,
+      "y": 2
+    },
+    "exitTiles": [
+      {
+        "x": 6,
+        "y": 0
+      },
+      {
+        "x": 7,
+        "y": 0
+      },
+      {
+        "x": 8,
+        "y": 0
+      },
+      {
+        "x": 9,
+        "y": 0
+      }
+    ],
+    "returnDoor": {
+      "x": -9,
+      "y": -12
+    },
+    "layout": [
+      "################",
+      "#..TTTTTTTTTT..#",
+      "#..............#",
+      "#..C..RRRR..C..#",
+      "#..T..RRRR..T..#",
+      "#..C........C..#",
+      "#..............#",
+      "######DDDD######"
+    ],
+    "props": [
+      {
+        "id": "mystia_izakaya_p0",
+        "sprite": "interiors/pub_mahogany_bar.png",
+        "x": 3,
+        "y": 6
+      },
+      {
+        "id": "mystia_izakaya_p1",
+        "sprite": "interiors/pub_mahogany_bar.png",
+        "x": 5,
+        "y": 6
+      },
+      {
+        "id": "mystia_izakaya_p2",
+        "sprite": "interiors/pub_mahogany_bar.png",
+        "x": 7,
+        "y": 6
+      },
+      {
+        "id": "mystia_izakaya_p3",
+        "sprite": "interiors/pub_mahogany_bar.png",
+        "x": 9,
+        "y": 6
+      },
+      {
+        "id": "mystia_izakaya_p4",
+        "sprite": "interiors/pub_mahogany_bar.png",
+        "x": 11,
+        "y": 6
+      },
+      {
+        "id": "mystia_izakaya_p5",
+        "sprite": "interiors/lounge_armchair.png",
+        "x": 3,
+        "y": 4
+      },
+      {
+        "id": "mystia_izakaya_p6",
+        "sprite": "interiors/lounge_armchair.png",
+        "x": 12,
+        "y": 4
+      },
+      {
+        "id": "mystia_izakaya_p7",
+        "sprite": "interiors/pub_mahogany_bar.png",
+        "x": 3,
+        "y": 3
+      },
+      {
+        "id": "mystia_izakaya_p8",
+        "sprite": "interiors/pub_mahogany_bar.png",
+        "x": 12,
+        "y": 3
+      },
+      {
+        "id": "mystia_izakaya_p9",
+        "sprite": "interiors/lounge_armchair.png",
+        "x": 3,
+        "y": 2
+      },
+      {
+        "id": "mystia_izakaya_p10",
+        "sprite": "interiors/lounge_armchair.png",
+        "x": 12,
+        "y": 2
+      }
+    ],
+    "rugs": [
+      {
+        "sprite": "interiors/rug_persian_runner.png",
+        "x": 7.5,
+        "y": 3.5
+      }
+    ],
+    "stations": [
+      {
+        "id": "mystia_food",
+        "x": 7,
+        "y": 5,
+        "kind": "coffee",
+        "label": "Grilled Lamprey Skewers (Speed Boost!)",
+        "icon": "🍢",
+        "accent": "#f97316"
+      },
+      {
+        "id": "mystia_jukebox",
+        "x": 12,
+        "y": 5,
+        "kind": "jukebox",
+        "label": "Night Sparrow Live Stage",
+        "icon": "♪",
+        "accent": "#ec4899"
+      },
+      {
+        "id": "mystia_book",
+        "x": 3,
+        "y": 5,
+        "kind": "guestbook",
+        "label": "Diner Review Book",
+        "icon": "📖",
+        "accent": "#fbbf24"
+      }
+    ],
+    "initialActivity": {
+      "notes": [
+        {
+          "author": "Yuyuko",
+          "text": "Five stars! Would eat twelve more skewers if Youmu stopped watching."
+        },
+        {
+          "author": "Mokou",
+          "text": "Best midnight stop in the Bamboo Quarter."
+        }
+      ],
+      "highScore": 0,
+      "highScoreBy": "",
+      "counter": 9,
+      "counterLabel": "Calibrations"
+    },
+    "buildingId": "bldg_mystia",
+    "ambient": "hall",
+    "npcs": [
+      {
+        "id": "in_mystia",
+        "name": "Mystia",
+        "sprite": "characters/mystia.png",
+        "dialogue": "mystia.json",
+        "x": 9,
+        "y": 5,
+        "dir": 0,
+        "lines": [
+          "Irasshaimase! Grab a hot lamprey skewer before your evening classes!",
+          "Live song requests at the stage counter!"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "hieda_history_hall",
+    "title": "Hieda History Hall & Terakoya",
+    "doorLabel": "Hieda History Hall",
+    "subtitle": "School of History & Memory · Touhou University Entrance Exam",
+    "theme": "amphitheater",
+    "width": 18,
+    "height": 8,
+    "spawn": {
+      "x": 8,
+      "y": 2
+    },
+    "exitTiles": [
+      {
+        "x": 7,
+        "y": 0
+      },
+      {
+        "x": 8,
+        "y": 0
+      },
+      {
+        "x": 9,
+        "y": 0
+      },
+      {
+        "x": 10,
+        "y": 0
+      }
+    ],
+    "returnDoor": {
+      "x": 11,
+      "y": -12
+    },
+    "layout": [
+      "##################",
+      "#BBBB..TTTT..BBBB#",
+      "#................#",
+      "#..TT..RRRR..TT..#",
+      "#......R..R......#",
+      "#..CC..RRRR..CC..#",
+      "#................#",
+      "#######DDDD#######"
+    ],
+    "props": [
+      {
+        "id": "hieda_history_hall_p0",
+        "sprite": "interiors/mahogany_bookshelf.png",
+        "x": 1,
+        "y": 6
+      },
+      {
+        "id": "hieda_history_hall_p1",
+        "sprite": "interiors/mahogany_bookshelf.png",
+        "x": 3,
+        "y": 6
+      },
+      {
+        "id": "hieda_history_hall_p2",
+        "sprite": "interiors/hbs_case_podium.png",
+        "x": 7,
+        "y": 6
+      },
+      {
+        "id": "hieda_history_hall_p3",
+        "sprite": "interiors/hbs_case_podium.png",
+        "x": 9,
+        "y": 6
+      },
+      {
+        "id": "hieda_history_hall_p4",
+        "sprite": "interiors/mahogany_bookshelf.png",
+        "x": 13,
+        "y": 6
+      },
+      {
+        "id": "hieda_history_hall_p5",
+        "sprite": "interiors/mahogany_bookshelf.png",
+        "x": 15,
+        "y": 6
+      },
+      {
+        "id": "hieda_history_hall_p6",
+        "sprite": "interiors/hbs_case_podium.png",
+        "x": 3,
+        "y": 4
+      },
+      {
+        "id": "hieda_history_hall_p7",
+        "sprite": "interiors/hbs_case_podium.png",
+        "x": 13,
+        "y": 4
+      },
+      {
+        "id": "hieda_history_hall_p8",
+        "sprite": "interiors/bookshop_reading_chair.png",
+        "x": 3,
+        "y": 2
+      },
+      {
+        "id": "hieda_history_hall_p9",
+        "sprite": "interiors/bookshop_reading_chair.png",
+        "x": 13,
+        "y": 2
+      }
+    ],
+    "rugs": [
+      {
+        "sprite": "interiors/rug_persian_runner.png",
+        "x": 8.5,
+        "y": 3.0
+      }
+    ],
+    "stations": [
+      {
+        "id": "hieda_exam",
+        "x": 8,
+        "y": 5,
+        "kind": "hbs_quiz",
+        "label": "Touhou University Entrance Exam",
+        "icon": "🎓",
+        "accent": "#38bdf8"
+      },
+      {
+        "id": "hieda_chronicle",
+        "x": 13,
+        "y": 4,
+        "kind": "guestbook",
+        "label": "Hieda Campus Chronicle",
+        "icon": "📜",
+        "accent": "#fbbf24"
+      }
+    ],
+    "initialActivity": {
+      "notes": [
+        {
+          "author": "Hieda no Akyuu",
+          "text": "Gensokyo Chronicle Vol. 9: Real Touhou University welcomed its first class today."
+        }
+      ],
+      "highScore": 0,
+      "highScoreBy": "",
+      "counter": 9,
+      "counterLabel": "Calibrations"
+    },
+    "buildingId": "bldg_hieda",
+    "ambient": "library",
+    "npcs": [
+      {
+        "id": "in_akyuu",
+        "name": "Akyuu",
+        "sprite": "characters/akyuu.png",
+        "dialogue": "akyuu.json",
+        "x": 5,
+        "y": 4,
+        "dir": 2,
+        "lines": [
+          "Try the Touhou University Entrance Exam at the center lectern!",
+          "Every visitor's entry in the Chronicle becomes part of Gensokyo history."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "hakurei_shrine",
+    "title": "Hakurei Shrine — Founding Sanctuary",
+    "doorLabel": "Hakurei Shrine",
+    "subtitle": "Great Hakurei Barrier Origin · Spell-Card Practicum & Shrine Tea",
+    "theme": "rotunda",
+    "width": 16,
+    "height": 8,
+    "spawn": {
+      "x": 7,
+      "y": 2
+    },
+    "exitTiles": [
+      {
+        "x": 6,
+        "y": 0
+      },
+      {
+        "x": 7,
+        "y": 0
+      },
+      {
+        "x": 8,
+        "y": 0
+      },
+      {
+        "x": 9,
+        "y": 0
+      }
+    ],
+    "returnDoor": {
+      "x": 28,
+      "y": -11
+    },
+    "layout": [
+      "################",
+      "#..TT..TT..TT..#",
+      "#..............#",
+      "#...RRRRRRRR...#",
+      "#...R......R...#",
+      "#...RRRRRRRR...#",
+      "#..............#",
+      "######DDDD######"
+    ],
+    "props": [
+      {
+        "id": "hakurei_shrine_p0",
+        "sprite": "interiors/widener_oak_lamp_table.png",
+        "x": 3,
+        "y": 6
+      },
+      {
+        "id": "hakurei_shrine_p1",
+        "sprite": "interiors/guestbook_podium.png",
+        "x": 7,
+        "y": 6
+      },
+      {
+        "id": "hakurei_shrine_p2",
+        "sprite": "interiors/widener_oak_lamp_table.png",
+        "x": 11,
+        "y": 6
+      }
+    ],
+    "rugs": [
+      {
+        "sprite": "interiors/rug_rotunda_medallion.png",
+        "x": 7.5,
+        "y": 3.0
+      }
+    ],
+    "stations": [
+      {
+        "id": "hakurei_danmaku",
+        "x": 7,
+        "y": 5,
+        "kind": "tetris",
+        "label": "Hakurei Spell-Card Practicum",
+        "icon": "☯",
+        "accent": "#ef4444"
+      },
+      {
+        "id": "hakurei_tea",
+        "x": 3,
+        "y": 5,
+        "kind": "coffee",
+        "label": "Shrine Veranda Green Tea",
+        "icon": "🍵",
+        "accent": "#22c55e"
+      },
+      {
+        "id": "hakurei_ledger",
+        "x": 11,
+        "y": 5,
+        "kind": "guestbook",
+        "label": "Shrine Wish & Incident Ledger",
+        "icon": "⛩",
+        "accent": "#f59e0b"
+      }
+    ],
+    "initialActivity": {
+      "notes": [
+        {
+          "author": "Reimu Hakurei",
+          "text": "Wishing for fewer incidents and slightly more donations this semester."
+        }
+      ],
+      "highScore": 21000,
+      "highScoreBy": "Reimu Hakurei",
+      "counter": 9,
+      "counterLabel": "Calibrations"
+    },
+    "buildingId": "bldg_hakurei",
+    "ambient": "hall",
+    "npcs": [
+      {
+        "id": "in_reimu",
+        "name": "Prof. Reimu",
+        "sprite": "characters/reimu.png",
+        "dialogue": "reimu.json",
+        "x": 7,
+        "y": 4,
+        "dir": 0,
+        "lines": [
+          "Pour yourself some tea and try the Spell-Card Practicum.",
+          "Donations for roof repairs are always gratefully accepted."
+        ]
+      }
+    ]
+  }
+]

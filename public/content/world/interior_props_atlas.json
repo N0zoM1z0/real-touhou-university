@@ -1,0 +1,266 @@
+{
+  "interiors/rug_persian_runner.png": [
+    2,
+    2,
+    92,
+    136
+  ],
+  "interiors/rug_rotunda_medallion.png": [
+    96,
+    2,
+    128,
+    128
+  ],
+  "interiors/rug_cobalt_lounge.png": [
+    226,
+    2,
+    123,
+    96
+  ],
+  "interiors/rug_tech_grid.png": [
+    351,
+    2,
+    97,
+    74
+  ],
+  "interiors/medialab_destijl_stair.png": [
+    2,
+    140,
+    74,
+    70
+  ],
+  "interiors/mahogany_bookshelf.png": [
+    78,
+    140,
+    45,
+    68
+  ],
+  "interiors/h100_gpu_rack.png": [
+    125,
+    140,
+    40,
+    68
+  ],
+  "interiors/hbs_case_podium.png": [
+    167,
+    140,
+    70,
+    66
+  ],
+  "interiors/wurlitzer_jukebox.png": [
+    239,
+    140,
+    40,
+    62
+  ],
+  "interiors/tetris_arcade_console.png": [
+    281,
+    140,
+    38,
+    62
+  ],
+  "interiors/csail_whiteboard.png": [
+    321,
+    140,
+    68,
+    60
+  ],
+  "interiors/pub_mahogany_bar.png": [
+    391,
+    140,
+    61,
+    60
+  ],
+  "interiors/robotic_arm_bench.png": [
+    2,
+    212,
+    59,
+    60
+  ],
+  "interiors/standing_floor_lamp.png": [
+    63,
+    212,
+    28,
+    58
+  ],
+  "interiors/chiptune_jukebox.png": [
+    93,
+    212,
+    44,
+    57
+  ],
+  "interiors/cafe_espresso_counter.png": [
+    139,
+    212,
+    65,
+    56
+  ],
+  "interiors/medialab_inform_table.png": [
+    206,
+    212,
+    64,
+    56
+  ],
+  "interiors/mit_bldg20_relic_case.png": [
+    272,
+    212,
+    47,
+    56
+  ],
+  "interiors/medialab_eink_bench.png": [
+    321,
+    212,
+    65,
+    54
+  ],
+  "interiors/medialab_lego_table.png": [
+    388,
+    212,
+    64,
+    54
+  ],
+  "interiors/patrol_cruiser_display.png": [
+    454,
+    212,
+    54,
+    53
+  ],
+  "interiors/widener_oak_lamp_table.png": [
+    2,
+    274,
+    62,
+    52
+  ],
+  "interiors/radar_monitor_console.png": [
+    66,
+    274,
+    56,
+    52
+  ],
+  "interiors/doppler_radar_desk.png": [
+    124,
+    274,
+    53,
+    52
+  ],
+  "interiors/stata_coffee_cart.png": [
+    179,
+    274,
+    50,
+    52
+  ],
+  "interiors/wall_chalkboard_menu.png": [
+    231,
+    274,
+    47,
+    52
+  ],
+  "interiors/guestbook_podium.png": [
+    280,
+    274,
+    32,
+    52
+  ],
+  "interiors/stata_paper_desk.png": [
+    314,
+    274,
+    56,
+    51
+  ],
+  "interiors/hbs_curved_desk_row.png": [
+    372,
+    274,
+    74,
+    49
+  ],
+  "interiors/staff_picks_table.png": [
+    448,
+    274,
+    50,
+    48
+  ],
+  "interiors/pub_crimson_booth.png": [
+    2,
+    328,
+    64,
+    47
+  ],
+  "interiors/vinyl_turntable_stand.png": [
+    68,
+    328,
+    52,
+    47
+  ],
+  "interiors/potted_fiddle_plant.png": [
+    122,
+    328,
+    36,
+    47
+  ],
+  "interiors/roof_hatch_desk.png": [
+    160,
+    328,
+    52,
+    45
+  ],
+  "interiors/stata_coffee_table.png": [
+    214,
+    328,
+    59,
+    44
+  ],
+  "interiors/bloomberg_terminal_desk.png": [
+    275,
+    328,
+    56,
+    44
+  ],
+  "interiors/cafe_bistro_table.png": [
+    333,
+    328,
+    48,
+    44
+  ],
+  "interiors/lounge_armchair.png": [
+    383,
+    328,
+    44,
+    44
+  ],
+  "interiors/pub_dartboard_cabinet.png": [
+    429,
+    328,
+    48,
+    43
+  ],
+  "interiors/bookshop_reading_chair.png": [
+    2,
+    377,
+    54,
+    40
+  ],
+  "interiors/banana_crate.png": [
+    58,
+    377,
+    46,
+    40
+  ],
+  "interiors/library_chair.png": [
+    106,
+    377,
+    31,
+    40
+  ],
+  "interiors/cafe_pastry_side_counter.png": [
+    139,
+    377,
+    42,
+    38
+  ],
+  "interiors/pub_bar_stools.png": [
+    183,
+    377,
+    41,
+    38
+  ]
+}

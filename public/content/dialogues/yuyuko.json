@@ -1,0 +1,17 @@
+{
+  "speakerName": "Yuyuko Saigyouji — Visiting Chair of Seasonal Aesthetics",
+  "greetings": [
+    "Oh my, what a lovely breeze~ The sakura petals here taste almost as sweet as Mystia's honey dango.",
+    "Hello, dear scholar! Have you smelled the grilled lamprey drifting over from the Bamboo Quarter? Pure poetry."
+  ],
+  "options": [
+    {
+      "prompt": "Wait—are you actually teaching a seminar?",
+      "answer": "Of course! 'Spring Delays and Poetic Patience.' Every lecture concludes with tea and three plates of wagashi."
+    },
+    {
+      "prompt": "Where is Youmu right now?",
+      "answer": "Probably guarding the kitchen door so I don't sample dinner early. Such a diligent gardener~"
+    }
+  ]
+}

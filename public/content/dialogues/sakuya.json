@@ -1,0 +1,17 @@
+{
+  "speakerName": "Sakuya Izayoi — Chief Steward, Scarlet Annex",
+  "greetings": [
+    "Welcome to the Misty Lake Quarter. Everything here runs on time—even when I have to pause time to make sure it does.",
+    "Mind your step near the Library archives. Lady Patchouli is resting, and I have just polished the flagstones."
+  ],
+  "options": [
+    {
+      "prompt": "How do you manage both the Mansion and the University Annex?",
+      "answer": "Simple scheduling. A stopwatch helps tremendously when thirty students decide to turn in lab notebooks simultaneously."
+    },
+    {
+      "prompt": "Have you seen Marisa nearby?",
+      "answer": "She flew past two minutes ago carrying a suspiciously heavy satchel. I am giving her a thirty-second head start out of academic courtesy."
+    }
+  ]
+}

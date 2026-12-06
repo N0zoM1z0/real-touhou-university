@@ -1,0 +1,17 @@
+{
+  "speakerName": "Koishi Komeiji — Unregistered Auditor",
+  "greetings": [
+    "Oh! You actually noticed me! Usually people walk right past until I tap their shoulder~",
+    "Hehe~ I don't enroll in classes—I just wander into whichever lecture smells like snacks!"
+  ],
+  "options": [
+    {
+      "prompt": "How did you get from Old Hell to campus?",
+      "answer": "Through a gap, or maybe a shortcut behind the shrine—I forgot halfway here and ended up at Mystia's food stall!"
+    },
+    {
+      "prompt": "What's your favorite campus secret?",
+      "answer": "Try clicking **Boundary Hall** and climbing all the way up to the **Shrine Rooftop Overlook**! The breeze up there is wonderful~"
+    }
+  ]
+}
