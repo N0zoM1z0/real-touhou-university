@@ -5,6 +5,7 @@
 import type { ArtPack } from "./types";
 
 const IMPORTERS: Record<string, () => Promise<{ createArtPack(): ArtPack }>> = {
+  boundaryhall: () => import("./boundaryhall"),
   mit10: () => import("./mit10"),
 };
 

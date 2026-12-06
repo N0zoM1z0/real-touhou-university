@@ -35,6 +35,8 @@ def make_room(
     stations: list[dict],
     building_id: str | None = None,
     ambient: str | None = None,
+    art: str | None = None,
+    custom_props: list[dict] | None = None,
     portals: list[dict] | None = None,
     npcs: list[dict] | None = None,
     initial_notes: list[dict] | None = None,
@@ -46,6 +48,46 @@ def make_room(
     w = len(layout[0])
     assert all(len(r) == w for r in layout), f"Ragged layout in {room_id}"
     exit_tiles = []
+    for row_idx, row in enumerate(layout):
+        gy = h - 1 - row_idx
+        for gx, ch in enumerate(row):
+            if ch == "D":
+                exit_tiles.append({"x": gx, "y": gy})
+
+    if art is not None:
+        d: dict = {
+            "id": room_id,
+            "title": title,
+            "doorLabel": door_label,
+            "subtitle": subtitle,
+            "theme": theme,
+            "art": art,
+            "width": w,
+            "height": h,
+            "spawn": spawn,
+            "exitTiles": exit_tiles,
+            "returnDoor": return_door,
+            "layout": layout,
+            "props": custom_props or [],
+            "stations": stations,
+            "initialActivity": {
+                "notes": initial_notes or [],
+                "highScore": initial_score,
+                "highScoreBy": initial_score_by,
+                "counter": 9,
+                "counterLabel": counter_label,
+            },
+        }
+        if building_id:
+            d["buildingId"] = building_id
+        if ambient:
+            d["ambient"] = ambient
+        if portals:
+            d["portals"] = portals
+        if npcs:
+            d["npcs"] = npcs
+        return d
+
     props = []
     pid = 0
     # Decorate blocked furniture tiles ('B', 'T', 'C') with crisp interior_props_atlas sprites
@@ -53,10 +95,7 @@ def make_room(
     for row_idx, row in enumerate(layout):
         gy = h - 1 - row_idx
         for gx, ch in enumerate(row):
-            if ch == "D":
-                exit_tiles.append({"x": gx, "y": gy})
-            elif ch in ("B", "T", "C") and (gx, gy) not in used_cells:
-                # Group adjacent horizontal pairs so wide props don't stack every single tile
+            if ch in ("B", "T", "C") and (gx, gy) not in used_cells:
                 used_cells.add((gx, gy))
                 if gx + 1 < w and row[gx + 1] == ch:
                     used_cells.add((gx + 1, gy))
@@ -101,7 +140,7 @@ def make_room(
         )
         rugs.append({"sprite": rug_spr, "x": round(cx, 2), "y": round(cy, 2)})
 
-    d: dict = {
+    d = {
         "id": room_id,
         "title": title,
         "doorLabel": door_label,
@@ -138,35 +177,85 @@ def make_room(
 def build_interiors() -> list[dict]:
     rooms: list[dict] = []
 
-    # 1. BOUNDARY HALL — MAIN ATRIUM (Multi-zone hub!)
+    # 1. BOUNDARY HALL — MAIN ATRIUM (HD "boundaryhall" Art Pack!)
+    # 24x14 tiles: top 3 rows (y=11..13) are the grand north wall face for the giant Hakurei Barrier Mural!
     rooms.append(make_room(
         room_id="boundary_hall",
         building_id="bldg_boundary_hall",
         title="Boundary Hall — Main Atrium",
         door_label="Boundary Hall",
-        subtitle="Grand Academic Atrium · Stairway to Sage's Gap Mezzanine (North-East)",
+        subtitle="Grand Academic Atrium · Great Hakurei Barrier Mural · Stairs to Sage's Mezzanine (NE)",
         theme="rotunda",
         ambient="hall",
+        art="boundaryhall",
         return_door={"x": 12, "y": 14},
-        spawn={"x": 9, "y": 2},
+        spawn={"x": 11, "y": 2},
         layout=[
-            "####################",
-            "#BB..TT......TT..BB#",
-            "#B................B#",
-            "#....RRRRRRRRRR....#",
-            "#....R........R....#",
-            "#..C.R........R.C..#",
-            "#..C.R........R.C..#",
-            "#....R........R....#",
-            "#....RRRRRRRRRR....#",
-            "#..................#",
-            "#..TT..........TT..#",
-            "########DDDD########",
+            "########################",  # y=13 north wall cornice
+            "########################",  # y=12 north wall mural band
+            "########################",  # y=11 north wall wainscot
+            "#mmmmmmmmmmmmmmmmmmmmmm#",  # y=10 marble north gallery
+            "#mwwwwwwwwwwwwwwwwwwwwm#",  # y=9  hinoki planks
+            "#mwwwwRRRRRRRRRRRRwwwwm#",  # y=8  crimson runner
+            "#mwwwwRmmmmmmmmmmRwwwwm#",  # y=7  Yin-Yang medallion court
+            "#mwwwwRmmmmmmmmmmRwwwwm#",  # y=6  Yin-Yang medallion court
+            "#mwwwwRmmmmmmmmmmRwwwwm#",  # y=5  Yin-Yang medallion court
+            "#mwwwwRmmmmmmmmmmRwwwwm#",  # y=4  Yin-Yang medallion court
+            "#mwwwwRRRRRRRRRRRRwwwwm#",  # y=3  crimson runner
+            "#mwwwwwwwwwwwwwwwwwwwwm#",  # y=2  entry hall
+            "#mmmmmmmmmmmmmmmmmmmmmm#",  # y=1  south marble entry
+            "##########DDDD##########",  # y=0  double shrine exit doors
+        ],
+        custom_props=[
+            # Giant 8-tile Hakurei Great Barrier Mural centerpiece on North Wall!
+            {"id": "bh_mural", "sprite": "mural_hakurei_barrier", "x": 8, "y": 11, "w": 8, "h": 1, "blocks": False,
+             "interact": {"speaker": "Great Hakurei Barrier Mural", "facts": [
+                 "A monumental fresco depicting Gensokyo's Great Hakurei Barrier: crimson sun, crescent moon, Mount Youkai, and the vermilion Torii.",
+                 "Commissioned jointly by Yukari Yakumo and Reimu Hakurei — though Reimu refused to pose for longer than five minutes."
+             ]}},
+            {"id": "bh_shim_w", "sprite": "wall_shimenawa", "x": 2, "y": 11, "w": 4, "h": 1, "blocks": False},
+            {"id": "bh_shim_e", "sprite": "wall_shimenawa", "x": 18, "y": 11, "w": 4, "h": 1, "blocks": False},
+            # Grand inlaid Hakurei Yin-Yang Medallion (4x4 floor decal in center!)
+            {"id": "bh_medallion", "sprite": "medallion_yinyang", "x": 10, "y": 4, "w": 4, "h": 4, "blocks": False},
+            # 4 Y-sorted Vermilion Lacquered Shrine Pillars (players walk behind them!)
+            {"id": "bh_pil_nw", "sprite": "pillar_vermilion", "x": 6, "y": 8, "w": 1, "h": 1, "blocks": True},
+            {"id": "bh_pil_ne", "sprite": "pillar_vermilion", "x": 17, "y": 8, "w": 1, "h": 1, "blocks": True},
+            {"id": "bh_pil_sw", "sprite": "pillar_vermilion", "x": 6, "y": 3, "w": 1, "h": 1, "blocks": True},
+            {"id": "bh_pil_se", "sprite": "pillar_vermilion", "x": 17, "y": 3, "w": 1, "h": 1, "blocks": True},
+            # Glowing paper lantern stands flanking the mural & entrance
+            {"id": "bh_lan_nw", "sprite": "lantern_stand", "x": 7, "y": 10, "w": 1, "h": 1, "blocks": True},
+            {"id": "bh_lan_ne", "sprite": "lantern_stand", "x": 16, "y": 10, "w": 1, "h": 1, "blocks": True},
+            {"id": "bh_lan_sw", "sprite": "lantern_stand", "x": 9, "y": 1, "w": 1, "h": 1, "blocks": True},
+            {"id": "bh_lan_se", "sprite": "lantern_stand", "x": 14, "y": 1, "w": 1, "h": 1, "blocks": True},
+            # Scroll & Grimoire bookshelves along west & east walls
+            {"id": "bh_shelf_w", "sprite": "bookshelf_scrolls", "x": 1, "y": 10, "w": 2, "h": 1, "blocks": True,
+             "interact": {"speaker": "Boundary Hall Reference Scrolls", "facts": [
+                 "Contains the complete Touhou University Course Catalog and 14 revisions of the Spell-Card Rules."
+             ]}},
+            {"id": "bh_shelf_e", "sprite": "bookshelf_scrolls", "x": 21, "y": 10, "w": 2, "h": 1, "blocks": True},
+            # Interactive station furniture
+            {"id": "bh_danmaku_cab", "sprite": "danmaku_console", "x": 4, "y": 9, "w": 1, "h": 1, "blocks": True},
+            {"id": "bh_ledger_desk", "sprite": "ledger_desk", "x": 13, "y": 9, "w": 2, "h": 1, "blocks": True},
+            {"id": "bh_koto", "sprite": "koto_jukebox", "x": 3, "y": 2, "w": 1, "h": 1, "blocks": True},
+            # Two 2-seat Sitable Vermilion Cedar Benches!
+            {"id": "bh_bench_w", "sprite": "shrine_bench", "x": 2, "y": 6, "w": 2, "h": 1, "blocks": True,
+             "seats": [{"x": 2.15, "y": 6, "dir": 0}, {"x": 3.15, "y": 6, "dir": 0}],
+             "interact": {"speaker": "Atrium Cedar Bench", "facts": [
+                 "Plush vermilion cushions overlooking the Great Hakurei Yin-Yang Seal. Seats two scholars!"
+             ]}},
+            {"id": "bh_bench_e", "sprite": "shrine_bench", "x": 20, "y": 6, "w": 2, "h": 1, "blocks": True,
+             "seats": [{"x": 20.15, "y": 6, "dir": 0}, {"x": 21.15, "y": 6, "dir": 0}],
+             "interact": {"speaker": "Atrium Cedar Bench", "facts": [
+                 "Ideal vantage point for watching Ran Yakumo audit the campus spatial hash."
+             ]}},
+            # Potted Sakura Bonsai Trees
+            {"id": "bh_bonsai_w", "sprite": "sakura_bonsai", "x": 1, "y": 2, "w": 1, "h": 1, "blocks": True},
+            {"id": "bh_bonsai_e", "sprite": "sakura_bonsai", "x": 22, "y": 2, "w": 1, "h": 1, "blocks": True},
         ],
         portals=[
             {
                 "id": "to_mezzanine",
-                "tiles": [{"x": 16, "y": 9}, {"x": 17, "y": 9}],
+                "tiles": [{"x": 19, "y": 9}, {"x": 20, "y": 9}],
                 "to": "boundary_mezzanine",
                 "toX": 3,
                 "toY": 2,
@@ -177,8 +266,8 @@ def build_interiors() -> list[dict]:
         stations=[
             {
                 "id": "danmaku_atrium",
-                "x": 6,
-                "y": 9,
+                "x": 4,
+                "y": 8,
                 "kind": "tetris",
                 "label": "Spell-Card Danmaku Practicum",
                 "icon": "☯",
@@ -187,7 +276,7 @@ def build_interiors() -> list[dict]:
             {
                 "id": "boundary_board",
                 "x": 13,
-                "y": 9,
+                "y": 8,
                 "kind": "whiteboard",
                 "label": "Boundary Incident Ledger",
                 "icon": "📜",
@@ -204,15 +293,15 @@ def build_interiors() -> list[dict]:
             },
             {
                 "id": "atrium_plaque",
-                "x": 15,
-                "y": 2,
+                "x": 11,
+                "y": 10,
                 "kind": "plaque",
-                "label": "Founding Charter Plaque",
+                "label": "Great Hakurei Barrier Charter",
                 "icon": "⛩",
                 "accent": "#eab308",
                 "facts": [
-                    "Charter of Gensokyo National Touhou University: Seven Schools united under one Great Hakurei Barrier.",
-                    "Walk up the North-East stairs to visit Yukari's **Sage's Gap Mezzanine** and the **Boundary Spire Overlook**!"
+                    "Charter of Gensokyo National Touhou University: Seven Schools united under the Great Hakurei Barrier.",
+                    "Climb the North-East stairs to visit Yukari's **Sage's Gap Mezzanine** and the **Boundary Spire Overlook** (panoramic Mount Youkai & Imperishable Moon vista)!"
                 ],
             },
         ],
@@ -222,14 +311,14 @@ def build_interiors() -> list[dict]:
                 "name": "Ran Yakumo",
                 "sprite": "characters/ran.png",
                 "dialogue": "ran.json",
-                "x": 9,
-                "y": 7,
+                "x": 11,
+                "y": 6,
                 "dir": 0,
-                "patrol": [{"x": 7, "y": 7}, {"x": 12, "y": 7}, {"x": 12, "y": 4}, {"x": 7, "y": 4}],
+                "patrol": [{"x": 9, "y": 7}, {"x": 14, "y": 7}, {"x": 14, "y": 4}, {"x": 9, "y": 4}],
                 "lines": [
-                    "All 4 bridges and Gap Stations operating within 0.2 ms tolerance.",
-                    "Try the Spell-Card Danmaku Practicum on the north desk!",
-                    "The stairs at the northeast corner lead up to Lady Yukari's Mezzanine."
+                    "All 4 Misty Lake bridges and Gap Stations operating within 0.2 ms tolerance.",
+                    "Try the Spell-Card Danmaku Practicum on the northwest arcade cabinet!",
+                    "Take the northeast stairs up to Lady Yukari's Gap Mezzanine and the Spire Overlook."
                 ],
             },
             {
@@ -237,12 +326,12 @@ def build_interiors() -> list[dict]:
                 "name": "Chen",
                 "sprite": "characters/chen.png",
                 "dialogue": "chen.json",
-                "x": 14,
+                "x": 16,
                 "y": 5,
                 "dir": 1,
                 "lines": [
-                    "Nyaa! Welcome to Boundary Hall!",
-                    "Hold Shift inside the Danmaku Practicum to see your tiny hitbox!"
+                    "Nyaa! Welcome to Boundary Hall! Look at the giant Hakurei Barrier mural!",
+                    "Hold Shift inside the Danmaku Practicum to see your tiny red hitbox!"
                 ],
             },
         ],
@@ -254,41 +343,69 @@ def build_interiors() -> list[dict]:
         initial_score_by="Cirno (claimed)",
     ))
 
-    # 2. BOUNDARY HALL — SAGE'S GAP MEZZANINE (Zone 2)
+    # 2. BOUNDARY HALL — SAGE'S GAP MEZZANINE (HD "boundaryhall" Art Pack — Twilight Gallery!)
+    # 20x12 tiles: top 3 rows (y=9..11) are twilight plum wall with Yukari's animated blinking Gap Mural!
     rooms.append(make_room(
         room_id="boundary_mezzanine",
         title="Boundary Hall — Sage's Gap Mezzanine",
         door_label="Sage's Gap Mezzanine",
-        subtitle="Upper Gallery · Stairs Down (SW) · Ladder to Spire Roof (NE)",
+        subtitle="Yukari's Twilight Gallery · Stairs Down (SW) · Ladder to Spire Overlook (NE)",
         theme="library",
         ambient="library",
+        art="boundaryhall",
         return_door={"x": 12, "y": 14},
         spawn={"x": 3, "y": 2},
         layout=[
-            "################",
-            "#BBB..TTTT..BBB#",
-            "#B............B#",
-            "#...RRRRRRRR...#",
-            "#...R......R...#",
-            "#...R......R...#",
-            "#...RRRRRRRR...#",
-            "#..............#",
-            "#..C........C..#",
-            "################",
+            "####################",  # y=11 north cornice
+            "####################",  # y=10 north stained glass & gap mural
+            "####################",  # y=9  north wainscot
+            "#wwwwwwwwwwwwwwwwww#",  # y=8  twilight wood gallery
+            "#wwwwRRRRRRRRRRwwww#",  # y=7  purple gap carpet
+            "#wwwwRwwwwwwwwRwwww#",  # y=6  gap seal court
+            "#wwwwRwwwwwwwwRwwww#",  # y=5  gap seal court
+            "#wwwwRwwwwwwwwRwwww#",  # y=4  gap seal court
+            "#wwwwRRRRRRRRRRwwww#",  # y=3  purple gap carpet
+            "#wwwwwwwwwwwwwwwwww#",  # y=2  south gallery
+            "#wwwwwwwwwwwwwwwwww#",  # y=1  portal landing
+            "####################",  # y=0  south wall
+        ],
+        custom_props=[
+            # Yukari's Animated Blinking Boundary Gap Mural!
+            {"id": "bm_gap_mural", "sprite": "mural_yukari_gap", "x": 8, "y": 9, "w": 4, "h": 1, "blocks": False,
+             "interact": {"speaker": "Yukari's Boundary Rift", "facts": [
+                 "Yes, it really did just blink at you. Please do not poke the crimson ribbons.",
+                 "Connects directly to the space between syllabus deadlines and actual submission dates."
+             ]}},
+            # Moonlit Violet Stained-Glass Windows
+            {"id": "bm_win_w", "sprite": "wall_window_gap", "x": 4, "y": 9, "w": 2, "h": 1, "blocks": False},
+            {"id": "bm_win_e", "sprite": "wall_window_gap", "x": 14, "y": 9, "w": 2, "h": 1, "blocks": False},
+            # Inlaid Purple Gap Seal floor decal
+            {"id": "bm_floor_seal", "sprite": "gap_portal_floor", "x": 8, "y": 4, "w": 4, "h": 3, "blocks": False},
+            # Flanking grimoire shelves & Yukari's lacquer seminar desk
+            {"id": "bm_shelf_w", "sprite": "bookshelf_scrolls", "x": 1, "y": 8, "w": 2, "h": 1, "blocks": True},
+            {"id": "bm_shelf_e", "sprite": "bookshelf_scrolls", "x": 17, "y": 8, "w": 2, "h": 1, "blocks": True},
+            {"id": "bm_gap_desk", "sprite": "gap_table", "x": 9, "y": 7, "w": 2, "h": 1, "blocks": True},
+            {"id": "bm_pil_w", "sprite": "pillar_vermilion", "x": 5, "y": 6, "w": 1, "h": 1, "blocks": True},
+            {"id": "bm_pil_e", "sprite": "pillar_vermilion", "x": 14, "y": 6, "w": 1, "h": 1, "blocks": True},
+            {"id": "bm_bench_w", "sprite": "shrine_bench", "x": 2, "y": 4, "w": 2, "h": 1, "blocks": True,
+             "seats": [{"x": 2.15, "y": 4, "dir": 0}, {"x": 3.15, "y": 4, "dir": 0}]},
+            {"id": "bm_lantern_w", "sprite": "lantern_stand", "x": 6, "y": 8, "w": 1, "h": 1, "blocks": True},
+            {"id": "bm_lantern_e", "sprite": "lantern_stand", "x": 13, "y": 8, "w": 1, "h": 1, "blocks": True},
+            {"id": "bm_bonsai", "sprite": "sakura_bonsai", "x": 17, "y": 2, "w": 1, "h": 1, "blocks": True},
         ],
         portals=[
             {
                 "id": "down_to_atrium",
                 "tiles": [{"x": 1, "y": 1}, {"x": 2, "y": 1}],
                 "to": "boundary_hall",
-                "toX": 15,
+                "toX": 18,
                 "toY": 8,
                 "dir": 0,
                 "label": "Stairs down to Main Atrium",
             },
             {
                 "id": "up_to_roof",
-                "tiles": [{"x": 12, "y": 7}, {"x": 13, "y": 7}],
+                "tiles": [{"x": 16, "y": 7}, {"x": 17, "y": 7}],
                 "to": "boundary_roof",
                 "toX": 3,
                 "toY": 2,
@@ -299,8 +416,8 @@ def build_interiors() -> list[dict]:
         stations=[
             {
                 "id": "gap_guestbook",
-                "x": 7,
-                "y": 7,
+                "x": 9,
+                "y": 6,
                 "kind": "guestbook",
                 "label": "Boundary Topology Seminar Notes",
                 "icon": "✦",
@@ -309,7 +426,7 @@ def build_interiors() -> list[dict]:
             {
                 "id": "mezz_quiz",
                 "x": 10,
-                "y": 7,
+                "y": 6,
                 "kind": "hbs_quiz",
                 "label": "Boundary Seminar Cold-Call",
                 "icon": "🎓",
@@ -322,12 +439,12 @@ def build_interiors() -> list[dict]:
                 "name": "Prof. Yukari",
                 "sprite": "characters/yukari.png",
                 "dialogue": "yukari.json",
-                "x": 8,
+                "x": 10,
                 "y": 5,
                 "dir": 0,
                 "lines": [
-                    "You found the Mezzanine. Climb the northeast hatch for the finest view in Gensokyo.",
-                    "Remember: the boundary between 'playable' and 'real' is wonderfully thin."
+                    "You found the Mezzanine. Climb the northeast hatch for the Imperishable Moon & Mount Youkai panorama.",
+                    "The boundary between a playable pixel campus and a real university is wonderfully thin."
                 ],
             }
         ],
@@ -336,33 +453,61 @@ def build_interiors() -> list[dict]:
         ],
     ))
 
-    # 3. BOUNDARY HALL — SPIRE ROOFTOP OVERLOOK (Zone 3)
+    # 3. BOUNDARY HALL — SPIRE ROOFTOP OVERLOOK (HD "boundaryhall" Art Pack — Panoramic Gensokyo Vista!)
+    # 22x13 tiles: top 5 rows (y=8..12) are the sweeping Gensokyo Twilight Panorama (Mount Youkai, Imperishable Moon, Misty Lake, SDM!)
     rooms.append(make_room(
         room_id="boundary_roof",
         title="Boundary Hall — Spire Rooftop Overlook",
         door_label="Boundary Spire Roof",
-        subtitle="Open Sky Above Misty Lake & Youkai Mountain · Hatch Down (SW)",
+        subtitle="Mount Youkai & Imperishable Moon Panorama · Central Yin-Yang Spire · Hatch Down (SW)",
         theme="radar",
         ambient="roof",
+        art="boundaryhall",
         return_door={"x": 12, "y": 14},
         spawn={"x": 3, "y": 2},
         layout=[
-            "##############",
-            "#............#",
-            "#..RRRRRRRR..#",
-            "#..R......R..#",
-            "#..R..TT..R..#",
-            "#..R......R..#",
-            "#..RRRRRRRR..#",
-            "#............#",
-            "##############",
+            "######################",  # y=12 twilight stars & Imperishable Moon
+            "######################",  # y=11 Mount Youkai summit & Moriya lantern
+            "######################",  # y=10 distant ridges & Scarlet Mansion spire
+            "######################",  # y=9  Misty Lake moon reflection
+            "######################",  # y=8  vermilion rooftop balustrade
+            "#rrrrrrrrrrrrrrrrrrrr#",  # y=7  north observation deck
+            "#rrrrrrrrXXXXrrrrrrrr#",  # y=6  Yin-Yang Pagoda Spire dome base
+            "#rrrrrrrrXXXXrrrrrrrr#",  # y=5  Yin-Yang Pagoda Spire dome base
+            "#rrrrrrrrXXXXrrrrrrrr#",  # y=4  Yin-Yang Pagoda Spire dome base
+            "#rrrrrrrrrrrrrrrrrrrr#",  # y=3  south roof terrace
+            "#rrrrrrrrrrrrrrrrrrrr#",  # y=2  landing deck
+            "#rrrrrrrrrrrrrrrrrrrr#",  # y=1  hatch deck
+            "######################",  # y=0  south parapet
+        ],
+        custom_props=[
+            # Giant 4x3 Central Pagoda Yin-Yang Spire Dome!
+            {"id": "br_spire_dome", "sprite": "spire_dome", "x": 9, "y": 4, "w": 4, "h": 3, "blocks": True,
+             "interact": {"speaker": "Boundary Hall Yin-Yang Pagoda Spire", "facts": [
+                 "The crowned octagonal dome atop Boundary Hall — visible from every bridge on Misty Lake!",
+                 "A tiny weatherproof note taped to the brass finial reads: 'Marisa was here — even better view than my broom, ze!'"
+             ]}},
+            # Brass Telescope aimed at Mount Youkai & the Imperishable Full Moon!
+            {"id": "br_telescope", "sprite": "telescope", "x": 15, "y": 7, "w": 1, "h": 1, "blocks": True},
+            # Rooftop Spell-Card Duel Console
+            {"id": "br_danmaku", "sprite": "danmaku_console", "x": 5, "y": 7, "w": 1, "h": 1, "blocks": True},
+            # Sitable Rooftop Stargazing Bench!
+            {"id": "br_bench", "sprite": "shrine_bench", "x": 15, "y": 3, "w": 2, "h": 1, "blocks": True,
+             "seats": [{"x": 15.15, "y": 3, "dir": 3}, {"x": 16.15, "y": 3, "dir": 3}],
+             "interact": {"speaker": "Spire Stargazing Bench", "facts": [
+                 "Sit back and gaze across Misty Lake toward Scarlet Devil Mansion and Mount Youkai."
+             ]}},
+            # Corner Rooftop Lanterns
+            {"id": "br_lan_nw", "sprite": "lantern_stand", "x": 2, "y": 7, "w": 1, "h": 1, "blocks": True},
+            {"id": "br_lan_ne", "sprite": "lantern_stand", "x": 19, "y": 7, "w": 1, "h": 1, "blocks": True},
+            {"id": "br_lan_se", "sprite": "lantern_stand", "x": 19, "y": 2, "w": 1, "h": 1, "blocks": True},
         ],
         portals=[
             {
                 "id": "down_to_mezz",
-                "tiles": [{"x": 2, "y": 1}, {"x": 3, "y": 1}],
+                "tiles": [{"x": 1, "y": 1}, {"x": 2, "y": 1}],
                 "to": "boundary_mezzanine",
-                "toX": 12,
+                "toX": 15,
                 "toY": 6,
                 "dir": 1,
                 "label": "Hatch down to Sage's Mezzanine",
@@ -371,8 +516,8 @@ def build_interiors() -> list[dict]:
         stations=[
             {
                 "id": "roof_danmaku",
-                "x": 6,
-                "y": 5,
+                "x": 5,
+                "y": 6,
                 "kind": "tetris",
                 "label": "Rooftop Spell-Card Duel",
                 "icon": "☯",
@@ -380,15 +525,15 @@ def build_interiors() -> list[dict]:
             },
             {
                 "id": "roof_plaque",
-                "x": 8,
-                "y": 5,
+                "x": 15,
+                "y": 6,
                 "kind": "plaque",
-                "label": "Yin-Yang Spire Telescope",
+                "label": "Gensokyo Panorama Telescope",
                 "icon": "🔭",
                 "accent": "#38bdf8",
                 "facts": [
-                    "From the Boundary Hall roof you can see Misty Lake's four vermilion bridges, Eientei's bamboo canopy, and the summit of Youkai Mountain.",
-                    "A tiny note taped to the spire reads: 'Marisa was here — better view than my broom, ze!'"
+                    "Through the brass eyepiece: Mount Youkai's summit torii glows beneath the Imperishable Full Moon, while Scarlet Devil Mansion's clock tower glints across Misty Lake.",
+                    "A faint purple ribbon flutters from the railing — Yukari's unofficial weather vane."
                 ],
             },
         ],
@@ -398,12 +543,12 @@ def build_interiors() -> list[dict]:
                 "name": "Koishi",
                 "sprite": "characters/koishi.png",
                 "dialogue": "koishi.json",
-                "x": 10,
-                "y": 4,
+                "x": 17,
+                "y": 5,
                 "dir": 1,
                 "lines": [
-                    "Hehe~ You actually climbed all the way up here!",
-                    "The wind smells like sakura petals and roasted lamprey!"
+                    "Hehe~ You climbed all the way up to the spire! Look at the moon over Mount Youkai!",
+                    "The evening breeze up here carries sakura petals straight from Hakurei Shrine!"
                 ],
             }
         ],

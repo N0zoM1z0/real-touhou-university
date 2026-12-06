@@ -38,6 +38,7 @@ import {
 import { FIRST_PLAYER_ID, RoomConfig, RoomSocket, TownRoomEngine } from "../src/shared/room";
 import { INDOOR_NPC_WALK_SPEED } from "../src/shared/indoorNpc";
 import { AMBIENT_PRESET_NAMES } from "../src/client/ambient";
+import { BOUNDARYHALL_SPRITES } from "../src/client/interiorart/boundaryhall";
 import { MIT10_SPRITES } from "../src/client/interiorart/mit10";
 import { SpatialHash } from "../src/shared/spatial";
 import { getTileCode, setTileCode, TILE_BY_CODE, TileMapData } from "../src/shared/tiles";
@@ -2522,7 +2523,7 @@ describe("17. Multi-zone interiors (MIT Building 10 complex)", () => {
   const corridor = () => INTERIORS.find((d) => d.id === "boundary_hall")!;
 
   test("art-pack interiors only use sprite keys and ambient presets the client can render", () => {
-    const PACKS: Record<string, ReadonlySet<string>> = { mit10: MIT10_SPRITES };
+    const PACKS: Record<string, ReadonlySet<string>> = { boundaryhall: BOUNDARYHALL_SPRITES, mit10: MIT10_SPRITES };
     for (const def of INTERIORS) {
       if (def.ambient !== undefined) expect(AMBIENT_PRESET_NAMES).toContain(def.ambient);
       if (!def.art) continue; // themed rooms use interior-atlas props (checked in section 11)
