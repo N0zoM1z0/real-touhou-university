@@ -103,7 +103,7 @@ class TouhouChar:
     tail: str = "none"             # none | fox_tails | twin_cat
     outfit: str = "dress"          # miko | witch | victorian | blazer | kimono | suspenders | qipao | pinafore | overalls | scholar_robe
     accessory: str = "none"        # none | apron | tabard | tie | glasses | myon | backpack | gohei | third_eye | doll | ofuda_bow | bow_collar | ascot
-    eye_mood: str = "bright"       # bright | gentle | sharp | mysterious
+    expr: str = "cheerful"         # cheerful | confident | smug_fang | playful_fang | serene | sleepy | cool | gentle | shy | cat_smile | dreamy
     shoes: str = "#4c2c2c"
     socks: str = "#faf8fc"
 
@@ -112,90 +112,90 @@ ROSTER: list[TouhouChar] = [
     # --- 8 Core Faculty ---
     TouhouChar("reimu", "Reimu Hakurei", "#2c1d28", "#a82430", "#d83038", "#c82630", "#f6ce4c",
                hair_style="long", bangs="parted", hat="reimu_bow", hat_color="#e02c34", hat_trim="#faf6f0",
-               outfit="miko", accessory="gohei", eye_mood="bright", shoes="#542828"),
+               outfit="miko", accessory="gohei", expr="cheerful", shoes="#542828"),
     TouhouChar("marisa", "Marisa Kirisame", "#f2d660", "#b87e1c", "#2e2a3c", "#242032", "#faf6ee",
                hair_style="braid", bangs="swept", hat="witch_hat", hat_color="#2a263a", hat_trim="#faf6ee",
-               outfit="witch", accessory="apron", eye_mood="sharp", shoes="#342428"),
+               outfit="witch", accessory="apron", expr="confident", shoes="#342428"),
     TouhouChar("yukari", "Yukari Yakumo", "#f8e488", "#8442ba", "#f4eefc", "#6c3ea4", "#e0344c",
                hair_style="wave", bangs="parted", hat="mob_cap", hat_color="#fcf8ff", hat_trim="#dc3448",
-               outfit="victorian", accessory="tabard", eye_mood="mysterious", shoes="#462844"),
+               outfit="victorian", accessory="tabard", expr="serene", shoes="#462844"),
     TouhouChar("keine", "Keine Kamishirasawa", "#9ec0de", "#2e5c94", "#325c98", "#244478", "#e03c44",
                hair_style="long", bangs="wispy", hat="keine_hat", hat_color="#3462a0", hat_trim="#e03c44",
-               outfit="blazer", accessory="ascot", eye_mood="gentle", shoes="#3c2a2c"),
+               outfit="blazer", accessory="ascot", expr="gentle", shoes="#3c2a2c"),
     TouhouChar("patchouli", "Patchouli Knowledge", "#9e6ec8", "#743ca2", "#f2bad6", "#dc90b8", "#f6d872",
                hair_style="wave", bangs="parted", hat="mob_cap", hat_color="#fad2e6", hat_trim="#8c50ba",
-               outfit="victorian", accessory="bow_collar", eye_mood="gentle", shoes="#5c364c"),
+               outfit="victorian", accessory="bow_collar", expr="sleepy", shoes="#5c364c"),
     TouhouChar("eirin", "Eirin Yagokoro", "#d0deec", "#3a5c94", "#cc3648", "#284888", "#f6da7a",
                hair_style="braid", bangs="swept", hat="eirin_cap", hat_color="#fafaff", hat_trim="#cc3648",
-               outfit="kimono", accessory="bow_collar", eye_mood="mysterious", shoes="#3a2838"),
+               outfit="kimono", accessory="bow_collar", expr="sleepy", shoes="#3a2838"),
     TouhouChar("nitori", "Nitori Kawashiro", "#468cce", "#26609c", "#3a7ec0", "#265a94", "#48b068",
                hair_style="twin", bangs="wispy", hat="kappa_cap", hat_color="#449e5a", hat_trim="#f4e66a",
-               outfit="overalls", accessory="backpack", eye_mood="bright", shoes="#384e36"),
+               outfit="overalls", accessory="backpack", expr="cheerful", shoes="#384e36"),
     TouhouChar("aya", "Aya Shameimaru", "#2a2436", "#a42630", "#faf8f4", "#282636", "#e43034",
                hair_style="short", bangs="swept", hat="tokin", hat_color="#e42c30", hat_trim="#2a2634",
-               wings="crow", outfit="blazer", accessory="tie", eye_mood="sharp", shoes="#522626"),
+               wings="crow", outfit="blazer", accessory="tie", expr="confident", shoes="#522626"),
 
     # --- 20 Campus Staff, Scholars & Students ---
     TouhouChar("sakuya", "Sakuya Izayoi", "#c8d4e6", "#426696", "#3866ae", "#264c90", "#44ac6a",
                hair_style="bob", bangs="twin_lock", hat="maid", hat_color="#fcfcff", hat_trim="#40a066",
-               outfit="witch", accessory="apron", eye_mood="sharp", shoes="#342a34"),
+               outfit="witch", accessory="apron", expr="cool", shoes="#342a34"),
     TouhouChar("remilia", "Remilia Scarlet", "#a2caf0", "#dc2238", "#fae0ea", "#eaa8be", "#d8263e",
                hair_style="bob", bangs="parted", hat="mob_cap", hat_color="#fce8f0", hat_trim="#d8263e",
-               wings="bat", outfit="victorian", accessory="bow_collar", eye_mood="sharp", shoes="#5a222c"),
+               wings="bat", outfit="victorian", accessory="bow_collar", expr="smug_fang", shoes="#5a222c"),
     TouhouChar("flandre", "Flandre Scarlet", "#f8dc6c", "#dc2638", "#de3240", "#bc202e", "#f8dc5c",
                hair_style="side_pony", bangs="wispy", hat="mob_cap", hat_color="#fcf6f2", hat_trim="#de3240",
-               wings="flandre", outfit="victorian", accessory="ascot", eye_mood="bright", shoes="#522226"),
+               wings="flandre", outfit="victorian", accessory="ascot", expr="playful_fang", shoes="#522226"),
     TouhouChar("cirno", "Cirno", "#5cbaf6", "#2074d0", "#3c88de", "#2668be", "#e63648",
                hair_style="short", bangs="wispy", hat="ribbon", hat_color="#4cb4fa", hat_trim="#f8fcff",
-               wings="ice", outfit="pinafore", accessory="bow_collar", eye_mood="bright", shoes="#2e4466"),
+               wings="ice", outfit="pinafore", accessory="bow_collar", expr="confident", shoes="#2e4466"),
     TouhouChar("alice", "Alice Margatroid", "#f8de6e", "#3876c2", "#3a6ebc", "#2a569e", "#e23644",
                hair_style="bob", bangs="parted", hat="hairband", hat_color="#e23644", hat_trim="#faf6f0",
-               outfit="victorian", accessory="doll", eye_mood="gentle", shoes="#462e36"),
+               outfit="victorian", accessory="doll", expr="gentle", shoes="#462e36"),
     TouhouChar("youmu", "Youmu Konpaku", "#e0eaf2", "#3c7c64", "#287c66", "#1e5c4c", "#2a2834",
                hair_style="bob", bangs="swept", hat="ribbon", hat_color="#2a2836", hat_trim="#f6fafe",
-               outfit="blazer", accessory="myon", eye_mood="sharp", shoes="#2e2a30"),
+               outfit="blazer", accessory="myon", expr="cool", shoes="#2e2a30"),
     TouhouChar("yuyuko", "Yuyuko Saigyouji", "#f8a6c4", "#c65a84", "#8cbce8", "#6694c6", "#fae0ea",
                hair_style="bob", bangs="parted", hat="fan_cap", hat_color="#98c8ee", hat_trim="#fcecf4",
-               outfit="kimono", accessory="bow_collar", eye_mood="gentle", shoes="#544462"),
+               outfit="kimono", accessory="bow_collar", expr="serene", shoes="#544462"),
     TouhouChar("reisen", "Reisen U. Inaba", "#bc92d8", "#dc2838", "#2c2e44", "#a2344e", "#e43638",
                hair_style="wave", bangs="parted", hat="none", ears="rabbit",
-               outfit="blazer", accessory="tie", eye_mood="gentle", shoes="#46242c"),
+               outfit="blazer", accessory="tie", expr="shy", shoes="#46242c"),
     TouhouChar("kaguya", "Kaguya Houraisan", "#241e30", "#52386c", "#f8aec4", "#c22638", "#f6d87a",
                hair_style="hime", bangs="hime", hat="none",
-               outfit="kimono", accessory="bow_collar", eye_mood="mysterious", shoes="#52222a"),
+               outfit="kimono", accessory="bow_collar", expr="serene", shoes="#52222a"),
     TouhouChar("mokou", "Fujiwara no Mokou", "#eaedf6", "#d82e34", "#faf8f4", "#d02a34", "#e42e30",
                hair_style="long", bangs="swept", hat="ribbon", hat_color="#e42e30", hat_trim="#faf6f0",
-               outfit="suspenders", accessory="ofuda_bow", eye_mood="sharp", shoes="#4c2424"),
+               outfit="suspenders", accessory="ofuda_bow", expr="cool", shoes="#4c2424"),
     TouhouChar("sanae", "Sanae Kochiya", "#68cc8c", "#2e8a54", "#fafcfe", "#286cce", "#50b868",
                hair_style="long", bangs="parted", hat="sanae_pins", hat_color="#48ae62", hat_trim="#fafcfe",
-               outfit="miko", accessory="bow_collar", eye_mood="bright", shoes="#2e4468"),
+               outfit="miko", accessory="bow_collar", expr="cheerful", shoes="#2e4468"),
     TouhouChar("suwako", "Suwako Moriya", "#f4da6a", "#3e8e56", "#7e54b2", "#603a94", "#faf8f4",
                hair_style="bob", bangs="wispy", hat="frog_hat", hat_color="#e0c492", hat_trim="#4aa250",
-               outfit="pinafore", accessory="bow_collar", eye_mood="bright", shoes="#4c3858"),
+               outfit="pinafore", accessory="bow_collar", expr="cat_smile", shoes="#4c3858"),
     TouhouChar("akyuu", "Hieda no Akyuu", "#7c62aa", "#563e7c", "#de544a", "#8e303e", "#f6dc86",
                hair_style="bob", bangs="hime", hat="flower_pin", hat_color="#f898ae", hat_trim="#fce89e",
-               outfit="kimono", accessory="bow_collar", eye_mood="gentle", shoes="#582e34"),
+               outfit="kimono", accessory="bow_collar", expr="gentle", shoes="#582e34"),
     TouhouChar("kosuzu", "Kosuzu Motoori", "#c44432", "#8e3022", "#ee8a42", "#b0482a", "#f8d868",
                hair_style="buns", bangs="parted", hat="none",
-               outfit="kimono", accessory="apron", eye_mood="bright", shoes="#5a3224"),
+               outfit="kimono", accessory="apron", expr="cheerful", shoes="#5a3224"),
     TouhouChar("rinnosuke", "Rinnosuke Morichika", "#bacae0", "#42648e", "#3a548e", "#283c68", "#e0bc6e",
                hair_style="short", bangs="swept", hat="none",
-               outfit="scholar_robe", accessory="glasses", eye_mood="mysterious", shoes="#34303e"),
+               outfit="scholar_robe", accessory="glasses", expr="cool", shoes="#34303e"),
     TouhouChar("mystia", "Mystia Lorelei", "#f298ae", "#bc4064", "#d4425a", "#a42a40", "#fce8dc",
                hair_style="bob", bangs="wispy", hat="mob_cap", hat_color="#fcccd8", hat_trim="#d4425a",
-               wings="sparrow", outfit="pinafore", accessory="apron", eye_mood="bright", shoes="#5c3038"),
+               wings="sparrow", outfit="pinafore", accessory="apron", expr="cheerful", shoes="#5c3038"),
     TouhouChar("meiling", "Hong Meiling", "#d43638", "#2a8054", "#268a56", "#1c6e44", "#f8d256",
                hair_style="braid", bangs="parted", hat="beret", hat_color="#268a56", hat_trim="#f8d256",
-               outfit="qipao", accessory="none", eye_mood="bright", shoes="#2e3830"),
+               outfit="qipao", accessory="none", expr="cheerful", shoes="#2e3830"),
     TouhouChar("ran", "Ran Yakumo", "#f4ce58", "#b88220", "#f4f2fc", "#3860b0", "#e43846",
                hair_style="bob", bangs="parted", hat="mob_cap", hat_color="#fcfaff", hat_trim="#e43846",
-               ears="fox", tail="fox_tails", outfit="victorian", accessory="tabard", eye_mood="gentle", shoes="#363c5a"),
+               ears="fox", tail="fox_tails", outfit="victorian", accessory="tabard", expr="serene", shoes="#363c5a"),
     TouhouChar("chen", "Chen", "#92523a", "#683628", "#e03638", "#b82228", "#368e56",
                hair_style="short", bangs="wispy", hat="mob_cap", hat_color="#368e56", hat_trim="#e03638",
-               ears="cat", tail="twin_cat", outfit="pinafore", accessory="bow_collar", eye_mood="bright", shoes="#522626"),
+               ears="cat", tail="twin_cat", outfit="pinafore", accessory="bow_collar", expr="cat_smile", shoes="#522626"),
     TouhouChar("koishi", "Koishi Komeiji", "#88be9c", "#42886a", "#f2de5c", "#2e7c58", "#3668be",
                hair_style="bob", bangs="wispy", hat="koishi_hat", hat_color="#2a2c3a", hat_trim="#f8dc4c",
-               outfit="pinafore", accessory="third_eye", eye_mood="mysterious", shoes="#2c3e36"),
+               outfit="pinafore", accessory="third_eye", expr="dreamy", shoes="#2c3e36"),
 ]
 
 
@@ -1225,20 +1225,26 @@ def draw_hair_front_and_crown(cv: Canvas, ch: TouhouChar, facing: str, step: int
 
 
 # ============================================================================
-# HEAD & EXPRESSIVE ANIME FACE
+# HEAD & EXPRESSIVE ANIME FACE (11 NATURAL, IN-CHARACTER TOUHOU EXPRESSIONS)
 # ============================================================================
 
 def draw_head_and_face(cv: Canvas, ch: TouhouChar, facing: str, bob: int) -> None:
     if facing == "up":
-        # Tiny peeking ears & neck
         cv.rect(30, 35 + bob, 4, 4, SKIN_SHADE)
         return
 
     e_hi, e_base, e_mid, e_deep, _ = ramp(rgb(ch.eye))
-    eye_glow = mix(rgb(ch.eye), WHITE_HI, 0.55)
+    eye_glow = mix(rgb(ch.eye), WHITE_HI, 0.58)
+    hair_c = rgb(ch.hair)
+    # Soft hair-harmonized lash & eyebrow colors (avoids harsh pure-black bars on blondes/silvers!)
+    lash_c = mix(hair_c, (34, 18, 28, 255), 0.72)
+    brow_c = mix(hair_c, (72, 42, 46, 255), 0.48)
+    lip_soft = (206, 126, 122, 255)
+    lip_open = (232, 134, 140, 255)
+    lip_deep = (174, 88, 92, 255)
 
     if facing == "down":
-        # Tapered anime chibi face (rounded temples narrowing gracefully to a cute V-chin!)
+        # Clean luminous anime chibi face tapering softly to a gentle rounded chin!
         face_widths = {
             19: 10, 20: 11, 21: 11, 22: 11, 23: 11, 24: 11, 25: 11,
             26: 11, 27: 11, 28: 10, 29: 10, 30: 9, 31: 8, 32: 7, 33: 5, 34: 3,
@@ -1246,14 +1252,14 @@ def draw_head_and_face(cv: Canvas, ch: TouhouChar, facing: str, bob: int) -> Non
         for y0, w in face_widths.items():
             y = y0 + bob
             cv.hline(32 - w, 32 + w, y, SKIN)
-            # Soft luminous cheek/forehead center
-            if 22 <= y0 <= 29:
-                cv.hline(32 - w + 3, 32 + w - 3, y, SKIN_HI)
-            # Soft warm cheek/jaw shading
+            # Warm luminous center highlight across forehead, cheeks & chin (NO dark chin beard!)
+            if 22 <= y0 <= 32 and w >= 5:
+                cv.hline(32 - w + 2, 32 + w - 2, y, SKIN_HI if y0 <= 30 else SKIN)
+            # Delicate 1px outer jaw contour shading
             cv.p(32 - w, y, SKIN_MID)
             cv.p(32 + w, y, SKIN_MID)
-            if y0 >= 32:
-                cv.hline(32 - w, 32 + w, y, SKIN_MID if y0 == 32 else SKIN_SHADE)
+            if y0 == 34:
+                cv.hline(32 - w, 32 + w, y, SKIN_MID)
         # Warm soft chin outline
         cv.hline(29, 35, 35 + bob, SKIN_LINE)
         cv.p(28, 34 + bob, SKIN_LINE)
@@ -1265,112 +1271,273 @@ def draw_head_and_face(cv: Canvas, ch: TouhouChar, facing: str, bob: int) -> Non
             cv.vline(ex, 26 + bob, 29 + bob, SKIN)
             cv.p(ex, 29 + bob, SKIN_MID)
 
-        # Slender neck with warm under-chin cast shadow
+        # Slender neck with soft under-chin cast shadow
         cv.rect(30, 35 + bob, 4, 4, SKIN)
         cv.hline(30, 33, 36 + bob, SKIN_SHADE)
 
-        # === EXPRESSIVE 4x5 ANIME PIXEL EYES ===
+        # === EXPRESSIVE ANIME EYES (5x5 / 4x5 tailored per expression!) ===
+        # Left eye: x=24..28, Right eye: x=36..40 (natural balanced 7px bridge!)
         for side, ex in ((-1, 24), (1, 36)):
             ey = 24 + bob
-            # Upper curved dark lash arch (varied subtly by personality!)
-            if ch.eye_mood == "sharp":
-                cv.hline(ex, ex + 3, ey, LASH_DARK)
-                cv.p(ex + (0 if side == -1 else 3), ey - 1, LASH_DARK)
-            elif ch.eye_mood == "gentle":
-                cv.hline(ex + 1, ex + 2, ey, LASH_DARK)
-                cv.p(ex, ey + 1, LASH_DARK)
-                cv.p(ex + 3, ey + 1, LASH_DARK)
+            outer_x = ex if side == -1 else ex + 4
+            inner_x = ex + 4 if side == -1 else ex
+            ix0 = ex + 1 if side == -1 else ex  # 4px iris block: [25..28] or [36..39]
+
+            if ch.expr == "sleepy":
+                # Patchouli / Eirin: calm, refined half-lidded (jito-me) eyes!
+                cv.hline(ex, ex + 4, ey + 1, lash_c)
+                cv.hline(ix0, ix0 + 3, ey + 2, e_deep)
+                cv.vline(outer_x, ey + 2, ey + 4, SCLERA)
+                for ix in range(ix0, ix0 + 4):
+                    cv.p(ix, ey + 3, e_base)
+                    cv.p(ix, ey + 4, eye_glow)
+                px = ix0 + 2 if side == -1 else ix0 + 1
+                cv.p(px, ey + 3, lash_c)
+                cv.p(ix0 + 1, ey + 2, WHITE_HI)
+                # Subtle relaxed upper lid fold above lash
+                cv.hline(ex + 1, ex + 3, ey, SKIN_MID)
+
+            elif ch.expr == "serene":
+                # Yukari / Yuyuko / Kaguya / Ran: graceful softly arched aristocratic eyes!
+                cv.hline(ex + 1, ex + 3, ey, lash_c)
+                cv.p(outer_x, ey + 1, lash_c)
+                cv.p(inner_x, ey + 1, lash_c)
+                cv.vline(outer_x, ey + 2, ey + 4, SCLERA)
+                for ix in range(ix0, ix0 + 4):
+                    if ix == inner_x:
+                        continue
+                    cv.p(ix, ey + 1, e_deep)
+                    cv.p(ix, ey + 2, e_base)
+                    cv.p(ix, ey + 3, e_base)
+                    cv.p(ix, ey + 4, eye_glow)
+                px = ix0 + 1 if side == -1 else ix0 + 2
+                cv.p(px, ey + 2, lash_c)
+                cv.p(ix0 + 1, ey + 1, WHITE_HI)
+                cv.p(ix0 + 2, ey + 3, WHITE_HI)
+
+            elif ch.expr in ("cool", "smug_fang"):
+                # Sakuya / Youmu / Mokou / Rinnosuke / Remilia: sleek confident almond anime eyes!
+                cv.hline(ex, ex + 4, ey + 1, lash_c)
+                # Subtle winged outer lash taper (smooth, NEVER an antenna!)
+                cv.p(outer_x, ey, mix(lash_c, SKIN, 0.35))
+                cv.vline(outer_x, ey + 2, ey + 4, SCLERA)
+                for ix in range(ix0, ix0 + 4):
+                    cv.p(ix, ey + 2, e_deep)
+                    cv.p(ix, ey + 3, e_base)
+                    cv.p(ix, ey + 4, eye_glow)
+                px = ix0 + 2 if side == -1 else ix0 + 1
+                cv.p(px, ey + 2, lash_c)
+                cv.p(px, ey + 3, e_deep)
+                cv.p(ix0 + 1, ey + 2, WHITE_HI)
+
+            elif ch.expr == "dreamy":
+                # Koishi: wide pure luminous subconscious eyes with soft glassy reflection!
+                cv.hline(ex + 1, ex + 3, ey, lash_c)
+                cv.p(outer_x, ey + 1, lash_c)
+                cv.vline(outer_x, ey + 2, ey + 4, SCLERA)
+                for ix in range(ix0, ix0 + 4):
+                    cv.p(ix, ey + 1, e_mid)
+                    cv.p(ix, ey + 2, e_base)
+                    cv.p(ix, ey + 3, eye_glow)
+                    cv.p(ix, ey + 4, WHITE_HI if ix in (ix0 + 1, ix0 + 2) else eye_glow)
+                cv.p(ix0 + 1, ey + 1, WHITE_HI)
+                cv.p(ix0 + 2, ey + 2, e_deep)
+
             else:
-                cv.hline(ex, ex + 3, ey, LASH_DARK)
-            # Sclera outer corner peek
-            outer_x = ex if side == -1 else ex + 3
-            inner_x = ex + 3 if side == -1 else ex
-            cv.vline(outer_x, ey + 1, ey + 4, SCLERA)
-            # 3-tone vertical gradient iris (dark top -> vivid mid -> glowing gem bottom!)
-            for ix in range(ex, ex + 4):
-                if ix == outer_x:
-                    continue
-                cv.p(ix, ey + 1, e_deep)
-                cv.p(ix, ey + 2, e_base)
-                cv.p(ix, ey + 3, e_base)
-                cv.p(ix, ey + 4, eye_glow)
-            # Deep dark pupil center
-            px = ex + 2 if side == -1 else ex + 1
-            cv.p(px, ey + 2, LASH_DARK)
-            # Crisp white top-left anime specular catchlight!
-            cv.p(ex + 1, ey + 1, WHITE_HI)
-            if ch.eye_mood == "bright":
-                cv.p(inner_x, ey + 3, WHITE_HI)
-            # Soft bottom lid shadow hint
-            cv.hline(ex + 1, ex + 2, ey + 5, SKIN_MID)
+                # cheerful / confident / playful_fang / gentle / shy / cat_smile: bright moist anime eyes!
+                cv.hline(ex + 1, ex + 3, ey, lash_c)
+                cv.p(outer_x, ey + 1, lash_c)
+                if ch.expr in ("confident", "playful_fang"):
+                    cv.p(inner_x, ey + 1, lash_c)
+                cv.vline(outer_x, ey + 1 if ch.expr == "gentle" else ey + 2, ey + 4, SCLERA)
+                for ix in range(ix0, ix0 + 4):
+                    if ix == outer_x:
+                        continue
+                    cv.p(ix, ey + 1, e_deep)
+                    cv.p(ix, ey + 2, e_base)
+                    cv.p(ix, ey + 3, e_base)
+                    cv.p(ix, ey + 4, eye_glow)
+                px = ix0 + 2 if side == -1 else ix0 + 1
+                cv.p(px, ey + 2, lash_c)
+                # Bright dual anime sparkle catchlights!
+                cv.p(ix0 + 1, ey + 1, WHITE_HI)
+                if ch.expr in ("cheerful", "playful_fang", "cat_smile", "shy"):
+                    cv.p(ix0 + 2 if side == -1 else ix0 + 1, ey + 3, WHITE_HI)
 
-        # Rinnosuke's crisp round scholar glasses!
+        # === DELICATE HAIR-TINTED EYEBROWS (huge personality boost, drawn cleanly at y=22..23!) ===
+        for side, bx in ((-1, 25), (1, 37)):
+            by = 22 + bob
+            if ch.expr in ("confident", "smug_fang"):
+                # Spirited slightly inward-slanted confident brows
+                if side == -1:
+                    cv.hline(bx, bx + 1, by, brow_c)
+                    cv.p(bx + 2, by + 1, brow_c)
+                else:
+                    cv.p(bx, by + 1, brow_c)
+                    cv.hline(bx + 1, bx + 2, by, brow_c)
+            elif ch.expr == "shy":
+                # Reisen's signature earnest slightly upturned inner brows!
+                if side == -1:
+                    cv.p(bx, by + 1, brow_c)
+                    cv.hline(bx + 1, bx + 2, by, brow_c)
+                else:
+                    cv.hline(bx, bx + 1, by, brow_c)
+                    cv.p(bx + 2, by + 1, brow_c)
+            elif ch.expr in ("cool", "sleepy"):
+                # Calm composed level brows
+                cv.hline(bx, bx + 2, by + 1, brow_c)
+            else:
+                # Soft gentle curved brows
+                cv.hline(bx, bx + 2, by, brow_c)
+
+        # Rinnosuke's sleek refined round scholar glasses (drawn cleanly around his cool eyes!)
         if ch.accessory == "glasses":
-            frame = rgb("#324468")
-            lens = rgb("#a8d4f8")
+            frame = rgb("#324a72")
+            frame_hi = rgb("#6486b8")
             for gx in (23, 35):
-                cv.hline(gx, gx + 5, 23 + bob, frame)
-                cv.hline(gx, gx + 5, 29 + bob, frame)
+                cv.hline(gx + 1, gx + 5, 23 + bob, frame)
+                cv.hline(gx + 1, gx + 5, 29 + bob, frame)
                 cv.vline(gx, 24 + bob, 28 + bob, frame)
-                cv.vline(gx + 5, 24 + bob, 28 + bob, frame)
-                cv.p(gx + 1, 24 + bob, lens)
-            cv.hline(29, 34, 25 + bob, frame)
+                cv.vline(gx + 6, 24 + bob, 28 + bob, frame)
+                cv.p(gx + 1, 24 + bob, frame_hi)
+            cv.hline(30, 34, 25 + bob, frame)
 
-        # Soft rosy anime cheek blush
-        cv.hline(22, 24, 30 + bob, BLUSH)
-        cv.p(23, 31 + bob, BLUSH_SOFT)
-        cv.hline(39, 41, 30 + bob, BLUSH)
-        cv.p(40, 31 + bob, BLUSH_SOFT)
-
-        # Delicate cute anime mouth
-        if ch.eye_mood == "bright":
-            cv.hline(31, 33, 32 + bob, MOUTH)
-            cv.p(32, 33 + bob, BLUSH)
-        elif ch.eye_mood == "mysterious":
-            cv.hline(31, 33, 32 + bob, MOUTH)
-            cv.p(34, 31 + bob, MOUTH)
+        # Soft natural anime cheek blush (lighter for cool/composed characters, warmer for cheerful/shy!)
+        if ch.id == "rinnosuke":
+            cv.p(23, 30 + bob, BLUSH_SOFT)
+            cv.p(41, 30 + bob, BLUSH_SOFT)
+        elif ch.expr in ("shy", "cheerful", "cat_smile", "playful_fang") or ch.id == "yuyuko":
+            cv.hline(22, 24, 30 + bob, BLUSH)
+            cv.p(23, 30 + bob, BLUSH)
+            cv.hline(40, 42, 30 + bob, BLUSH)
+            cv.p(41, 30 + bob, BLUSH)
         else:
-            cv.hline(31, 32, 32 + bob, MOUTH)
+            cv.hline(22, 23, 30 + bob, BLUSH_SOFT)
+            cv.hline(41, 42, 30 + bob, BLUSH_SOFT)
+
+        # === NATURAL, DIVERSE CHARACTER-MATCHED MOUTHS (y=31..32, zero weird chin dots!) ===
+        my = 31 + bob
+        if ch.expr == "cheerful":
+            # Warm open gentle anime smile (natural curved smile!)
+            cv.p(30, my, lip_soft)
+            cv.hline(31, 33, my + 1, lip_soft)
+            cv.p(34, my, lip_soft)
+        elif ch.expr == "confident":
+            # Spirited lively grin (Marisa, Aya, Cirno!)
+            cv.p(30, my, lip_deep)
+            cv.hline(31, 33, my, lip_soft)
+            cv.p(34, my, lip_deep)
+            cv.hline(31, 33, my + 1, lip_open)
+        elif ch.expr == "smug_fang":
+            # Remilia's charming aristocratic smile with tiny 1px white vampire fang!
+            cv.p(30, my, lip_soft)
+            cv.hline(31, 33, my + 1, lip_soft)
+            cv.p(34, my, lip_soft)
+            cv.p(33, my + 1, WHITE_HI)  # adorable tiny vampire fang!
+        elif ch.expr == "playful_fang":
+            # Flandre's bright mischievous open laugh with tiny fang!
+            cv.hline(30, 34, my, lip_deep)
+            cv.hline(31, 33, my + 1, lip_open)
+            cv.p(33, my, WHITE_HI)
+        elif ch.expr == "cat_smile":
+            # Suwako / Chen's adorable subtle `:3` / `w` cat-smile!
+            cv.p(30, my, lip_soft)
+            cv.p(31, my + 1, lip_deep)
+            cv.p(32, my, lip_soft)
+            cv.p(33, my + 1, lip_deep)
+            cv.p(34, my, lip_soft)
+        elif ch.expr == "serene":
+            # Yukari / Yuyuko / Kaguya / Ran: graceful calm closed smile
+            cv.p(30, my, mix(lip_soft, SKIN, 0.35))
+            cv.hline(31, 33, my + 1, lip_soft)
+            cv.p(34, my, mix(lip_soft, SKIN, 0.35))
+        elif ch.expr == "shy":
+            # Reisen's delicate cute flustered tiny 'o' mouth
+            cv.hline(31, 32, my, lip_soft)
+            cv.hline(31, 32, my + 1, lip_open)
+        elif ch.expr == "dreamy":
+            # Koishi's pure soft floating smile
+            cv.p(30, my, lip_soft)
+            cv.hline(31, 33, my + 1, lip_soft)
+            cv.p(34, my, lip_soft)
+        elif ch.expr == "gentle":
+            # Keine / Alice / Akyuu: tender tiny soft smile
+            cv.hline(31, 33, my + 1, lip_soft)
+            cv.p(34, my, mix(lip_soft, SKIN, 0.4))
+        elif ch.expr == "sleepy":
+            # Patchouli / Eirin: quiet peaceful 2px mouth
+            cv.hline(31, 33, my + 1, mix(lip_soft, SKIN, 0.25))
+        else:  # cool (Sakuya, Youmu, Mokou, Rinnosuke)
+            # Clean composed cool expression
+            cv.hline(31, 33, my + 1, lip_soft)
 
     elif facing == "left":
-        # Cute anime side profile head with upturned nose & rounded jaw!
+        # Clean luminous anime side profile head with upturned nose & smooth jaw!
         for y0 in range(19, 35):
             y = y0 + bob
             x1 = 22
             if y0 in (26, 27):
-                x1 = 20  # adorable tiny upturned anime nose!
+                x1 = 20  # cute upturned anime nose
             elif y0 == 28:
                 x1 = 21
             elif y0 >= 32:
                 x1 = 22 + (y0 - 31)
             x2 = 34 - max(0, (y0 - 31))
             cv.hline(x1, x2, y, SKIN)
+            if 22 <= y0 <= 31:
+                cv.hline(x1 + 1, x2 - 2, y, SKIN_HI if y0 <= 29 else SKIN)
             cv.p(x1, y, SKIN_MID)
-            if y0 >= 33:
-                cv.hline(x1, x2, y, SKIN_SHADE)
+            if y0 == 34:
+                cv.hline(x1, x2, y, SKIN_MID)
         cv.hline(24, 32, 35 + bob, SKIN_LINE)
         # Neck
         cv.rect(29, 35 + bob, 4, 4, SKIN)
         cv.hline(29, 32, 36 + bob, SKIN_SHADE)
 
-        # Profile anime eye (3x5, facing left!)
+        # Profile anime eye tailored to character expression!
         ey = 24 + bob
-        cv.hline(22, 25, ey, LASH_DARK)
-        cv.p(25, ey + 1, LASH_DARK)
-        cv.vline(22, ey + 1, ey + 4, SCLERA)
-        for ix in (23, 24):
-            cv.p(ix, ey + 1, e_deep)
-            cv.p(ix, ey + 2, e_base)
-            cv.p(ix, ey + 3, e_base)
-            cv.p(ix, ey + 4, eye_glow)
-        cv.p(23, ey + 2, LASH_DARK)
-        cv.p(23, ey + 1, WHITE_HI)
-        # Profile cheek blush & cute little smile
-        cv.hline(25, 27, 30 + bob, BLUSH)
-        cv.p(22, 31 + bob, MOUTH)
+        if ch.expr == "sleepy":
+            cv.hline(22, 25, ey + 1, lash_c)
+            cv.vline(22, ey + 2, ey + 4, SCLERA)
+            for ix in (23, 24):
+                cv.p(ix, ey + 2, e_deep)
+                cv.p(ix, ey + 3, e_base)
+                cv.p(ix, ey + 4, eye_glow)
+            cv.p(23, ey + 2, WHITE_HI)
+        elif ch.expr in ("cool", "smug_fang"):
+            cv.hline(22, 25, ey + 1, lash_c)
+            cv.vline(22, ey + 2, ey + 4, SCLERA)
+            for ix in (23, 24):
+                cv.p(ix, ey + 2, e_deep)
+                cv.p(ix, ey + 3, e_base)
+                cv.p(ix, ey + 4, eye_glow)
+            cv.p(23, ey + 2, WHITE_HI)
+        else:
+            cv.hline(22, 25, ey, lash_c)
+            cv.p(25, ey + 1, lash_c)
+            cv.vline(22, ey + 1, ey + 4, SCLERA)
+            for ix in (23, 24):
+                cv.p(ix, ey + 1, e_deep)
+                cv.p(ix, ey + 2, e_base)
+                cv.p(ix, ey + 3, e_base)
+                cv.p(ix, ey + 4, eye_glow)
+            cv.p(23, ey + 2, lash_c)
+            cv.p(23, ey + 1, WHITE_HI)
+
+        # Subtle profile eyebrow
+        cv.hline(22, 24, 22 + bob + (1 if ch.expr in ("cool", "sleepy") else 0), brow_c)
+
+        # Profile cheek blush & expression-matched mouth
+        if ch.id != "rinnosuke":
+            cv.hline(25, 27, 30 + bob, BLUSH if ch.expr in ("shy", "cheerful", "cat_smile") else BLUSH_SOFT)
+        if ch.expr in ("cheerful", "confident", "playful_fang", "cat_smile", "serene", "dreamy"):
+            cv.p(22, 31 + bob, lip_soft)
+            cv.p(23, 30 + bob, mix(lip_soft, SKIN, 0.3))
+        else:
+            cv.hline(22, 23, 31 + bob, lip_soft)
 
         if ch.accessory == "glasses":
-            frame = rgb("#324468")
+            frame = rgb("#324a72")
             cv.hline(21, 26, 23 + bob, frame)
             cv.hline(21, 26, 29 + bob, frame)
             cv.vline(21, 24 + bob, 28 + bob, frame)
