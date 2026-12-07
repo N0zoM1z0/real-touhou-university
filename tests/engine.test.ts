@@ -3343,3 +3343,95 @@ describe("Batch 3 Signature Touhou Gameplay Systems", () => {
     expect(sCable.headline).toContain("GONDOLA");
   });
 });
+
+describe("Batch 4 Living Gensokyo Ambient Critters & Micro-Life", () => {
+  test("Bamboo Lunar Rabbits stay walkable & flee when approached; Koi & lake cameos stay strictly in open Misty Lake water", async () => {
+    const {
+      AmbientCrittersController,
+      ALICE_DOLLHOUSE_TILE,
+      SAIGYOU_GAZEBO_TILE,
+      RABBIT_HOMES,
+      KOI_HOMES,
+      LAKE_EVENT_SPOTS,
+    } = await import("../src/client/critters");
+    const grid = new TownGrid(REAL_WORLD);
+    const tileData = JSON.parse(readFileSync(path.join(CONTENT_DIR, "world/tiles.json"), "utf8"));
+    const { getTileCode } = await import("../src/shared/tiles");
+
+    // Every Bamboo Forest Rabbit home must sit directly on a walkable tile!
+    for (const h of RABBIT_HOMES) {
+      expect(grid.isWalkable(h.x, h.y)).toBe(true);
+    }
+    // Every Misty Lake Koi home & Wakasagihime/Periscope spot must be open 'W' water!
+    for (const k of KOI_HOMES) {
+      expect(getTileCode(tileData, k.x, k.y)).toBe("W");
+    }
+    for (const s of LAKE_EVENT_SPOTS) {
+      expect(getTileCode(tileData, s.x, s.y)).toBe("W");
+    }
+
+    const ctrl = new AmbientCrittersController();
+    // Initial tick validates all rabbit spawns onto walkable tiles
+    ctrl.tick(0.05, grid, tileData, 0, 0, true);
+    expect(ctrl.rabbits.length).toBe(7);
+    expect(ctrl.koi.length).toBe(8);
+    expect(ctrl.dolls.length).toBe(2);
+    expect(ctrl.myons.length).toBe(4);
+    expect(ctrl.crows.length).toBe(4);
+
+    for (const r of ctrl.rabbits) {
+      expect(grid.isWalkable(Math.round(r.x), Math.round(r.y))).toBe(true);
+    }
+
+    // Approach Rabbit #0 closely -> it must hop away onto a walkable tile and increase distance!
+    const r0 = ctrl.rabbits[0]!;
+    const px = r0.x - 1;
+    const py = r0.y;
+    const distBefore = Math.hypot(r0.x - px, r0.y - py);
+    for (let step = 0; step < 30; step++) {
+      ctrl.tick(0.05, grid, tileData, px, py, true);
+    }
+    expect(Math.hypot(r0.x - px, r0.y - py)).toBeGreaterThanOrEqual(distBefore);
+    expect(grid.isWalkable(Math.round(r0.x), Math.round(r0.y))).toBe(true);
+
+    // Advance 18s of simulation -> both Wakasagihime ripples & Kappa Periscope must activate cleanly in water
+    let sawWakasagi = false;
+    let sawPeriscope = false;
+    for (let step = 0; step < 360; step++) {
+      ctrl.tick(0.05, grid, tileData, 0, 0, false);
+      if (ctrl.wakasagi.active) {
+        sawWakasagi = true;
+        expect(getTileCode(tileData, ctrl.wakasagi.x, ctrl.wakasagi.y)).toBe("W");
+      }
+      if (ctrl.periscope.active) {
+        sawPeriscope = true;
+        expect(getTileCode(tileData, ctrl.periscope.x, ctrl.periscope.y)).toBe("W");
+      }
+      if (ctrl.wakasagi.active && ctrl.periscope.active) {
+        expect(ctrl.wakasagi.x === ctrl.periscope.x && ctrl.wakasagi.y === ctrl.periscope.y).toBe(false);
+      }
+    }
+    expect(sawWakasagi).toBe(true);
+    expect(sawPeriscope).toBe(true);
+
+    // Every Koi stays strictly in Misty Lake water, Dolls orbit Alice's Dollhouse, Myons orbit Saigyou Gazebo
+    for (const k of ctrl.koi) {
+      expect(getTileCode(tileData, Math.round(k.x), Math.round(k.y))).toBe("W");
+    }
+    for (const d of ctrl.dolls) {
+      expect(Math.hypot(d.x - ALICE_DOLLHOUSE_TILE.x, d.y - ALICE_DOLLHOUSE_TILE.y)).toBeLessThan(5);
+    }
+    for (const m of ctrl.myons) {
+      expect(Math.hypot(m.x - SAIGYOU_GAZEBO_TILE.x, m.y - SAIGYOU_GAZEBO_TILE.y)).toBeLessThan(5);
+    }
+
+    // Bunbunmaru Camera integration describes Shanghai & Hourai Dolls around Alice's Dollhouse
+    const dollHits = ctrl.describeInBounds(
+      ALICE_DOLLHOUSE_TILE.x - 5,
+      ALICE_DOLLHOUSE_TILE.x + 5,
+      ALICE_DOLLHOUSE_TILE.y - 5,
+      ALICE_DOLLHOUSE_TILE.y + 5,
+    );
+    expect(dollHits).toContain("Shanghai & Hourai Mini Dolls");
+  });
+});

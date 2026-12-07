@@ -43,6 +43,7 @@ import { SpellFireworksController } from "./spell_fx";
 import { BunbunmaruCameraController } from "./camera_mode";
 import { FishingController, GENSOKYO_CATCHES } from "./fishing";
 import { PassportController } from "./passport";
+import { AmbientCrittersController } from "./critters";
 
 function loadImage(src: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
@@ -618,6 +619,7 @@ async function boot(): Promise<void> {
   };
   const weather = new WeatherController();
   const spellFx = new SpellFireworksController();
+  const critters = new AmbientCrittersController();
   const weatherBtn = document.getElementById("weather-btn");
   const spellBtn = document.getElementById("spell-btn");
   const spellCycleBtn = document.getElementById("spell-cycle-btn");
@@ -682,6 +684,10 @@ async function boot(): Promise<void> {
       }
       const landmarks: string[] = [];
       if (!activeInterior) {
+        // Rare live lake cameos (Periscope / Wakasagihime) get front-page headline priority!
+        for (const rare of critters.describeRareCameosInBounds(minX, maxX, minY, maxY)) {
+          if (!landmarks.includes(rare)) landmarks.push(rare);
+        }
         const landmarkLabels: Array<[string, string]> = [
           ["hakurei_onsen", "Hakurei Shrine Onsen"],
           ["sunflower_arbor", "Yuuka's Garden of the Sun"],
@@ -707,6 +713,12 @@ async function boot(): Promise<void> {
             }
           }
           if (landmarks.length >= 2) break;
+        }
+        if (landmarks.length < 2) {
+          for (const crit of critters.describeInBounds(minX, maxX, minY, maxY)) {
+            if (!landmarks.includes(crit)) landmarks.push(crit);
+            if (landmarks.length >= 2) break;
+          }
         }
       }
       const recent = spellFx.wasCastRecently(performance.now(), 5500);
@@ -2801,6 +2813,18 @@ async function boot(): Promise<void> {
       const pPx = (player.x + 0.5 - grid.originX) * grid.tileSize;
       const pPy = (grid.originY + grid.height - 1 - player.y + 0.5) * grid.tileSize;
       passport.tickTrail(dt, now, pPx, pPy, player.moving, !transport.isActive() && !busSystem.isRiding());
+      const activeCam = transport.mode === "boat" ? transport.getCameraTarget() : null;
+      const critPlayerX = activeCam ? activeCam.x : player.x;
+      const critPlayerY = activeCam ? activeCam.y : player.y;
+      const critPlayerActive = !busSystem.isRiding() && (!transport.isActive() || transport.mode === "boat");
+      critters.tick(
+        easterEggs.isTimeStopped(now) ? 0 : dt,
+        grid,
+        tilemap ? tilemap.getData() : null,
+        critPlayerX,
+        critPlayerY,
+        critPlayerActive,
+      );
     }
     if (!activeInterior) {
       const liveClockSec = net.getBusClockSec(now);
@@ -3086,6 +3110,7 @@ async function boot(): Promise<void> {
       weather?: WeatherController;
       spellFx?: SpellFireworksController;
       passport?: PassportController;
+      critters?: AmbientCrittersController;
     };
     ro.transport = transport;
     ro.busSystem = busSystem;
@@ -3093,6 +3118,7 @@ async function boot(): Promise<void> {
     ro.weather = weather;
     ro.spellFx = spellFx;
     ro.passport = passport;
+    ro.critters = critters;
     renderOpts.mySkinIdx = mySkinIdx;
     renderOpts.myVehicle = activeInterior ? 0 : myVehicle;
     renderOpts.myTyping = myTyping;

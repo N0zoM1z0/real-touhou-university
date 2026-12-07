@@ -18,6 +18,7 @@ import type { EasterEggController } from "./easter_eggs";
 import type { WeatherController } from "./weather";
 import type { SpellFireworksController } from "./spell_fx";
 import type { PassportController } from "./passport";
+import type { AmbientCrittersController } from "./critters";
 
 interface CharSlot {
   px: number;
@@ -62,6 +63,7 @@ interface DrawItem {
   char: CharSlot | null;
   ent: SortedPlacement | null;
   art: ArtObject | null;
+  rabbitIdx: number;
 }
 
 interface CachedSpriteLabel {
@@ -453,11 +455,12 @@ export class TownRenderer {
     weather?: WeatherController | null;
     spellFx?: SpellFireworksController | null;
     passport?: PassportController | null;
+    critters?: AmbientCrittersController | null;
   }): void {
     const {
       now, dt, simMs, rttMs, jitterMs, slowLine, grid, groundImg, tilemap, interior, sprites, skins, worldVersion,
       buildingList, objectList, entities, local, renderX, renderY,
-      myName, mySkinIdx, myVehicle, myTyping, mySitting, dialogueOpen, editMode, hoverTile, selectedEntityId, transport, busSystem, easterEggs, weather, spellFx, passport,
+      myName, mySkinIdx, myVehicle, myTyping, mySitting, dialogueOpen, editMode, hoverTile, selectedEntityId, transport, busSystem, easterEggs, weather, spellFx, passport, critters,
     } = opts;
     const fxNow = !interior && easterEggs ? easterEggs.getFxNow(now) : now;
 
@@ -582,6 +585,7 @@ export class TownRenderer {
       tilemap.draw(ctx, viewMinX, viewMinY, viewMaxX, viewMaxY, fxNow);
       drawOutdoorUnderFx(ctx, fxNow, view, grid);
       weather?.drawUnderWorld(ctx, fxNow, view, grid);
+      critters?.drawUnderWorld(ctx, fxNow, view, grid);
       easterEggs?.drawUnderWorld(ctx, fxNow, view, grid);
     } else {
       const sx = Math.max(0, Math.floor(viewMinX));
@@ -803,6 +807,16 @@ export class TownRenderer {
       }
     }
 
+    if (!interior && critters) {
+      for (let i = 0; i < critters.rabbits.length; i++) {
+        const r = critters.rabbits[i]!;
+        const rpx = (r.x + 0.5 - originX) * ts;
+        const rpy = (maxY - r.y + 0.5) * ts;
+        if (rpx + 18 < viewMinX || rpx - 18 > viewMaxX || rpy + 18 < viewMinY || rpy - 18 > viewMaxY) continue;
+        this.pushDraw(rpy + 5, 14, null, null, null, i);
+      }
+    }
+
     if (!interior) {
       const visMinX = viewMinX - 16;
       const visMaxX = viewMaxX + 16;
@@ -902,6 +916,10 @@ export class TownRenderer {
         ctx.drawImage(art.img, art.x, art.y);
         continue;
       }
+      if (item.rabbitIdx >= 0 && critters) {
+        critters.drawSingleRabbit(ctx, item.rabbitIdx, fxNow, grid);
+        continue;
+      }
       const c = item.char;
       if (c) {
         const drawPy = c.py - c.bouncePx;
@@ -952,8 +970,10 @@ export class TownRenderer {
     } else if (!interior) {
       busSystem?.drawBuses(ctx, fxNow, view, grid, sprites, mySpritePath, busPassengers);
       drawOutdoorOverFx(ctx, fxNow, view, grid, pool, count);
+      critters?.drawOverWorld(ctx, fxNow, view, grid);
       transport?.drawOverWorld(ctx, fxNow, view, grid, sprites, mySpritePath, local.dir, myName, cablePassengers);
       weather?.drawOverWorld(ctx, fxNow, view, grid, pool, count, busSystem?.buses);
+      critters?.drawGlowOverWorld(ctx, fxNow, view, grid);
       spellFx?.drawOverWorld(ctx, fxNow, view);
       easterEggs?.drawOverWorld(ctx, now, view, grid, hideLocal ? NaN : targetPxX, targetPxY - bouncePx);
     }
@@ -1030,12 +1050,13 @@ export class TownRenderer {
     layer: number,
     char: CharSlot | null,
     ent: SortedPlacement | null,
-    art: ArtObject | null
+    art: ArtObject | null,
+    rabbitIdx = -1
   ): void {
     const idx = this.drawCount++;
     let item = this.drawPool[idx];
     if (!item) {
-      item = { bottomY, layer, char, ent, art };
+      item = { bottomY, layer, char, ent, art, rabbitIdx };
       this.drawPool.push(item);
     } else {
       item.bottomY = bottomY;
@@ -1043,6 +1064,7 @@ export class TownRenderer {
       item.char = char;
       item.ent = ent;
       item.art = art;
+      item.rabbitIdx = rabbitIdx;
     }
   }
 
