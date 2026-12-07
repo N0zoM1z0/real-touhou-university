@@ -1511,7 +1511,7 @@
     "kind": "prop",
     "layer": 18,
     "sprite": "touhou/props/mushroom_grove.png",
-    "x": -25,
+    "x": -36,
     "y": 14,
     "pivotX": 26.0,
     "pivotY": 16,
@@ -4421,7 +4421,7 @@
     "layer": 18,
     "sprite": "touhou/props/paper_lantern_post.png",
     "x": -29,
-    "y": 8,
+    "y": 14,
     "pivotX": 10.5,
     "pivotY": 16,
     "footprint": [
@@ -4438,7 +4438,7 @@
     "layer": 18,
     "sprite": "touhou/props/paper_lantern_post.png",
     "x": -25,
-    "y": 8,
+    "y": 14,
     "pivotX": 10.5,
     "pivotY": 16,
     "footprint": [

@@ -250,16 +250,19 @@ def build_world() -> None:
     fill(-2, -2, -2, 2, "R")
     fill(2, -2, 2, 2, "R")
 
-    # Bridge 2: Western Scarlet Lake Bridge (connects Hakurei SW <-> Scarlet Gate NW at x = -27)
-    fill(-28, -4, -26, 7, "B")
-    fill(-29, -3, -29, 6, "R")
-    fill(-25, -3, -25, 6, "R")
+    # Bridge 2: Western Scarlet Lake Bridge (spans entire western arm of Misty Lake x = -27, y = -4..14!)
+    fill(-28, -4, -26, 14, "B")
+    fill(-29, -3, -29, 13, "R")
+    fill(-25, -3, -25, 13, "R")
+    # Seamless wooden T-junction spur connecting Scarlet Gatehouse plaza (-30, 8..10) onto the bridge!
+    fill(-30, 8, -28, 10, "B")
     # Connect southern bridgehead directly down to Hakurei Sandō
     fill(-28, -7, -26, -4, "K")
 
-    # Bridge 3: Kappa Ravine Timber Bridge (connects Bamboo Forest SE <-> Kappa Workshop NE at x = 22)
+    # Bridge 3: Kappa Ravine Timber Bridge (connects Bamboo Forest SE <-> Boundary Promenade <-> Kappa Workshop NE)
     fill(21, 1, 23, 7, "B")
-    fill(20, 2, 20, 6, "R")
+    fill(20, 2, 20, 3, "R")          # South-west bridge railing (north-west y=4..6 opens smoothly to Boundary Promenade!)
+    fill(20, 4, 21, 6, "B")          # Seamless wooden T-junction deck merging Boundary Promenade onto Kappa Bridge!
     fill(24, 2, 24, 6, "R")
     fill(21, -6, 23, 1, "P")
     fill(21, 7, 23, 14, "P")
@@ -629,7 +632,7 @@ def build_world() -> None:
 
     # Forest of Magic Glowing Mushroom Groves (around Seven-Day Lab, Alice's Dollhouse & Phantasm Cove!)
     mushrooms = [
-        (-36, 17), (-35, 22), (-25, 22), (-36, 12), (-25, 14),
+        (-36, 17), (-35, 22), (-25, 22), (-36, 12), (-36, 14),
         (-37, 20), (-5, 24), (0, 24), (-37, 0), (-31, 0), (-36, -4),
     ]
     for mx, my in mushrooms:
@@ -778,7 +781,7 @@ def build_world() -> None:
     # Warm Paper Chochin Lantern Posts (bridgeheads, village lanes & bamboo lantern fork!)
     lantern_posts = [
         (-2, 4), (2, 3), (-2, -4), (2, -4),
-        (-29, -5), (-25, -4), (-29, 8), (-25, 8),
+        (-29, -5), (-25, -4), (-29, 14), (-25, 14),
         (20, 8), (24, 8), (20, 0), (24, 0),
         (35, 3), (39, 3), (35, 11), (39, 13),
         (-3, -16), (3, -16), (25, -12), (29, -12),
