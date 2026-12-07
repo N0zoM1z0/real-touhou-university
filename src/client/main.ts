@@ -385,9 +385,10 @@ async function boot(): Promise<void> {
       : 0;
   let boostUntil = 0;
   let boostLabel = "";
+  const mistyCatches = new Set<string>();
   let lastBoostSec = -1;
   if (savedState?.boostUntilEpoch && Number.isFinite(savedState.boostUntilEpoch)) {
-    const rem = Math.min(30_000, savedState.boostUntilEpoch - Date.now());
+    const rem = Math.min(40_000, savedState.boostUntilEpoch - Date.now());
     if (rem > 500) {
       boostUntil = performance.now() + rem;
       boostLabel = typeof savedState.boostLabel === "string" ? savedState.boostLabel.slice(0, 32) : "☕ Caffeinated";
@@ -582,8 +583,10 @@ async function boot(): Promise<void> {
     }
     if (myVehicle !== 0) setVehicle(0, false);
 
-    // 2 seats per bench or café table so two friends can sit side-by-side or across from each other!
+    // 2 seats per bench, café table, Hakurei Onsen bath rim, or Yuuka's Sunflower Arbor bench!
     const isCafe = !prop && Boolean(ent.sprite?.includes("cafe_table"));
+    const isOnsenSeat = !prop && Boolean(ent.sprite?.includes("hakurei_onsen"));
+    const isArborSeat = !prop && Boolean(ent.sprite?.includes("sunflower_arbor"));
     const slots: Array<{ x: number; y: number; dir: Dir }> = prop
       ? prop.seats!.map((st) => ({ x: st.x, y: st.y, dir: (st.dir & 3) as Dir }))
       : isCafe
@@ -591,10 +594,15 @@ async function boot(): Promise<void> {
             { x: ent.x - 0.44, y: ent.y + 0.02, dir: Dir.Right },
             { x: ent.x + 0.44, y: ent.y + 0.02, dir: Dir.Left },
           ]
-        : [
-            { x: ent.x - 0.26, y: ent.y + 0.08, dir: Dir.Down },
-            { x: ent.x + 0.26, y: ent.y + 0.08, dir: Dir.Down },
-          ];
+        : isOnsenSeat || isArborSeat
+          ? [
+              { x: ent.x - 0.36, y: ent.y - 0.02, dir: Dir.Down },
+              { x: ent.x + 0.36, y: ent.y - 0.02, dir: Dir.Down },
+            ]
+          : [
+              { x: ent.x - 0.26, y: ent.y + 0.08, dir: Dir.Down },
+              { x: ent.x + 0.26, y: ent.y + 0.08, dir: Dir.Down },
+            ];
 
     const slotOccupied = (sx: number, sy: number) => {
       for (const r of net.entities.values()) {
@@ -1111,6 +1119,347 @@ async function boot(): Promise<void> {
           ? "Switch rides, summon a Yin-Yang Hover-Orb, or park on the rack!"
           : "Pick a Gensokyo ride to zip across campus (press B to cycle or R to park anytime!):",
         opts
+      );
+      return;
+    }
+
+    // --- Batch 1 Interactive Gensokyo Scenic District Experiences ---
+    const sayOutdoorBubble = (text: string) => {
+      player.chatText = text;
+      player.chatUntil = performance.now() + 4800;
+      net.sendChat(text);
+    };
+    const showBannerToast = (text: string, durationMs = 2800) => {
+      if (!districtEl) return;
+      districtEl.textContent = text;
+      districtEl.classList.add("show");
+      districtHideAt = performance.now() + durationMs;
+    };
+    const grantOutdoorBoost = (durationMs: number, label: string) => {
+      boostUntil = performance.now() + durationMs;
+      boostLabel = label;
+      persistPlayerState(true);
+    };
+
+    if (!activeInterior && target.kind === "world" && target.entity.sprite?.includes("hakurei_onsen")) {
+      buzz("selection");
+      player.path.length = 0;
+      player.pending = null;
+      player.engagedTarget = null;
+      player.dir = vecToDir(target.entity.x - player.x, target.entity.y - player.y, player.dir);
+      const facts = config.interactPresets?.hakurei_onsen?.facts ?? [
+        "Steaming geothermal rotemburo bath fed by the subterranean spring behind Hakurei Shrine!",
+      ];
+      dialogue.open(
+        "♨ Hakurei Rear Hot Spring (博麗神社裏温泉)",
+        "Warm turquoise geothermal steam curls beneath the cherry blossoms. A red sake saucer drifts gently on the surface.",
+        [
+          {
+            prompt: mySitting && seatedEntityId === target.entity.id
+              ? "🚶 Step out of the Hot Spring"
+              : "♨ Hop in & Soak (Onsen Glow Speed Boost!)",
+            answer: "",
+            onSelect: () => {
+              if (mySitting && seatedEntityId === target.entity.id) {
+                standUp();
+                return;
+              }
+              sitOnEntity(target.entity);
+              playSfx("splash");
+              grantOutdoorBoost(35000, "♨ Onsen Glow");
+              sayOutdoorBubble("♨ Aah~ Warm Gensokyo spring water!");
+              showBannerToast("♨ Soaking at Hakurei Onsen! (Speed Boost active • WASD/E to step out)", 3200);
+            },
+          },
+          {
+            prompt: "🍶 Sip Suika's Floating Sake Cup",
+            answer: "",
+            onSelect: () => {
+              playSfx("chat");
+              sayOutdoorBubble("🍶 Kampai! Somehow the saucer never tips over~");
+              showBannerToast("🍶 Ibuki Gourd Reserve — Suika cheers from the shrine veranda!", 2800);
+            },
+          },
+          {
+            prompt: "ℹ️ About Hakurei Rear Hot Spring",
+            answer: facts[Math.floor(Math.random() * facts.length)]!,
+          },
+        ]
+      );
+      return;
+    }
+
+    if (!activeInterior && target.kind === "world" && target.entity.sprite?.includes("sunflower_arbor")) {
+      buzz("selection");
+      player.path.length = 0;
+      player.pending = null;
+      player.engagedTarget = null;
+      player.dir = vecToDir(target.entity.x - player.x, target.entity.y - player.y, player.dir);
+      const facts = config.interactPresets?.sunflower_arbor?.facts ?? [
+        "Sunlit white-lattice pergola draped in golden sunflowers overlooking Genbu Stream.",
+      ];
+      dialogue.open(
+        "🌻 Yuuka's Garden of the Sun Arbor (太陽の畑)",
+        "Golden sunflowers sway gently in the breeze beside Yuuka Kazami's crimson parasol and brass watering can.",
+        [
+          {
+            prompt: mySitting && seatedEntityId === target.entity.id
+              ? "🚶 Stand up from Arbor Bench"
+              : "🪑 Rest on the Sunflower Arbor Bench",
+            answer: "",
+            onSelect: () => {
+              if (mySitting && seatedEntityId === target.entity.id) {
+                standUp();
+                return;
+              }
+              sitOnEntity(target.entity);
+              sayOutdoorBubble("🌻 Peaceful shade under the sunflowers~");
+              showBannerToast("🌻 Resting in Yuuka's Garden of the Sun! (WASD/E to stand)", 2800);
+            },
+          },
+          {
+            prompt: "🌻 Water the Sunflowers (Sunlit Grace Speed Boost!)",
+            answer: "",
+            onSelect: () => {
+              playSfx("splash");
+              grantOutdoorBoost(30000, "🌻 Sunlit Grace");
+              sayOutdoorBubble("🌻 Fresh water for the Garden of the Sun!");
+              showBannerToast("🌻 The sunflowers glow brighter! Yuuka nods approvingly from afar.", 3000);
+            },
+          },
+          {
+            prompt: "ℹ️ About Garden of the Sun",
+            answer: facts[Math.floor(Math.random() * facts.length)]!,
+          },
+        ]
+      );
+      return;
+    }
+
+    if (!activeInterior && target.kind === "world" && target.entity.sprite?.includes("festival_yagura")) {
+      buzz("selection");
+      player.path.length = 0;
+      player.pending = null;
+      player.engagedTarget = null;
+      player.dir = vecToDir(target.entity.x - player.x, target.entity.y - player.y, player.dir);
+      const facts = config.interactPresets?.festival_yagura?.facts ?? [
+        "Festive red-and-white draped wooden Bon-Odori drum tower in Human Village Square!",
+      ];
+      dialogue.open(
+        "🥁 Human Village Festival Yagura (人里盆踊りやぐら)",
+        "Crimson chochin lanterns sway above the grand cedar Taiko drum. Wooden bachi drumsticks rest ready on the stand!",
+        [
+          {
+            prompt: "🥁 Strike the Grand Taiko Drum! (ドンッ!)",
+            answer: "",
+            onSelect: () => {
+              playSfx("taiko");
+              setTimeout(() => playSfx("taiko"), 220);
+              sayOutdoorBubble("🥁 DON! DON! Gensokyo Bon-Odori!");
+              showBannerToast("🥁 Thunderous Taiko rhythm echoes across the Human Village! (Raiko approves!)", 3200);
+            },
+          },
+          {
+            prompt: "ℹ️ About the Village Festival Yagura",
+            answer: facts[Math.floor(Math.random() * facts.length)]!,
+          },
+        ]
+      );
+      return;
+    }
+
+    if (!activeInterior && target.kind === "world" && target.entity.sprite?.includes("kingyo_stall")) {
+      buzz("selection");
+      player.path.length = 0;
+      player.pending = null;
+      player.engagedTarget = null;
+      player.dir = vecToDir(target.entity.x - player.x, target.entity.y - player.y, player.dir);
+      const facts = config.interactPresets?.kingyo_stall?.facts ?? [
+        "Summer festival goldfish scooping stall brimming with darting crimson ryukin!",
+      ];
+      dialogue.open(
+        "🐟 Summer Festival Kingyo-Sukui (金魚すくい屋台)",
+        "Sparkling cyan water ripples with darting crimson ryukin and shimmering golden koi. Pick up a delicate paper poi?",
+        [
+          {
+            prompt: "🐟 Dip Paper Poi & Scoop a Goldfish!",
+            answer: "",
+            onSelect: () => {
+              playSfx("splash");
+              const rolls = [
+                { msg: "🐟 Caught a Scarlet Ryukin Goldfish! (+100 Festival Luck)", bub: "🐟 Got a Scarlet Ryukin!" },
+                { msg: "✨ Jackpot! Scooped a Shimmering Golden Koi — Mystia cheers!", bub: "✨ Golden Koi!! Lucky~" },
+                { msg: "🐟 Caught a cute Midnight Demekin Goldfish!", bub: "🐟 Cute little Demekin!" },
+                { msg: "💦 Oops! The wet paper poi tore — Cirno giggles from Misty Lake!", bub: "💦 Ah, the paper poi tore!" },
+              ];
+              const pick = rolls[Math.floor(Math.random() * rolls.length)]!;
+              sayOutdoorBubble(pick.bub);
+              showBannerToast(pick.msg, 3000);
+            },
+          },
+          {
+            prompt: "ℹ️ About Kingyo-Sukui Stall",
+            answer: facts[Math.floor(Math.random() * facts.length)]!,
+          },
+        ]
+      );
+      return;
+    }
+
+    if (!activeInterior && target.kind === "world" && target.entity.sprite?.includes("fishing_deck")) {
+      buzz("selection");
+      player.path.length = 0;
+      player.pending = null;
+      player.engagedTarget = null;
+      player.dir = vecToDir(target.entity.x - player.x, target.entity.y - player.y, player.dir);
+      const facts = config.interactPresets?.fishing_deck?.facts ?? [
+        "Weathered cedar angling pier facing the Floating Vermilion Torii in Misty Lake.",
+      ];
+      dialogue.open(
+        "🎣 Misty Lake Angling Pier (霧の湖・釣り桟橋)",
+        `The Floating Vermilion Torii shimmers across Misty Lake. Bamboo poles sit ready (${mistyCatches.size}/8 catches logged this visit).`,
+        [
+          {
+            prompt: "🎣 Cast Bamboo Fishing Line into Misty Lake!",
+            answer: "",
+            onSelect: () => {
+              playSfx("splash");
+              const catches = [
+                { id: "carp", name: "Golden Misty Carp", bub: "🎣 Reeled in a Golden Misty Carp!" },
+                { id: "frog", name: "Cirno's Unfrozen Frog (hops right back!)", bub: "🐸 Cirno's frog hopped back in!" },
+                { id: "scale", name: "Wakasagihime's Iridescent Scale", bub: "✨ An iridescent mermaid scale!" },
+                { id: "wrench", name: "Nitori's Lost Cucumber Wrench", bub: "🔧 Found Nitori's lost wrench!" },
+                { id: "book", name: "Marisa's Waterlogged Grimoire", bub: "📖 Marisa's soggy grimoire?!" },
+                { id: "spoon", name: "Sakuya's Silver Darjeeling Teaspoon", bub: "🥄 A spotless silver teaspoon!" },
+                { id: "cap", name: "Ancient Kappa Soda Bottle Cap", bub: "⚙ Vintage Kappa bottle cap!" },
+                { id: "lotus", name: "Dew-Kissed Pink Lotus Blossom", bub: "🪷 Fresh Misty Lake lotus!" },
+              ];
+              const c = catches[Math.floor(Math.random() * catches.length)]!;
+              const isNew = !mistyCatches.has(c.id);
+              mistyCatches.add(c.id);
+              sayOutdoorBubble(c.bub);
+              showBannerToast(
+                `🎣 ${isNew ? "NEW CATCH! " : ""}${c.name} (${mistyCatches.size}/${catches.length})`,
+                3200
+              );
+            },
+          },
+          {
+            prompt: "ℹ️ About Misty Lake Angling Pier",
+            answer: facts[Math.floor(Math.random() * facts.length)]!,
+          },
+        ]
+      );
+      return;
+    }
+
+    if (!activeInterior && target.kind === "world" && target.entity.sprite?.includes("autumn_bonfire")) {
+      buzz("selection");
+      player.path.length = 0;
+      player.pending = null;
+      player.engagedTarget = null;
+      player.dir = vecToDir(target.entity.x - player.x, target.entity.y - player.y, player.dir);
+      const facts = config.interactPresets?.autumn_bonfire?.facts ?? [
+        "Crackling maple-leaf firepit tended by the Aki sisters along Youkai Mountain ridge.",
+      ];
+      dialogue.open(
+        "🍠 Aki Sisters' Autumn Bonfire (焼き芋焚き火)",
+        "Sweet roasted aroma drifts through the crimson maple leaves. Foil-wrapped yaki-imo glow warmly in the embers!",
+        [
+          {
+            prompt: "🍠 Enjoy a Steaming Yaki-Imo (Autumn Warmth Speed Boost!)",
+            answer: "",
+            onSelect: () => {
+              playSfx("chat");
+              grantOutdoorBoost(30000, "🍠 Autumn Warmth");
+              sayOutdoorBubble("🍠 Hot roasted sweet potato — hofuhofu!");
+              showBannerToast("🍠 Minoriko Aki waves! (Autumn Harvest Speed Boost active!)", 3000);
+            },
+          },
+          {
+            prompt: "ℹ️ About Aki Sisters' Bonfire",
+            answer: facts[Math.floor(Math.random() * facts.length)]!,
+          },
+        ]
+      );
+      return;
+    }
+
+    if (!activeInterior && target.kind === "world" && target.entity.sprite?.includes("witch_cauldron")) {
+      buzz("selection");
+      player.path.length = 0;
+      player.pending = null;
+      player.engagedTarget = null;
+      player.dir = vecToDir(target.entity.x - player.x, target.entity.y - player.y, player.dir);
+      const facts = config.interactPresets?.witch_cauldron?.facts ?? [
+        "Cast-iron Forest of Magic cauldron simmering with luminous emerald potion.",
+      ];
+      dialogue.open(
+        "🧪 Forest of Magic Witch Cauldron (魔女の釜)",
+        "Glowing emerald bubbles pop softly above violet arcane flames. A wooden ladle leans temptingly against the rim.",
+        [
+          {
+            prompt: "🧪 Give the Emerald Potion a Daring Stir!",
+            answer: "",
+            onSelect: () => {
+              playSfx("gap");
+              const outcomes = [
+                { boost: true, msg: "✨ Sparkling Starlight Brew! (Arcane Speed Boost active!)", bub: "✨ Starlight sparkles everywhere, ze!" },
+                { boost: false, msg: "🍄 Poof! Mild eyebrow levitation — Eientei Complaint #MED-05!", bub: "🍄 Whoa, my eyebrows floated?!" },
+                { boost: false, msg: "🌈 Violet mushroom confetti bursts safely over the glade!", bub: "🌈 Glowing Forest of Magic sparks!" },
+                { boost: true, msg: "⚡ Marisa's Turbo Broom Polish! (Arcane Speed Boost active!)", bub: "⚡ Smells like ozone & starlight!" },
+              ];
+              const o = outcomes[Math.floor(Math.random() * outcomes.length)]!;
+              if (o.boost) grantOutdoorBoost(25000, "🧪 Arcane Pep");
+              sayOutdoorBubble(o.bub);
+              showBannerToast(o.msg, 3000);
+            },
+          },
+          {
+            prompt: "ℹ️ About the Witch Cauldron",
+            answer: facts[Math.floor(Math.random() * facts.length)]!,
+          },
+        ]
+      );
+      return;
+    }
+
+    if (!activeInterior && target.kind === "world" && target.entity.sprite?.includes("outside_vending")) {
+      buzz("selection");
+      player.path.length = 0;
+      player.pending = null;
+      player.engagedTarget = null;
+      player.dir = vecToDir(target.entity.x - player.x, target.entity.y - player.y, player.dir);
+      const facts = config.interactPresets?.outside_vending?.facts ?? [
+        "Retro Japanese beverage machine that drifted clean through the Hakurei Barrier.",
+      ];
+      const drinks = [
+        { label: "🧊 Cirno's 9% Frozen Ramune (30s Crisp Speed Boost)", boost: "🧊 9% Ramune", dur: 30000, bub: "🧊 Brain-freeze refreshing! (9/9)" },
+        { label: "🍵 Hourai Moonlit Cold Brew (35s Lunar Speed Boost)", boost: "🍵 Hourai Brew", dur: 35000, bub: "🍵 Smooth lunar cold brew~" },
+        { label: "🥒 Nitori's Kappa Cucumber Soda (30s Hydro Speed Boost)", boost: "🥒 Kappa Soda", dur: 30000, bub: "🥒 Crisp cucumber fizz!" },
+        { label: "🫖 Scarlet Mansion Iced Darjeeling (30s Tea Speed Boost)", boost: "🫖 Darjeeling", dur: 30000, bub: "🫖 Sakuya-grade iced tea~" },
+      ];
+      const dispense = (d: (typeof drinks)[number]) => {
+        playSfx("cablecar");
+        grantOutdoorBoost(d.dur, d.boost);
+        sayOutdoorBubble(d.bub);
+        showBannerToast(`🥤 CLUNK! Dispensed ${d.boost} from the Outside-World Vending Machine!`, 3000);
+      };
+      dialogue.open(
+        "🥤 Drifted Outside-World Vending Machine (外界の自販機)",
+        "Glowing glass panels hum softly beneath a Hakurei ofuda seal. All buttons are mysteriously free — pick a chilled drink:",
+        [
+          ...drinks.map((d) => ({ prompt: d.label, answer: "", onSelect: () => dispense(d) })),
+          {
+            prompt: "🎲 Mystery Button (Surprise Barrier Drop!)",
+            answer: "",
+            onSelect: () => dispense(drinks[Math.floor(Math.random() * drinks.length)]!),
+          },
+          {
+            prompt: "ℹ️ About this Vending Machine",
+            answer: facts[Math.floor(Math.random() * facts.length)]!,
+          },
+        ]
       );
       return;
     }
@@ -2022,6 +2371,14 @@ async function boot(): Promise<void> {
               Boolean(nearby.entity.sprite?.includes("marisa_broom_rack")));
           const isSeat = nearby?.kind === "world" && isBenchEntity(nearby.entity);
           const isCafeSeat = isSeat && Boolean(nearby?.entity.sprite?.includes("cafe_table"));
+          const isOnsen = nearby?.kind === "world" && Boolean(nearby.entity.sprite?.includes("hakurei_onsen"));
+          const isSunflowerArbor = nearby?.kind === "world" && Boolean(nearby.entity.sprite?.includes("sunflower_arbor"));
+          const isYagura = nearby?.kind === "world" && Boolean(nearby.entity.sprite?.includes("festival_yagura"));
+          const isKingyo = nearby?.kind === "world" && Boolean(nearby.entity.sprite?.includes("kingyo_stall"));
+          const isFishingDeck = nearby?.kind === "world" && Boolean(nearby.entity.sprite?.includes("fishing_deck"));
+          const isBonfire = nearby?.kind === "world" && Boolean(nearby.entity.sprite?.includes("autumn_bonfire"));
+          const isCauldron = nearby?.kind === "world" && Boolean(nearby.entity.sprite?.includes("witch_cauldron"));
+          const isVending = nearby?.kind === "world" && Boolean(nearby.entity.sprite?.includes("outside_vending"));
           const nearbyLabel = passingBus
             ? `🚌 Board ${passingBus.code}`
             : enterDef
@@ -2038,17 +2395,34 @@ async function boot(): Promise<void> {
                         ? "🌀 Step into Yukari's Gap"
                         : isRideDock
                           ? "🧹 Gensokyo Rides"
-                          : isSeat
-                            ? (isCafeSeat ? "Café Chair" : "Bench")
-                            : getNearbyPromptLabel(nearby, config);
+                          : isOnsen
+                            ? "♨ Soak in Hakurei Onsen"
+                            : isSunflowerArbor
+                              ? "🌻 Rest & Tend · Sunflower Arbor"
+                              : isYagura
+                                ? "🥁 Beat Festival Taiko"
+                                : isKingyo
+                                  ? "🐟 Scoop a Goldfish"
+                                  : isFishingDeck
+                                    ? "🎣 Cast Line · Misty Lake"
+                                    : isBonfire
+                                      ? "🍠 Roast Sweet Potato"
+                                      : isCauldron
+                                        ? "🧪 Stir Witch Cauldron"
+                                        : isVending
+                                          ? "🥤 Use Vending Machine"
+                                          : isSeat
+                                            ? (isCafeSeat ? "Café Chair" : "Bench")
+                                            : getNearbyPromptLabel(nearby, config);
           if (passingBus) {
             hud.setTalkPrompt(nearbyLabel, "ride", true);
           } else if (nearbyDoor) {
             hud.setTalkPrompt(nearbyDoor.door.label, "enter", false);
           } else {
+            const isScenicActivity = isOnsen || isSunflowerArbor || isYagura || isKingyo || isFishingDeck || isBonfire || isCauldron || isVending;
             hud.setTalkPrompt(
               nearbyLabel,
-              enterDef ? "enter" : (isBusStop || isBoatPier || isRideDock || isCatapult || isCableCar || isYukariGap) ? "ride" : isSeat ? "sit" : (nearby?.kind ?? "npc"),
+              enterDef ? "enter" : (isBusStop || isBoatPier || isRideDock || isCatapult || isCableCar || isYukariGap) ? "ride" : isScenicActivity ? "station" : isSeat ? "sit" : (nearby?.kind ?? "npc"),
               Boolean(player.engagedTarget)
             );
           }

@@ -15,7 +15,7 @@ import { TownConfig, WorldEntityDef } from "./sprites";
 import { BUS_ROUTE_POINTS, BUS_STOPS, type LiveBus } from "./bus";
 
 interface MapPoi {
-  kind: "enter" | "transit" | "ride";
+  kind: "enter" | "transit" | "ride" | "scenic";
   x: number;
   y: number;
   destX: number;
@@ -107,7 +107,7 @@ export class MinimapController {
       const tile = this.clientToTile(e.clientX, e.clientY);
       const poi = this.findNearbyPoi(tile.x, tile.y, 3.2);
       if (poi) {
-        const icon = poi.kind === "enter" ? "⛩" : poi.kind === "transit" ? "✦" : "🧹";
+        const icon = poi.kind === "enter" ? "⛩" : poi.kind === "transit" ? "✦" : poi.kind === "scenic" ? "🌸" : "🧹";
         this.hoverText = `${icon} ${poi.fullLabel} — click to walk`;
       } else {
         this.hoverText = `Tile (${tile.x}, ${tile.y}) — click anywhere to walk`;
@@ -298,6 +298,67 @@ export class MinimapController {
         });
       }
     }
+    // 4. Curated Scenic Campus Landmarks (Batch 1 new district highlights!)
+    const SCENIC_PINS: Array<{ id: string; shortLabel: string; fullLabel: string; destDx: number; destDy: number; labelDy: number }> = [
+      { id: "bldg_hakurei_onsen", shortLabel: "Onsen", fullLabel: "Hakurei Rear Hot Spring", destDx: 0, destDy: -2, labelDy: 10 },
+      { id: "bldg_sunflower_arbor", shortLabel: "Sunflowers", fullLabel: "Yuuka's Garden of the Sun", destDx: 0, destDy: -2, labelDy: -8 },
+      { id: "bldg_festival_yagura", shortLabel: "Yagura", fullLabel: "Human Village Festival Yagura", destDx: 0, destDy: 3, labelDy: 10 },
+      { id: "bldg_palanquin_anchor", shortLabel: "Anchor", fullLabel: "Palanquin Ship Golden Anchor", destDx: 0, destDy: -2, labelDy: 10 },
+    ];
+    for (const sp of SCENIC_PINS) {
+      const b = buildings.find((e) => e.id === sp.id);
+      if (!b) continue;
+      pois.push({
+        kind: "scenic",
+        x: b.x,
+        y: b.y,
+        destX: b.x + sp.destDx,
+        destY: b.y + sp.destDy,
+        shortLabel: sp.shortLabel,
+        fullLabel: sp.fullLabel,
+        labelDy: sp.labelDy,
+      });
+    }
+    const fishingDeck = objects.find((o) => o.sprite?.includes("fishing_deck"));
+    if (fishingDeck) {
+      pois.push({
+        kind: "scenic",
+        x: fishingDeck.x,
+        y: fishingDeck.y,
+        destX: fishingDeck.x,
+        destY: fishingDeck.y + 1,
+        shortLabel: "Angling Pier",
+        fullLabel: "Misty Lake Angling Pier & Floating Torii",
+        labelDy: -8,
+      });
+    }
+    const bonfire = objects.find((o) => o.sprite?.includes("autumn_bonfire"));
+    if (bonfire) {
+      pois.push({
+        kind: "scenic",
+        x: bonfire.x,
+        y: bonfire.y,
+        destX: bonfire.x,
+        destY: bonfire.y - 1,
+        shortLabel: "Bonfire",
+        fullLabel: "Aki Sisters' Autumn Bonfire",
+        labelDy: 10,
+      });
+    }
+    const vending = objects.find((o) => o.sprite?.includes("outside_vending"));
+    if (vending) {
+      pois.push({
+        kind: "scenic",
+        x: vending.x,
+        y: vending.y,
+        destX: vending.x + 1,
+        destY: vending.y,
+        shortLabel: "Vending",
+        fullLabel: "Outside-World Vending Machine",
+        labelDy: -8,
+      });
+    }
+
     this.pois = pois;
   }
 
@@ -352,10 +413,10 @@ export class MinimapController {
       bctx.fillStyle = "rgba(255, 255, 255, 0.32)";
       const watermarks: Array<[string, number, number]> = [
         ["SCARLET QUARTER", -22, 22],
-        ["YOUKAI MOUNTAIN", 24, 21],
+        ["YOUKAI MOUNTAIN", 28, 20],
         ["MISTY LAKE", -18, 0],
-        ["BAMBOO & EIENTEI", -18, -20],
-        ["HAKUREI & HIEDA", 24, -22],
+        ["HAKUREI & VILLAGE", -14, -20],
+        ["BAMBOO & EIENTEI", 32, -19],
       ];
       for (const [text, wx, wy] of watermarks) {
         const px = (wx - grid.originX + 0.5) * scale;
@@ -426,6 +487,34 @@ export class MinimapController {
           bctx.textAlign = "center";
           bctx.textBaseline = "middle";
           bctx.fillText("G", cx, cy + 0.5);
+        }
+      } else if (poi.kind === "scenic") {
+        // Rose-pink sakura diamond for scenic district highlights (labeled in expanded mode only!)
+        if (scale >= 4) {
+          bctx.fillStyle = "#f472b6";
+          bctx.strokeStyle = "#18181b";
+          bctx.lineWidth = 1.1;
+          bctx.beginPath();
+          bctx.moveTo(cx, cy - 4.5);
+          bctx.lineTo(cx + 4.5, cy);
+          bctx.lineTo(cx, cy + 4.5);
+          bctx.lineTo(cx - 4.5, cy);
+          bctx.closePath();
+          bctx.fill();
+          bctx.stroke();
+
+          const ly = cy + (poi.labelDy ?? -8);
+          bctx.font = "bold 7.5px system-ui, sans-serif";
+          bctx.textAlign = "center";
+          bctx.textBaseline = "middle";
+          const tw = bctx.measureText(poi.shortLabel).width;
+          bctx.fillStyle = "rgba(15, 23, 42, 0.78)";
+          bctx.fillRect(cx - tw / 2 - 2.5, ly - 4.5, tw + 5, 9);
+          bctx.fillStyle = "#fbcfe8";
+          bctx.fillText(poi.shortLabel, cx, ly);
+        } else {
+          bctx.fillStyle = "#f472b6";
+          bctx.fillRect(cx - 1.2, cy - 1.2, 2.4, 2.4);
         }
       } else if (poi.kind === "enter") {
         // Gold house/door badge for enterable buildings

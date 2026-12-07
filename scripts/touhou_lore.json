@@ -295,6 +295,108 @@
         "Served continuously by **Hakurei Express (はくれい号)** and **Kappa Loop (かっぱ号)** along the widened 3-tile Grand Campus Stone Boulevard!",
         "Press **E** to check live bus ETAs, pick your destination stop, or hop right aboard! While riding, press **SPACE** to ring the Next-Stop bell or **E/ESC** to hop off anywhere!"
       ]
+    },
+    "hakurei_onsen": {
+      "speaker": "Hakurei Rear Hot Spring (博麗神社裏温泉)",
+      "facts": [
+        "A steaming geothermal rotemburo bath fed by the subterranean hot spring that erupted behind Hakurei Shrine during the Former Hell Geyser Incident.",
+        "Suika Ibuki routinely leaves a floating red lacquer sake saucer drifting on the turquoise water — somehow it never tips over.",
+        "Press **E** to soak in the warm spring water for a rejuvenating **Hot Spring Glow** campus speed boost!"
+      ]
+    },
+    "geyser_vent": {
+      "speaker": "Former Hell Subterranean Geyser Vent (旧地獄間欠泉)",
+      "facts": [
+        "Deep basalt fissure venting harmless geothermal steam straight up from the Underground — inspected monthly by Nitori's Kappa Geothermal Lab.",
+        "On quiet evenings you can faintly hear Okuu calibrating the nuclear furnace two miles below (and Orin's cart wheels rumbling past).",
+        "Warning placard reads: 'Do NOT drop overdue library books down the shaft — Patchouli can still trace them.'"
+      ]
+    },
+    "sunflower_arbor": {
+      "speaker": "Yuuka's Garden of the Sun Arbor (太陽の畑)",
+      "facts": [
+        "A sunlit white-lattice pergola draped in towering golden sunflowers overlooking Genbu Stream and the Bamboo Forest.",
+        "Yuuka Kazami occasionally rests her crimson parasol here between afternoon strolls. Please admire the blossoms gently — never trample the beds!",
+        "Press **E** to sit beneath the sunflowers or help water the garden for a **Sunlit Garden Grace** boost!"
+      ]
+    },
+    "garden_fence": {
+      "speaker": "Garden of the Sun Fence & Sign",
+      "facts": [
+        "Hand-lettered wooden sign beside the white picket rail: 'Enjoy the sunlight. Step on a single petal and we shall discuss danmaku ethics. — Y.K.'",
+        "Even the campus fairies fly neatly above fence height here out of sheer survival instinct."
+      ]
+    },
+    "festival_yagura": {
+      "speaker": "Human Village Festival Yagura Stage (人里盆踊りやぐら)",
+      "facts": [
+        "Two-tier cedar Bon-Odori drum tower draped in festive crimson-and-white kōhaku cloth at the southern anchor of the Central Sandō.",
+        "On festival evenings, Raiko Horikawa and the Prismriver Ensemble trade thunderous Taiko grooves while villagers dance beneath the glowing chochin lanterns.",
+        "Press **E** to beat the grand Taiko drum and send a celebratory rhythm across the Human Village!"
+      ]
+    },
+    "kingyo_stall": {
+      "speaker": "Summer Festival Kingyo-Sukui Stall (金魚すくい屋台)",
+      "facts": [
+        "Blue-and-white striped festival yatai brimming with darting crimson ryukin and shimmering golden koi!",
+        "Press **E** to dip a delicate paper *poi* scoop and test your festival luck — steady hands win a Gensokyo goldfish!"
+      ]
+    },
+    "suzunaan_bookstall": {
+      "speaker": "Suzunaan Outdoor Bookstall Cart (鈴奈庵の露店)",
+      "facts": [
+        "Kosuzu Motoori's sidewalk book cart displaying bargain-bin Gensokyo travelogues, calligraphy manuals, and lightly sealed youma scrolls.",
+        "A small chalk note reads: 'All books on the top shelf have been verified non-biting as of Tuesday morning.'"
+      ]
+    },
+    "terakoya_desk": {
+      "speaker": "Terakoya Open-Air Study Desk & Chalkboard",
+      "facts": [
+        "Dean Keine's sunny outdoor calligraphy desk & chalkboard for fresh-air History and Spell-Card Ethics review.",
+        "Someone sketched a suspiciously triumphant '⑨' in the corner of today's timeline diagram — Keine left it up as a warning."
+      ]
+    },
+    "floating_torii": {
+      "speaker": "Misty Lake Floating Vermilion Torii (霧の湖・水中鳥居)",
+      "facts": [
+        "A serene lake-standing vermilion Torii rising straight out of Misty Lake, crowned with golden shimenawa rope and fluttering white shide.",
+        "Row a Misty Lake Lotus Skiff right beneath its archway for good fortune — Wakasagihime is rumored to sing softly near the stone pillars at dusk."
+      ]
+    },
+    "fishing_deck": {
+      "speaker": "Misty Lake Angling Pier (霧の湖・釣り桟橋)",
+      "facts": [
+        "Weathered cedar fishing deck overlooking the Floating Torii, stocked with bamboo poles, wicker creels, and a warm brass lantern.",
+        "Press **E** to cast a line into Misty Lake and see what whimsical Gensokyo catch bites your hook!"
+      ]
+    },
+    "palanquin_anchor": {
+      "speaker": "Palanquin Ship Golden Anchor Monument (聖輦船の錨)",
+      "facts": [
+        "Monumental iron-and-gold anchor from Captain Minamitsu Murasa's flying Palanquin Ship, enshrined beside Myouren Bell Hill.",
+        "Its sapphire lotus crest still hums softly whenever high-altitude wind currents sweep down from Youkai Mountain."
+      ]
+    },
+    "autumn_bonfire": {
+      "speaker": "Aki Sisters' Roasted Sweet-Potato Bonfire (焼き芋焚き火)",
+      "facts": [
+        "Crackling crimson maple-leaf firepit personally tended by Shizuha and Minoriko Aki along the ridge trail to Moriya Shrine.",
+        "Press **E** to grab a steaming foil-wrapped *yaki-imo* roasted sweet potato for a cozy **Autumn Harvest Warmth** boost!"
+      ]
+    },
+    "witch_cauldron": {
+      "speaker": "Forest of Magic Bubbling Witch Cauldron (魔女の釜)",
+      "facts": [
+        "A cast-iron arcane cauldron simmering over violet-blue embers near Alice's Dollhouse and Marisa's Seven-Day Lab.",
+        "Press **E** to give the glowing emerald brew a daring stir — side effects range from sparkling starlight to mild eyebrow levitation."
+      ]
+    },
+    "outside_vending": {
+      "speaker": "Drifted Outside-World Vending Machine (外界の自販機)",
+      "facts": [
+        "A nostalgic retro Japanese beverage machine that drifted clean through the Hakurei Barrier — still mysteriously humming with power beneath a Hakurei ofuda seal!",
+        "Rinnosuke insists it is 'an ancient ceremonial cold-alchemy shrine.' Press **E** to dispense a chilled Gensokyo campus beverage!"
+      ]
     }
   },
   "spriteToPreset": {
@@ -336,6 +438,20 @@
     "touhou/myouren_bell_pavilion.png": "myouren_bell_pavilion",
     "touhou/hisoutensoku_statue.png": "hisoutensoku_statue",
     "touhou/saigyou_gazebo.png": "saigyou_gazebo",
-    "touhou/dragon_statue.png": "dragon_statue"
+    "touhou/dragon_statue.png": "dragon_statue",
+    "touhou/hakurei_onsen.png": "hakurei_onsen",
+    "touhou/sunflower_arbor.png": "sunflower_arbor",
+    "touhou/festival_yagura.png": "festival_yagura",
+    "touhou/floating_torii.png": "floating_torii",
+    "touhou/palanquin_anchor.png": "palanquin_anchor",
+    "touhou/props/geyser_vent.png": "geyser_vent",
+    "touhou/props/garden_fence.png": "garden_fence",
+    "touhou/props/kingyo_stall.png": "kingyo_stall",
+    "touhou/props/suzunaan_bookstall.png": "suzunaan_bookstall",
+    "touhou/props/terakoya_desk.png": "terakoya_desk",
+    "touhou/props/fishing_deck.png": "fishing_deck",
+    "touhou/props/autumn_bonfire.png": "autumn_bonfire",
+    "touhou/props/witch_cauldron.png": "witch_cauldron",
+    "touhou/props/outside_vending.png": "outside_vending"
   }
 }

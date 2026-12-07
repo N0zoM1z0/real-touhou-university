@@ -31,11 +31,12 @@ export function getNearbyPromptLabel(
     const stop = config.transitStops?.find((s) => s.id === nearby.entity.transitStation);
     return `Gap Express · ${stop?.name ?? "Station"}`;
   }
-  return (
+  const raw =
     nearby.entity.interact?.speaker ??
     (nearby.entity.interactPreset ? config.interactPresets?.[nearby.entity.interactPreset]?.speaker : undefined) ??
-    nearby.entity.id
-  );
+    nearby.entity.id;
+  // Keep mobile HUD prompts crisp by trimming parenthetical subtitles on long landmark names
+  return raw.length > 28 ? raw.replace(/\s*\([^)]*\)\s*$/, "").trim() : raw;
 }
 
 /**

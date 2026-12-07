@@ -13,6 +13,8 @@ import type { TownGrid } from "../shared/grid";
 import type { ViewRect } from "./interiorart/types";
 
 const TS = 32;
+const YAGURA_LANTERN_XS = [0.1, 0.9, 0.5] as const;
+const TORII_PILLAR_XS = [0.27, 0.73] as const;
 
 export interface FxPlacement {
   sprite?: string;
@@ -245,6 +247,166 @@ export function drawOutdoorOverFx(
         ctx.beginPath();
         ctx.arc(cx, cy - 4, 8 + p * 34, 0, Math.PI * 2);
         ctx.stroke();
+      }
+    } else if (spr === "touhou/hakurei_onsen.png") {
+      // Rising warm hot-spring steam wisps drifting softly above the turquoise bath!
+      for (let k = 0; k < 4; k++) {
+        const ph = (t * 0.42 + k * 0.25) % 1;
+        const sx = cx - 26 + k * 18 + Math.sin(t * 1.4 + k * 2.1) * 5;
+        const sy = ent._drawY + ent._h * 0.62 - ph * 28;
+        const a = Math.sin(ph * Math.PI) * 0.46;
+        ctx.fillStyle = `rgba(240, 253, 255, ${a})`;
+        ctx.beginPath();
+        ctx.arc(Math.round(sx), Math.round(sy), 3 + ph * 4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      // Warm glow on the right bamboo fence lantern
+      const lx = ent._drawX + ent._w * 0.84;
+      const ly = ent._drawY + ent._h * 0.1;
+      const lgrad = ctx.createRadialGradient(lx, ly, 1, lx, ly, 18);
+      lgrad.addColorStop(0, "rgba(255, 220, 130, 0.32)");
+      lgrad.addColorStop(1, "rgba(255, 180, 72, 0)");
+      ctx.fillStyle = lgrad;
+      ctx.fillRect(lx - 18, ly - 18, 36, 36);
+    } else if (spr === "touhou/props/geyser_vent.png") {
+      // Subterranean Former Hell amber fissure glow + brisk geothermal steam
+      const fy = ent._drawY + ent._h * 0.66;
+      const pulse = 0.22 + 0.1 * Math.sin(t * 3.4 + cx);
+      const grad = ctx.createRadialGradient(cx, fy, 2, cx, fy, 20);
+      grad.addColorStop(0, `rgba(251, 146, 60, ${pulse})`);
+      grad.addColorStop(1, "rgba(220, 38, 38, 0)");
+      ctx.fillStyle = grad;
+      ctx.fillRect(cx - 20, fy - 20, 40, 40);
+      for (let k = 0; k < 2; k++) {
+        const ph = (t * 0.68 + k * 0.5) % 1;
+        const sx = cx + Math.sin(t * 2.2 + k * 3) * 4;
+        const sy = ent._drawY + ent._h * 0.42 - ph * 22;
+        ctx.fillStyle = `rgba(241, 248, 255, ${Math.sin(ph * Math.PI) * 0.52})`;
+        ctx.fillRect(Math.round(sx) - 2, Math.round(sy) - 1, 5, 3);
+      }
+    } else if (spr === "touhou/sunflower_arbor.png") {
+      // Sunlit golden pollen motes & fluttering yellow garden butterfly!
+      const bAng = t * 1.35 + cx * 0.05;
+      const bx = Math.round(cx + Math.cos(bAng) * 34);
+      const by = Math.round(ent._drawY + ent._h * 0.34 + Math.sin(bAng * 2.1) * 11);
+      const wing = Math.sin(t * 16) > 0 ? 3 : 2;
+      ctx.fillStyle = "rgba(254, 240, 138, 0.95)";
+      ctx.fillRect(bx - wing, by - 1, wing, 2);
+      ctx.fillRect(bx + 1, by - 1, wing, 2);
+      ctx.fillStyle = "rgba(253, 224, 71, 0.7)";
+      for (let k = 0; k < 3; k++) {
+        const px = cx - 28 + k * 28 + Math.sin(t * 1.1 + k * 2) * 8;
+        const py = ent._drawY + 18 + ((t * 9 + k * 17) % 36);
+        ctx.fillRect(Math.round(px), Math.round(py), 2, 2);
+      }
+    } else if (spr === "touhou/festival_yagura.png") {
+      // Warm festive red-gold halos on hanging Yagura chochin lanterns!
+      const flicker = 0.24 + 0.06 * Math.sin(t * 3.6);
+      for (let li = 0; li < YAGURA_LANTERN_XS.length; li++) {
+        const fracX = YAGURA_LANTERN_XS[li]!;
+        const lx = ent._drawX + ent._w * fracX;
+        const ly = ent._drawY + ent._h * (fracX === 0.5 ? 0.72 : 0.34);
+        const r = fracX === 0.5 ? 24 : 26;
+        const grad = ctx.createRadialGradient(lx, ly, 2, lx, ly, r);
+        grad.addColorStop(0, `rgba(255, 194, 102, ${flicker})`);
+        grad.addColorStop(1, "rgba(244, 63, 94, 0)");
+        ctx.fillStyle = grad;
+        ctx.fillRect(lx - r, ly - r, r * 2, r * 2);
+      }
+    } else if (spr === "touhou/floating_torii.png") {
+      // Concentric Misty Lake ripples lapping around both submerged Torii pillar bases!
+      const phase = (t * 0.48) % 1;
+      const wy = ent._drawY + ent._h - 7;
+      ctx.strokeStyle = `rgba(224, 247, 255, ${(1 - phase) * 0.52})`;
+      ctx.lineWidth = 1;
+      for (let pi = 0; pi < TORII_PILLAR_XS.length; pi++) {
+        const px = ent._drawX + ent._w * TORII_PILLAR_XS[pi]!;
+        ctx.beginPath();
+        ctx.ellipse(px, wy, 10 + phase * 16, 4 + phase * 6, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+    } else if (spr === "touhou/props/fishing_deck.png") {
+      // Warm pier bollard lantern halo + gentle bobber water glint
+      const lx = ent._drawX + ent._w * 0.16;
+      const ly = ent._drawY + ent._h * 0.22;
+      const grad = ctx.createRadialGradient(lx, ly, 1, lx, ly, 20);
+      grad.addColorStop(0, "rgba(255, 224, 128, 0.28)");
+      grad.addColorStop(1, "rgba(255, 180, 70, 0)");
+      ctx.fillStyle = grad;
+      ctx.fillRect(lx - 20, ly - 20, 40, 40);
+      const bob = (t * 0.8) % 1;
+      ctx.strokeStyle = `rgba(224, 247, 255, ${(1 - bob) * 0.45})`;
+      ctx.beginPath();
+      ctx.ellipse(ent._drawX + ent._w * 0.85, ent._drawY + ent._h * 0.48, 3 + bob * 8, 2 + bob * 3, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    } else if (spr === "touhou/palanquin_anchor.png") {
+      // Sapphire Buddhist lotus crest shimmer on Seirensen Anchor
+      const ay = ent._drawY + ent._h * 0.68;
+      const glow = 0.22 + 0.12 * Math.sin(t * 2.5);
+      const grad = ctx.createRadialGradient(cx, ay, 2, cx, ay, 24);
+      grad.addColorStop(0, `rgba(96, 205, 255, ${glow})`);
+      grad.addColorStop(0.6, `rgba(250, 204, 21, ${glow * 0.4})`);
+      grad.addColorStop(1, "rgba(56, 189, 248, 0)");
+      ctx.fillStyle = grad;
+      ctx.fillRect(cx - 24, ay - 24, 48, 48);
+    } else if (spr === "touhou/props/autumn_bonfire.png") {
+      // Crackling Aki Sisters' bonfire warm glow + rising orange-gold ember sparks!
+      const fy = ent._drawY + ent._h * 0.56;
+      const flk = 0.28 + 0.08 * Math.sin(t * 6.5 + cx);
+      const grad = ctx.createRadialGradient(cx - 4, fy, 3, cx - 4, fy, 34);
+      grad.addColorStop(0, `rgba(255, 168, 56, ${flk})`);
+      grad.addColorStop(0.6, `rgba(239, 68, 68, ${flk * 0.45})`);
+      grad.addColorStop(1, "rgba(234, 88, 12, 0)");
+      ctx.fillStyle = grad;
+      ctx.fillRect(cx - 38, fy - 34, 68, 68);
+      for (let k = 0; k < 3; k++) {
+        const ph = (t * 0.9 + k * 0.33) % 1;
+        const ex = cx - 6 + Math.sin(t * 3.1 + k * 2.4) * 7;
+        const ey = fy - 4 - ph * 22;
+        ctx.fillStyle = k === 0 ? "rgba(254, 240, 138, 0.9)" : "rgba(251, 146, 60, 0.85)";
+        ctx.fillRect(Math.round(ex), Math.round(ey), 2, 2);
+      }
+    } else if (spr === "touhou/props/witch_cauldron.png") {
+      // Luminous emerald-cyan bubbling Forest of Magic potion aura & rising bubbles!
+      const py = ent._drawY + ent._h * 0.42;
+      const pulse = 0.24 + 0.08 * Math.sin(t * 3.0 + cx);
+      const grad = ctx.createRadialGradient(cx, py, 2, cx, py, 28);
+      grad.addColorStop(0, `rgba(74, 250, 178, ${pulse})`);
+      grad.addColorStop(0.6, `rgba(168, 85, 247, ${pulse * 0.4})`);
+      grad.addColorStop(1, "rgba(16, 185, 129, 0)");
+      ctx.fillStyle = grad;
+      ctx.fillRect(cx - 28, py - 28, 56, 56);
+      for (let k = 0; k < 3; k++) {
+        const ph = (t * 0.75 + k * 0.34) % 1;
+        const bx = cx - 5 + k * 5 + Math.sin(t * 2.5 + k * 1.9) * 3;
+        const by = py - ph * 18;
+        ctx.fillStyle = `rgba(167, 255, 218, ${Math.sin(ph * Math.PI) * 0.9})`;
+        ctx.fillRect(Math.round(bx), Math.round(by), 3, 3);
+      }
+    } else if (spr === "touhou/props/outside_vending.png") {
+      // Nostalgic glowing retro Japanese vending showcase halo + green LED blink
+      const vy = ent._drawY + ent._h * 0.36;
+      const glow = 0.22 + 0.04 * Math.sin(t * 5.0);
+      const grad = ctx.createRadialGradient(cx, vy, 3, cx, vy, 30);
+      grad.addColorStop(0, `rgba(214, 244, 255, ${glow})`);
+      grad.addColorStop(1, "rgba(125, 211, 252, 0)");
+      ctx.fillStyle = grad;
+      ctx.fillRect(cx - 30, vy - 30, 60, 60);
+      if (Math.sin(t * 3.5) > 0) {
+        ctx.fillStyle = "rgba(134, 255, 168, 0.95)";
+        ctx.fillRect(Math.round(ent._drawX + ent._w * 0.68), Math.round(ent._drawY + ent._h * 0.6), 4, 2);
+      }
+    } else if (spr === "touhou/props/kingyo_stall.png") {
+      // Warm red corner lanterns + shimmering cyan goldfish water glints
+      const flk = 0.2 + 0.04 * Math.sin(t * 3.3 + cx);
+      const grad = ctx.createRadialGradient(cx, ent._drawY + ent._h * 0.42, 4, cx, ent._drawY + ent._h * 0.42, 34);
+      grad.addColorStop(0, `rgba(255, 198, 128, ${flk})`);
+      grad.addColorStop(1, "rgba(56, 189, 248, 0)");
+      ctx.fillStyle = grad;
+      ctx.fillRect(cx - 34, ent._drawY + ent._h * 0.42 - 34, 68, 68);
+      if (Math.sin(t * 5.2 + cx) > 0.25) {
+        ctx.fillStyle = "rgba(224, 252, 255, 0.9)";
+        ctx.fillRect(Math.round(cx - 10 + Math.sin(t * 2.1) * 10), Math.round(ent._drawY + ent._h * 0.54), 3, 1);
       }
     }
   }

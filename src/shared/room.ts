@@ -899,7 +899,9 @@ export class TownRoomEngine {
         e.sprite?.includes("wooden_bench") ||
         e.sprite?.includes("common_bench") ||
         e.sprite?.includes("killian_stone_bench") ||
-        e.sprite?.includes("cafe_table")
+        e.sprite?.includes("cafe_table") ||
+        e.sprite?.includes("hakurei_onsen") ||
+        e.sprite?.includes("sunflower_arbor")
       ) {
         this.outdoorSeats.add(seatKey(rx, ry));
       }

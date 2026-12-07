@@ -171,6 +171,9 @@ def build_world() -> None:
     fill(-26, -24, -24, -7, "V")     # Ceremonial stone sandō leading straight into Hakurei Shrine!
     set_t(-25, -7, "A")              # Hakurei Gate arrival medallion
     fill(-36, -15, -30, -8, "Q")     # Hakurei Gap Station terrace
+    # Hakurei Rear Hot Spring & Former Hell Geyser sanctuary (SW meadow!)
+    fill(-37, -25, -30, -17, "D")    # Mossy zen gravel hot-spring garden
+    fill(-31, -19, -27, -18, "P")    # Stone garden path linking Hakurei Onsen to Shrine Sandō
     fill(-17, -23, -10, -16, "Q")    # Sakura Tea-House Dorm courtyard
     fill(-23, -19, -15, -18, "P")    # Sakura garden footpath connecting Dorm & Shrine
 
@@ -184,7 +187,14 @@ def build_world() -> None:
     fill(-37, -4, -31, 1, "Q")       # Alice's Dollhouse Forest Glade courtyard!
     fill(-34, 1, -33, 7, "P")        # Enchanted forest path connecting Alice's Dollhouse to Scarlet Gate
     fill(-31, -3, -27, -2, "P")      # Forest path linking Alice's Dollhouse to Scarlet Lake Bridge
+    # West Forest of Magic Witch Cauldron glade & Outside-World Vending Machine nook!
+    fill(-37, 3, -34, 5, "X")
+    fill(-36, -6, -32, -4, "Q")
+    fill(-34, -8, -33, -4, "P")      # Path linking Hakurei Gap Terrace -> Vending Nook -> Alice's Dollhouse
     fill(-12, 14, -5, 19, "Q")       # Misty Lake Gap Station terrace
+    # Misty Lake NE Peninsula Angling Terrace & Pier overlooking Floating Torii!
+    fill(-9, 12, -4, 14, "Q")
+    fill(-8, 10, -6, 11, "B")
     # Lakeside wooden pier out to Cirno's Ice Fairy Islet!
     fill(-19, 7, -17, 15, "B")
     fill(-20, 8, -20, 14, "R")
@@ -198,6 +208,13 @@ def build_world() -> None:
     # Myouren Temple Bronze Bell Pavilion terrace perched north of Boundary Hall!
     fill(6, 19, 14, 24, "D")         # Serene zen gravel belfry courtyard
     fill(9, 17, 11, 20, "V")         # Stone steps climbing north from Boundary Plaza to Bell Hill
+    # Palanquin Ship Anchor Monument zen clearing (between Phantasm Cove & Bell Hill!)
+    fill(1, 20, 5, 24, "D")
+    fill(0, 21, 6, 22, "P")          # Mountain ridge path linking Phantasm Cove -> Anchor -> Bell Hill
+    # Aki Sisters' Autumn Bonfire trail linking Bell Hill east to Moriya Shrine!
+    fill(16, 20, 20, 23, "Y")        # Autumn maple turf around bonfire clearing
+    fill(14, 21, 22, 22, "P")        # Continuous mountain trail linking Bell Hill -> Bonfire -> Moriya
+    fill(16, 20, 20, 20, "P")        # Walkable earthen apron in front of bonfire
     # Secret misty path heading north from Boundary Hall & Library to the Phantasm Dream Gate!
     fill(-4, 17, -2, 23, "P")
     fill(-6, 21, 0, 25, "X")         # Mystical starry twilight clearing around Phantasm Gate!
@@ -227,6 +244,13 @@ def build_world() -> None:
     fill(3, -24, 13, -17, "K")       # Suzunaan bookshop stone courtyard
     fill(-12, -17, 14, -17, "H")     # Human Village lower cobblestone lane
     set_t(0, -17, "A")               # Village lantern square medallion
+    # Human Village Southern Festival Yagura Square (anchoring the Central Sandō!)
+    fill(-3, -26, 3, -22, "K")
+    set_t(0, -22, "A")               # Festival Yagura courtyard medallion
+    # Yuuka Kazami's Garden of the Sun (sunflower terrace between Genbu Stream & Eientei!)
+    fill(26, -3, 34, 2, "G")
+    fill(27, -2, 33, 1, "P")
+    fill(23, -1, 36, -1, "P")        # Garden stroll path linking Kappa Trail -> Sunflower Field -> Tengu Ridge
 
     # --- SE: Bamboo Forest of the Lost & Eientei Labyrinth (from eientei-map.js!) ---
     # Winding golden earthen bamboo trails: East Gate -> Rabbit Stop -> Lantern Fork -> False Clearing & Eientei!
@@ -324,6 +348,7 @@ def build_world() -> None:
         interact: dict | None = None,
         transit_station: str | None = None,
         custom_id: str | None = None,
+        interact_range: float | None = None,
     ) -> str:
         nonlocal bid
         im = Image.open(SPRITES / sprite)
@@ -344,6 +369,8 @@ def build_world() -> None:
         }
         if label:
             ent["label"] = label
+        if interact_range is not None:
+            ent["interactRange"] = interact_range
         if transit_station:
             ent["transitStation"] = transit_station
             ent["locked"] = True
@@ -566,6 +593,13 @@ def build_world() -> None:
     add_building("touhou/saigyou_gazebo.png", -17, -11, "Saigyou Sakura Gazebo")
     add_building("touhou/dragon_statue.png", 10, -3, "Dragon God Statue")
 
+    # === BATCH 1 SCENIC DISTRICT LANDMARKS (FILLING ALL 6 CAMPUS OPEN ZONES!) ===
+    add_building("touhou/hakurei_onsen.png", -34, -20, "Hakurei Rear Hot Spring", custom_id="bldg_hakurei_onsen")
+    add_building("touhou/sunflower_arbor.png", 30, 0, "Garden of the Sun Arbor", custom_id="bldg_sunflower_arbor")
+    add_building("touhou/festival_yagura.png", 0, -24, "Village Festival Yagura", custom_id="bldg_festival_yagura")
+    add_building("touhou/floating_torii.png", -7, 5, "Misty Lake Floating Torii", custom_id="bldg_floating_torii", interact_range=5.2)
+    add_building("touhou/palanquin_anchor.png", 3, 22, "Palanquin Ship Anchor", custom_id="bldg_palanquin_anchor")
+
     # ========================================================================
     # 6. PLACE ATMOSPHERIC GENSOKYO PROPS (ZERO OVERLAP WITH FACADES/DOORS!)
     # ========================================================================
@@ -579,6 +613,7 @@ def build_world() -> None:
         layer: int = 18,
         interact: dict | None = None,
         flip_x: bool = False,
+        off_x: float | None = None,
     ) -> None:
         nonlocal pid
         im = Image.open(SPRITES / sprite)
@@ -593,6 +628,8 @@ def build_world() -> None:
             "pivotX": round(w / 2, 2),
             "pivotY": 16,
         }
+        if off_x is not None:
+            ent["offX"] = off_x
         if fp:
             ent["footprint"] = fp
         if flip_x:
@@ -634,6 +671,7 @@ def build_world() -> None:
     mushrooms = [
         (-36, 17), (-35, 22), (-25, 22), (-36, 12), (-36, 14),
         (-37, 20), (-5, 24), (0, 24), (-37, 0), (-31, 0), (-36, -4),
+        (-38, 5), (-35, 2),
     ]
     for mx, my in mushrooms:
         add_prop("touhou/props/mushroom_grove.png", mx, my, fp=[[0, 0]])
@@ -689,10 +727,30 @@ def build_world() -> None:
 
     # 12. Yuuka's Radiant Golden Sunflower & Wildflower Meadow Patches
     for fx, fy in [
-        (4, -3), (15, -3), (-15, -5), (-35, -6), (29, 2),
-        (42, 2), (-6, 11), (15, 20), (45, -12), (-17, -24),
+        (4, -3), (15, -3), (-15, -5), (-31, -5),
+        (42, 2), (-4, 12), (15, 20), (45, -12), (-17, -24),
+        # Lush Garden of the Sun sunflower sea cleanly framing Yuuka's Floral Arbor & fences!
+        (26, 0), (27, 2), (33, 2), (34, 0), (25, -3), (35, -3),
     ]:
         add_prop("touhou/props/flower_sunflower_patch.png", fx, fy, fp=[[0, 0]])
+
+    # 12b. Batch 1 Interactive Touhou Scenic Props across all 6 newly populated zones!
+    # SW: Former Hell Subterranean Geyser Vent beside Hakurei Hot Spring
+    add_prop("touhou/props/geyser_vent.png", -35, -24, fp=[[0, 0]], layer=18)
+    # SE North Lawn: Yuuka's White Picket Garden Fences & Warning Signs
+    add_prop("touhou/props/garden_fence.png", 27, -2, fp=[[0, 0]], layer=18)
+    add_prop("touhou/props/garden_fence.png", 33, -2, fp=[[0, 0]], layer=18)
+    # South-Center Human Village: Goldfish Scooping Stall, Suzunaan Bookstall & Terakoya Chalkboard
+    add_prop("touhou/props/kingyo_stall.png", 4, -14, fp=[[0, 0], [1, 0]], layer=18, off_x=0.5)
+    add_prop("touhou/props/suzunaan_bookstall.png", 12, -21, fp=[[0, 0]], layer=18)
+    add_prop("touhou/props/terakoya_desk.png", 4, -11, fp=[[0, 0]], layer=18)
+    # Misty Lake NE Peninsula: Angling Pier Deck seated cleanly in the waterline facing the Floating Torii!
+    add_prop("touhou/props/fishing_deck.png", -7, 9, fp=[[0, 0]], layer=18)
+    # North Ridge: Aki Sisters' Roasted Sweet-Potato Autumn Bonfire
+    add_prop("touhou/props/autumn_bonfire.png", 18, 21, fp=[[0, 0]], layer=18)
+    # West Forest of Magic: Bubbling Witch Cauldron & Drifted Outside-World Vending Machine (tucked cleanly off-path!)
+    add_prop("touhou/props/witch_cauldron.png", -36, 4, fp=[[0, 0]], layer=18)
+    add_prop("touhou/props/outside_vending.png", -35, -5, fp=[[0, 0]], layer=19)
 
     # 13. Nitori's Interactive Aimable Kappa Human-Launcher Catapults (3 scenic launchpads!)
     for cx_p, cy_p in [(12, 8), (28, 11), (-22, -16)]:
@@ -718,6 +776,7 @@ def build_world() -> None:
         (4, 11), (12, 11), (-14, 18), (-23, 18),
         (-21, -12), (-29, -12), (-3, -10), (13, -10),
         (31, -10), (41, -10), (20, 14), (34, 16),
+        (-32, -22), (18, 23), (-5, -22),
     ]
     for bx, by in benches:
         add_prop("touhou/props/wooden_bench.png", bx, by, fp=[[0, 0]], layer=17)
@@ -735,7 +794,7 @@ def build_world() -> None:
         (-30, -16), (-20, -16), (-30, -23), (-20, -23),
         (-19, -20), (-9, -22), (4, 15), (13, 15),
         (3, 11), (14, 11), (-12, 21), (-24, 21),
-        (13, -15), (-13, -15), (-2, -23), (14, -23),
+        (13, -15), (-13, -15), (-4, -25), (4, -25), (14, -23),
     ]
     for tx, ty in sakuras:
         add_prop("touhou/props/sakura_tree.png", tx, ty, fp=[[0, 0]])
@@ -761,8 +820,8 @@ def build_world() -> None:
 
     # Sacred Mountain Cedar Trees (Shrine sanctuaries, Forest of Magic perimeter & Phantasm Cove!)
     cedars = [
-        (-37, -18), (-37, -24), (-36, -6), (-37, 15), (-37, 24),
-        (-13, 25), (2, 24), (17, 24), (44, 22), (44, 3),
+        (-38, -16), (-38, -25), (-37, -7), (-37, 15), (-37, 24),
+        (-13, 25), (1, 25), (17, 24), (44, 22), (44, 3),
         (-28, 24), (-20, 24),
     ]
     for tx, ty in cedars:
@@ -774,6 +833,7 @@ def build_world() -> None:
         (-27, -18), (-23, -18), (-27, -14), (-23, -14),
         (25, 19), (29, 19), (-5, 22), (-1, 22),
         (32, -11), (40, -11), (26, -21),
+        (-31, -18), (-37, -21), (1, 21),
     ]
     for lx, ly in stone_lanterns:
         add_prop("touhou/props/stone_lantern.png", lx, ly, fp=[[0, 0]])
@@ -785,6 +845,7 @@ def build_world() -> None:
         (20, 8), (24, 8), (20, 0), (24, 0),
         (35, 3), (39, 3), (35, 11), (39, 13),
         (-3, -16), (3, -16), (25, -12), (29, -12),
+        (-3, -22), (3, -22), (-11, -21), (-9, 12),
     ]
     for lx, ly in lantern_posts:
         add_prop("touhou/props/paper_lantern_post.png", lx, ly, fp=[[0, 0]])
@@ -931,6 +992,13 @@ def build_world() -> None:
         {"name": "Hisoutensoku Monument", "x": 39, "y": 19},
         {"name": "Saigyou Sakura Gazebo", "x": -17, "y": -14},
         {"name": "Dragon God Square", "x": 10, "y": -5},
+        {"name": "Hakurei Rear Hot Spring", "x": -34, "y": -22},
+        {"name": "Garden of the Sun", "x": 30, "y": -2},
+        {"name": "Human Village Festival Yagura", "x": 0, "y": -21},
+        {"name": "Misty Lake Angling Pier", "x": -7, "y": 10},
+        {"name": "Palanquin Ship Anchor", "x": 3, "y": 20},
+        {"name": "Aki Sisters' Autumn Bonfire", "x": 18, "y": 20},
+        {"name": "Outside-World Vending Machine", "x": -34, "y": -5},
     ]
 
     districts = [
