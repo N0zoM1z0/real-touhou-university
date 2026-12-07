@@ -146,7 +146,8 @@ export function drawOutdoorOverFx(
     if (
       spr === "touhou/props/paper_lantern_post.png" ||
       spr === "touhou/props/stone_lantern.png" ||
-      spr === "touhou/props/boat_pier.png"
+      spr === "touhou/props/boat_pier.png" ||
+      spr === "touhou/props/touhou_bus_stop.png"
     ) {
       const ly = ent._drawY + ent._h * 0.34;
       const r = spr.includes("paper") ? 28 : 22;

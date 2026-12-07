@@ -12,6 +12,7 @@ import { RemoteEntity } from "./net";
 import { LocalPlayer } from "./player";
 import { SortedPlacement } from "./renderer";
 import { TownConfig, WorldEntityDef } from "./sprites";
+import { BUS_ROUTE_POINTS, BUS_STOPS, type LiveBus } from "./bus";
 
 interface MapPoi {
   kind: "enter" | "transit" | "ride";
@@ -45,6 +46,7 @@ export interface MinimapCallbacks {
   getEntities(): Map<number, RemoteEntity>;
   getPlayer(): LocalPlayer;
   getOutdoorPos?(): Vec2;
+  getBuses?(): LiveBus[];
   getMyId(): number;
   isIndoors(): boolean;
   onWalkTo(dest: Vec2, label: string): boolean;
@@ -361,6 +363,34 @@ export class MinimapController {
       bctx.restore();
     }
 
+    // Grand Campus Loop Bus route polyline & 9 bus stop markers!
+    bctx.save();
+    bctx.strokeStyle = "rgba(239, 68, 68, 0.72)";
+    bctx.lineWidth = scale >= 4 ? 2.4 : 1.1;
+    bctx.setLineDash(scale >= 4 ? [5, 3] : [2, 2]);
+    bctx.beginPath();
+    for (let i = 0; i <= BUS_ROUTE_POINTS.length; i++) {
+      const [rx, ry] = BUS_ROUTE_POINTS[i % BUS_ROUTE_POINTS.length]!;
+      const px = (rx - grid.originX + 0.5) * scale;
+      const py = (grid.height - 1 - (ry - grid.originY) + 0.5) * scale;
+      if (i === 0) bctx.moveTo(px, py);
+      else bctx.lineTo(px, py);
+    }
+    bctx.stroke();
+    bctx.setLineDash([]);
+    for (const s of BUS_STOPS) {
+      const sx = (s.x - grid.originX + 0.5) * scale;
+      const sy = (grid.height - 1 - (s.y - grid.originY) + 0.5) * scale;
+      bctx.fillStyle = "#fef08a";
+      bctx.strokeStyle = "#b91c1c";
+      bctx.lineWidth = scale >= 4 ? 1.4 : 0.7;
+      bctx.beginPath();
+      bctx.arc(sx, sy, scale >= 4 ? 3.2 : 1.4, 0, Math.PI * 2);
+      bctx.fill();
+      bctx.stroke();
+    }
+    bctx.restore();
+
     // Curated POI icons (clean, readable, non-dense)
     for (const poi of this.pois) {
       const cx = (poi.x - grid.originX + 0.5) * scale;
@@ -530,6 +560,23 @@ export class MinimapController {
         if (scale >= 4) {
           ctx.strokeStyle = "#0c4a6e";
           ctx.lineWidth = 1;
+          ctx.stroke();
+        }
+      }
+
+      // Live moving Campus Loop Buses on the minimap!
+      const buses = this.cb.getBuses?.();
+      if (buses) {
+        const br = scale >= 4 ? 4.8 : 2.2;
+        for (const b of buses) {
+          const bx = (b.x - grid.originX + 0.5) * scale;
+          const by = (grid.height - 1 - (b.y - grid.originY) + 0.5) * scale;
+          ctx.fillStyle = b.livery === "hakurei" ? "#ef4444" : "#14b8a6";
+          ctx.strokeStyle = "#fef08a";
+          ctx.lineWidth = scale >= 4 ? 1.6 : 0.9;
+          ctx.beginPath();
+          ctx.rect(bx - br, by - br * 0.75, br * 2, br * 1.5);
+          ctx.fill();
           ctx.stroke();
         }
       }

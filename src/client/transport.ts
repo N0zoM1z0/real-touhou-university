@@ -48,7 +48,7 @@ export const CABLE_LINES: CableLine[] = [
     name: "Misty Lake Aerial Express",
     color: "#38bdf8",
     stations: [
-      { id: "cc_misty_west", lineId: "west_express", name: "Misty Lake Library Deck", x: -21, y: 17, dropX: -21, dropY: 16 },
+      { id: "cc_misty_west", lineId: "west_express", name: "Misty Lake Library Deck", x: -21, y: 18, dropX: -21, dropY: 17 },
       { id: "cc_boundary_n", lineId: "west_express", name: "Boundary Hall North Deck", x: 2, y: 15, dropX: 2, dropY: 14 },
       { id: "cc_kappa_mtn", lineId: "west_express", name: "Kappa Ravine Summit Deck", x: 20, y: 16, dropX: 20, dropY: 15 },
     ],

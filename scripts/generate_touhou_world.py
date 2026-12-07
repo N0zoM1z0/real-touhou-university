@@ -271,6 +271,43 @@ def build_world() -> None:
     fill(36, 12, 38, 14, "P")
 
     # ========================================================================
+    # 4b. WIDENED 3-TILE-WIDE GRAND CAMPUS LOOP BUS BOULEVARD (ALL 6 DISTRICTS!)
+    #     Traditional Kyoto stone curb ('K') + central tram/bus flagstone ('H'/'V')
+    #     Preserves all Vermilion Bridge decks ('B'/'R') while paving every land segment!
+    # ========================================================================
+    def pave_bus_h(x1: int, x2: int, cy: int) -> None:
+        for x in range(min(x1, x2), max(x1, x2) + 1):
+            for dy, ch in ((-1, "K"), (0, "H"), (1, "K")):
+                cur = get_t(x, cy + dy)
+                if cur not in ("W", "B", "R"):
+                    set_t(x, cy + dy, ch)
+
+    def pave_bus_v(cx: int, y1: int, y2: int) -> None:
+        for y in range(min(y1, y2), max(y1, y2) + 1):
+            for dx, ch in ((-1, "K"), (0, "V"), (1, "K")):
+                cur = get_t(cx + dx, y)
+                if cur not in ("W", "B", "R"):
+                    set_t(cx + dx, y, ch)
+
+    pave_bus_v(-27, -7, 16)    # West Scarlet Avenue (Hakurei -> Scarlet Gate -> Forest of Magic)
+    pave_bus_h(-27, 0, 16)     # North Library Boulevard (7-Day Lab -> Library -> Central Sando)
+    pave_bus_v(0, 5, 16)       # Central Grand Sando (Library -> Boundary Promenade)
+    pave_bus_h(0, 22, 5)       # Boundary Grand Promenade (Boundary Plaza -> Kappa Bridge)
+    pave_bus_v(22, 5, 13)      # Kappa Ravine Northbound (Kappa Bridge -> Kappa Workshop)
+    pave_bus_h(22, 37, 13)     # Youkai Mountain Ridge (Kappa Workshop -> Tengu Press)
+    pave_bus_v(37, -3, 13)     # Tengu Valley Bridge & Eastern Ridge (Tengu Press -> Bamboo NE)
+    pave_bus_h(37, 43, -3)     # Bamboo East Ring Turn
+    pave_bus_v(43, -14, -3)    # Bamboo East Ring Southbound (east of Eientei Clinic)
+    pave_bus_h(22, 43, -14)    # Eientei South Boulevard (Eientei Clinic & Dorm -> Rabbit Stop)
+    pave_bus_v(22, -14, -7)    # Rabbit Stop Northbound -> South Village Boulevard
+    pave_bus_h(-27, 22, -7)    # South Village Boulevard (Bamboo -> Hieda -> Mystia -> Hakurei)
+
+    # Ornate Yin-Yang junction medallions at key bus corners & stops
+    for jx, jy in [(-27, -7), (-27, 16), (0, 16), (0, 5), (8, 5), (22, 13), (37, 13), (36, -14), (22, -14), (0, -7)]:
+        if get_t(jx, jy) not in ("W", "B", "R"):
+            set_t(jx, jy, "A")
+
+    # ========================================================================
     # 5. PLACE ALL 17 TOUHOU UNIVERSITY BUILDINGS & LANDMARKS
     # ========================================================================
     entities: list[dict] = []
@@ -354,7 +391,7 @@ def build_world() -> None:
         },
     )
     add_building(
-        "touhou/gap_station.png", -8, 17, "Gap Station: Misty Lake",
+        "touhou/gap_station.png", -8, 18, "Gap Station: Misty Lake",
         transit_station="misty_lake",
     )
 
@@ -423,7 +460,7 @@ def build_world() -> None:
         },
     )
     add_building(
-        "touhou/gap_station.png", 17, 5, "Gap Station: Youkai Mountain",
+        "touhou/gap_station.png", 17, 8, "Gap Station: Youkai Mountain",
         transit_station="youkai_mountain",
     )
 
@@ -575,11 +612,11 @@ def build_world() -> None:
 
     # Campus Incident & Notice Boards
     add_prop("touhou/props/notice_board.png", 3, 7, fp=[[0, 0]])
-    add_prop("touhou/props/notice_board.png", -13, 16, fp=[[0, 0]])
+    add_prop("touhou/props/notice_board.png", -13, 18, fp=[[0, 0]])
     add_prop("touhou/props/notice_board.png", 2, -10, fp=[[0, 0]])
 
     # Eientei Bamboo Forest Wooden Signposts (canonical eientei-map.js trail markers!)
-    add_prop("touhou/props/wooden_signpost.png", 21, -7, fp=[[0, 0]])    # East Gate -> Rabbit Stop
+    add_prop("touhou/props/wooden_signpost.png", 20, -5, fp=[[0, 0]])    # East Gate -> Rabbit Stop
     add_prop("touhou/props/wooden_signpost.png", 26, -12, fp=[[0, 0]])   # Lantern Fork (灯)
     add_prop("touhou/props/wooden_signpost.png", 29, -22, fp=[[0, 0]], interact={
         "speaker": "False Clearing Stone Marker (偽の開け地)",
@@ -592,7 +629,7 @@ def build_world() -> None:
 
     # Forest of Magic Glowing Mushroom Groves (around Seven-Day Lab, Alice's Dollhouse & Phantasm Cove!)
     mushrooms = [
-        (-36, 17), (-35, 22), (-25, 22), (-36, 12), (-27, 14),
+        (-36, 17), (-35, 22), (-25, 22), (-36, 12), (-25, 14),
         (-37, 20), (-5, 24), (0, 24), (-37, 0), (-31, 0), (-36, -4),
     ]
     for mx, my in mushrooms:
@@ -609,7 +646,7 @@ def build_world() -> None:
 
     # 3. Japanese Festival Dango & Takoyaki Yatai Carts (Village, Boundary Plaza & Hakurei Approach!)
     add_prop("touhou/props/festival_dango_stall.png", -4, -14, fp=[[0, 0], [1, 0]])
-    add_prop("touhou/props/festival_dango_stall.png", 13, 8, fp=[[0, 0], [1, 0]])
+    add_prop("touhou/props/festival_dango_stall.png", 14, 9, fp=[[0, 0], [1, 0]])
     add_prop("touhou/props/festival_dango_stall.png", -30, -14, fp=[[0, 0], [1, 0]])
 
     # 4. Red Wagasa Tea Parasols & Sakura Mochi Seats (Gazebo, Eientei, Village & Scarlet Shore!)
@@ -622,7 +659,7 @@ def build_world() -> None:
 
     # 6. Cirno's Sparkling Frozen Frog & "9" Ice Sculptures (Ice Fairy Islet & Misty Lake Shore!)
     add_prop("touhou/props/cirno_ice_sculpture.png", -16, 5, fp=[[0, 0]])
-    add_prop("touhou/props/cirno_ice_sculpture.png", -14, 15, fp=[[0, 0]])
+    add_prop("touhou/props/cirno_ice_sculpture.png", -15, 14, fp=[[0, 0]])
 
     # 7. Genbu Ravine Wooden Hydro Waterwheels beside Kappa Workshop!
     add_prop("touhou/props/kappa_waterwheel.png", 26, 9, fp=[[0, 0]], layer=17)
@@ -636,7 +673,7 @@ def build_world() -> None:
     # 9. Lunar Rabbit Mochi-Pounding Usu Mortars (Eientei Clinic & Rabbit Express Stop!)
     add_prop("touhou/props/eientei_mortar.png", 34, -10, fp=[[0, 0]])
     add_prop("touhou/props/eientei_mortar.png", 38, -10, fp=[[0, 0]])
-    add_prop("touhou/props/eientei_mortar.png", 22, -11, fp=[[0, 0]])
+    add_prop("touhou/props/eientei_mortar.png", 24, -11, fp=[[0, 0]])
 
     # 10. Mossy Roadside Stone Jizō Guardian Statues with Red Bibs
     for jx, jy in [(-31, 6), (31, 16), (25, -10), (-27, -21)]:
@@ -650,27 +687,34 @@ def build_world() -> None:
     # 12. Yuuka's Radiant Golden Sunflower & Wildflower Meadow Patches
     for fx, fy in [
         (4, -3), (15, -3), (-15, -5), (-35, -6), (29, 2),
-        (42, 2), (-6, 11), (15, 20), (42, -15), (-17, -24),
+        (42, 2), (-6, 11), (15, 20), (45, -12), (-17, -24),
     ]:
         add_prop("touhou/props/flower_sunflower_patch.png", fx, fy, fp=[[0, 0]])
 
     # 13. Nitori's Interactive Aimable Kappa Human-Launcher Catapults (3 scenic launchpads!)
-    for cx_p, cy_p in [(12, 6), (28, 13), (-22, -16)]:
+    for cx_p, cy_p in [(12, 8), (28, 11), (-22, -16)]:
         add_prop("touhou/props/kappa_catapult.png", cx_p, cy_p, fp=[[0, 0]], layer=19)
 
     # 14. Kappa Aerial Steam Cable Car Station Towers (2 elevated lines across campus!)
-    for tx_p, ty_p in [(-21, 17), (2, 15), (20, 16), (-21, -9), (4, -9), (30, -11)]:
+    for tx_p, ty_p in [(-21, 18), (2, 15), (20, 16), (-21, -9), (4, -9), (30, -11)]:
         add_prop("touhou/props/kappa_cable_tower.png", tx_p, ty_p, fp=[[0, 0]], layer=20)
 
     # 15. Misty Lake & Genbu Stream Wooden Boat Piers (press E to launch a free-roaming rowboat!)
     for bx_p, by_p in [(5, 3), (-13, 14), (-17, 6), (30, 8)]:
         add_prop("touhou/props/boat_pier.png", bx_p, by_p, fp=[[0, 0]], layer=18)
 
+    # 16. Retro Japanese Touhou University Campus Loop Bus Stop Signs (9 commuter stops!)
+    for bs_x, bs_y in [
+        (-25, -5), (-29, 15), (-16, 18), (10, 7), (26, 15),
+        (35, 15), (36, -12), (20, -14), (2, -5),
+    ]:
+        add_prop("touhou/props/touhou_bus_stop.png", bs_x, bs_y, fp=[[0, 0]], layer=19)
+
     # 2-seat Campus Cedar Benches (layer 17 so sitters at layer 25 sort cleanly in front!)
     benches = [
         (4, 11), (12, 11), (-14, 18), (-23, 18),
         (-21, -12), (-29, -12), (-3, -10), (13, -10),
-        (31, -10), (41, -10), (20, 14), (34, 14),
+        (31, -10), (41, -10), (20, 14), (34, 16),
     ]
     for bx, by in benches:
         add_prop("touhou/props/wooden_bench.png", bx, by, fp=[[0, 0]], layer=17)
@@ -696,9 +740,9 @@ def build_world() -> None:
     # Dense Bamboo Grove Clusters (SE Bamboo Forest of the Lost around Eientei & False Clearing!)
     bamboos = [
         (18, -17), (21, -21), (20, -25), (24, -17), (31, -16),
-        (34, -15), (43, -14), (44, -8), (43, -24), (33, -24),
+        (34, -17), (45, -16), (45, -8), (43, -24), (33, -24),
         (23, -25), (30, -25), (18, -23), (44, -18), (31, -4),
-        (42, -3), (26, -7), (29, -9), (18, -3),
+        (45, -3), (26, -7), (29, -9), (18, -3),
     ]
     for tx, ty in bamboos:
         add_prop("touhou/props/bamboo_cluster.png", tx, ty, fp=[[0, 0]])
@@ -706,7 +750,7 @@ def build_world() -> None:
     # Blazing Autumn Maples (NE Youkai Mountain Foothills & Genbu Ravine!)
     maples = [
         (19, 19), (21, 25), (35, 25), (36, 20), (44, 19),
-        (44, 13), (31, 14), (18, 11), (43, 24), (29, 10),
+        (44, 13), (31, 17), (18, 11), (43, 24), (29, 10),
         (32, 10), (14, 23),
     ]
     for tx, ty in maples:
@@ -733,11 +777,11 @@ def build_world() -> None:
 
     # Warm Paper Chochin Lantern Posts (bridgeheads, village lanes & bamboo lantern fork!)
     lantern_posts = [
-        (-2, 4), (2, 4), (-2, -4), (2, -4),
-        (-29, -5), (-25, -5), (-29, 8), (-25, 8),
+        (-2, 4), (2, 3), (-2, -4), (2, -4),
+        (-29, -5), (-25, -4), (-29, 8), (-25, 8),
         (20, 8), (24, 8), (20, 0), (24, 0),
-        (35, 3), (39, 3), (35, 13), (39, 13),
-        (-3, -16), (3, -16), (25, -13), (29, -13),
+        (35, 3), (39, 3), (35, 11), (39, 13),
+        (-3, -16), (3, -16), (25, -12), (29, -12),
     ]
     for lx, ly in lantern_posts:
         add_prop("touhou/props/paper_lantern_post.png", lx, ly, fp=[[0, 0]])

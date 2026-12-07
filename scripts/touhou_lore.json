@@ -288,6 +288,13 @@
         "Press **E** to launch a cedar Misty Lake Lotus Rowboat! Row freely across Misty Lake and right under all four Vermilion Bridges up Genbu Stream!",
         "Use **WASD** or click the water to steer, press **SPACE** for an Oar Dash splash boost, and press **E** near any shore or Cirno's Islet to dock!"
       ]
+    },
+    "touhou_bus_stop": {
+      "speaker": "Gensokyo University Campus Loop Bus Stop",
+      "facts": [
+        "Served continuously by **Hakurei Express (博麗1号)** and **Kappa Loop (河童2号)** along the widened 3-tile Grand Campus Stone Boulevard!",
+        "Press **E** to check live bus ETAs, pick your destination stop, or hop right aboard! While riding, press **SPACE** to ring the Next-Stop bell or **E/ESC** to hop off anywhere!"
+      ]
     }
   },
   "spriteToPreset": {
@@ -320,6 +327,7 @@
     "touhou/props/kappa_catapult.png": "kappa_catapult",
     "touhou/props/kappa_cable_tower.png": "kappa_cable_tower",
     "touhou/props/boat_pier.png": "boat_pier",
+    "touhou/props/touhou_bus_stop.png": "touhou_bus_stop",
     "touhou/campus_dorm_east.png": "campus_dorm_east",
     "touhou/campus_dorm_west.png": "campus_dorm_west",
     "touhou/phantasm_gate.png": "phantasm_gate",

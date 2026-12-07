@@ -11,6 +11,7 @@ import { SkinDef, SpriteBank, SpriteRef, WorldEntityDef } from "./sprites";
 import { TileMapRenderer } from "./tilemap";
 import { drawOutdoorOverFx, drawOutdoorUnderFx } from "./outdoor_fx";
 import type { TransportController } from "./transport";
+import type { CampusBusSystem } from "./bus";
 
 interface CharSlot {
   px: number;
@@ -439,11 +440,12 @@ export class TownRenderer {
     hoverTile: Vec2 | null;
     selectedEntityId: string | null;
     transport?: TransportController | null;
+    busSystem?: CampusBusSystem | null;
   }): void {
     const {
       now, dt, simMs, rttMs, jitterMs, slowLine, grid, groundImg, tilemap, interior, sprites, skins, worldVersion,
       buildingList, objectList, entities, local, renderX, renderY,
-      myName, mySkinIdx, myVehicle, myTyping, mySitting, dialogueOpen, editMode, hoverTile, selectedEntityId, transport,
+      myName, mySkinIdx, myVehicle, myTyping, mySitting, dialogueOpen, editMode, hoverTile, selectedEntityId, transport, busSystem,
     } = opts;
 
     const tDraw0 = this.perfOn ? performance.now() : 0;
@@ -482,8 +484,8 @@ export class TownRenderer {
     this.bubbleBudget = NEW_BUBBLES_PER_FRAME;
     if ((this.frameNo & 127) === 0) this.sweepChatBubbles();
 
-    // Inline tileToPixel for local target (zero Vec2 allocation); follow active transport camera when airborne/riding
-    const tCam = !interior && transport ? transport.getCameraTarget() : null;
+    // Inline tileToPixel for local target (zero Vec2 allocation); follow active transport/bus camera when riding
+    const tCam = !interior ? (transport?.getCameraTarget() ?? busSystem?.getCameraTarget() ?? null) : null;
     const camTileX = tCam ? tCam.x : renderX;
     const camTileY = tCam ? tCam.y : renderY;
     const targetPxX = (renderX + 0.5 - originX) * ts;
@@ -700,7 +702,7 @@ export class TownRenderer {
     }
     this.labelCutoffSq = this.computeLabelCutoff();
 
-    const hideLocal = !interior && Boolean(transport?.hidesGroundPlayer());
+    const hideLocal = !interior && (Boolean(transport?.hidesGroundPlayer()) || Boolean(busSystem?.isRiding()));
     const mySpritePath = skins[mySkinIdx % skinCount]?.sprite ?? "characters/player.png";
     if (!hideLocal) {
       const lc = this.allocChar();
@@ -888,6 +890,7 @@ export class TownRenderer {
       this.interiorRenderer.drawForeground(ctx, interior);
       this.interiorRenderer.drawStationBadges(ctx, interior, now);
     } else if (!interior) {
+      busSystem?.drawBuses(ctx, now, view, grid, sprites, mySpritePath);
       drawOutdoorOverFx(ctx, now, view, grid, pool, count);
       transport?.drawOverWorld(ctx, now, view, grid, sprites, mySpritePath, local.dir, myName);
     }

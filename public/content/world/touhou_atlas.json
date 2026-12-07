@@ -209,68 +209,74 @@
     46,
     64
   ],
-  "touhou/props/marisa_broom_rack.png": [
+  "touhou/props/touhou_bus_stop.png": [
     561,
+    614,
+    29,
+    64
+  ],
+  "touhou/props/marisa_broom_rack.png": [
+    592,
     614,
     56,
     60
   ],
   "touhou/props/yukari_gap_rift.png": [
-    619,
+    650,
     614,
     39,
     56
   ],
   "touhou/props/wooden_signpost.png": [
-    660,
+    691,
     614,
     28,
     56
   ],
   "touhou/props/cirno_ice_sculpture.png": [
-    690,
+    721,
     614,
     39,
     54
   ],
   "touhou/props/flower_sunflower_patch.png": [
-    731,
+    762,
     614,
     52,
     53
   ],
   "touhou/props/donation_box.png": [
-    785,
+    816,
     614,
     46,
     53
   ],
   "touhou/props/notice_board.png": [
-    833,
+    864,
     614,
     40,
     52
   ],
   "touhou/props/stone_jizo_statue.png": [
-    875,
+    906,
     614,
     26,
     48
   ],
   "touhou/props/ice_floe.png": [
-    903,
+    934,
     614,
     64,
     45
   ],
   "touhou/props/eientei_mortar.png": [
-    969,
-    614,
+    2,
+    695,
     50,
     40
   ],
   "touhou/props/mushroom_grove.png": [
-    2,
+    54,
     695,
     52,
     36

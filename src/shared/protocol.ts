@@ -113,7 +113,7 @@ export type ClientJsonMsg =
   | { t: "portal"; id: string }
   | { t: "exit" }
   | { t: "room_action"; action: "note" | "score" | "counter"; text?: string; value?: number }
-  | { t: "transport"; mode: "catapult" | "cablecar" | "gap" | "boat"; toX: number; toY: number };
+  | { t: "transport"; mode: "catapult" | "cablecar" | "gap" | "boat" | "bus"; toX: number; toY: number };
 
 export const POS_BYTES = 7;
 export const SNAPSHOT_HEADER_BYTES = 7;

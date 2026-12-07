@@ -36,6 +36,7 @@ import { SpriteBank, TownConfig, WorldEntityDef } from "./sprites";
 import { cleanStored, safeLocalGet, safeLocalSet, safeSessionGet, safeSessionSet } from "./stored";
 import { TileMapRenderer } from "./tilemap";
 import { ALL_CABLE_STATIONS, CABLE_LINES, TransportController, YUKARI_GAPS } from "./transport";
+import { BUS_STOPS, CampusBusSystem } from "./bus";
 
 function loadImage(src: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
@@ -538,6 +539,27 @@ async function boot(): Promise<void> {
     },
   });
 
+  const busSystem = new CampusBusSystem({
+    onArrive: (x, y, summary) => {
+      player.snapTo(x, y);
+      player.path.length = 0;
+      player.pending = null;
+      net.sendTransport("bus", x, y);
+      persistPlayerState(true);
+      if (summary && districtEl) {
+        districtEl.textContent = summary;
+        districtEl.classList.add("show");
+        districtHideAt = performance.now() + 3000;
+      }
+    },
+    onToast: (text) => {
+      if (!districtEl) return;
+      districtEl.textContent = text;
+      districtEl.classList.add("show");
+      districtHideAt = performance.now() + 2400;
+    },
+  });
+
   function sitOnEntity(ent: WorldEntityDef): void {
     const g = activeGrid();
     // Interiors: seats come from the prop definition; outdoors: 2 slots per bench / café table
@@ -891,6 +913,48 @@ async function boot(): Promise<void> {
       dialogue.openLandmark(ent.id, speaker, facts, [seatOpt]);
       return;
     }
+    if (!activeInterior && target.kind === "world" && target.entity.sprite?.includes("touhou_bus_stop")) {
+      buzz("selection");
+      player.path.length = 0;
+      player.pending = null;
+      player.engagedTarget = null;
+      player.dir = vecToDir(target.entity.x - player.x, target.entity.y - player.y, player.dir);
+      const here = busSystem.findStopNear(target.entity.x, target.entity.y);
+      const b0 = busSystem.buses[0]!;
+      const b1 = busSystem.buses[1]!;
+      const eta0 = busSystem.getEtaToStop(b0, here);
+      const eta1 = busSystem.getEtaToStop(b1, here);
+      const nearestIdx = eta0 <= eta1 ? 0 : 1;
+      const nearestBus = busSystem.buses[nearestIdx]!;
+      const nearestEta = Math.min(eta0, eta1);
+
+      const boardAtStop = (destStopId: string | null) => {
+        if (mySitting) standUp(false);
+        if (myVehicle !== 0) setVehicle(0, false);
+        // If bus is within 6s or already at stop, board live; otherwise pull express bus to stop!
+        busSystem.boardBus(nearestIdx, destStopId, nearestEta > 2 ? here : undefined);
+      };
+
+      const stopOpts = BUS_STOPS.filter((s) => s.id !== here.id).map((dest) => ({
+        prompt: `🚏 Ride to ${dest.name} (auto-exit)`,
+        answer: "",
+        onSelect: () => boardAtStop(dest.id),
+      }));
+
+      dialogue.open(
+        `🚌 Campus Loop Bus — ${here.name}`,
+        `Live ETAs here: ${b0.code} (${eta0 === 0 ? "BOARDING!" : `${eta0}s`}) · ${b1.code} (${eta1 === 0 ? "BOARDING!" : `${eta1}s`}). Hop on ${nearestBus.code} or pick an auto-exit stop:`,
+        [
+          {
+            prompt: `⚡ Board ${nearestBus.code} Now (Free Scenic Loop!)`,
+            answer: "",
+            onSelect: () => boardAtStop(null),
+          },
+          ...stopOpts,
+        ]
+      );
+      return;
+    }
     if (!activeInterior && target.kind === "world" && target.entity.sprite?.includes("boat_pier")) {
       buzz("selection");
       player.path.length = 0;
@@ -1068,7 +1132,7 @@ async function boot(): Promise<void> {
       }
     },
     onRideCycleClick: () => {
-      if (activeInterior || transport.isActive()) return;
+      if (activeInterior || transport.isActive() || busSystem.isRiding()) return;
       const next = ((myVehicle + 1) % 4) as VehicleKind;
       setVehicle(next, true);
     },
@@ -1125,6 +1189,7 @@ async function boot(): Promise<void> {
           getEntities: () => net.entities,
           getPlayer: () => player,
           getOutdoorPos: () => (activeInterior ? returnOutdoorPos : player),
+          getBuses: () => busSystem.buses,
           getMyId: () => net.myId,
           isIndoors: () => Boolean(activeInterior),
           onWalkTo: (dest) => {
@@ -1434,6 +1499,12 @@ async function boot(): Promise<void> {
     }
     if (e.key === "F3") { renderer.togglePerf(); e.preventDefault(); return; }
     if (document.activeElement === hud.chatInput) return;
+    if (!activeInterior && busSystem.isRiding()) {
+      if (busSystem.onKeyDown(e.key, grid)) {
+        e.preventDefault();
+        return;
+      }
+    }
     if (!activeInterior && transport.isActive()) {
       if (transport.onKeyDown(e.key, grid, performance.now())) {
         e.preventDefault();
@@ -1479,6 +1550,15 @@ async function boot(): Promise<void> {
     }
     if (e.key === "e" || e.key === "E") {
       if (mySitting) { standUp(); e.preventDefault(); return; }
+      if (!activeInterior && !transport.isActive() && !busSystem.isRiding()) {
+        const passing = busSystem.findNearbyBus(player.x, player.y, 3.2);
+        if (passing) {
+          if (myVehicle !== 0) setVehicle(0, false);
+          busSystem.boardBus(passing.index, null);
+          e.preventDefault();
+          return;
+        }
+      }
       if (activeInterior && nearbyStation) { interactWithStation(nearbyStation); e.preventDefault(); return; }
       if (!activeInterior && nearbyDoor) { enterBuilding(nearbyDoor.def, nearbyDoor.door); e.preventDefault(); return; }
       if (player.nearbyTarget) { interactWith(player.nearbyTarget); e.preventDefault(); return; }
@@ -1550,7 +1630,7 @@ async function boot(): Promise<void> {
       transport.steerBoatTo(t.x, t.y);
       return;
     }
-    if (!activeInterior && transport.isActive()) {
+    if (!activeInterior && (transport.isActive() || busSystem.isRiding())) {
       pointerDownPos = null;
       return;
     }
@@ -1814,7 +1894,10 @@ async function boot(): Promise<void> {
 
     const tSim0 = perfOn ? performance.now() : 0;
     dialogue.tick(now);
-    if (!activeInterior) transport.tick(dt, now, grid, tilemap ? tilemap.getData() : null);
+    if (!activeInterior) {
+      transport.tick(dt, now, grid, tilemap ? tilemap.getData() : null);
+      busSystem.tick(dt, grid);
+    }
 
     const curGrid = activeGrid();
     const locked =
@@ -1822,7 +1905,7 @@ async function boot(): Promise<void> {
       Boolean(activities?.isOpen) ||
       hud.isModalOpen ||
       Boolean(minimap?.isExpanded) ||
-      (!activeInterior && transport.isActive());
+      (!activeInterior && (transport.isActive() || busSystem.isRiding()));
     simAccum += dt;
     if (simAccum >= FIXED_DT) {
       // Rebuild local occupancy only at 30 Hz AND only while player is actually moving/inputting
@@ -1911,8 +1994,10 @@ async function boot(): Promise<void> {
               }
             }
           }
+          const passingBus = !locked && !editor?.enabled ? busSystem.findNearbyBus(player.x, player.y, 3.2) : null;
           const nearby = player.findNearby(locked || Boolean(editor?.enabled), net.npcs, interactables);
           const enterDef = nearby?.kind === "world" ? getInteriorForBuilding(nearby.entity.id) : undefined;
+          const isBusStop = nearby?.kind === "world" && Boolean(nearby.entity.sprite?.includes("touhou_bus_stop"));
           const isBoatPier = nearby?.kind === "world" && Boolean(nearby.entity.sprite?.includes("boat_pier"));
           const isCatapult = nearby?.kind === "world" && Boolean(nearby.entity.sprite?.includes("kappa_catapult"));
           const isCableCar = nearby?.kind === "world" && Boolean(nearby.entity.sprite?.includes("kappa_cable_tower"));
@@ -1924,27 +2009,33 @@ async function boot(): Promise<void> {
               Boolean(nearby.entity.sprite?.includes("marisa_broom_rack")));
           const isSeat = nearby?.kind === "world" && isBenchEntity(nearby.entity);
           const isCafeSeat = isSeat && Boolean(nearby?.entity.sprite?.includes("cafe_table"));
-          const nearbyLabel = enterDef
-            ? enterDef.doorLabel
-            : isBoatPier
-              ? "🚣 Launch Lotus Rowboat"
-              : isCatapult
-                ? "🎯 Aim & Launch Catapult"
-                : isCableCar
-                  ? "🚠 Board Kappa Cable Car"
-                  : isYukariGap
-                    ? "🌀 Step into Yukari's Gap"
-                    : isRideDock
-                      ? "🧹 Gensokyo Rides"
-                      : isSeat
-                        ? (isCafeSeat ? "Café Chair" : "Bench")
-                        : getNearbyPromptLabel(nearby, config);
-          if (nearbyDoor) {
+          const nearbyLabel = passingBus
+            ? `🚌 Board ${passingBus.code}`
+            : enterDef
+              ? enterDef.doorLabel
+              : isBusStop
+                ? "🚌 Campus Loop Bus Stop"
+                : isBoatPier
+                  ? "🚣 Launch Lotus Rowboat"
+                  : isCatapult
+                    ? "🎯 Aim & Launch Catapult"
+                    : isCableCar
+                      ? "🚠 Board Kappa Cable Car"
+                      : isYukariGap
+                        ? "🌀 Step into Yukari's Gap"
+                        : isRideDock
+                          ? "🧹 Gensokyo Rides"
+                          : isSeat
+                            ? (isCafeSeat ? "Café Chair" : "Bench")
+                            : getNearbyPromptLabel(nearby, config);
+          if (passingBus) {
+            hud.setTalkPrompt(nearbyLabel, "ride", true);
+          } else if (nearbyDoor) {
             hud.setTalkPrompt(nearbyDoor.door.label, "enter", false);
           } else {
             hud.setTalkPrompt(
               nearbyLabel,
-              enterDef ? "enter" : (isBoatPier || isRideDock || isCatapult || isCableCar || isYukariGap) ? "ride" : isSeat ? "sit" : (nearby?.kind ?? "npc"),
+              enterDef ? "enter" : (isBusStop || isBoatPier || isRideDock || isCatapult || isCableCar || isYukariGap) ? "ride" : isSeat ? "sit" : (nearby?.kind ?? "npc"),
               Boolean(player.engagedTarget)
             );
           }
@@ -1959,7 +2050,7 @@ async function boot(): Promise<void> {
     const myTyping = hud.isTyping(now);
     if (perfOn) profiler.to(FramePhase.Net, performance.now());
     net.maybeSendPing(now);
-    if (activeInterior || !transport.isActive()) {
+    if (activeInterior || (!transport.isActive() && !busSystem.isRiding())) {
       net.maybeSendPos(
         now,
         player.x,
@@ -1992,7 +2083,8 @@ async function boot(): Promise<void> {
     renderOpts.renderX = renderX;
     renderOpts.renderY = renderY;
     renderOpts.myName = myName;
-    (renderOpts as { transport?: TransportController }).transport = transport;
+    (renderOpts as { transport?: TransportController; busSystem?: CampusBusSystem }).transport = transport;
+    (renderOpts as { busSystem?: CampusBusSystem }).busSystem = busSystem;
     renderOpts.mySkinIdx = mySkinIdx;
     renderOpts.myVehicle = activeInterior ? 0 : myVehicle;
     renderOpts.myTyping = myTyping;
