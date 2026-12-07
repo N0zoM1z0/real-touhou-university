@@ -5,147 +5,255 @@
     216,
     176
   ],
-  "touhou/misty_lake_library.png": [
+  "touhou/scarlet_clock_tower.png": [
     220,
+    2,
+    150,
+    164
+  ],
+  "touhou/misty_lake_library.png": [
+    372,
     2,
     208,
     159
   ],
   "touhou/moriya_shrine.png": [
-    430,
+    582,
     2,
     166,
     156
   ],
   "touhou/kappa_workshop.png": [
-    598,
+    750,
     2,
     159,
     156
   ],
   "touhou/seven_day_lab.png": [
-    759,
     2,
+    180,
     152,
     156
   ],
   "touhou/tengu_press.png": [
-    2,
+    156,
     180,
     143,
     156
   ],
   "touhou/hakurei_shrine.png": [
-    147,
+    301,
     180,
     184,
     150
   ],
   "touhou/eientei_clinic.png": [
-    333,
+    487,
     180,
     204,
     148
   ],
+  "touhou/hisoutensoku_statue.png": [
+    693,
+    180,
+    98,
+    148
+  ],
   "touhou/campus_dorm_east.png": [
-    539,
+    793,
     180,
     160,
     146
   ],
   "touhou/suzunaan.png": [
-    701,
-    180,
+    2,
+    338,
     164,
     144
   ],
   "touhou/campus_dorm_west.png": [
-    2,
+    168,
     338,
     160,
     140
   ],
   "touhou/gap_station.png": [
-    164,
+    330,
     338,
     147,
     140
   ],
-  "touhou/phantasm_gate.png": [
-    313,
+  "touhou/alice_dollhouse.png": [
+    479,
     338,
+    137,
+    140
+  ],
+  "touhou/saigyou_gazebo.png": [
+    618,
+    338,
+    132,
+    136
+  ],
+  "touhou/myouren_bell_pavilion.png": [
+    752,
+    338,
+    122,
+    132
+  ],
+  "touhou/dragon_statue.png": [
+    876,
+    338,
+    89,
+    132
+  ],
+  "touhou/phantasm_gate.png": [
+    2,
+    484,
     124,
     128
   ],
   "touhou/mystia_izakaya.png": [
-    439,
-    338,
+    128,
+    484,
     164,
     123
   ],
   "touhou/kourindou.png": [
-    605,
-    338,
+    294,
+    484,
     164,
     122
   ],
   "touhou/hieda_history_hall.png": [
-    771,
-    338,
+    460,
+    484,
     164,
     119
   ],
   "touhou/scarlet_gatehouse.png": [
-    2,
-    480,
+    626,
+    484,
     148,
     111
   ],
   "touhou/props/cedar_tree.png": [
-    152,
-    480,
+    776,
+    484,
     49,
     84
   ],
   "touhou/props/bamboo_cluster.png": [
-    203,
-    480,
+    827,
+    484,
     68,
     82
   ],
+  "touhou/props/festival_dango_stall.png": [
+    897,
+    484,
+    70,
+    79
+  ],
+  "touhou/props/onbashira_pillar.png": [
+    969,
+    484,
+    31,
+    76
+  ],
+  "touhou/props/shrine_water_basin.png": [
+    2,
+    614,
+    66,
+    74
+  ],
   "touhou/props/autumn_maple.png": [
-    273,
-    480,
+    70,
+    614,
     68,
     69
   ],
+  "touhou/props/ema_wish_rack.png": [
+    140,
+    614,
+    56,
+    66
+  ],
+  "touhou/props/kappa_waterwheel.png": [
+    198,
+    614,
+    60,
+    64
+  ],
+  "touhou/props/tea_parasol_set.png": [
+    260,
+    614,
+    46,
+    64
+  ],
+  "touhou/props/marisa_broom_rack.png": [
+    308,
+    614,
+    56,
+    60
+  ],
+  "touhou/props/yukari_gap_rift.png": [
+    366,
+    614,
+    39,
+    56
+  ],
   "touhou/props/wooden_signpost.png": [
-    343,
-    480,
+    407,
+    614,
     28,
     56
   ],
+  "touhou/props/cirno_ice_sculpture.png": [
+    437,
+    614,
+    39,
+    54
+  ],
+  "touhou/props/flower_sunflower_patch.png": [
+    478,
+    614,
+    52,
+    53
+  ],
   "touhou/props/donation_box.png": [
-    373,
-    480,
+    532,
+    614,
     46,
     53
   ],
   "touhou/props/notice_board.png": [
-    421,
-    480,
+    580,
+    614,
     40,
     52
   ],
+  "touhou/props/stone_jizo_statue.png": [
+    622,
+    614,
+    26,
+    48
+  ],
   "touhou/props/ice_floe.png": [
-    463,
-    480,
+    650,
+    614,
     64,
     45
   ],
+  "touhou/props/eientei_mortar.png": [
+    716,
+    614,
+    50,
+    40
+  ],
   "touhou/props/mushroom_grove.png": [
-    529,
-    480,
+    768,
+    614,
     52,
     36
   ]

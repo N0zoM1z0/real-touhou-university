@@ -9,6 +9,7 @@ import { RemoteEntity } from "./net";
 import { LocalPlayer } from "./player";
 import { SkinDef, SpriteBank, SpriteRef, WorldEntityDef } from "./sprites";
 import { TileMapRenderer } from "./tilemap";
+import { drawOutdoorOverFx, drawOutdoorUnderFx } from "./outdoor_fx";
 
 interface CharSlot {
   px: number;
@@ -83,7 +84,7 @@ const TYPING_FRAMES = ["✎ •", "✎ ••", "✎ •••"];
 
 function isBobbingSprite(sp?: string): boolean {
   return Boolean(
-    sp && (sp.endsWith("charles_sailboat.png") || sp.endsWith("swan_boat.png") || sp.endsWith("charles_rowing_shell.png"))
+    sp && (sp.endsWith("lotus_boat.png") || sp.endsWith("ice_floe.png") || sp.endsWith("yukari_gap_rift.png"))
   );
 }
 
@@ -545,6 +546,7 @@ export class TownRenderer {
       }
     } else if (tilemap) {
       tilemap.draw(ctx, viewMinX, viewMinY, viewMaxX, viewMaxY, now);
+      drawOutdoorUnderFx(ctx, now, view, grid);
     } else {
       const sx = Math.max(0, Math.floor(viewMinX));
       const sy = Math.max(0, Math.floor(viewMinY));
@@ -873,6 +875,8 @@ export class TownRenderer {
     } else if (interior && this.interiorRenderer) {
       this.interiorRenderer.drawForeground(ctx, interior);
       this.interiorRenderer.drawStationBadges(ctx, interior, now);
+    } else if (!interior) {
+      drawOutdoorOverFx(ctx, now, view, grid, pool, count);
     }
 
     // Nameplates first (all from the shared atlas texture -> batched), then speech bubbles on top

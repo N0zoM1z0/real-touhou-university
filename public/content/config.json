@@ -90,6 +90,36 @@
       "name": "False Clearing (Bamboo Forest)",
       "x": 27,
       "y": -21
+    },
+    {
+      "name": "Scarlet Clock Tower",
+      "x": -10,
+      "y": 19
+    },
+    {
+      "name": "Alice's Dollhouse",
+      "x": -34,
+      "y": -4
+    },
+    {
+      "name": "Myouren Bell Pavilion",
+      "x": 10,
+      "y": 19
+    },
+    {
+      "name": "Hisoutensoku Monument",
+      "x": 39,
+      "y": 19
+    },
+    {
+      "name": "Saigyou Sakura Gazebo",
+      "x": -17,
+      "y": -14
+    },
+    {
+      "name": "Dragon God Square",
+      "x": 10,
+      "y": -5
     }
   ],
   "playableSkins": [
@@ -695,6 +725,138 @@
         "A shimmering twilight torii tucked in the northern mountain mist — rumored to be the entrance to Ninth Period: 'Practicum in Routes Not Taken.'",
         "Step through the archway to enter the hidden **Phantasm Dream Lecture Hall** and inspect your **Six Phantasm Seals (答・票・異・鍵・課・路)**!",
         "Faculty record: 'Doremy Sweet (denies teaching while awake) · −3 / +3 credits · Fourth floor, downstairs from the north stair.'"
+      ]
+    },
+    "scarlet_clock_tower": {
+      "speaker": "Scarlet Devil Clock Tower Pavilion",
+      "facts": [
+        "Gothic lakeside annex of Scarlet Devil Mansion overlooking Misty Lake. Its golden clock face is kept to the millisecond by Head Maid Sakuya Izayoi.",
+        "Students occasionally report the chimes pausing for forty-five seconds right before a 9:00 AM exam — Sakuya denies everything.",
+        "Afternoon Darjeeling tea is served beneath the crimson banners whenever Remilia declares the sun 'sufficiently polite.'"
+      ]
+    },
+    "alice_dollhouse": {
+      "speaker": "Alice Margatroid's Dollhouse Cottage",
+      "facts": [
+        "Cozy half-timbered puppeteering studio nestled in the Forest of Magic. Tiny Shanghai and Hourai dolls wave cheerfully from the front porch!",
+        "Houses the Autonomous Grimoire Puppetry Seminar — please knock twice so the dolls put away their miniature lances before opening the door.",
+        "Marisa insists she only visits to 'compare broom aerodynamics,' though half of Alice's tea biscuits mysteriously vanish each visit."
+      ]
+    },
+    "myouren_bell_pavilion": {
+      "speaker": "Myouren Temple Bell Pavilion (梵鐘 · Case TU-IR-142)",
+      "facts": [
+        "Ancient oxidized-bronze Bonshō bell overlooking Boundary Hall. Ringing it marks the close of eighth period across Gensokyo.",
+        "Central evidence in **Incident Case TU-IR-142**: Bunbunmaru printed 'Late Bell Rings' nine minutes *before* the striker moved, while Keine remembers eating one extra chime!",
+        "Listen closely — a faint golden resonance still ripples out across the courtyard every few seconds."
+      ]
+    },
+    "hisoutensoku_statue": {
+      "speaker": "Hisoutensoku Giant Automaton Monument",
+      "facts": [
+        "A '100% peaceful, totally inflatable-free meteorological observation monument' jointly engineered by Nitori Kawashiro and Kanako Yasaka.",
+        "Its amber visor pulses softly whenever Youkai Mountain wind-power hits peak load — and occasionally vents cucumber-scented steam.",
+        "Sanae maintains a three-binder enthusiast club dedicated to calculating its theoretical rocket-punch delta-v."
+      ]
+    },
+    "saigyou_gazebo": {
+      "speaker": "Saigyou Sakura Tea Gazebo",
+      "facts": [
+        "Graceful blossom-covered arbor gifted by Hakugyokurou. Lady Yuyuko Saigyouji holds open-air tea and sakura-mochi salons here every afternoon.",
+        "Youmu Konpaku trims every branch with dual-blade precision so petals drift exclusively onto the tea tray, never into the teacups.",
+        "Warning: Leaving unattended bentos on the crimson bench results in immediate, polite disappearance."
+      ]
+    },
+    "dragon_statue": {
+      "speaker": "Human Village Dragon God Statue (龍神像)",
+      "facts": [
+        "Venerated stone monument overlooking the Human Village and Vermilion Bridge. Legend says its golden orb glows brighter whenever an incident begins.",
+        "Freshmen toss lucky charms at the base before the Hieda History Hall Entrance Exam.",
+        "Akyuu notes that the statue has watched over the village longer than any living professor — except possibly Yukari, who refuses to comment."
+      ]
+    },
+    "shrine_water_basin": {
+      "speaker": "Shrine Chōzuya Purification Basin (手水舎)",
+      "facts": [
+        "Cool mountain spring water fed through mossy bamboo spouts. Rinse both hands before approaching the main altar or rolling for spell-card luck!",
+        "Reimu insists students stop scooping water to cool down Marisa's overheated Mini-Hakkero."
+      ]
+    },
+    "onbashira_pillar": {
+      "speaker": "Moriya Sacred Onbashira Pillar (御柱)",
+      "facts": [
+        "One of four colossal cedar pillars bound in golden shimenawa framing Moriya Shrine on Youkai Mountain.",
+        "Kanako delivered all four down the mountain ridge at highway speed during Orientation Week. Repairs to the stone steps took three days."
+      ]
+    },
+    "festival_dango_stall": {
+      "speaker": "Gensokyo Festival Dango & Takoyaki Yatai",
+      "facts": [
+        "Steaming red-and-white festival cart serving tri-color hanami dango, sizzling takoyaki, and honeyed sweet potatoes between lectures!",
+        "Student discount: 50% off if you can dodge three gentle danmaku rings without spilling your skewers."
+      ]
+    },
+    "tea_parasol_set": {
+      "speaker": "Red Wagasa Tea Parasol & Sakura Mochi Seat",
+      "facts": [
+        "Traditional crimson paper umbrella shading a fresh pot of roasted hojicha and pink-white sakura mochi.",
+        "Ranked #1 outdoor study hangout by the Touhou University Student Council (tied with Cirno's Ice Floe, according to Cirno)."
+      ]
+    },
+    "yukari_gap_rift": {
+      "speaker": "Yukari's Floating Boundary Gap (スキマ)",
+      "facts": [
+        "A softly bobbing crimson-ribboned tear in space-time. Yes, the golden eye really did just blink at you.",
+        "A tidy sign pinned to the lace reads: 'Express shortcut to next Thursday — Mind Your Step (Y.Y.).'"
+      ]
+    },
+    "cirno_ice_sculpture": {
+      "speaker": "Cirno's Frozen Frog & '⑨' Ice Trophy",
+      "facts": [
+        "A gleaming solid-ice masterpiece personally sculpted by the Strongest Ice Fairy in Gensokyo!",
+        "Don't worry — the frog inside is totally fine and hops straight back into Misty Lake every afternoon once Suwako glares at Cirno."
+      ]
+    },
+    "kappa_waterwheel": {
+      "speaker": "Genbu Ravine Hydro Waterwheel",
+      "facts": [
+        "Heavy timber paddlewheel churning Genbu Mountain Stream into clean hydro-electricity for Nitori's Kappa Joint Workshop.",
+        "Generates enough torque to power twelve CRT oscilloscopes and one suspiciously loud cucumber slicer."
+      ]
+    },
+    "marisa_broom_rack": {
+      "speaker": "Campus Witch Broom Parking Rack",
+      "facts": [
+        "Designated parking rail for flying brooms. Please tether your broom neatly before entering Voile Library or Boundary Hall!",
+        "Three brooms are currently parked here — one of them is still gently hovering two inches off the ground."
+      ]
+    },
+    "eientei_mortar": {
+      "speaker": "Lunar Rabbit Mochi-Pounding Mortar (臼)",
+      "facts": [
+        "Carved wooden usu mortar engraved with a tiny rabbit silhouette, overflowing with freshly pounded lunar mochi!",
+        "Tewi claims each batch boosts exam stamina; Reisen reminds everyone to check for surprise ginger fillings first."
+      ]
+    },
+    "stone_jizo_statue": {
+      "speaker": "Mossy Roadside Jizō Statue (お地蔵様)",
+      "facts": [
+        "Gentle stone guardian wearing a hand-stitched crimson bib, watching over travelers along the Forest of Magic, Mountain, and Bamboo trails.",
+        "Narumi occasionally waves at passersby from nearby — leave a wildflower for safe passage through the Bamboo Forest of the Lost."
+      ]
+    },
+    "ema_wish_rack": {
+      "speaker": "Shrine Ema Prayer Plaque Rack (絵馬掛け)",
+      "facts": [
+        "Rows of wooden student wish plaques fluttering in the breeze: 'Pass Keine's History Final!' • 'Survive Marisa's Lab Demo!' • 'More Donations Please (R.H.)'.",
+        "One upside-down plaque written in ice-blue crayon reads: 'BE EVEN STRONGER THAN ⑨!!'"
+      ]
+    },
+    "flower_sunflower_patch": {
+      "speaker": "Yuuka's Golden Sunflower Patch",
+      "facts": [
+        "Radiant tall sunflowers swaying gently in the Gensokyo breeze, personally tended under strict Garden-of-the-Sun etiquette.",
+        "Plucking a petal without Yuuka Kazami's written permission is classified by Campus Safety as a Category-5 Incident."
       ]
     }
   }

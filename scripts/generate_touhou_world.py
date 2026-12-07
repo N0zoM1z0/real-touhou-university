@@ -76,8 +76,9 @@ def build_world() -> None:
     # 1. SIX DISTINCT GENSOKYO BIOME BASE LAYERS (ZERO BOSTON GRID!)
     # ========================================================================
     # Default: sunlit Gensokyo Meadow ('G')
-    # NW West edge: Forest of Magic enchanted starry moss ('X')
+    # NW West edge: Forest of Magic enchanted starry moss ('X') extending south to Alice's Dollhouse!
     fill_ellipse(-31, 14, 14, 15, "X")
+    fill(-38, -4, -29, 25, "X")
     fill(-38, 4, -22, 25, "X")
     # NE: Youkai Mountain Foothills autumn maple highland turf ('Y')
     fill(17, 2, 45, 25, "Y")
@@ -173,37 +174,53 @@ def build_world() -> None:
     fill(-17, -23, -10, -16, "Q")    # Sakura Tea-House Dorm courtyard
     fill(-23, -19, -15, -18, "P")    # Sakura garden footpath connecting Dorm & Shrine
 
-    # --- NW: Forest of Magic & Misty Lake Library Terraces ---
+    # --- NW: Forest of Magic, Misty Lake Library & Scarlet Clock Tower Terraces ---
     fill(-35, 15, -26, 23, "Q")      # Seven-Day Magic Lab starry clearing terrace
     fill(-24, 15, -13, 23, "Q")      # Misty Lake Library lakeside terrace
+    fill(-13, 20, -7, 24, "Q")       # Scarlet Devil Clock Tower lakeside plaza
+    fill(-11, 17, -9, 20, "V")       # Ceremonial steps down from Scarlet Clock Tower
     fill(-36, 7, -30, 14, "Q")       # Scarlet Gatehouse west arrival plaza
     fill(-33, 6, -32, 16, "P")       # Forest footpath from Scarlet Gate to Seven-Day Lab
+    fill(-37, -4, -31, 1, "Q")       # Alice's Dollhouse Forest Glade courtyard!
+    fill(-34, 1, -33, 7, "P")        # Enchanted forest path connecting Alice's Dollhouse to Scarlet Gate
+    fill(-31, -3, -27, -2, "P")      # Forest path linking Alice's Dollhouse to Scarlet Lake Bridge
     fill(-12, 14, -5, 19, "Q")       # Misty Lake Gap Station terrace
     # Lakeside wooden pier out to Cirno's Ice Fairy Islet!
     fill(-19, 7, -17, 15, "B")
     fill(-20, 8, -20, 14, "R")
     fill(-16, 8, -16, 14, "R")
 
-    # --- North-Center: Boundary Hall Grand Sanctuary & Hidden Phantasm Gate Cove ---
+    # --- North-Center: Boundary Hall Grand Sanctuary, Myouren Bell Hill & Hidden Phantasm Cove ---
     fill(2, 5, 15, 17, "Q")          # Grand Boundary Hall Stone Plaza
     fill(6, 5, 10, 14, "D")          # Ceremonial raked sand Torii approach to Boundary Hall
     fill(7, 5, 9, 13, "V")           # Central stone steps up to Boundary Hall doors
     set_t(8, 5, "A")                 # Boundary Plaza medallion
+    # Myouren Temple Bronze Bell Pavilion terrace perched north of Boundary Hall!
+    fill(6, 19, 14, 24, "D")         # Serene zen gravel belfry courtyard
+    fill(9, 17, 11, 20, "V")         # Stone steps climbing north from Boundary Plaza to Bell Hill
     # Secret misty path heading north from Boundary Hall & Library to the Phantasm Dream Gate!
     fill(-4, 17, -2, 23, "P")
     fill(-6, 21, 0, 25, "X")         # Mystical starry twilight clearing around Phantasm Gate!
     fill(-4, 21, -2, 24, "D")
 
-    # --- NE: Youkai Mountain Foothills, Kappa Ravine & Moriya Shrine ---
+    # --- NE: Youkai Mountain Foothills, Kappa Ravine, Moriya Shrine & Hisoutensoku Summit ---
     fill(17, 12, 31, 18, "Q")        # Kappa Engineering Workshop riverside terrace
     fill(16, 14, 42, 15, "P")        # Mountain trail along Genbu Ravine
     fill(32, 13, 43, 19, "Q")        # Bunbunmaru Tengu Press overlook terrace
     fill(22, 20, 34, 25, "D")        # Moriya Shrine high mountain raked zen sanctuary!
     fill(26, 15, 28, 22, "V")        # Ceremonial mountain stone steps up to Moriya Shrine
+    fill(36, 20, 42, 24, "Q")        # Hisoutensoku Giant Automaton monument platform!
+    fill(34, 21, 37, 22, "P")        # Mountain trail linking Moriya Shrine to Hisoutensoku Summit
+    fill(38, 18, 40, 21, "V")        # Stone steps up from Tengu Press to Hisoutensoku Summit
     fill(17, 2, 25, 7, "Q")          # Youkai Mountain Gap Station terrace (south of ravine)
     fill(2, 4, 26, 5, "H")           # Promenade from Vermilion Bridge east toward Kappa Bridge & Gap Station
 
-    # --- South-Center: Bustling Human Village & History Quarter ---
+    # --- South-Center & SW: Human Village, Dragon God Square & Saigyou Sakura Gazebo ---
+    fill(-20, -14, -14, -9, "D")     # Saigyou Sakura Tea Gazebo zen blossom court!
+    fill(-18, -9, -16, -7, "P")      # Blossom path from Saigyou Gazebo to Hakurei Sandō
+    fill(-17, -16, -16, -13, "P")    # Blossom path from Saigyou Gazebo to Sakura Dorm
+    fill(7, -5, 13, -1, "Q")         # Human Village Dragon God Riverside Plaza!
+    set_t(10, -5, "A")               # Dragon God Plaza Yin-Yang medallion
     fill(-12, -16, -3, -8, "K")      # Mystia's Night Sparrow cozy lantern dining plaza
     fill(2, -16, 14, -8, "K")        # Hieda History Hall stone courtyard
     fill(-12, -24, -3, -17, "K")     # Kourindou antique appraisal courtyard
@@ -501,6 +518,14 @@ def build_world() -> None:
     )
     add_building("touhou/campus_dorm_east.png", 39, -20, "Bamboo Pavilion Dorm")
 
+    # === 6 NEW ICONIC GENSOKYO CAMPUS LANDMARKS ===
+    add_building("touhou/scarlet_clock_tower.png", -10, 22, "Scarlet Clock Tower")
+    add_building("touhou/alice_dollhouse.png", -34, -2, "Alice's Dollhouse")
+    add_building("touhou/myouren_bell_pavilion.png", 10, 22, "Myouren Bell Pavilion")
+    add_building("touhou/hisoutensoku_statue.png", 39, 22, "Hisoutensoku Monument")
+    add_building("touhou/saigyou_gazebo.png", -17, -11, "Saigyou Sakura Gazebo")
+    add_building("touhou/dragon_statue.png", 10, -3, "Dragon God Statue")
+
     # ========================================================================
     # 6. PLACE ATMOSPHERIC GENSOKYO PROPS (ZERO OVERLAP WITH FACADES/DOORS!)
     # ========================================================================
@@ -565,13 +590,69 @@ def build_world() -> None:
         ],
     })
 
-    # Forest of Magic Glowing Mushroom Groves (around Seven-Day Lab & Phantasm Cove!)
+    # Forest of Magic Glowing Mushroom Groves (around Seven-Day Lab, Alice's Dollhouse & Phantasm Cove!)
     mushrooms = [
         (-36, 17), (-35, 22), (-25, 22), (-36, 12), (-27, 14),
-        (-37, 20), (-5, 24), (0, 24),
+        (-37, 20), (-5, 24), (0, 24), (-37, 0), (-31, 0), (-36, -4),
     ]
     for mx, my in mushrooms:
         add_prop("touhou/props/mushroom_grove.png", mx, my, fp=[[0, 0]])
+
+    # --- 12 NEW ICONIC TOUHOU OUTDOOR PROPS & INTERACTIVE EASTER EGGS ---
+    # 1. Shrine Chōzuya Purification Water Basins (Hakurei Shrine & Moriya Shrine)
+    add_prop("touhou/props/shrine_water_basin.png", -22, -14, fp=[[0, 0], [1, 0]])
+    add_prop("touhou/props/shrine_water_basin.png", 24, 21, fp=[[0, 0], [1, 0]])
+
+    # 2. Moriya Shrine's 4 Towering Sacred Onbashira Pillars!
+    for ox_p, oy_p in [(22, 24), (34, 24), (22, 20), (34, 20)]:
+        add_prop("touhou/props/onbashira_pillar.png", ox_p, oy_p, fp=[[0, 0]])
+
+    # 3. Japanese Festival Dango & Takoyaki Yatai Carts (Village, Boundary Plaza & Hakurei Approach!)
+    add_prop("touhou/props/festival_dango_stall.png", -4, -14, fp=[[0, 0], [1, 0]])
+    add_prop("touhou/props/festival_dango_stall.png", 13, 8, fp=[[0, 0], [1, 0]])
+    add_prop("touhou/props/festival_dango_stall.png", -30, -14, fp=[[0, 0], [1, 0]])
+
+    # 4. Red Wagasa Tea Parasols & Sakura Mochi Seats (Gazebo, Eientei, Village & Scarlet Shore!)
+    for tx, ty in [(-15, -13), (-19, -13), (32, -8), (40, -8), (-11, -13), (-12, 20)]:
+        add_prop("touhou/props/tea_parasol_set.png", tx, ty, fp=[[0, 0]])
+
+    # 5. Yukari's Bobbing, Blinking Floating Boundary Gaps (Phantasm Cove, Bell Hill & False Clearing!)
+    for gx_r, gy_r in [(-6, 21), (5, 20), (25, -23)]:
+        add_prop("touhou/props/yukari_gap_rift.png", gx_r, gy_r, fp=[[0, 0]], layer=19)
+
+    # 6. Cirno's Sparkling Frozen Frog & "9" Ice Sculptures (Ice Fairy Islet & Misty Lake Shore!)
+    add_prop("touhou/props/cirno_ice_sculpture.png", -16, 5, fp=[[0, 0]])
+    add_prop("touhou/props/cirno_ice_sculpture.png", -14, 15, fp=[[0, 0]])
+
+    # 7. Genbu Ravine Wooden Hydro Waterwheels beside Kappa Workshop!
+    add_prop("touhou/props/kappa_waterwheel.png", 26, 9, fp=[[0, 0]], layer=17)
+    add_prop("touhou/props/kappa_waterwheel.png", 19, 10, fp=[[0, 0]], layer=17)
+
+    # 8. Witch Broom Parking Racks ("No Low-Altitude Flying Inside!")
+    add_prop("touhou/props/marisa_broom_rack.png", -28, 18, fp=[[0, 0]])
+    add_prop("touhou/props/marisa_broom_rack.png", -22, 18, fp=[[0, 0]])
+    add_prop("touhou/props/marisa_broom_rack.png", 4, 9, fp=[[0, 0]])
+
+    # 9. Lunar Rabbit Mochi-Pounding Usu Mortars (Eientei Clinic & Rabbit Express Stop!)
+    add_prop("touhou/props/eientei_mortar.png", 34, -10, fp=[[0, 0]])
+    add_prop("touhou/props/eientei_mortar.png", 38, -10, fp=[[0, 0]])
+    add_prop("touhou/props/eientei_mortar.png", 22, -11, fp=[[0, 0]])
+
+    # 10. Mossy Roadside Stone Jizō Guardian Statues with Red Bibs
+    for jx, jy in [(-31, 6), (31, 16), (25, -10), (-27, -21)]:
+        add_prop("touhou/props/stone_jizo_statue.png", jx, jy, fp=[[0, 0]])
+
+    # 11. Shrine Ema Prayer Plaque Racks (Hakurei Shrine, Moriya Shrine & Hieda Exam Hall!)
+    add_prop("touhou/props/ema_wish_rack.png", -28, -14, fp=[[0, 0]])
+    add_prop("touhou/props/ema_wish_rack.png", 31, 20, fp=[[0, 0]])
+    add_prop("touhou/props/ema_wish_rack.png", 12, -13, fp=[[0, 0]])
+
+    # 12. Yuuka's Radiant Golden Sunflower & Wildflower Meadow Patches
+    for fx, fy in [
+        (4, -3), (15, -3), (-15, -5), (-35, -6), (29, 2),
+        (42, 2), (-6, 11), (15, 20), (42, -15), (-17, -24),
+    ]:
+        add_prop("touhou/props/flower_sunflower_patch.png", fx, fy, fp=[[0, 0]])
 
     # 2-seat Campus Cedar Benches (layer 17 so sitters at layer 25 sort cleanly in front!)
     benches = [
@@ -612,8 +693,8 @@ def build_world() -> None:
 
     # Blazing Autumn Maples (NE Youkai Mountain Foothills & Genbu Ravine!)
     maples = [
-        (19, 19), (22, 24), (34, 24), (36, 20), (44, 19),
-        (44, 13), (31, 14), (18, 11), (43, 24), (24, 9),
+        (19, 19), (21, 25), (35, 25), (36, 20), (44, 19),
+        (44, 13), (31, 14), (18, 11), (43, 24), (29, 10),
         (32, 10), (14, 23),
     ]
     for tx, ty in maples:
@@ -622,7 +703,7 @@ def build_world() -> None:
     # Sacred Mountain Cedar Trees (Shrine sanctuaries, Forest of Magic perimeter & Phantasm Cove!)
     cedars = [
         (-37, -18), (-37, -24), (-36, -6), (-37, 15), (-37, 24),
-        (-8, 24), (2, 24), (17, 24), (44, 22), (44, 3),
+        (-13, 25), (2, 24), (17, 24), (44, 22), (44, 3),
         (-28, 24), (-20, 24),
     ]
     for tx, ty in cedars:
@@ -785,6 +866,12 @@ def build_world() -> None:
         {"name": "Suzunaan Bookshop", "x": 8, "y": -23},
         {"name": "Eientei Lunar Clinic", "x": 36, "y": -11},
         {"name": "False Clearing (Bamboo Forest)", "x": 27, "y": -21},
+        {"name": "Scarlet Clock Tower", "x": -10, "y": 19},
+        {"name": "Alice's Dollhouse", "x": -34, "y": -4},
+        {"name": "Myouren Bell Pavilion", "x": 10, "y": 19},
+        {"name": "Hisoutensoku Monument", "x": 39, "y": 19},
+        {"name": "Saigyou Sakura Gazebo", "x": -17, "y": -14},
+        {"name": "Dragon God Square", "x": 10, "y": -5},
     ]
 
     districts = [
