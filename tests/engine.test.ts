@@ -2937,7 +2937,9 @@ describe("Campus Loop Bus Timetable & Autonomous NPC Commuters", () => {
     }
 
     // Place a wandering NPC at stop 0 waiting to ride to stop 2 and simulate one full lap!
-    const waiter = Array.from(room.npcSystem.npcs.values()).find((n) => !n.stationary && n.busState === "none")!;
+    const waiter = Array.from(room.npcSystem.npcs.values()).find(
+      (n) => !n.stationary && n.busState === "none" && n.cableState === "none"
+    )!;
     const stop0 = BUS_STOPS[0]!;
     const stop2 = BUS_STOPS[2]!;
     room.grid.release(waiter.fromX, waiter.fromY, waiter.id);
@@ -2982,5 +2984,134 @@ describe("Campus Loop Bus Timetable & Autonomous NPC Commuters", () => {
     }
     expect(sawWaiterRiding).toBe(true);
     expect(sawWaiterDisembarked).toBe(true);
+  });
+});
+
+describe("Kappa Aerial Cable Car Network & Autonomous NPC Sky Riders", () => {
+  test("4-line aerial network covers all 13 physical towers with walkable drops & 180° cabin schedules", async () => {
+    const {
+      CABLE_LINES,
+      CABINS_PER_LINE,
+      PHYSICAL_CABLE_TOWERS,
+      decodeNpcCable,
+      encodeNpcCableFlags,
+      findCableLinesAtTower,
+      getCableLinePeriod,
+      sampleCableCabinAt,
+    } = await import("../src/shared/cable_schedule");
+
+    const grid = new TownGrid(REAL_WORLD);
+    const ents: Array<{ sprite?: string; x: number; y: number }> = JSON.parse(
+      readFileSync(path.join(CONTENT_DIR, "world/entities.json"), "utf8")
+    );
+    const towerEnts = ents.filter((e) => e.sprite?.includes("kappa_cable_tower"));
+    expect(towerEnts.length).toBe(PHYSICAL_CABLE_TOWERS.length);
+
+    for (const tw of PHYSICAL_CABLE_TOWERS) {
+      expect(grid.isWalkable(tw.dropX, tw.dropY)).toBe(true);
+      expect(towerEnts.some((e) => e.x === tw.x && e.y === tw.y)).toBe(true);
+    }
+
+    // Verify all 4 corner interchange hubs serve 2 lines!
+    for (const hubId of ["cc_forest_nw", "cc_tengu_ne", "cc_onsen_sw", "cc_bamboo_se"]) {
+      const tw = PHYSICAL_CABLE_TOWERS.find((t) => t.id === hubId)!;
+      expect(findCableLinesAtTower(tw.x, tw.y).length).toBe(2);
+    }
+
+    // Verify every line visits 100% of its stations over one period
+    for (const line of CABLE_LINES) {
+      const period = getCableLinePeriod(line.index);
+      const visited = new Set<string>();
+      const steps = 300;
+      for (let i = 0; i < steps; i++) {
+        const t = (i / steps) * period;
+        for (let ci = 0; ci < CABINS_PER_LINE; ci++) {
+          const pose = sampleCableCabinAt(t, line.index, ci);
+          if (pose.atStationId) visited.add(pose.atStationId);
+        }
+      }
+      expect(visited.size).toBe(line.stations.length);
+    }
+
+    // Flag bit-packing round-trip across all 4 lines x 2 cabins
+    for (let li = 0; li < CABLE_LINES.length; li++) {
+      for (let ci = 0; ci < CABINS_PER_LINE; ci++) {
+        const enc = encodeNpcCableFlags(li, ci);
+        const vehicle = (enc.rideBike ? 1 : 0) + (enc.rideMoto ? 2 : 0);
+        const dec = decodeNpcCable(vehicle, enc.stepParity ? 1 : 0);
+        expect(dec).toEqual({ lineIdx: li, cabinIdx: ci });
+      }
+    }
+  });
+
+  test("wandering Touhou NPCs board aerial cable cars, glide overhead without exceeding seat cap, and disembark cleanly", async () => {
+    const { CABLE_LINES, MAX_CABLE_NPC_SEATS, getCableLinePeriod } = await import("../src/shared/cable_schedule");
+    let now = 2_000_000;
+    const room = new TownRoomEngine(REAL_WORLD, REAL_CONFIG, {}, () => now);
+    room.onOpen({ sendText() {}, sendBinary() { return true; }, close() {} });
+    expect(room.npcSystem.cableEnabled).toBe(true);
+
+    // Boot seeds 3 aerial riders with FLAG_IS_NPC | FLAG_SITTING | FLAG_MOVING (distinct from Bus riders!)
+    const bootSkyRiders = Array.from(room.npcSystem.npcs.values()).filter((n) => n.cableState === "riding");
+    expect(bootSkyRiders.length).toBe(3);
+    for (const r of bootSkyRiders) {
+      const flags = room.store.poseFlags[r.id];
+      expect((flags & FLAG_IS_NPC) !== 0).toBe(true);
+      expect((flags & FLAG_SITTING) !== 0).toBe(true);
+      expect((flags & FLAG_MOVING) !== 0).toBe(true);
+      expect(room.grid.getOccupant(r.fromX, r.fromY)).not.toBe(r.id);
+    }
+
+    // Queue a wandering NPC at Line 2 (West Skyway) station 0 -> station 2 and simulate one full cycle!
+    const line2 = CABLE_LINES[2]!;
+    const st0 = line2.stations[0]!;
+    const st2 = line2.stations[2]!;
+    const waiter = Array.from(room.npcSystem.npcs.values()).find(
+      (n) => !n.stationary && n.busState === "none" && n.cableState === "none"
+    )!;
+    room.grid.release(waiter.fromX, waiter.fromY, waiter.id);
+    const waitCell = room.grid.randomWalkableNear(st0.dropX, st0.dropY, 2, waiter.id);
+    expect(room.grid.claim(waitCell.x, waitCell.y, waiter.id)).toBe(true);
+    waiter.x = waiter.fromX = waiter.toX = waitCell.x;
+    waiter.y = waiter.fromY = waiter.toY = waitCell.y;
+    waiter.moving = false;
+    waiter.path.length = 0;
+    waiter.pathIdx = 0;
+    waiter.cableState = "wait_at_tower";
+    waiter.cableLineIdx = line2.index;
+    waiter.cableOriginId = st0.id;
+    waiter.cableDestId = st2.id;
+    waiter.cableFinalPoiX = st2.dropX;
+    waiter.cableFinalPoiY = st2.dropY;
+    waiter.cableStateUntil = now + (getCableLinePeriod(line2.index) + 20) * 1000;
+
+    let sawRiding = false;
+    let sawDisembarked = false;
+    const dt = 0.1;
+    const period = getCableLinePeriod(line2.index);
+    const totalTicks = Math.ceil((period + 15) / dt);
+    for (let i = 0; i < totalTicks; i++) {
+      now += dt * 1000;
+      room.tick(dt, now);
+      // Enforce MAX_CABLE_NPC_SEATS per cabin at every single tick
+      const counts = new Map<string, number>();
+      for (const npc of room.npcSystem.npcs.values()) {
+        if (npc.cableState === "riding") {
+          const k = `${npc.cableLineIdx}:${npc.cableCabinIdx}`;
+          const next = (counts.get(k) ?? 0) + 1;
+          expect(next).toBeLessThanOrEqual(MAX_CABLE_NPC_SEATS);
+          counts.set(k, next);
+        }
+      }
+      if (waiter.cableState === "riding") sawRiding = true;
+      if (sawRiding && waiter.cableState !== "riding") {
+        sawDisembarked = true;
+        expect(Math.hypot(waiter.fromX - st2.dropX, waiter.fromY - st2.dropY)).toBeLessThanOrEqual(5);
+        expect(room.grid.isWalkable(waiter.fromX, waiter.fromY)).toBe(true);
+        break;
+      }
+    }
+    expect(sawRiding).toBe(true);
+    expect(sawDisembarked).toBe(true);
   });
 });

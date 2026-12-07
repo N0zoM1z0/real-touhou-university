@@ -251,6 +251,8 @@ def build_world() -> None:
     fill(26, -3, 34, 2, "G")
     fill(27, -2, 33, 1, "P")
     fill(23, -1, 36, -1, "P")        # Garden stroll path linking Kappa Trail -> Sunflower Field -> Tengu Ridge
+    # East Genbu Ridge Cable Car Overlook landing pad (connected to Tengu Valley Ridge!)
+    fill(39, 0, 42, 1, "P")
 
     # --- SE: Bamboo Forest of the Lost & Eientei Labyrinth (from eientei-map.js!) ---
     # Winding golden earthen bamboo trails: East Gate -> Rabbit Stop -> Lantern Fork -> False Clearing & Eientei!
@@ -728,7 +730,7 @@ def build_world() -> None:
     # 12. Yuuka's Radiant Golden Sunflower & Wildflower Meadow Patches
     for fx, fy in [
         (4, -3), (15, -3), (-15, -5), (-31, -5),
-        (42, 2), (-4, 12), (15, 20), (45, -12), (-17, -24),
+        (44, 1), (-4, 12), (15, 20), (45, -12), (-17, -24),
         # Lush Garden of the Sun sunflower sea cleanly framing Yuuka's Floral Arbor & fences!
         (26, 0), (27, 2), (33, 2), (34, 0), (25, -3), (35, -3),
     ]:
@@ -756,8 +758,15 @@ def build_world() -> None:
     for cx_p, cy_p in [(12, 8), (28, 11), (-22, -16)]:
         add_prop("touhou/props/kappa_catapult.png", cx_p, cy_p, fp=[[0, 0]], layer=19)
 
-    # 14. Kappa Aerial Steam Cable Car Station Towers (2 elevated lines across campus!)
-    for tx_p, ty_p in [(-21, 18), (2, 15), (20, 16), (-21, -9), (4, -9), (30, -11)]:
+    # 14. Kappa Aerial Steam Cable Car Station Towers (4 full-campus lines · 13 towers · 4 interchange hubs!)
+    for tx_p, ty_p in [
+        # North Ridge Express (7-Day Lab <-> Misty Library <-> Boundary Hall <-> Kappa Ravine <-> Tengu Press)
+        (-34, 18), (-21, 18), (2, 15), (20, 16), (42, 17),
+        # Moriya High Ridge & Mid-Campus West/East Scenic Skyway Stations
+        (21, 22), (-32, 1), (41, 1),
+        # South Panorama Line (Hakurei Onsen <-> Hakurei Shrine <-> Human Village <-> Eientei <-> Bamboo Dorm)
+        (-36, -15), (-21, -9), (4, -9), (30, -11), (35, -21),
+    ]:
         add_prop("touhou/props/kappa_cable_tower.png", tx_p, ty_p, fp=[[0, 0]], layer=20)
 
     # 15. Misty Lake & Genbu Stream Wooden Boat Piers (press E to launch a free-roaming rowboat!)

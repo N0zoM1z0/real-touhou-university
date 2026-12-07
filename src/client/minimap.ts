@@ -13,9 +13,16 @@ import { LocalPlayer } from "./player";
 import { SortedPlacement } from "./renderer";
 import { TownConfig, WorldEntityDef } from "./sprites";
 import { BUS_ROUTE_POINTS, BUS_STOPS, type LiveBus } from "./bus";
+import {
+  CABLE_LINES,
+  CABINS_PER_LINE,
+  findCableLinesAtTower,
+  PHYSICAL_CABLE_TOWERS,
+  sampleCableCabinAt,
+} from "../shared/cable_schedule";
 
 interface MapPoi {
-  kind: "enter" | "transit" | "ride" | "scenic";
+  kind: "enter" | "transit" | "ride" | "scenic" | "cable";
   x: number;
   y: number;
   destX: number;
@@ -49,6 +56,7 @@ export interface MinimapCallbacks {
   getPlayer(): LocalPlayer;
   getOutdoorPos?(): Vec2;
   getBuses?(): LiveBus[];
+  getClockSec?(): number;
   getMyId(): number;
   isIndoors(): boolean;
   onWalkTo(dest: Vec2, label: string): boolean;
@@ -107,7 +115,8 @@ export class MinimapController {
       const tile = this.clientToTile(e.clientX, e.clientY);
       const poi = this.findNearbyPoi(tile.x, tile.y, 3.2);
       if (poi) {
-        const icon = poi.kind === "enter" ? "⛩" : poi.kind === "transit" ? "✦" : poi.kind === "scenic" ? "🌸" : "🧹";
+        const icon =
+          poi.kind === "enter" ? "⛩" : poi.kind === "transit" ? "✦" : poi.kind === "scenic" ? "🌸" : poi.kind === "cable" ? "🚠" : "🧹";
         this.hoverText = `${icon} ${poi.fullLabel} — click to walk`;
       } else {
         this.hoverText = `Tile (${tile.x}, ${tile.y}) — click anywhere to walk`;
@@ -359,6 +368,19 @@ export class MinimapController {
       });
     }
 
+    // 5. Kappa Aerial Cable Car Towers (hoverable & click-to-walk across all 4 lines!)
+    for (const tw of PHYSICAL_CABLE_TOWERS) {
+      pois.push({
+        kind: "cable",
+        x: tw.x,
+        y: tw.y,
+        destX: tw.dropX,
+        destY: tw.dropY,
+        shortLabel: tw.shortName,
+        fullLabel: `Cable Car · ${tw.name}`,
+      });
+    }
+
     this.pois = pois;
   }
 
@@ -451,6 +473,34 @@ export class MinimapController {
       bctx.arc(sx, sy, scale >= 4 ? 3.2 : 1.4, 0, Math.PI * 2);
       bctx.fill();
       bctx.stroke();
+    }
+
+    // 4-Line Kappa Aerial Steam Cable Car network lines & 13 station towers!
+    for (const line of CABLE_LINES) {
+      bctx.strokeStyle = line.color;
+      bctx.globalAlpha = scale >= 4 ? 0.78 : 0.55;
+      bctx.lineWidth = scale >= 4 ? 1.8 : 0.9;
+      bctx.beginPath();
+      for (let i = 0; i < line.stations.length; i++) {
+        const st = line.stations[i]!;
+        const px = (st.x - grid.originX + 0.5) * scale;
+        const py = (grid.height - 1 - (st.y - grid.originY) + 0.5) * scale;
+        if (i === 0) bctx.moveTo(px, py);
+        else bctx.lineTo(px, py);
+      }
+      bctx.stroke();
+    }
+    bctx.globalAlpha = 1;
+    for (const tw of PHYSICAL_CABLE_TOWERS) {
+      const tx = (tw.x - grid.originX + 0.5) * scale;
+      const ty = (grid.height - 1 - (tw.y - grid.originY) + 0.5) * scale;
+      const isHub = findCableLinesAtTower(tw.x, tw.y).length > 1;
+      const sz = scale >= 4 ? (isHub ? 3.8 : 3.0) : 1.4;
+      bctx.fillStyle = isHub ? "#fef08a" : "#e0f2fe";
+      bctx.strokeStyle = isHub ? "#0284c7" : "#0f172a";
+      bctx.lineWidth = scale >= 4 ? (isHub ? 1.5 : 1.1) : 0.6;
+      bctx.fillRect(tx - sz, ty - sz, sz * 2, sz * 2);
+      bctx.strokeRect(tx - sz, ty - sz, sz * 2, sz * 2);
     }
     bctx.restore();
 
@@ -633,6 +683,8 @@ export class MinimapController {
           humans++;
           continue;
         }
+        // Skip NPCs currently riding buses/cable cars (already represented by live vehicle markers!)
+        if (r.sitting) continue;
         const cx = (r.x - grid.originX + 0.5) * scale;
         const cy = (grid.height - 1 - (r.y - grid.originY) + 0.5) * scale;
         ctx.fillRect(cx - npcS / 2, cy - npcS / 2, npcS, npcS);
@@ -667,6 +719,24 @@ export class MinimapController {
           ctx.lineWidth = scale >= 4 ? 1.6 : 0.9;
           ctx.beginPath();
           ctx.rect(bx - br, by - br * 0.75, br * 2, br * 1.5);
+          ctx.fill();
+          ctx.stroke();
+        }
+      }
+
+      // Live moving Aerial Kappa Steam Gondolas across all 4 lines!
+      const clockSec = this.cb.getClockSec ? this.cb.getClockSec() : now * 0.001;
+      const cr = scale >= 4 ? 3.1 : 1.5;
+      for (const line of CABLE_LINES) {
+        for (let ci = 0; ci < CABINS_PER_LINE; ci++) {
+          const pose = sampleCableCabinAt(clockSec, line.index, ci);
+          const gx = (pose.x - grid.originX + 0.5) * scale;
+          const gy = (grid.height - 1 - (pose.y - grid.originY) + 0.5) * scale;
+          ctx.fillStyle = line.color;
+          ctx.strokeStyle = "#ffffff";
+          ctx.lineWidth = scale >= 4 ? 1.1 : 0.6;
+          ctx.beginPath();
+          ctx.arc(gx, gy, cr, 0, Math.PI * 2);
           ctx.fill();
           ctx.stroke();
         }

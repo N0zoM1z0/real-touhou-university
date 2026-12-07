@@ -1,4 +1,5 @@
 import { decodeNpcBusSeat } from "../shared/bus_schedule";
+import { decodeNpcCable } from "../shared/cable_schedule";
 import { TownGrid, Vec2 } from "../shared/grid";
 import { allInteriorDoors, InteriorDef, INTERIORS, interiorsVersion } from "../shared/interiors";
 import { Dir, VehicleKind } from "../shared/protocol";
@@ -11,7 +12,7 @@ import { LocalPlayer } from "./player";
 import { SkinDef, SpriteBank, SpriteRef, WorldEntityDef } from "./sprites";
 import { TileMapRenderer } from "./tilemap";
 import { drawOutdoorOverFx, drawOutdoorUnderFx } from "./outdoor_fx";
-import type { TransportController } from "./transport";
+import type { CablePassenger, TransportController } from "./transport";
 import type { BusPassenger, CampusBusSystem } from "./bus";
 
 interface CharSlot {
@@ -666,18 +667,32 @@ export class TownRenderer {
 
     this.activeChars.length = 0;
     const busPassengers: BusPassenger[] = [];
+    const cablePassengers: CablePassenger[] = [];
     let poppingIn = 0;
     for (const r of entities.values()) {
-      // Outdoor NPCs with FLAG_SITTING are riding inside a Campus Loop Bus -> draw them inside the bus windows!
+      // Outdoor NPCs with FLAG_SITTING are riding either a Campus Loop Bus (!moving) or Aerial Cable Car (moving)!
       if (!interior && r.isNpc && r.sitting) {
-        const seat = decodeNpcBusSeat(r.vehicle, r.stepParity);
-        busPassengers.push({
-          busIdx: seat.busIdx,
-          seatIdx: seat.seatIdx,
-          name: r.name,
-          sprite: skins[r.skinIdx % skinCount]?.sprite ?? "characters/player.png",
-          chat: now < r.chatUntil ? r.chatText : "",
-        });
+        const sprite = skins[r.skinIdx % skinCount]?.sprite ?? "characters/player.png";
+        const chat = now < r.chatUntil ? r.chatText : "";
+        if (r.moving) {
+          const cab = decodeNpcCable(r.vehicle, r.stepParity);
+          cablePassengers.push({
+            lineIdx: cab.lineIdx,
+            cabinIdx: cab.cabinIdx,
+            name: r.name,
+            sprite,
+            chat,
+          });
+        } else {
+          const seat = decodeNpcBusSeat(r.vehicle, r.stepParity);
+          busPassengers.push({
+            busIdx: seat.busIdx,
+            seatIdx: seat.seatIdx,
+            name: r.name,
+            sprite,
+            chat,
+          });
+        }
         continue;
       }
       const px = (r.x + 0.5 - originX) * ts;
@@ -906,7 +921,7 @@ export class TownRenderer {
     } else if (!interior) {
       busSystem?.drawBuses(ctx, now, view, grid, sprites, mySpritePath, busPassengers);
       drawOutdoorOverFx(ctx, now, view, grid, pool, count);
-      transport?.drawOverWorld(ctx, now, view, grid, sprites, mySpritePath, local.dir, myName);
+      transport?.drawOverWorld(ctx, now, view, grid, sprites, mySpritePath, local.dir, myName, cablePassengers);
     }
 
     // Nameplates first (all from the shared atlas texture -> batched), then speech bubbles on top

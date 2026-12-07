@@ -9,12 +9,23 @@
  *        altitude perspective scale, shrinking ground shadow, wind speedlines, camera follow,
  *        and starburst landing shockwave + flight distance toast!
  *   2. Live Suspended Kappa Aerial Steam Cable Cars (`kappa_cable_tower.png`):
- *      - Two scenic elevated cable routes crossing Misty Lake, Boundary Hall, Hakurei & Eientei
- *      - Always-running swaying brass-and-cedar gondola cabins gliding across the sky with steam
+ *      - Four scenic elevated cable routes (13 towers, 4 interchange hubs) spanning all 6 districts
+ *      - Always-running swaying brass-and-cedar gondola cabins carrying autonomous Touhou NPC riders
  *      - Board any station tower to ride inside the panoramic cabin high above rooftops!
  *   3. Yukari Boundary Gap Warp (`yukari_gap_rift.png`):
  *      - Swirling crimson-violet fold animation warping between secret Gap Rifts across campus.
  */
+import {
+  ALL_CABLE_STATIONS,
+  CABLE_LINES,
+  CABINS_PER_LINE,
+  findCableLinesAtTower,
+  getCableEtaToStation,
+  PHYSICAL_CABLE_TOWERS,
+  sampleCableCabinAt,
+  type CableLine,
+  type CableStation,
+} from "../shared/cable_schedule";
 import type { TownGrid } from "../shared/grid";
 import { Dir } from "../shared/protocol";
 import { getTileCode, type TileMapData } from "../shared/tiles";
@@ -22,50 +33,25 @@ import type { ViewRect } from "./interiorart/types";
 import { playSfx } from "./sfx";
 import type { SpriteBank } from "./sprites";
 
+export {
+  ALL_CABLE_STATIONS,
+  CABLE_LINES,
+  findCableLinesAtTower,
+  getCableEtaToStation,
+  PHYSICAL_CABLE_TOWERS,
+  type CableLine,
+  type CableStation,
+};
+
 const TS = 32;
 
-export interface CableStation {
-  id: string;
-  lineId: string;
+export interface CablePassenger {
+  lineIdx: number;
+  cabinIdx: number;
   name: string;
-  x: number;
-  y: number;
-  /** Safe walkable tile right next to the station stairs for boarding/disembarking. */
-  dropX: number;
-  dropY: number;
+  sprite: string;
+  chat: string;
 }
-
-export interface CableLine {
-  id: string;
-  name: string;
-  color: string;
-  stations: CableStation[];
-}
-
-export const CABLE_LINES: CableLine[] = [
-  {
-    id: "west_express",
-    name: "Misty Lake Aerial Express",
-    color: "#38bdf8",
-    stations: [
-      { id: "cc_misty_west", lineId: "west_express", name: "Misty Lake Library Deck", x: -21, y: 18, dropX: -21, dropY: 17 },
-      { id: "cc_boundary_n", lineId: "west_express", name: "Boundary Hall North Deck", x: 2, y: 15, dropX: 2, dropY: 14 },
-      { id: "cc_kappa_mtn", lineId: "west_express", name: "Kappa Ravine Summit Deck", x: 20, y: 16, dropX: 20, dropY: 15 },
-    ],
-  },
-  {
-    id: "south_panorama",
-    name: "Hakurei–Bamboo Panorama Line",
-    color: "#f472b6",
-    stations: [
-      { id: "cc_hakurei_s", lineId: "south_panorama", name: "Hakurei Sakura Deck", x: -21, y: -9, dropX: -21, dropY: -10 },
-      { id: "cc_village_c", lineId: "south_panorama", name: "Human Village Square Deck", x: 4, y: -9, dropX: 4, dropY: -10 },
-      { id: "cc_eientei_e", lineId: "south_panorama", name: "Eientei Bamboo Deck", x: 30, y: -11, dropX: 30, dropY: -12 },
-    ],
-  },
-];
-
-export const ALL_CABLE_STATIONS: CableStation[] = CABLE_LINES.flatMap((l) => l.stations);
 
 export const YUKARI_GAPS: Array<{ id: string; name: string; x: number; y: number; dropX: number; dropY: number }> = [
   { id: "gap_phantasm", name: "Phantasm Northern Mist Gap", x: -6, y: 21, dropX: -5, dropY: 21 },
@@ -314,7 +300,15 @@ function drawLotusRowboat(
   ctx.restore();
 }
 
-/** Draw a detailed 16-bit procedural Kappa Aerial Steam Gondola Cabin at (cx, cy). */
+interface GondolaRider {
+  sprites: SpriteBank;
+  sprite: string;
+  dir: Dir;
+  name: string;
+  chat?: string;
+}
+
+/** Draw a detailed 16-bit procedural Kappa Aerial Steam Gondola Cabin at (cx, cy) with up to 2 Touhou riders! */
 function drawGondolaCabin(
   ctx: CanvasRenderingContext2D,
   cx: number,
@@ -322,7 +316,7 @@ function drawGondolaCabin(
   swayRad: number,
   now: number,
   accent: string,
-  rider?: { sprites: SpriteBank; sprite: string; dir: Dir; name: string },
+  riders?: GondolaRider[],
 ): void {
   const t = now * 0.001;
   ctx.save();
@@ -361,19 +355,27 @@ function drawGondolaCabin(
   ctx.fillRect(-16, -6, 32, 24);
   ctx.fillStyle = "#0f2a38";
   ctx.fillRect(-14, -4, 28, 12);
-  ctx.fillStyle = "rgba(125, 211, 252, 0.35)";
+  ctx.fillStyle = riders && riders.length > 0 ? "rgba(254, 240, 138, 0.34)" : "rgba(125, 211, 252, 0.35)";
   ctx.fillRect(-13, -3, 26, 10);
 
-  // Draw the riding player character right inside the panoramic window!
-  if (rider) {
+  // Draw 1 or 2 riding Touhou characters right inside the panoramic cabin window!
+  if (riders && riders.length > 0) {
     ctx.save();
     ctx.beginPath();
     ctx.rect(-14, -6, 28, 15);
     ctx.clip();
-    rider.sprites.drawCharacter(ctx, rider.sprite, 0, 12, rider.dir, false, 0, 0, 0, true, false);
+    if (riders.length === 1) {
+      const r0 = riders[0]!;
+      r0.sprites.drawCharacter(ctx, r0.sprite, 0, 12, r0.dir, false, 0, 0, 0, true, false);
+    } else {
+      const r0 = riders[0]!;
+      const r1 = riders[1]!;
+      r0.sprites.drawCharacter(ctx, r0.sprite, -6, 12, r0.dir, false, 0, 0, 0, true, false);
+      r1.sprites.drawCharacter(ctx, r1.sprite, 6, 12, r1.dir, false, 0, 0, 0, true, false);
+    }
     ctx.restore();
   } else {
-    // Cozy warm cabin interior glow for ambient gondolas
+    // Cozy warm cabin interior glow for empty ambient gondolas
     ctx.fillStyle = "rgba(254, 240, 138, 0.42)";
     ctx.fillRect(-9, -1, 18, 6);
   }
@@ -394,6 +396,51 @@ function drawGondolaCabin(
   ctx.fillRect(-2, 18, 4, 3);
 
   ctx.restore();
+
+  // Crisp non-rotated nameplate & live aerial banter bubble above occupied gondolas!
+  if (riders && riders.length > 0) {
+    const rx = Math.round(cx);
+    const ry = Math.round(cy);
+    ctx.save();
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    const label = riders
+      .map((r) => (riders.length > 1 ? r.name.split(" ")[0] ?? r.name : r.name))
+      .filter((s) => s.trim().length > 0)
+      .join(" · ");
+    if (label.length > 0) {
+      ctx.font = "600 8px system-ui, sans-serif";
+      const nw = ctx.measureText(label).width;
+      ctx.fillStyle = "rgba(15, 23, 42, 0.78)";
+      ctx.fillRect(rx - nw / 2 - 4, ry - 35, nw + 8, 11);
+      ctx.fillStyle = "#e0f2fe";
+      ctx.fillText(label, rx, ry - 29.5);
+    }
+
+    const speaker = riders.find((r) => r.chat && r.chat.length > 0);
+    if (speaker?.chat) {
+      const prefix = riders.length > 1 ? `${speaker.name.split(" ")[0]}: ` : "";
+      const raw = `${prefix}${speaker.chat}`;
+      const msg = raw.length > 44 ? raw.slice(0, 43) + "…" : raw;
+      ctx.font = "600 8.5px system-ui, sans-serif";
+      const cw = ctx.measureText(msg).width;
+      const bw = cw + 12;
+      const bh = 15;
+      const bx = rx - bw / 2;
+      const by = ry - 54;
+      ctx.fillStyle = "rgba(255, 255, 255, 0.94)";
+      ctx.strokeStyle = "#334155";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      if (typeof ctx.roundRect === "function") ctx.roundRect(bx, by, bw, bh, 5);
+      else ctx.rect(bx, by, bw, bh);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = "#0f172a";
+      ctx.fillText(msg, rx, by + bh / 2 + 0.5);
+    }
+    ctx.restore();
+  }
 }
 
 export class TransportController {
@@ -421,6 +468,9 @@ export class TransportController {
   private flySpin = 0;
 
   // Cable car ride state
+  private lastClockSec = 0;
+  private cachedGrid: TownGrid | null = null;
+  private cachedLinePts: Array<Array<{ px: number; py: number }>> = [];
   private rideLine: CableLine | null = null;
   private rideWaypoints: Array<{ x: number; y: number }> = [];
   private rideDropX = 0;
@@ -1024,7 +1074,23 @@ export class TransportController {
     }
   }
 
-  /** Render ALL elevated cables, swaying ambient & player gondolas, catapult aiming arc, airborne player & bursts! */
+  /** Synchronize the shared deterministic server clock for scheduled aerial gondolas & NPC riders. */
+  setClockSec(clockSec: number): void {
+    this.lastClockSec = clockSec;
+  }
+
+  /**
+   * Walkable ground AOI sync anchor while riding a cross-campus cable car (returns `null` once
+   * within 6 tiles of the destination drop so `onArrive` never hits the 600ms server rate limit).
+   */
+  getCableAoiSyncTarget(grid: TownGrid): { x: number; y: number } | null {
+    if (this.mode !== "cablecar") return null;
+    if (Math.hypot(this.rideCurX - this.rideDropX, this.rideCurY - this.rideDropY) <= 6) return null;
+    const safe = snapWalkable(grid, this.rideCurX, this.rideCurY, 6);
+    return safe.ok ? { x: safe.x, y: safe.y } : null;
+  }
+
+  /** Render ALL elevated cables, scheduled swaying gondolas (with live Touhou NPC riders!), player gondola, catapult arc & bursts! */
   drawOverWorld(
     ctx: CanvasRenderingContext2D,
     now: number,
@@ -1034,17 +1100,21 @@ export class TransportController {
     playerSprite: string,
     playerDir: Dir,
     playerName: string,
+    cablePassengers?: CablePassenger[],
   ): void {
     const t = now * 0.001;
+    const clockSec = this.lastClockSec > 0 ? this.lastClockSec : t;
     ctx.save();
 
-    // 1. ALWAYS-RUNNING AERIAL KAPPA STEAM CABLE CAR LINES & AMBIENT GONDOLAS!
+    if (this.cachedGrid !== grid) {
+      this.cachedGrid = grid;
+      this.cachedLinePts = CABLE_LINES.map((line) => line.stations.map((s) => tileToPx(s.x, s.y, grid)));
+    }
+
+    // 1a. PASS 1: Draw ALL 4 elevated twin-steel cable lines & ground shadows underneath every gondola!
     const CABLE_H = 68; // Pulley wheel height above tower base
     for (let li = 0; li < CABLE_LINES.length; li++) {
-      const line = CABLE_LINES[li]!;
-      const pts = line.stations.map((s) => tileToPx(s.x, s.y, grid));
-
-      // Draw ground shadow cable + suspended twin steel cables with subtle catenary sag
+      const pts = this.cachedLinePts[li]!;
       for (let i = 0; i < pts.length - 1; i++) {
         const a = pts[i]!;
         const b = pts[i + 1]!;
@@ -1064,7 +1134,7 @@ export class TransportController {
         ctx.quadraticCurveTo(mx, my + 8, b.px, b.py - 4);
         ctx.stroke();
 
-        // Twin overhead steel cables (upper & lower return line)
+        // Twin overhead steel cables (quadratic Bezier with control-point +14 has midpoint sag 2 * 14 * u * (1 - u)!)
         ctx.strokeStyle = "rgba(30, 41, 59, 0.85)";
         ctx.lineWidth = 2;
         ctx.beginPath();
@@ -1078,29 +1148,49 @@ export class TransportController {
         ctx.moveTo(a.px, a.py - CABLE_H + 4);
         ctx.quadraticCurveTo(mx, my - CABLE_H + 18, b.px, b.py - CABLE_H + 4);
         ctx.stroke();
+      }
+    }
 
-        // Always-running ambient swaying Kappa Gondola Cabin gliding back & forth on each span!
-        const pingPong = 0.5 - 0.5 * Math.cos(t * (0.28 + li * 0.05) + i * 2.1 + li * 1.4);
-        const gx = a.px + (b.px - a.px) * pingPong;
-        const sag = 4 * 14 * pingPong * (1 - pingPong);
-        const gyBase = a.py + (b.py - a.py) * pingPong;
+    // 1b. PASS 2: Draw all 8 deterministic scheduled Kappa Steam Gondolas (with live Touhou NPC riders!)
+    for (let li = 0; li < CABLE_LINES.length; li++) {
+      const line = CABLE_LINES[li]!;
+      for (let ci = 0; ci < CABINS_PER_LINE; ci++) {
+        const pose = sampleCableCabinAt(clockSec, li, ci);
+        const curPx = tileToPx(pose.x, pose.y, grid);
+        // Exact quadratic Bezier curve height: 2 * controlOffset * u * (1 - u) = 28 * u * (1 - u)
+        const sag = 28 * pose.segT * (1 - pose.segT);
+        const gx = curPx.px;
+        const gyBase = curPx.py;
         const gyCabin = gyBase - CABLE_H + sag + 22;
-        if (gx + 40 >= view.minX && gx - 40 <= view.maxX && gyBase + 30 >= view.minY && gyCabin - 40 <= view.maxY) {
-          // Gondola shadow on ground far below
-          ctx.fillStyle = "rgba(15, 23, 42, 0.2)";
-          ctx.beginPath();
-          ctx.ellipse(gx, gyBase - 2, 14, 6, 0, 0, Math.PI * 2);
-          ctx.fill();
-          const sway = Math.sin(t * 2.4 + i + li) * 0.06;
-          drawGondolaCabin(ctx, gx, gyCabin, sway, now, line.color);
+        if (gx + 56 < view.minX || gx - 56 > view.maxX || gyBase + 36 < view.minY || gyCabin - 64 > view.maxY) continue;
+
+        // Gondola shadow on ground far below
+        ctx.fillStyle = "rgba(15, 23, 42, 0.2)";
+        ctx.beginPath();
+        ctx.ellipse(gx, gyBase - 2, 14, 6, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Collect live Touhou NPC passengers riding inside cabin (li, ci)
+        let riders: GondolaRider[] | undefined;
+        if (cablePassengers && cablePassengers.length > 0) {
+          for (let pi = 0; pi < cablePassengers.length; pi++) {
+            const p = cablePassengers[pi]!;
+            if (p.lineIdx !== li || p.cabinIdx !== ci) continue;
+            if (!riders) riders = [];
+            if (riders.length < 2) {
+              riders.push({ sprites, sprite: p.sprite, dir: Dir.Down, name: p.name, chat: p.chat });
+            }
+          }
         }
+        const sway = Math.sin(t * 2.4 + ci * 1.9 + li) * (pose.speed > 0.2 ? 0.065 : 0.02);
+        drawGondolaCabin(ctx, gx, gyCabin, sway, now, line.color, riders);
       }
     }
 
     // 2. PLAYER-RIDDEN KAPPA GONDOLA CABIN!
     if (this.mode === "cablecar" && this.rideLine) {
       const curPx = tileToPx(this.rideCurX, this.rideCurY, grid);
-      const sag = 4 * 14 * this.rideSegT * (1 - this.rideSegT);
+      const sag = 28 * this.rideSegT * (1 - this.rideSegT);
       const cabinY = curPx.py - CABLE_H + sag + 22;
       // Ground shadow
       ctx.fillStyle = "rgba(15, 23, 42, 0.28)";
@@ -1108,12 +1198,9 @@ export class TransportController {
       ctx.ellipse(curPx.px, curPx.py - 2, 16, 7, 0, 0, Math.PI * 2);
       ctx.fill();
       const sway = Math.sin(t * 3.1) * 0.08;
-      drawGondolaCabin(ctx, curPx.px, cabinY, sway, now, "#facc15", {
-        sprites,
-        sprite: playerSprite,
-        dir: Dir.Down,
-        name: playerName,
-      });
+      drawGondolaCabin(ctx, curPx.px, cabinY, sway, now, "#facc15", [
+        { sprites, sprite: playerSprite, dir: Dir.Down, name: playerName },
+      ]);
     }
 
     // 3. KAPPA CATAPULT REAL-TIME 3D PARABOLIC AIMING ARC & LANDING RETICLE!

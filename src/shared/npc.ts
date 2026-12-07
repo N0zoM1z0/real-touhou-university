@@ -15,6 +15,18 @@ import {
   MAX_BUS_NPC_SEATS,
   sampleBusAt,
 } from "./bus_schedule";
+import {
+  CABLE_LINES,
+  CABINS_PER_LINE,
+  CableCabinPose,
+  encodeNpcCableFlags,
+  findCableStationById,
+  getCableEtaToStation,
+  getCableLinePeriod,
+  MAX_CABLE_NPC_SEATS,
+  PHYSICAL_CABLE_TOWERS,
+  sampleCableCabinAt,
+} from "./cable_schedule";
 import { WorldStore } from "./ecs";
 import { TownGrid, Vec2, WorldData } from "./grid";
 import {
@@ -87,7 +99,19 @@ const BUS_ONBOARD_BANTER_LINES = [
   "Crossing the Scarlet Lake Bridge on wheels feels classy!",
 ];
 
+const CABLE_ONBOARD_BANTER_LINES = [
+  "Misty Lake sparkles like a sapphire from up here!",
+  "Look down—you can see the Campus Bus rolling below!",
+  "わーい！幻想郷が一望できるよ〜 (What a panoramic sky view!)",
+  "Nitori's steam gondola beats climbing Youkai Mountain on foot!",
+  "空中散歩、最高だね〜 (Best aerial stroll across campus!)",
+  "Careful not to drop your grimoire over Boundary Hall!",
+  "Even better than flying a broom—and zero wind in my hair~",
+  "カッパのロープウェイ、揺れが心地いい〜 (So cozy up in the sky!)",
+];
+
 export type NpcBusState = "none" | "walk_to_stop" | "wait_at_stop" | "riding" | "walk_to_poi";
+export type NpcCableState = "none" | "walk_to_tower" | "wait_at_tower" | "riding" | "walk_to_poi";
 
 export interface ServerNpc {
   id: number;
@@ -127,6 +151,17 @@ export interface ServerNpc {
   busStateUntil: number;
   busCooldownUntil: number;
   busBanterCooldownUntil: number;
+  // Multi-modal Kappa Aerial Cable Car commuter FSM
+  cableState: NpcCableState;
+  cableLineIdx: number;
+  cableCabinIdx: number;
+  cableOriginId: string;
+  cableDestId: string;
+  cableFinalPoiX: number;
+  cableFinalPoiY: number;
+  cableStateUntil: number;
+  cableCooldownUntil: number;
+  cableBanterCooldownUntil: number;
 }
 
 export class NpcSystem {
@@ -137,6 +172,7 @@ export class NpcSystem {
   npcSpeed = 2.2;
   pois: NpcPoi[] = [];
   busEnabled = false;
+  cableEnabled = false;
 
   constructor(
     private store: WorldStore,
@@ -154,6 +190,7 @@ export class NpcSystem {
     this.repathCursor = 0;
     this.pois = config.pois ? [...config.pois] : [];
     this.busEnabled = BUS_STOPS.every((s) => grid.isWalkable(s.x, s.y) && grid.isWalkable(s.dropX, s.dropY));
+    this.cableEnabled = PHYSICAL_CABLE_TOWERS.every((t) => grid.isWalkable(t.dropX, t.dropY));
     let npcId = 1;
     const skins = [...config.playableSkins];
 
@@ -211,6 +248,16 @@ export class NpcSystem {
         busStateUntil: 0,
         busCooldownUntil: 0,
         busBanterCooldownUntil: 0,
+        cableState: "none",
+        cableLineIdx: -1,
+        cableCabinIdx: -1,
+        cableOriginId: "",
+        cableDestId: "",
+        cableFinalPoiX: pos.x,
+        cableFinalPoiY: pos.y,
+        cableStateUntil: 0,
+        cableCooldownUntil: 0,
+        cableBanterCooldownUntil: 0,
       };
       this.npcs.set(id, npc);
       this.npcList.push(npc);
@@ -287,6 +334,16 @@ export class NpcSystem {
         busStateUntil: 0,
         busCooldownUntil: 0,
         busBanterCooldownUntil: 0,
+        cableState: "none",
+        cableLineIdx: -1,
+        cableCabinIdx: -1,
+        cableOriginId: "",
+        cableDestId: "",
+        cableFinalPoiX: cell.x,
+        cableFinalPoiY: cell.y,
+        cableStateUntil: 0,
+        cableCooldownUntil: 0,
+        cableBanterCooldownUntil: 0,
       };
       this.npcs.set(id, npc);
       this.npcList.push(npc);
@@ -332,6 +389,40 @@ export class NpcSystem {
         }
       }
     }
+
+    // Seed initial live Aerial Cable Car passengers across the 4 lines so sky gondolas feel alive immediately!
+    if (this.cableEnabled && this.pois.length > 0) {
+      const wanderers = this.npcList.filter((n) => !n.stationary && n.busState === "none");
+      // Skip wanderers[0] (overall index 0) and seed 3 aerial riders on lines 0, 1, 2!
+      const seedSpecs: Array<{ wIdx: number; lineIdx: number; cabinIdx: number }> = [
+        { wIdx: 3, lineIdx: 0, cabinIdx: 0 },
+        { wIdx: 5, lineIdx: 1, cabinIdx: 1 },
+        { wIdx: 7, lineIdx: 2, cabinIdx: 0 },
+      ];
+      for (const spec of seedSpecs) {
+        const rider = wanderers[spec.wIdx];
+        const line = CABLE_LINES[spec.lineIdx];
+        if (!rider || !line || line.stations.length < 2) continue;
+        const pose = sampleCableCabinAt(0, spec.lineIdx, spec.cabinIdx);
+        const ground = this.nearestWalkableUnder(grid, pose.x, pose.y, rider.fromX, rider.fromY);
+        const destSt = line.stations.find((s) => s.id !== (pose.atStationId ?? pose.nextStationId)) ?? line.stations[line.stations.length - 1]!;
+        grid.release(rider.fromX, rider.fromY, rider.id);
+        rider.cableState = "riding";
+        rider.cableLineIdx = spec.lineIdx;
+        rider.cableCabinIdx = spec.cabinIdx;
+        rider.cableOriginId = pose.atStationId ?? line.stations[0]!.id;
+        rider.cableDestId = destSt.id;
+        rider.cableFinalPoiX = destSt.dropX;
+        rider.cableFinalPoiY = destSt.dropY;
+        rider.cableStateUntil = now + (getCableLinePeriod(spec.lineIdx) + 12) * 1000;
+        rider.cableBanterCooldownUntil = now + 6000 + spec.lineIdx * 4500;
+        rider.x = rider.fromX = rider.toX = ground.x;
+        rider.y = rider.fromY = rider.toY = ground.y;
+        rider.dir = pose.dir;
+        rider.moving = false;
+        this.syncToStore(rider, now);
+      }
+    }
   }
 
   clear(): void {
@@ -367,6 +458,13 @@ export class NpcSystem {
         npc.busSeat = -1;
       } else if (npc.busState !== "none") {
         npc.busState = "none";
+      }
+      if (npc.cableState === "riding") {
+        npc.cableState = "none";
+        npc.cableLineIdx = -1;
+        npc.cableCabinIdx = -1;
+      } else if (npc.cableState !== "none") {
+        npc.cableState = "none";
       }
       if (npc.moving) {
         npc.moving = false;
@@ -428,7 +526,7 @@ export class NpcSystem {
     const npc = this.npcs.get(npcId);
     if (!npc) return false;
     if (active) {
-      if (npc.busState === "riding") return false;
+      if (npc.busState === "riding" || npc.cableState === "riding") return false;
       // If interrupting peer NPC chat, release the peer NPC too
       if (npc.talkWithId > 0 && npc.talkWithId <= MAX_NPC_ID) {
         const peer = this.npcs.get(npc.talkWithId);
@@ -451,6 +549,11 @@ export class NpcSystem {
       npc.talkUntil = now + 60_000; // Safety cap so NPCs can never freeze forever
       npc.path.length = 0;
       npc.pathIdx = 0;
+      if (npc.busState === "walk_to_stop") npc.busState = "none";
+      if (npc.cableState === "walk_to_tower") {
+        npc.cableState = "none";
+        npc.cableLineIdx = -1;
+      }
       npc.dir = vecToDir(playerX - npc.x, playerY - npc.y, npc.dir);
       this.syncToStore(npc, now);
       return true;
@@ -491,6 +594,124 @@ export class NpcSystem {
       if ((usedMask & (1 << s)) === 0) return s;
     }
     return -1;
+  }
+
+  private countTowerWaiters(towerId: string): number {
+    let count = 0;
+    for (let i = 0; i < this.npcList.length; i++) {
+      const n = this.npcList[i]!;
+      if ((n.cableState === "wait_at_tower" || n.cableState === "walk_to_tower") && n.cableOriginId === towerId) {
+        count++;
+      }
+    }
+    return count;
+  }
+
+  private countCableCabinRiders(lineIdx: number, cabinIdx: number): number {
+    let count = 0;
+    for (let i = 0; i < this.npcList.length; i++) {
+      const n = this.npcList[i]!;
+      if (n.cableState === "riding" && n.cableLineIdx === lineIdx && n.cableCabinIdx === cabinIdx) {
+        count++;
+      }
+    }
+    return count;
+  }
+
+  /** Keep an airborne cable-car NPC's AOI anchor on a walkable ground tile directly beneath the cabin. */
+  private nearestWalkableUnder(grid: TownGrid, gx: number, gy: number, fallbackX: number, fallbackY: number): Vec2 {
+    const rx = Math.round(gx);
+    const ry = Math.round(gy);
+    if (grid.isWalkable(rx, ry)) return { x: rx, y: ry };
+    const found = grid.findNearestWalkable(rx, ry, 8);
+    if (found) return found;
+    return { x: fallbackX, y: fallbackY };
+  }
+
+  /**
+   * Multi-modal aerial cable car planner: checks all 4 Kappa Cable Car lines for a convenient
+   * origin/destination tower pair that brings the NPC closer to `poi` (plus scenic sky rides!).
+   */
+  private tryPlanCableTrip(
+    npc: ServerNpc,
+    poi: NpcPoi,
+    grid: TownGrid,
+    now: number,
+    clockSec: number,
+    onPeerChat?: (id: number, name: string, text: string, x: number, y: number) => void
+  ): Vec2[] | "wait_here" | null {
+    if (!this.cableEnabled || now < npc.cableCooldownUntil) return null;
+    const directDist = Math.hypot(poi.x - npc.fromX, poi.y - npc.fromY);
+    if (directDist < 12) return null;
+
+    let best: {
+      lineIdx: number;
+      orig: (typeof CABLE_LINES)[number]["stations"][number];
+      dest: (typeof CABLE_LINES)[number]["stations"][number];
+      score: number;
+    } | null = null;
+
+    for (let li = 0; li < CABLE_LINES.length; li++) {
+      const line = CABLE_LINES[li]!;
+      let orig = line.stations[0]!;
+      let origD = Infinity;
+      let dest = line.stations[0]!;
+      let destD = Infinity;
+      for (const st of line.stations) {
+        const d0 = Math.hypot(st.dropX - npc.fromX, st.dropY - npc.fromY);
+        if (d0 < origD) { origD = d0; orig = st; }
+        const d1 = Math.hypot(st.dropX - poi.x, st.dropY - poi.y);
+        if (d1 < destD) { destD = d1; dest = st; }
+      }
+      if (orig.id === dest.id) continue;
+      if (origD > 20 || destD > 22) continue;
+      if (this.countTowerWaiters(orig.id) >= 2) continue;
+      const savedWalk = directDist - (origD + destD);
+      if (savedWalk < 3 && Math.random() > 0.25) continue;
+      const waitSec = getCableEtaToStation(clockSec, li, orig.id);
+      const score = origD + destD + waitSec * 0.6;
+      if (!best || score < best.score) {
+        best = { lineIdx: li, orig, dest, score };
+      }
+    }
+
+    if (!best) return null;
+    const alreadyAtTower = Math.hypot(best.orig.dropX - npc.fromX, best.orig.dropY - npc.fromY) <= 2.6;
+    let path: Vec2[] | null = null;
+    if (!alreadyAtTower) {
+      const target = grid.randomWalkableNear(best.orig.dropX, best.orig.dropY, 2, npc.id);
+      if (target.x !== npc.fromX || target.y !== npc.fromY) {
+        path = grid.findPath(npc.fromX, npc.fromY, target.x, target.y, npc.id, true, 1600);
+      }
+      if (!path || path.length === 0) return null;
+    }
+
+    npc.cableLineIdx = best.lineIdx;
+    npc.cableOriginId = best.orig.id;
+    npc.cableDestId = best.dest.id;
+    npc.cableFinalPoiX = poi.x;
+    npc.cableFinalPoiY = poi.y;
+
+    if (onPeerChat && now > npc.chatCooldownUntil && Math.random() < 0.35) {
+      npc.chatCooldownUntil = now + 18_000;
+      const line =
+        Math.random() < 0.5
+          ? `Taking the Kappa Cable Car over to ${best.dest.shortName}!`
+          : `ロープウェイで${best.dest.shortName}へ行こう〜 (Sky ride time!)`;
+      onPeerChat(npc.id, npc.name, line, npc.x, npc.y);
+    }
+
+    if (alreadyAtTower) {
+      npc.cableState = "wait_at_tower";
+      npc.cableStateUntil = now + (getCableLinePeriod(best.lineIdx) + 8) * 1000;
+      npc.dir = vecToDir(best.orig.x - npc.fromX, best.orig.y - npc.fromY, npc.dir);
+      this.syncToStore(npc, now);
+      return "wait_here";
+    }
+
+    npc.cableState = "walk_to_tower";
+    npc.cableStateUntil = now + 30_000;
+    return path;
   }
 
   private claimSidewalkNear(grid: TownGrid, gx: number, gy: number, npcId: number): Vec2 | null {
@@ -594,6 +815,13 @@ export class NpcSystem {
     if (this.busEnabled) {
       busPoses = [sampleBusAt(clockSec, 0), sampleBusAt(clockSec, 1)];
     }
+    let cablePoses: CableCabinPose[][] | null = null;
+    if (this.cableEnabled) {
+      cablePoses = CABLE_LINES.map((line) => [
+        sampleCableCabinAt(clockSec, line.index, 0),
+        sampleCableCabinAt(clockSec, line.index, 1),
+      ]);
+    }
 
     // Zero-allocation cooperative gas-metered loop (40k steps / 12ms budget)
     let stepsLeft = 40000;
@@ -617,6 +845,119 @@ export class NpcSystem {
           continue;
         }
         if (npc.stationary) continue;
+
+        // ── State A2: Currently RIDING inside a swaying Kappa Aerial Cable Car! ──
+        if (npc.cableState === "riding" && cablePoses && npc.cableLineIdx >= 0 && npc.cableLineIdx < CABLE_LINES.length) {
+          if (npc.thoughtUntil > 0 && now >= npc.thoughtUntil) {
+            npc.thoughtUntil = 0;
+          }
+          const cabin = cablePoses[npc.cableLineIdx]![npc.cableCabinIdx & 1]!;
+          npc.dir = cabin.dir;
+          // Update coarse walkable ground AOI anchor every ~4 tiles (client renders 60fps cabin analytically!)
+          const anchorDist = Math.hypot(cabin.x - npc.fromX, cabin.y - npc.fromY);
+          if (anchorDist >= 4.0) {
+            const ground = this.nearestWalkableUnder(grid, cabin.x, cabin.y, npc.fromX, npc.fromY);
+            npc.x = npc.fromX = npc.toX = ground.x;
+            npc.y = npc.fromY = npc.toY = ground.y;
+          }
+
+          // Disembark cleanly when the gondola arrives at our destination tower (or safety timeout at any tower)
+          const timedOut = now >= npc.cableStateUntil;
+          const arrivedDest = cabin.atStationId === npc.cableDestId && cabin.dwellLeft > 0;
+          const emergencyExit = timedOut && cabin.atStationId !== null;
+          if (arrivedDest || emergencyExit) {
+            const destSt = findCableStationById(npc.cableLineIdx, cabin.atStationId ?? npc.cableDestId);
+            const drop = destSt
+              ? this.claimSidewalkNear(grid, destSt.dropX, destSt.dropY, npc.id)
+              : this.claimSidewalkNear(grid, npc.fromX, npc.fromY, npc.id);
+            if (drop) {
+              npc.cableState = "walk_to_poi";
+              npc.cableLineIdx = -1;
+              npc.cableCabinIdx = -1;
+              npc.cableCooldownUntil = now + 20_000 + Math.random() * 22_000;
+              npc.x = npc.fromX = npc.toX = drop.x;
+              npc.y = npc.fromY = npc.toY = drop.y;
+              npc.moving = false;
+              npc.stepProgress = 0;
+              npc.pauseUntil = now + 450 + Math.random() * 600;
+              this.syncToStore(npc, now);
+              if (onPeerChat && destSt && Math.random() < 0.45) {
+                const msg =
+                  Math.random() < 0.5
+                    ? `Landed at ${destSt.shortName} Deck! What a view~`
+                    : `到着〜！(${destSt.shortName} Deck!)`;
+                onPeerChat(npc.id, npc.name, msg, npc.x, npc.y);
+              }
+              continue;
+            }
+          }
+
+          // Occasional scenic aerial Touhou banter right from the sky gondola!
+          if (onPeerChat && cabin.speed > 1.5 && now >= npc.cableBanterCooldownUntil && Math.random() < dt * 0.065) {
+            npc.cableBanterCooldownUntil = now + 16_000 + Math.random() * 14_000;
+            const line = CABLE_ONBOARD_BANTER_LINES[Math.floor(Math.random() * CABLE_ONBOARD_BANTER_LINES.length)]!;
+            onPeerChat(npc.id, npc.name, line, npc.x, npc.y);
+          }
+
+          this.syncToStore(npc, now);
+          continue;
+        }
+
+        // ── State B2: Waiting politely at a Kappa Cable Car Station Tower ──
+        if (npc.cableState === "wait_at_tower" && cablePoses && npc.cableLineIdx >= 0 && npc.cableLineIdx < CABLE_LINES.length) {
+          if (npc.thoughtUntil > 0 && now >= npc.thoughtUntil) {
+            npc.thoughtUntil = 0;
+            this.syncToStore(npc, now);
+          }
+          const origSt = findCableStationById(npc.cableLineIdx, npc.cableOriginId);
+          if (!origSt || now >= npc.cableStateUntil) {
+            npc.cableState = "none";
+            npc.cableLineIdx = -1;
+            npc.cableCooldownUntil = now + 14_000;
+            npc.pauseUntil = now + 400;
+          } else {
+            let boarded = false;
+            const lineCabins = cablePoses[npc.cableLineIdx]!;
+            for (let ci = 0; ci < CABINS_PER_LINE; ci++) {
+              const cabin = lineCabins[ci]!;
+              if (cabin.atStationId === origSt.id && cabin.dwellLeft >= 0.35) {
+                if (this.countCableCabinRiders(npc.cableLineIdx, ci) < MAX_CABLE_NPC_SEATS) {
+                  grid.release(npc.fromX, npc.fromY, npc.id);
+                  npc.moving = false;
+                  npc.stepProgress = 0;
+                  npc.path.length = 0;
+                  npc.pathIdx = 0;
+                  npc.cableState = "riding";
+                  npc.cableCabinIdx = ci;
+                  npc.cableStateUntil = now + (getCableLinePeriod(npc.cableLineIdx) + 12) * 1000;
+                  const ground = this.nearestWalkableUnder(grid, cabin.x, cabin.y, npc.fromX, npc.fromY);
+                  npc.x = npc.fromX = npc.toX = ground.x;
+                  npc.y = npc.fromY = npc.toY = ground.y;
+                  npc.dir = cabin.dir;
+                  npc.cableBanterCooldownUntil = now + 5_000 + Math.random() * 8_000;
+                  this.syncToStore(npc, now);
+                  if (onPeerChat && Math.random() < 0.48) {
+                    const destSt = findCableStationById(npc.cableLineIdx, npc.cableDestId);
+                    const msg = destSt
+                      ? `Hopping on the gondola to ${destSt.shortName}!`
+                      : "ゴンドラ出発〜！(Up, up and away!)";
+                    onPeerChat(npc.id, npc.name, msg, npc.x, npc.y);
+                  }
+                  boarded = true;
+                  break;
+                }
+              }
+            }
+            if (boarded) continue;
+
+            const wantDir = vecToDir(origSt.x - npc.fromX, origSt.y - npc.fromY, npc.dir);
+            if (wantDir !== npc.dir) {
+              npc.dir = wantDir;
+              this.syncToStore(npc, now);
+            }
+            continue;
+          }
+        }
 
         // ── State A: Currently RIDING inside a Campus Loop Bus ──
         if (npc.busState === "riding" && busPoses && npc.busIdx >= 0 && npc.busIdx < BUS_COUNT) {
@@ -799,6 +1140,10 @@ export class NpcSystem {
             npc.path.length = 0;
             npc.pathIdx = 0;
             if (npc.busState === "walk_to_stop") npc.busState = "none";
+            if (npc.cableState === "walk_to_tower") {
+              npc.cableState = "none";
+              npc.cableLineIdx = -1;
+            }
             npc.pauseUntil = now + 1200 + Math.random() * 1500;
             if (arrivedThisTick) this.syncToStore(npc, now);
           }
@@ -817,6 +1162,19 @@ export class NpcSystem {
             }
             npc.busState = "none";
           }
+          // Arrived at the foot of our chosen Kappa Cable Car tower -> wait for the next gondola!
+          if (npc.cableState === "walk_to_tower") {
+            const origSt = findCableStationById(npc.cableLineIdx, npc.cableOriginId);
+            if (origSt && Math.hypot(origSt.dropX - npc.fromX, origSt.dropY - npc.fromY) <= 3.5) {
+              npc.cableState = "wait_at_tower";
+              npc.cableStateUntil = now + (getCableLinePeriod(npc.cableLineIdx) + 8) * 1000;
+              npc.dir = vecToDir(origSt.x - npc.fromX, origSt.y - npc.fromY, npc.dir);
+              this.syncToStore(npc, now);
+              continue;
+            }
+            npc.cableState = "none";
+            npc.cableLineIdx = -1;
+          }
           this.syncToStore(npc, now);
         }
 
@@ -827,18 +1185,22 @@ export class NpcSystem {
 
         if (now < npc.pauseUntil) continue;
 
-        // Timeout guard for walk_to_stop
+        // Timeout guard for walk_to_stop & walk_to_tower
         if (npc.busState === "walk_to_stop" && now >= npc.busStateUntil) {
           npc.busState = "none";
         }
+        if (npc.cableState === "walk_to_tower" && now >= npc.cableStateUntil) {
+          npc.cableState = "none";
+          npc.cableLineIdx = -1;
+        }
 
         // O(1) peer-chat lookup via grid occupancy on the 12 tiles at Manhattan distance 1..2
-        if (now > npc.chatCooldownUntil && npc.busState === "none") {
+        if (now > npc.chatCooldownUntil && npc.busState === "none" && npc.cableState === "none") {
           for (let oi = 0; oi < 12; oi++) {
             const occId = grid.getOccupant(npc.fromX + PEER_DX[oi], npc.fromY + PEER_DY[oi]);
             if (occId <= npc.id || occId > MAX_NPC_ID) continue;
             const other = this.npcs.get(occId);
-            if (!other || other.stationary || other.moving || other.talkWithId !== 0 || other.busState !== "none") continue;
+            if (!other || other.stationary || other.moving || other.talkWithId !== 0 || other.busState !== "none" || other.cableState !== "none") continue;
             if (now < other.chatCooldownUntil) continue;
 
             const dur = 4500 + Math.random() * 3500;
@@ -874,18 +1236,37 @@ export class NpcSystem {
           if (poiTarget.x !== npc.fromX || poiTarget.y !== npc.fromY) {
             path = grid.findPath(npc.fromX, npc.fromY, poiTarget.x, poiTarget.y, npc.id, true, 1600);
           }
-        } else if (this.pois.length > 0 && Math.random() < 0.62) {
+        } else if (npc.cableState === "walk_to_poi") {
+          // Walk from disembark cable tower deck to final campus POI destination
+          npc.cableState = "none";
+          const poiTarget = grid.randomWalkableNear(npc.cableFinalPoiX, npc.cableFinalPoiY, 3, npc.id);
+          if (poiTarget.x !== npc.fromX || poiTarget.y !== npc.fromY) {
+            path = grid.findPath(npc.fromX, npc.fromY, poiTarget.x, poiTarget.y, npc.id, true, 1600);
+          }
+        } else if (this.pois.length > 0 && Math.random() < 0.64) {
           const poi = this.pois[Math.floor(Math.random() * this.pois.length)]!;
-          // Multi-modal transit choice: take the Grand Campus Loop Bus if faster/worthwhile!
-          const busPlan = this.tryPlanBusTrip(npc, poi, grid, now, clockSec, onPeerChat);
-          if (busPlan === "wait_here") {
+          // Multi-modal transit choice: balance between Kappa Aerial Cable Cars & Grand Campus Loop Bus!
+          const preferCable = Math.random() < 0.52;
+          const firstPlan = preferCable
+            ? this.tryPlanCableTrip(npc, poi, grid, now, clockSec, onPeerChat)
+            : this.tryPlanBusTrip(npc, poi, grid, now, clockSec, onPeerChat);
+          if (firstPlan === "wait_here") {
             continue;
-          } else if (busPlan) {
-            path = busPlan;
+          } else if (firstPlan) {
+            path = firstPlan;
           } else {
-            const poiTarget = grid.randomWalkableNear(poi.x, poi.y, 3, npc.id);
-            if (poiTarget.x !== npc.fromX || poiTarget.y !== npc.fromY) {
-              path = grid.findPath(npc.fromX, npc.fromY, poiTarget.x, poiTarget.y, npc.id, true, 1600);
+            const secondPlan = preferCable
+              ? this.tryPlanBusTrip(npc, poi, grid, now, clockSec, onPeerChat)
+              : this.tryPlanCableTrip(npc, poi, grid, now, clockSec, onPeerChat);
+            if (secondPlan === "wait_here") {
+              continue;
+            } else if (secondPlan) {
+              path = secondPlan;
+            } else {
+              const poiTarget = grid.randomWalkableNear(poi.x, poi.y, 3, npc.id);
+              if (poiTarget.x !== npc.fromX || poiTarget.y !== npc.fromY) {
+                path = grid.findPath(npc.fromX, npc.fromY, poiTarget.x, poiTarget.y, npc.id, true, 1600);
+              }
             }
           }
         }
@@ -931,6 +1312,16 @@ export class NpcSystem {
         (seatBits.rideMoto ? FLAG_RIDE_MOTO : 0) |
         (seatBits.rideBike ? FLAG_RIDE_BIKE : 0) |
         (seatBits.stepParity ? FLAG_STEP_PARITY : 0) |
+        (now < npc.thoughtUntil ? FLAG_THOUGHT : 0);
+    } else if (npc.cableState === "riding") {
+      const cabBits = encodeNpcCableFlags(npc.cableLineIdx, npc.cableCabinIdx);
+      flags =
+        FLAG_IS_NPC |
+        FLAG_SITTING |
+        FLAG_MOVING |
+        (cabBits.rideMoto ? FLAG_RIDE_MOTO : 0) |
+        (cabBits.rideBike ? FLAG_RIDE_BIKE : 0) |
+        (cabBits.stepParity ? FLAG_STEP_PARITY : 0) |
         (now < npc.thoughtUntil ? FLAG_THOUGHT : 0);
     } else {
       flags =

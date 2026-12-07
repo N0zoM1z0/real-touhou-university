@@ -35,7 +35,7 @@ import { playSfx } from "./sfx";
 import { SpriteBank, TownConfig, WorldEntityDef } from "./sprites";
 import { cleanStored, safeLocalGet, safeLocalSet, safeSessionGet, safeSessionSet } from "./stored";
 import { TileMapRenderer } from "./tilemap";
-import { ALL_CABLE_STATIONS, CABLE_LINES, TransportController, YUKARI_GAPS } from "./transport";
+import { findCableLinesAtTower, getCableEtaToStation, TransportController, YUKARI_GAPS } from "./transport";
 import { BUS_STOPS, CampusBusSystem } from "./bus";
 
 function loadImage(src: string): Promise<HTMLImageElement> {
@@ -942,7 +942,7 @@ async function boot(): Promise<void> {
       let riders0 = 0;
       let riders1 = 0;
       for (const e of net.entities.values()) {
-        if (e.isNpc && e.sitting) {
+        if (e.isNpc && e.sitting && !e.moving) {
           if ((e.vehicle & 2) !== 0) riders1++;
           else riders0++;
         }
@@ -1002,28 +1002,46 @@ async function boot(): Promise<void> {
       player.pending = null;
       player.engagedTarget = null;
       player.dir = vecToDir(target.entity.x - player.x, target.entity.y - player.y, player.dir);
-      // Match closest cable station
-      let here = ALL_CABLE_STATIONS[0]!;
-      let bestD = Infinity;
-      for (const st of ALL_CABLE_STATIONS) {
-        const d = Math.hypot(st.x - target.entity.x, st.y - target.entity.y);
-        if (d < bestD) { bestD = d; here = st; }
+      // Match all aerial cable car lines serving this physical tower (supports multi-line Interchange Hubs!)
+      const servings = findCableLinesAtTower(target.entity.x, target.entity.y);
+      const clockSec = net.getBusClockSec(performance.now());
+      const isInterchange = servings.length > 1;
+      const stationTitle = servings[0]?.station.name ?? "Kappa Cable Car Deck";
+
+      // Count live Touhou NPCs currently soaring on each line
+      const ridersPerLine = [0, 0, 0, 0];
+      for (const e of net.entities.values()) {
+        if (e.isNpc && e.sitting && e.moving) {
+          const li = e.vehicle & 3;
+          ridersPerLine[li] = (ridersPerLine[li] ?? 0) + 1;
+        }
       }
-      const line = CABLE_LINES.find((l) => l.id === here.lineId)!;
-      const destOpts = line.stations
-        .filter((s) => s.id !== here.id)
-        .map((dest) => ({
-          prompt: `🚠 Ride to ${dest.name}`,
-          answer: "",
-          onSelect: () => {
-            if (mySitting) standUp(false);
-            if (myVehicle !== 0) setVehicle(0, false);
-            transport.startCableCarRide(here, dest);
-          },
-        }));
+
+      const destOpts = servings.flatMap(({ line, station }) =>
+        line.stations
+          .filter((s) => s.id !== station.id)
+          .map((dest) => ({
+            prompt: isInterchange
+              ? `🚠 [${line.shortName}] Ride to ${dest.name}`
+              : `🚠 Ride to ${dest.name}`,
+            answer: "",
+            onSelect: () => {
+              if (mySitting) standUp(false);
+              if (myVehicle !== 0) setVehicle(0, false);
+              transport.startCableCarRide(station, dest);
+            },
+          }))
+      );
+
+      const statusBits = servings.map(({ line, station }) => {
+        const eta = Math.round(getCableEtaToStation(clockSec, line.index, station.id));
+        const riders = ridersPerLine[line.index] ?? 0;
+        return `${line.shortName} (${eta === 0 ? "BOARDING!" : `next ${eta}s`}${riders > 0 ? ` · ${riders} flying` : ""})`;
+      });
+
       dialogue.open(
-        `🚠 ${line.name}`,
-        `Currently at ${here.name}. Board a swaying brass Kappa Steam Gondola to glide high above Gensokyo:`,
+        isInterchange ? `🚠 Interchange Hub — ${stationTitle}` : `🚠 ${servings[0]?.line.name ?? "Kappa Cable Car"}`,
+        `${isInterchange ? "Multi-line aerial transfer deck! " : `Currently at ${stationTitle}. `}Live cabins: ${statusBits.join(" · ")}. Pick a destination:`,
         [
           ...destOpts,
           {
@@ -1550,8 +1568,12 @@ async function boot(): Promise<void> {
           getConfig: () => config,
           getEntities: () => net.entities,
           getPlayer: () => player,
-          getOutdoorPos: () => (activeInterior ? returnOutdoorPos : player),
+          getOutdoorPos: () =>
+            activeInterior
+              ? returnOutdoorPos
+              : (transport.getCameraTarget() ?? busSystem.getCameraTarget() ?? player),
           getBuses: () => busSystem.buses,
+          getClockSec: () => net.getBusClockSec(performance.now()),
           getMyId: () => net.myId,
           isIndoors: () => Boolean(activeInterior),
           onWalkTo: (dest) => {
@@ -2257,8 +2279,10 @@ async function boot(): Promise<void> {
     const tSim0 = perfOn ? performance.now() : 0;
     dialogue.tick(now);
     if (!activeInterior) {
+      const clockSec = net.getBusClockSec(now);
+      transport.setClockSec(clockSec);
       transport.tick(dt, now, grid, tilemap ? tilemap.getData() : null);
-      busSystem.tick(dt, grid, net.getBusClockSec(now));
+      busSystem.tick(dt, grid, clockSec);
     }
 
     const curGrid = activeGrid();
@@ -2457,6 +2481,15 @@ async function boot(): Promise<void> {
         lastBusAoiX = bCam.x;
         lastBusAoiY = bCam.y;
         net.sendTransport("bus", Math.round(bCam.x), Math.round(bCam.y));
+      }
+    } else if (!activeInterior && transport.mode === "cablecar") {
+      // Keep server AOI gliding smoothly beneath cross-campus cable car flights (stops 6 tiles before landing to avoid 600ms rate-limit!)
+      const cAoi = transport.getCableAoiSyncTarget(grid);
+      if (cAoi && now - lastBusAoiSyncAt >= 900 && Math.hypot(cAoi.x - lastBusAoiX, cAoi.y - lastBusAoiY) >= 4) {
+        lastBusAoiSyncAt = now;
+        lastBusAoiX = cAoi.x;
+        lastBusAoiY = cAoi.y;
+        net.sendTransport("cablecar", cAoi.x, cAoi.y);
       }
     }
     net.tickEntities(now, dt);
