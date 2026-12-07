@@ -3,8 +3,8 @@
  *
  * Operates TWO live, continuously running 16-bit vintage Japanese Gensokyo commuter buses
  * spaced 180° apart on a widened 3-tile-wide paved stone boulevard loop covering all 6 districts:
- *   - Bus 0: "Hakurei Express (博麗1号)" — crimson-and-cream retro bus with golden Yin-Yang crest
- *   - Bus 1: "Kappa Loop (河童2号)"      — Nitori's teal-and-brass retro steam-bus with puffing stack
+ *   - Bus 0: "Hakurei Express (はくれい号)" — crimson-and-cream retro bus with golden Yin-Yang crest
+ *   - Bus 1: "Kappa Loop (かっぱ号)"       — Nitori's teal-and-brass retro steam-bus with puffing stack
  *
  * Features:
  *   - Smooth acceleration/deceleration at all 9 named campus stops (3.2s boarding dwell + amber flashers)
@@ -463,8 +463,8 @@ export class CampusBusSystem {
     this.buses = [
       {
         index: 0,
-        name: "Hakurei Express (博麗1号)",
-        code: "博麗1号",
+        name: "Hakurei Express (はくれい号)",
+        code: "Hakurei #1",
         livery: "hakurei",
         dist: 0,
         x: p0.x,
@@ -478,8 +478,8 @@ export class CampusBusSystem {
       },
       {
         index: 1,
-        name: "Kappa Loop (河童2号)",
-        code: "河童2号",
+        name: "Kappa Loop (かっぱ号)",
+        code: "Kappa #2",
         livery: "kappa",
         dist: TOTAL_ROUTE_LEN * 0.5,
         x: p1.x,
