@@ -539,6 +539,9 @@ async function boot(): Promise<void> {
     },
   });
 
+  let lastBusAoiSyncAt = 0;
+  let lastBusAoiX = 0;
+  let lastBusAoiY = 0;
   const busSystem = new CampusBusSystem({
     onArrive: (x, y, summary) => {
       player.snapTo(x, y);
@@ -926,13 +929,21 @@ async function boot(): Promise<void> {
       const eta1 = busSystem.getEtaToStop(b1, here);
       const nearestIdx = eta0 <= eta1 ? 0 : 1;
       const nearestBus = busSystem.buses[nearestIdx]!;
-      const nearestEta = Math.min(eta0, eta1);
+
+      // Count live Touhou NPC commuters currently aboard each bus!
+      let riders0 = 0;
+      let riders1 = 0;
+      for (const e of net.entities.values()) {
+        if (e.isNpc && e.sitting) {
+          if ((e.vehicle & 2) !== 0) riders1++;
+          else riders0++;
+        }
+      }
 
       const boardAtStop = (destStopId: string | null) => {
         if (mySitting) standUp(false);
         if (myVehicle !== 0) setVehicle(0, false);
-        // If bus is within 6s or already at stop, board live; otherwise pull express bus to stop!
-        busSystem.boardBus(nearestIdx, destStopId, nearestEta > 2 ? here : undefined);
+        busSystem.boardBus(nearestIdx, destStopId);
       };
 
       const stopOpts = BUS_STOPS.filter((s) => s.id !== here.id).map((dest) => ({
@@ -943,10 +954,12 @@ async function boot(): Promise<void> {
 
       dialogue.open(
         `🚌 Campus Loop Bus — ${here.name}`,
-        `Live ETAs here: ${b0.code} (${eta0 === 0 ? "BOARDING!" : `${eta0}s`}) · ${b1.code} (${eta1 === 0 ? "BOARDING!" : `${eta1}s`}). Hop on ${nearestBus.code} or pick an auto-exit stop:`,
+        `Live ETAs here: ${b0.code} (${eta0 === 0 ? "BOARDING!" : `${eta0}s`}${riders0 > 0 ? ` · ${riders0} aboard` : ""}) · ` +
+          `${b1.code} (${eta1 === 0 ? "BOARDING!" : `${eta1}s`}${riders1 > 0 ? ` · ${riders1} aboard` : ""}). ` +
+          `Hop on ${nearestBus.code} or pick an auto-exit stop:`,
         [
           {
-            prompt: `⚡ Board ${nearestBus.code} Now (Free Scenic Loop!)`,
+            prompt: `⚡ Catch ${nearestBus.code} Now (Free Scenic Loop!)`,
             answer: "",
             onSelect: () => boardAtStop(null),
           },
@@ -1896,7 +1909,7 @@ async function boot(): Promise<void> {
     dialogue.tick(now);
     if (!activeInterior) {
       transport.tick(dt, now, grid, tilemap ? tilemap.getData() : null);
-      busSystem.tick(dt, grid);
+      busSystem.tick(dt, grid, net.getBusClockSec(now));
     }
 
     const curGrid = activeGrid();
@@ -2062,6 +2075,15 @@ async function boot(): Promise<void> {
         myTyping,
         mySitting
       );
+    } else if (!activeInterior && busSystem.isRiding()) {
+      // Keep server AOI gliding smoothly with the live bus so fellow riders & roadside commuters stay visible all around the 216-tile loop!
+      const bCam = busSystem.getCameraTarget();
+      if (bCam && now - lastBusAoiSyncAt >= 900 && Math.hypot(bCam.x - lastBusAoiX, bCam.y - lastBusAoiY) >= 4) {
+        lastBusAoiSyncAt = now;
+        lastBusAoiX = bCam.x;
+        lastBusAoiY = bCam.y;
+        net.sendTransport("bus", Math.round(bCam.x), Math.round(bCam.y));
+      }
     }
     net.tickEntities(now, dt);
 

@@ -6,133 +6,36 @@
  *   - Bus 0: "Hakurei Express (はくれい号)" — crimson-and-cream retro bus with golden Yin-Yang crest
  *   - Bus 1: "Kappa Loop (かっぱ号)"       — Nitori's teal-and-brass retro steam-bus with puffing stack
  *
- * Features:
- *   - Smooth acceleration/deceleration at all 9 named campus stops (3.2s boarding dwell + amber flashers)
- *   - Board from any of the 9 Bus Stop Signs (live ETAs + target auto-exit stop + express boarding)
- *     OR wave down & hop straight onto a passing bus on the street!
- *   - Live passenger view: your 32x32 Touhou character visibly rides inside the panoramic bus window
- *   - Press SPACE while riding to ring the Japanese "Next Stop!" bus bell, or E/ESC to hop off anytime
- *   - Exposes live route polyline, stops & bus coordinates for the interactive Campus Minimap (M)!
+ * Synchronized to the exact shared deterministic timetable in `src/shared/bus_schedule.ts` so
+ * autonomous Touhou NPC commuters (walking to stops, queuing, boarding, riding inside panoramic
+ * windows, chatting, and disembarking at campus POIs) match the buses to the exact pixel on both
+ * Solo Mode and Multiplayer!
  */
+import {
+  BUS_ROUTE_POINTS,
+  BUS_STOPS,
+  BusStop,
+  findBusStopById,
+  getBusEtaToStop,
+  sampleBusAt,
+} from "../shared/bus_schedule";
 import type { TownGrid } from "../shared/grid";
 import { Dir } from "../shared/protocol";
 import type { ViewRect } from "./interiorart/types";
 import { playSfx } from "./sfx";
 import type { SpriteBank } from "./sprites";
 
+export { BUS_ROUTE_POINTS, BUS_STOPS };
+export type { BusStop };
+
 const TS = 32;
 
-export interface BusStop {
-  id: string;
+export interface BusPassenger {
+  busIdx: number;
+  seatIdx: number;
   name: string;
-  shortName: string;
-  /** Bus centerline stop coordinate on the 3-tile-wide stone avenue. */
-  x: number;
-  y: number;
-  /** Bus stop sign prop placement on the adjacent sidewalk curb. */
-  signX: number;
-  signY: number;
-  /** Safe walkable disembark tile right beside the stop sign. */
-  dropX: number;
-  dropY: number;
-  /** Cumulative distance along the closed loop (computed at boot). */
-  routeDist: number;
-}
-
-/** 12-corner closed clockwise Grand Campus Bus Boulevard centerline (216 tiles total perimeter). */
-export const BUS_ROUTE_POINTS: ReadonlyArray<readonly [number, number]> = [
-  [-27, -7], // SW: Hakurei Gate corner
-  [-27, 16], // NW: Forest of Magic & Seven-Day Lab (via Scarlet Lake Bridge!)
-  [0, 16],   // N:  Misty Lake Library & Scarlet Clock Tower -> Central Sandō
-  [0, 5],    // C:  North of Vermilion Bridge -> Boundary Grand Promenade
-  [22, 5],   // CE: Past Boundary Hall Plaza & Youkai Mountain Gap Station -> Kappa Bridge
-  [22, 13],  // NE: Kappa Joint Workshop foothills
-  [37, 13],  // NE: Bunbunmaru Tengu Press & Moriya Ridge
-  [37, -3],  // E:  Across Eastern Tengu Valley Bridge into Bamboo Ridge
-  [43, -3],  // E:  Bamboo East Ring NE corner
-  [43, -14], // SE: Bamboo East Ring SE corner (passing east of Eientei!)
-  [22, -14], // SE: Past Eientei Lunar Clinic & Bamboo Dorm -> Rabbit Stop
-  [22, -7],  // SE: North from Rabbit Stop to South Village Boulevard
-];
-
-const RAW_STOPS: Array<Omit<BusStop, "routeDist">> = [
-  { id: "bus_hakurei", name: "Hakurei Shrine Gate", shortName: "Hakurei", x: -25, y: -7, signX: -25, signY: -5, dropX: -25, dropY: -6 },
-  { id: "bus_forest", name: "Forest of Magic · 7-Day Lab", shortName: "7-Day Lab", x: -27, y: 15, signX: -29, signY: 15, dropX: -28, dropY: 15 },
-  { id: "bus_library", name: "Misty Lake Library", shortName: "Library", x: -16, y: 16, signX: -16, signY: 18, dropX: -16, dropY: 17 },
-  { id: "bus_boundary", name: "Boundary Hall Plaza", shortName: "Boundary", x: 8, y: 5, signX: 10, signY: 7, dropX: 9, dropY: 6 },
-  { id: "bus_kappa", name: "Kappa Workshop · Moriya", shortName: "Kappa Lab", x: 26, y: 13, signX: 26, signY: 15, dropX: 26, dropY: 14 },
-  { id: "bus_tengu", name: "Bunbunmaru Tengu Press", shortName: "Tengu Press", x: 36, y: 13, signX: 35, signY: 15, dropX: 36, dropY: 14 },
-  { id: "bus_eientei", name: "Eientei Lunar Clinic", shortName: "Eientei", x: 36, y: -14, signX: 36, signY: -12, dropX: 36, dropY: -13 },
-  { id: "bus_rabbit", name: "Rabbit Stop · Bamboo Forest", shortName: "Rabbit Stop", x: 22, y: -14, signX: 20, signY: -14, dropX: 21, dropY: -14 },
-  { id: "bus_village", name: "Human Village · Hieda & Mystia", shortName: "Village", x: 0, y: -7, signX: 2, signY: -5, dropX: 1, dropY: -6 },
-];
-
-interface RouteSeg {
-  x0: number;
-  y0: number;
-  x1: number;
-  y1: number;
-  len: number;
-  startDist: number;
-  dir: Dir;
-}
-
-const SEGMENTS: RouteSeg[] = [];
-let TOTAL_ROUTE_LEN = 0;
-{
-  const n = BUS_ROUTE_POINTS.length;
-  for (let i = 0; i < n; i++) {
-    const [x0, y0] = BUS_ROUTE_POINTS[i]!;
-    const [x1, y1] = BUS_ROUTE_POINTS[(i + 1) % n]!;
-    const dx = x1 - x0;
-    const dy = y1 - y0;
-    const len = Math.hypot(dx, dy);
-    const dir: Dir = Math.abs(dx) >= Math.abs(dy) ? (dx >= 0 ? Dir.Right : Dir.Left) : dy >= 0 ? Dir.Up : Dir.Down;
-    SEGMENTS.push({ x0, y0, x1, y1, len, startDist: TOTAL_ROUTE_LEN, dir });
-    TOTAL_ROUTE_LEN += len;
-  }
-}
-
-/** Project a point `(x, y)` onto the nearest point on the closed loop to get its route distance. */
-function projectRouteDist(x: number, y: number): number {
-  let bestDist = 0;
-  let bestD2 = Infinity;
-  for (const s of SEGMENTS) {
-    const dx = s.x1 - s.x0;
-    const dy = s.y1 - s.y0;
-    const l2 = dx * dx + dy * dy;
-    const t = l2 > 0 ? Math.max(0, Math.min(1, ((x - s.x0) * dx + (y - s.y0) * dy) / l2)) : 0;
-    const px = s.x0 + dx * t;
-    const py = s.y0 + dy * t;
-    const d2 = (x - px) ** 2 + (y - py) ** 2;
-    if (d2 < bestD2) {
-      bestD2 = d2;
-      bestDist = s.startDist + t * s.len;
-    }
-  }
-  return bestDist;
-}
-
-export const BUS_STOPS: BusStop[] = RAW_STOPS.map((s) => ({
-  ...s,
-  routeDist: projectRouteDist(s.x, s.y),
-})).sort((a, b) => a.routeDist - b.routeDist);
-
-function sampleRoute(dist: number): { x: number; y: number; dir: Dir } {
-  const d = ((dist % TOTAL_ROUTE_LEN) + TOTAL_ROUTE_LEN) % TOTAL_ROUTE_LEN;
-  for (let i = SEGMENTS.length - 1; i >= 0; i--) {
-    const s = SEGMENTS[i]!;
-    if (d >= s.startDist) {
-      const t = s.len > 0 ? Math.min(1, (d - s.startDist) / s.len) : 0;
-      return {
-        x: s.x0 + (s.x1 - s.x0) * t,
-        y: s.y0 + (s.y1 - s.y0) * t,
-        dir: s.dir,
-      };
-    }
-  }
-  const s0 = SEGMENTS[0]!;
-  return { x: s0.x0, y: s0.y0, dir: s0.dir };
+  sprite: string;
+  chat: string;
 }
 
 export interface LiveBus {
@@ -148,16 +51,14 @@ export interface LiveBus {
   wheelPhase: number;
   dwellLeft: number;
   atStopId: string | null;
-  lastStopId: string | null;
+  nextStopId: string;
+  etaToNextSec: number;
 }
 
 export interface BusCallbacks {
   onArrive: (x: number, y: number, summary?: string) => void;
   onToast: (text: string) => void;
 }
-
-const CRUISE_SPEED = 6.8; // tiles/sec along the 3-tile-wide stone bus boulevard
-const STOP_DWELL_SEC = 3.2;
 
 function tileToPx(gx: number, gy: number, grid: TownGrid): { px: number; py: number } {
   const maxY = grid.originY + grid.height - 1;
@@ -183,7 +84,42 @@ function snapWalkableSidewalk(grid: TownGrid, gx: number, gy: number): { x: numb
   return { x: rx, y: ry };
 }
 
-/** Render a crisp 16-bit vintage Japanese Gensokyo Campus Loop Bus in 4 directions! */
+/** Draw a crisp onboard speech bubble floating cleanly above the moving bus roof! */
+function drawOnboardBubble(ctx: CanvasRenderingContext2D, speaker: string, text: string, yTop: number): void {
+  const label = `${speaker}: ${text}`;
+  const trimmed = label.length > 46 ? `${label.slice(0, 45)}…` : label;
+  ctx.save();
+  ctx.font = "600 8px system-ui, sans-serif";
+  const tw = Math.ceil(ctx.measureText(trimmed).width);
+  const bw = tw + 10;
+  const bh = 14;
+  const bx = Math.round(-bw / 2);
+  const by = Math.round(yTop - bh);
+
+  ctx.fillStyle = "rgba(255, 251, 235, 0.96)";
+  ctx.strokeStyle = "#78350f";
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.roundRect(bx, by, bw, bh, 4);
+  ctx.fill();
+  ctx.stroke();
+
+  // Pointer tail toward the bus window
+  ctx.beginPath();
+  ctx.moveTo(-3, by + bh);
+  ctx.lineTo(3, by + bh);
+  ctx.lineTo(0, by + bh + 3);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.fillStyle = "#1c1917";
+  ctx.textAlign = "center";
+  ctx.fillText(trimmed, 0, by + 10);
+  ctx.textAlign = "start";
+  ctx.restore();
+}
+
+/** Render a crisp 16-bit vintage Japanese Gensokyo Campus Loop Bus with real Touhou passengers inside! */
 function drawBusSprite(
   ctx: CanvasRenderingContext2D,
   bus: LiveBus,
@@ -194,6 +130,7 @@ function drawBusSprite(
   sprites: SpriteBank,
   playerSprite: string,
   stopBellActive: boolean,
+  riders: ReadonlyArray<BusPassenger>,
 ): void {
   const t = now * 0.001;
   const isHakurei = bus.livery === "hakurei";
@@ -206,6 +143,19 @@ function drawBusSprite(
   const flashOn = stopped && Math.floor(now / 260) % 2 === 0;
   const bounce = stopped ? 0 : Math.sin(bus.wheelPhase * 2) * 0.6;
   const wheelSpin = Math.floor(bus.wheelPhase) & 1;
+
+  // Map NPC riders by window seat index (0, 1, 2)
+  const seatRiders: Array<BusPassenger | null> = [null, null, null];
+  for (let i = 0; i < riders.length; i++) {
+    const r = riders[i]!;
+    const s = Math.max(0, Math.min(2, r.seatIdx));
+    if (!seatRiders[s]) {
+      seatRiders[s] = r;
+    } else {
+      const empty = seatRiders.indexOf(null);
+      if (empty >= 0) seatRiders[empty] = r;
+    }
+  }
 
   ctx.save();
   ctx.translate(Math.round(px), Math.round(py + bounce));
@@ -232,7 +182,7 @@ function drawBusSprite(
     ctx.closePath();
     ctx.fill();
 
-    // Kappa bus puffing copper steam chimney on rear roof!
+    // Kappa bus puffing copper steam chimney on rear roof
     if (!isHakurei) {
       ctx.fillStyle = "#92400e";
       ctx.fillRect(-23, -24, 5, 8);
@@ -244,7 +194,7 @@ function drawBusSprite(
       ctx.arc(-21 - puff * 14, -27 - puff * 10, 2.5 + puff * 3.5, 0, Math.PI * 2);
       ctx.fill();
     } else {
-      // Hakurei Express golden Yin-Yang roof sign & shrine lantern ornament!
+      // Hakurei Express golden Yin-Yang roof sign
       ctx.fillStyle = outline;
       ctx.fillRect(-10, -23, 20, 6);
       ctx.fillStyle = "#facc15";
@@ -253,7 +203,7 @@ function drawBusSprite(
       ctx.fillRect(-2, -21, 4, 2);
     }
 
-    // Main outer bus body silhouette (60x28 rounded Japanese vintage bus)
+    // Main outer bus body silhouette (60x27 rounded Japanese vintage bus)
     ctx.fillStyle = outline;
     ctx.fillRect(-30, -17, 60, 27);
     // Cream curved roof upper deck
@@ -270,37 +220,46 @@ function drawBusSprite(
     ctx.fillStyle = stripeCol;
     ctx.fillRect(-29, 0, 58, 3);
 
-    // 4 panoramic illuminated passenger windows
+    // 4 panoramic illuminated passenger windows:
+    //   Windows 0, 1, 2 -> Real Touhou NPC commuters!
+    //   Window 3 (front) -> Riding player character!
     const winXs = [-24, -12, 0, 13];
     for (let i = 0; i < winXs.length; i++) {
       const wx = winXs[i]!;
       const ww = i === 3 ? 12 : 10;
+      const occupant = i < 3 ? seatRiders[i] : null;
+      const lit = (i === 3 && isPlayerAboard) || Boolean(occupant);
+
       ctx.fillStyle = "#1e293b";
       ctx.fillRect(wx, -11, ww, 10);
-      ctx.fillStyle = isPlayerAboard && i === 3 ? "#fef08a" : "#bae6fd";
+      ctx.fillStyle = i === 3 && isPlayerAboard ? "#fef08a" : lit ? "#fde68a" : "#bae6fd";
       ctx.fillRect(wx + 1, -10, ww - 2, 8);
-      // Cute ambient student silhouette in middle windows
-      if (i === 1) {
-        ctx.fillStyle = "#475569";
-        ctx.fillRect(wx + 3, -6, 4, 4);
+
+      // Render real Touhou character sprite cleanly inside each occupied panoramic window!
+      if (occupant) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(wx + 1, -11, ww - 2, 10);
+        ctx.clip();
+        ctx.scale(flip, 1); // keep character sprite un-mirrored inside window
+        sprites.drawCharacter(ctx, occupant.sprite, flip * (wx + ww * 0.5), 3, bus.dir, false, 0, 0, 0, true, false);
+        ctx.restore();
+      } else if (i === 3 && isPlayerAboard) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(13, -12, 12, 11);
+        ctx.clip();
+        ctx.scale(flip, 1);
+        sprites.drawCharacter(ctx, playerSprite, flip * 19, 3, bus.dir, false, 0, 0, 0, true, false);
+        ctx.restore();
       }
-      // Subtle glass shine
-      ctx.fillStyle = "rgba(255,255,255,0.55)";
+
+      // Subtle glass reflection shine over window corner
+      ctx.fillStyle = "rgba(255,255,255,0.45)";
       ctx.fillRect(wx + 2, -9, 2, 3);
     }
 
-    // Draw riding player character right inside the front panoramic window!
-    if (isPlayerAboard) {
-      ctx.save();
-      ctx.beginPath();
-      ctx.rect(13, -12, 13, 12);
-      ctx.clip();
-      ctx.scale(flip, 1); // keep character un-flipped inside window
-      sprites.drawCharacter(ctx, playerSprite, flip * 19, 3, bus.dir, false, 0, 0, 0, true, false);
-      ctx.restore();
-    }
-
-    // Folding boarding door step when stopped at a station!
+    // Folding boarding door step when stopped at a station
     if (stopped) {
       ctx.fillStyle = "#fde047";
       ctx.fillRect(3, 8, 9, 4);
@@ -317,7 +276,7 @@ function drawBusSprite(
     ctx.fillStyle = "#ef4444";
     ctx.fillRect(-30, -1, 2, 4);
 
-    // Blinking amber boarding hazard lamps (or green "NEXT STOP" bell indicator!)
+    // Blinking amber boarding hazard lamps (or green "NEXT STOP" bell indicator)
     if (flashOn) {
       ctx.fillStyle = "#fb923c";
       ctx.fillRect(27, -14, 4, 4);
@@ -343,7 +302,7 @@ function drawBusSprite(
 
     ctx.restore();
   } else {
-    // Vertical (North / South) front or rear bus view!
+    // Vertical (North / South) front or rear bus view
     const facingSouth = bus.dir === Dir.Down;
 
     // Ground shadow
@@ -366,10 +325,10 @@ function drawBusSprite(
       ctx.fill();
     }
 
-    // Outer bus hull (34x40 vertical)
+    // Outer bus hull (34x38 vertical)
     ctx.fillStyle = outline;
     ctx.fillRect(-17, -24, 34, 38);
-    // Roof top surface (visible in 3/4 view!)
+    // Roof top surface
     ctx.fillStyle = roofCol;
     ctx.fillRect(-15, -22, 30, 18);
     ctx.fillStyle = "#ffffff";
@@ -396,18 +355,26 @@ function drawBusSprite(
     ctx.fillStyle = stripeCol;
     ctx.fillRect(-16, 3, 32, 3);
 
-    // Wide windshield / rear window
+    // Wide panoramic windshield / rear window showing player + NPC riders side-by-side!
+    const anyRider = isPlayerAboard || riders.length > 0;
     ctx.fillStyle = "#1e293b";
     ctx.fillRect(-13, -6, 26, 9);
-    ctx.fillStyle = isPlayerAboard ? "#fef08a" : "#bae6fd";
+    ctx.fillStyle = isPlayerAboard ? "#fef08a" : anyRider ? "#fde68a" : "#bae6fd";
     ctx.fillRect(-12, -5, 24, 7);
 
-    if (isPlayerAboard) {
+    if (anyRider) {
       ctx.save();
       ctx.beginPath();
       ctx.rect(-12, -7, 24, 10);
       ctx.clip();
-      sprites.drawCharacter(ctx, playerSprite, 0, 8, bus.dir, false, 0, 0, 0, true, false);
+      // Draw up to 2 NPCs on left/right window slots and player in center (or 3 NPCs across)
+      const npcSlots = isPlayerAboard ? [-7, 7] : [-7, 0, 7];
+      for (let i = 0; i < riders.length && i < npcSlots.length; i++) {
+        sprites.drawCharacter(ctx, riders[i]!.sprite, npcSlots[i]!, 8, bus.dir, false, 0, 0, 0, true, false);
+      }
+      if (isPlayerAboard) {
+        sprites.drawCharacter(ctx, playerSprite, 0, 8, bus.dir, false, 0, 0, 0, true, false);
+      }
       ctx.restore();
     }
 
@@ -434,17 +401,31 @@ function drawBusSprite(
     }
   }
 
-  // Subtle crisp bus badge above the roof when player is aboard or bus is stopped
-  if (isPlayerAboard || stopped) {
-    const tag = isPlayerAboard ? `🚌 ${bus.code} (ABOARD)` : `🚌 ${bus.code} · BOARDING`;
+  // Crisp roof badge when player is aboard, bus is boarding, or NPC commuters are riding inside!
+  const totalRiders = riders.length + (isPlayerAboard ? 1 : 0);
+  if (isPlayerAboard || stopped || riders.length > 0) {
+    const tag = isPlayerAboard
+      ? `🚌 ${bus.code} (ABOARD · ${totalRiders})`
+      : stopped
+        ? `🚌 ${bus.code} · BOARDING (${totalRiders})`
+        : `🚌 ${bus.code} · ${riders.length} ${riders.length === 1 ? "RIDER" : "RIDERS"}`;
     ctx.font = "bold 8px system-ui, sans-serif";
     const tw = ctx.measureText(tag).width + 8;
     ctx.fillStyle = "rgba(15, 23, 42, 0.86)";
     ctx.fillRect(Math.round(-tw / 2), -36, Math.round(tw), 12);
-    ctx.fillStyle = isPlayerAboard ? "#fef08a" : "#86efac";
+    ctx.fillStyle = isPlayerAboard ? "#fef08a" : stopped ? "#86efac" : "#e0f2fe";
     ctx.textAlign = "center";
     ctx.fillText(tag, 0, -27);
     ctx.textAlign = "start";
+  }
+
+  // Float active onboard NPC speech bubble cleanly above the roof badge!
+  for (let i = 0; i < riders.length; i++) {
+    const r = riders[i]!;
+    if (r.chat) {
+      drawOnboardBubble(ctx, r.name.split(" ")[0] ?? r.name, r.chat, -40);
+      break;
+    }
   }
 
   ctx.restore();
@@ -455,41 +436,46 @@ export class CampusBusSystem {
   ridingBusIdx = -1;
   targetStopId: string | null = null;
   stopBellPressed = false;
+  private lastClockSec = 0;
+  private prevStopId: [string | null, string | null] = [null, null];
+  private fellowNames: string[] = [];
   private hudBar: HTMLDivElement;
 
   constructor(private cb: BusCallbacks) {
-    const p0 = sampleRoute(0);
-    const p1 = sampleRoute(TOTAL_ROUTE_LEN * 0.5);
+    const p0 = sampleBusAt(0, 0);
+    const p1 = sampleBusAt(0, 1);
     this.buses = [
       {
         index: 0,
         name: "Hakurei Express (はくれい号)",
         code: "Hakurei #1",
         livery: "hakurei",
-        dist: 0,
+        dist: p0.dist,
         x: p0.x,
         y: p0.y,
         dir: p0.dir,
-        speed: CRUISE_SPEED,
-        wheelPhase: 0,
-        dwellLeft: 0,
-        atStopId: null,
-        lastStopId: null,
+        speed: p0.speed,
+        wheelPhase: p0.wheelPhase,
+        dwellLeft: p0.dwellLeft,
+        atStopId: p0.atStopId,
+        nextStopId: p0.nextStopId,
+        etaToNextSec: p0.etaToNextSec,
       },
       {
         index: 1,
         name: "Kappa Loop (かっぱ号)",
         code: "Kappa #2",
         livery: "kappa",
-        dist: TOTAL_ROUTE_LEN * 0.5,
+        dist: p1.dist,
         x: p1.x,
         y: p1.y,
         dir: p1.dir,
-        speed: CRUISE_SPEED,
-        wheelPhase: 0,
-        dwellLeft: 0,
-        atStopId: null,
-        lastStopId: null,
+        speed: p1.speed,
+        wheelPhase: p1.wheelPhase,
+        dwellLeft: p1.dwellLeft,
+        atStopId: p1.atStopId,
+        nextStopId: p1.nextStopId,
+        etaToNextSec: p1.etaToNextSec,
       },
     ];
 
@@ -515,7 +501,7 @@ export class CampusBusSystem {
     return { x: b.x, y: b.y };
   }
 
-  /** Find a passing bus close enough to wave down and board right from the street! */
+  /** Find a passing bus close enough to wave down and board right from the street. */
   findNearbyBus(px: number, py: number, maxRange = 3.2): LiveBus | null {
     let best: LiveBus | null = null;
     let bestD = maxRange;
@@ -545,43 +531,19 @@ export class CampusBusSystem {
 
   /** Next stop ahead of `bus` along the clockwise loop + estimated seconds until arrival. */
   getNextStop(bus: LiveBus): { stop: BusStop; etaSec: number } {
-    const cur = ((bus.dist % TOTAL_ROUTE_LEN) + TOTAL_ROUTE_LEN) % TOTAL_ROUTE_LEN;
-    let bestStop = BUS_STOPS[0]!;
-    let bestAhead = TOTAL_ROUTE_LEN;
-    for (const s of BUS_STOPS) {
-      let ahead = s.routeDist - cur;
-      if (ahead <= 0.4) ahead += TOTAL_ROUTE_LEN;
-      if (ahead < bestAhead) {
-        bestAhead = ahead;
-        bestStop = s;
-      }
-    }
-    return { stop: bestStop, etaSec: Math.max(1, Math.round(bestAhead / CRUISE_SPEED + bus.dwellLeft)) };
+    const stop = findBusStopById(bus.nextStopId) ?? BUS_STOPS[0]!;
+    return { stop, etaSec: bus.etaToNextSec };
   }
 
-  /** Estimated seconds until `bus` reaches `targetStop`. */
+  /** Exact timetable seconds until `bus` reaches `targetStop` (`0` if currently boarding there). */
   getEtaToStop(bus: LiveBus, targetStop: BusStop): number {
-    if (bus.atStopId === targetStop.id) return 0;
-    const cur = ((bus.dist % TOTAL_ROUTE_LEN) + TOTAL_ROUTE_LEN) % TOTAL_ROUTE_LEN;
-    let ahead = targetStop.routeDist - cur;
-    if (ahead < 0) ahead += TOTAL_ROUTE_LEN;
-    return Math.max(1, Math.round(ahead / CRUISE_SPEED + bus.dwellLeft));
+    return getBusEtaToStop(this.lastClockSec, bus.index, targetStop.id);
   }
 
-  /** Board a specific bus (optionally teleporting the bus directly to `atStop` for instant express boarding!). */
-  boardBus(busIdx: number, targetStopId: string | null = null, snapToStop?: BusStop): void {
+  /** Hop onto a live scheduled bus (preserves 100% synchronization with NPC commuters!). */
+  boardBus(busIdx: number, targetStopId: string | null = null): void {
     const bus = this.buses[busIdx];
     if (!bus) return;
-    if (snapToStop) {
-      bus.dist = snapToStop.routeDist;
-      const pos = sampleRoute(bus.dist);
-      bus.x = pos.x;
-      bus.y = pos.y;
-      bus.dir = pos.dir;
-      bus.dwellLeft = 0.7;
-      bus.atStopId = snapToStop.id;
-      bus.lastStopId = snapToStop.id;
-    }
     this.ridingBusIdx = busIdx;
     this.targetStopId = targetStopId;
     this.stopBellPressed = false;
@@ -589,7 +551,7 @@ export class CampusBusSystem {
     this.updateHud();
   }
 
-  /** Hop off the bus cleanly onto the curb/sidewalk! */
+  /** Hop off the bus cleanly onto the curb/sidewalk. */
   disembark(grid: TownGrid, atStop?: BusStop): void {
     if (this.ridingBusIdx < 0) return;
     const bus = this.buses[this.ridingBusIdx]!;
@@ -611,7 +573,6 @@ export class CampusBusSystem {
     if (this.ridingBusIdx < 0) return false;
     const k = key.toLowerCase();
     if (k === " ") {
-      // Ring Japanese "Next Stop!" stop-request bell!
       if (!this.stopBellPressed) {
         this.stopBellPressed = true;
         const bus = this.buses[this.ridingBusIdx]!;
@@ -637,86 +598,58 @@ export class CampusBusSystem {
     }
     const bus = this.buses[this.ridingBusIdx]!;
     const next = this.getNextStop(bus);
-    const destStop = this.targetStopId ? BUS_STOPS.find((s) => s.id === this.targetStopId) : null;
+    const destStop = this.targetStopId ? findBusStopById(this.targetStopId) : null;
     const status = bus.atStopId
-      ? `<span style="color:#4ade80">● Stopped at ${BUS_STOPS.find((s) => s.id === bus.atStopId)?.name ?? "Station"}</span>`
+      ? `<span style="color:#4ade80">● Stopped at ${findBusStopById(bus.atStopId)?.name ?? "Station"}</span>`
       : `Next: <span style="color:#7dd3fc">${next.stop.name} (${next.etaSec}s)</span>`;
     const autoNote = destStop ? ` · <span style="color:#fde047">🔔 Auto-Exit: ${destStop.shortName}</span>` : "";
+    const ridersNote =
+      this.fellowNames.length > 0
+        ? ` · <span style="color:#f9a8d4">👥 With: ${this.fellowNames.join(", ")}</span>`
+        : "";
     this.hudBar.style.borderColor = bus.livery === "hakurei" ? "#dc2626" : "#14b8a6";
     this.hudBar.style.display = "block";
     this.hudBar.innerHTML =
-      `🚌 <b>${bus.name}</b> · ${status}${autoNote}<br>` +
+      `🚌 <b>${bus.name}</b> · ${status}${autoNote}${ridersNote}<br>` +
       `<span style="color:#cbd5e1;font-weight:500"><b>SPACE</b> Ring Next-Stop Bell · <b>E / ESC</b> Hop Off Anywhere</span>`;
   }
 
-  tick(dt: number, grid: TownGrid): void {
+  tick(dt: number, grid: TownGrid, clockSec: number): void {
+    this.lastClockSec = clockSec;
     let hudDirty = false;
+
     for (let i = 0; i < this.buses.length; i++) {
       const bus = this.buses[i]!;
-      const isPlayerHere = this.ridingBusIdx === i;
+      const pose = sampleBusAt(clockSec, i);
+      const prevAt = this.prevStopId[i];
 
-      if (bus.dwellLeft > 0) {
-        bus.dwellLeft = Math.max(0, bus.dwellLeft - dt);
-        bus.speed = 0;
-        if (bus.dwellLeft <= 0) {
-          bus.atStopId = null;
-          if (isPlayerHere) hudDirty = true;
-        }
-        continue;
-      }
+      bus.dist = pose.dist;
+      bus.x = pose.x;
+      bus.y = pose.y;
+      bus.dir = pose.dir;
+      bus.speed = pose.speed;
+      bus.wheelPhase = pose.wheelPhase;
+      bus.dwellLeft = pose.dwellLeft;
+      bus.atStopId = pose.atStopId;
+      bus.nextStopId = pose.nextStopId;
+      bus.etaToNextSec = pose.etaToNextSec;
 
-      // Check upcoming stop for smooth approach deceleration & stop dwell
-      const cur = ((bus.dist % TOTAL_ROUTE_LEN) + TOTAL_ROUTE_LEN) % TOTAL_ROUTE_LEN;
-      let nearestAhead = Infinity;
-      let hitStop: BusStop | null = null;
-      for (const s of BUS_STOPS) {
-        if (s.id === bus.lastStopId) continue;
-        let ahead = s.routeDist - cur;
-        if (ahead < -TOTAL_ROUTE_LEN * 0.5) ahead += TOTAL_ROUTE_LEN;
-        if (ahead >= 0 && ahead < nearestAhead) {
-          nearestAhead = ahead;
-          hitStop = s;
-        }
-      }
-
-      const targetSpd = nearestAhead < 2.6 ? Math.max(2.2, CRUISE_SPEED * (nearestAhead / 2.6)) : CRUISE_SPEED;
-      bus.speed += (targetSpd - bus.speed) * Math.min(1, dt * 6);
-      const step = bus.speed * dt;
-
-      if (hitStop && nearestAhead <= step + 0.12) {
-        bus.dist = hitStop.routeDist;
-        bus.dwellLeft = STOP_DWELL_SEC;
-        bus.atStopId = hitStop.id;
-        bus.lastStopId = hitStop.id;
-        bus.speed = 0;
-        const pos = sampleRoute(bus.dist);
-        bus.x = pos.x;
-        bus.y = pos.y;
-        bus.dir = pos.dir;
-        if (isPlayerHere) {
-          if (this.targetStopId === hitStop.id || this.stopBellPressed) {
+      // Trigger arrival chime / auto-exit on the exact transition into a stop
+      if (pose.atStopId && pose.atStopId !== prevAt) {
+        if (this.ridingBusIdx === i) {
+          const hitStop = findBusStopById(pose.atStopId);
+          if (hitStop && (this.targetStopId === hitStop.id || this.stopBellPressed)) {
             this.disembark(grid, hitStop);
           } else {
             playSfx("cablecar");
             hudDirty = true;
           }
         }
-      } else {
-        bus.dist = (bus.dist + step) % TOTAL_ROUTE_LEN;
-        bus.wheelPhase += step * 2.2;
-        const pos = sampleRoute(bus.dist);
-        bus.x = pos.x;
-        bus.y = pos.y;
-        bus.dir = pos.dir;
-        // Clear `lastStopId` once 2 tiles past it so full loop stops work again
-        if (bus.lastStopId) {
-          const prev = BUS_STOPS.find((s) => s.id === bus.lastStopId);
-          if (prev) {
-            const dPrev = Math.abs(bus.dist - prev.routeDist);
-            if (dPrev > 2.5 && dPrev < TOTAL_ROUTE_LEN - 2.5) bus.lastStopId = null;
-          }
-        }
+      } else if (!pose.atStopId && prevAt && this.ridingBusIdx === i) {
+        hudDirty = true;
       }
+
+      this.prevStopId[i] = pose.atStopId;
     }
 
     if (hudDirty || (this.ridingBusIdx >= 0 && Math.floor(performance.now() / 500) !== Math.floor((performance.now() - dt * 1000) / 500))) {
@@ -731,13 +664,35 @@ export class CampusBusSystem {
     grid: TownGrid,
     sprites: SpriteBank,
     playerSprite: string,
+    passengers?: ReadonlyArray<BusPassenger>,
   ): void {
+    // Track fellow passengers riding on the player's bus for the live HUD!
+    if (this.ridingBusIdx >= 0 && passengers) {
+      const names: string[] = [];
+      for (let i = 0; i < passengers.length; i++) {
+        const p = passengers[i]!;
+        if (p.busIdx === this.ridingBusIdx) {
+          names.push(p.name.split(" ")[0] ?? p.name);
+        }
+      }
+      this.fellowNames = names;
+    } else if (this.fellowNames.length > 0) {
+      this.fellowNames = [];
+    }
+
     // Draw in Y order so southern bus renders cleanly in front if ever close
     const sorted = [...this.buses].sort((a, b) => b.y - a.y);
     for (const bus of sorted) {
       const pt = tileToPx(bus.x, bus.y, grid);
-      if (pt.px + 80 < view.minX || pt.px - 80 > view.maxX || pt.py + 80 < view.minY || pt.py - 80 > view.maxY) {
+      if (pt.px + 96 < view.minX || pt.px - 96 > view.maxX || pt.py + 96 < view.minY || pt.py - 96 > view.maxY) {
         continue;
+      }
+      const riders: BusPassenger[] = [];
+      if (passengers) {
+        for (let i = 0; i < passengers.length; i++) {
+          const p = passengers[i]!;
+          if (p.busIdx === bus.index) riders.push(p);
+        }
       }
       drawBusSprite(
         ctx,
@@ -749,6 +704,7 @@ export class CampusBusSystem {
         sprites,
         playerSprite,
         this.stopBellPressed,
+        riders,
       );
     }
   }

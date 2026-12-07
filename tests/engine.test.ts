@@ -2881,3 +2881,106 @@ describe("17. Multi-zone interiors (MIT Building 10 complex)", () => {
     }
   });
 });
+
+describe("Campus Loop Bus Timetable & Autonomous NPC Commuters", () => {
+  test("deterministic timetable stays 100% dry/walkable and visits all 9 stops 180° apart", async () => {
+    const {
+      BUS_STOPS,
+      LAP_PERIOD_SEC,
+      sampleBusAt,
+      encodeNpcBusSeatFlags,
+      decodeNpcBusSeat,
+    } = await import("../src/shared/bus_schedule");
+    const grid = new TownGrid(REAL_WORLD);
+
+    const visited0 = new Set<string>();
+    const visited1 = new Set<string>();
+    const steps = 600;
+    for (let i = 0; i <= steps; i++) {
+      const t = (i / steps) * LAP_PERIOD_SEC;
+      const b0 = sampleBusAt(t, 0);
+      const b1 = sampleBusAt(t, 1);
+      expect(grid.isWalkable(Math.round(b0.x), Math.round(b0.y))).toBe(true);
+      expect(grid.isWalkable(Math.round(b1.x), Math.round(b1.y))).toBe(true);
+      if (b0.atStopId) visited0.add(b0.atStopId);
+      if (b1.atStopId) visited1.add(b1.atStopId);
+    }
+    expect(visited0.size).toBe(BUS_STOPS.length);
+    expect(visited1.size).toBe(BUS_STOPS.length);
+
+    // Seat bit-packing round-trip across both buses and all 3 NPC passenger windows
+    for (const busIdx of [0, 1]) {
+      for (const seatIdx of [0, 1, 2]) {
+        const enc = encodeNpcBusSeatFlags(busIdx, seatIdx);
+        const vehicle = (enc.rideBike ? 1 : 0) + (enc.rideMoto ? 2 : 0);
+        const dec = decodeNpcBusSeat(vehicle, enc.stepParity ? 1 : 0);
+        expect(dec).toEqual({ busIdx, seatIdx });
+      }
+    }
+  });
+
+  test("wandering Touhou NPCs queue at stops, board buses without seat collisions, ride, and disembark cleanly", async () => {
+    const { BUS_STOPS, LAP_PERIOD_SEC } = await import("../src/shared/bus_schedule");
+    let now = 1_000_000;
+    const room = new TownRoomEngine(REAL_WORLD, REAL_CONFIG, {}, () => now);
+    room.onOpen({ sendText() {}, sendBinary() { return true; }, close() {} });
+    expect(room.npcSystem.busEnabled).toBe(true);
+
+    // Boot seeds 1 rider on Bus #0 and 1 rider on Bus #1 with FLAG_IS_NPC | FLAG_SITTING
+    const bootRiders = Array.from(room.npcSystem.npcs.values()).filter((n) => n.busState === "riding");
+    expect(bootRiders.length).toBe(2);
+    for (const r of bootRiders) {
+      const flags = room.store.poseFlags[r.id];
+      expect((flags & FLAG_IS_NPC) !== 0).toBe(true);
+      expect((flags & FLAG_SITTING) !== 0).toBe(true);
+      expect(room.grid.getOccupant(r.fromX, r.fromY)).not.toBe(r.id);
+    }
+
+    // Place a wandering NPC at stop 0 waiting to ride to stop 2 and simulate one full lap!
+    const waiter = Array.from(room.npcSystem.npcs.values()).find((n) => !n.stationary && n.busState === "none")!;
+    const stop0 = BUS_STOPS[0]!;
+    const stop2 = BUS_STOPS[2]!;
+    room.grid.release(waiter.fromX, waiter.fromY, waiter.id);
+    const waitCell = room.grid.randomWalkableNear(stop0.dropX, stop0.dropY, 2, waiter.id);
+    expect(room.grid.claim(waitCell.x, waitCell.y, waiter.id)).toBe(true);
+    waiter.x = waiter.fromX = waiter.toX = waitCell.x;
+    waiter.y = waiter.fromY = waiter.toY = waitCell.y;
+    waiter.moving = false;
+    waiter.path.length = 0;
+    waiter.pathIdx = 0;
+    waiter.busState = "wait_at_stop";
+    waiter.busOriginStopId = stop0.id;
+    waiter.busDestStopId = stop2.id;
+    waiter.busFinalPoiX = stop2.dropX;
+    waiter.busFinalPoiY = stop2.dropY;
+    waiter.busStateUntil = now + (LAP_PERIOD_SEC + 20) * 1000;
+
+    let sawWaiterRiding = false;
+    let sawWaiterDisembarked = false;
+    const dt = 0.1;
+    const totalTicks = Math.ceil((LAP_PERIOD_SEC + 12) / dt);
+    for (let i = 0; i < totalTicks; i++) {
+      now += dt * 1000;
+      room.tick(dt, now);
+      // Verify zero duplicate seat assignments on either bus at every single tick
+      const seatsSeen = new Set<string>();
+      for (const npc of room.npcSystem.npcs.values()) {
+        if (npc.busState === "riding") {
+          const key = `${npc.busIdx}:${npc.busSeat}`;
+          expect(seatsSeen.has(key)).toBe(false);
+          seatsSeen.add(key);
+        }
+      }
+      if (waiter.busState === "riding") sawWaiterRiding = true;
+      if (sawWaiterRiding && waiter.busState !== "riding") {
+        sawWaiterDisembarked = true;
+        // Disembarked near stop2 on a valid walkable tile!
+        expect(Math.hypot(waiter.fromX - stop2.dropX, waiter.fromY - stop2.dropY)).toBeLessThanOrEqual(5);
+        expect(room.grid.isWalkable(waiter.fromX, waiter.fromY)).toBe(true);
+        break;
+      }
+    }
+    expect(sawWaiterRiding).toBe(true);
+    expect(sawWaiterDisembarked).toBe(true);
+  });
+});

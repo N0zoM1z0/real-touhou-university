@@ -646,6 +646,14 @@ export class NetClient {
     }
   }
 
+  /** Synchronized server-elapsed clock in seconds for the deterministic Campus Loop Bus timetable. */
+  getBusClockSec(now = performance.now()): number {
+    if (this.lastSnapLocalMs > 0) {
+      return (this.lastSnapMs + Math.max(0, now - this.lastSnapLocalMs)) * 0.001;
+    }
+    return now * 0.001;
+  }
+
   private handleJson(msg: ServerJsonMsg): void {
     if (msg.t === "challenge" && typeof msg.sitekey === "string") {
       if (this.challengeJob || this.challengeTried) return;

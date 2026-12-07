@@ -1,3 +1,4 @@
+import { decodeNpcBusSeat } from "../shared/bus_schedule";
 import { TownGrid, Vec2 } from "../shared/grid";
 import { allInteriorDoors, InteriorDef, INTERIORS, interiorsVersion } from "../shared/interiors";
 import { Dir, VehicleKind } from "../shared/protocol";
@@ -11,7 +12,7 @@ import { SkinDef, SpriteBank, SpriteRef, WorldEntityDef } from "./sprites";
 import { TileMapRenderer } from "./tilemap";
 import { drawOutdoorOverFx, drawOutdoorUnderFx } from "./outdoor_fx";
 import type { TransportController } from "./transport";
-import type { CampusBusSystem } from "./bus";
+import type { BusPassenger, CampusBusSystem } from "./bus";
 
 interface CharSlot {
   px: number;
@@ -664,8 +665,21 @@ export class TownRenderer {
     const skinCount = skins.length;
 
     this.activeChars.length = 0;
+    const busPassengers: BusPassenger[] = [];
     let poppingIn = 0;
     for (const r of entities.values()) {
+      // Outdoor NPCs with FLAG_SITTING are riding inside a Campus Loop Bus -> draw them inside the bus windows!
+      if (!interior && r.isNpc && r.sitting) {
+        const seat = decodeNpcBusSeat(r.vehicle, r.stepParity);
+        busPassengers.push({
+          busIdx: seat.busIdx,
+          seatIdx: seat.seatIdx,
+          name: r.name,
+          sprite: skins[r.skinIdx % skinCount]?.sprite ?? "characters/player.png",
+          chat: now < r.chatUntil ? r.chatText : "",
+        });
+        continue;
+      }
       const px = (r.x + 0.5 - originX) * ts;
       const py = (maxY - r.y + 0.5) * ts;
       if (px < charMinX || px > charMaxX || py < charMinY || py > charMaxY) continue;
@@ -890,7 +904,7 @@ export class TownRenderer {
       this.interiorRenderer.drawForeground(ctx, interior);
       this.interiorRenderer.drawStationBadges(ctx, interior, now);
     } else if (!interior) {
-      busSystem?.drawBuses(ctx, now, view, grid, sprites, mySpritePath);
+      busSystem?.drawBuses(ctx, now, view, grid, sprites, mySpritePath, busPassengers);
       drawOutdoorOverFx(ctx, now, view, grid, pool, count);
       transport?.drawOverWorld(ctx, now, view, grid, sprites, mySpritePath, local.dir, myName);
     }

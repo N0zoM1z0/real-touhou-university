@@ -214,7 +214,7 @@ export class LocalPlayer {
     const startY = Math.round(this.toY);
 
     for (const ent of entities.values()) {
-      if (!ent.isNpc) continue;
+      if (!ent.isNpc || ent.sitting) continue;
       const tdx = tile.x - ent.x;
       const tdy = tile.y - ent.y;
       if (tdx * tdx + tdy * tdy <= 1.21) {
@@ -336,7 +336,7 @@ export class LocalPlayer {
     if (this.engagedTarget) {
       if (this.engagedTarget.kind === "npc") {
         const live = entities.get(this.engagedTarget.entity.id);
-        if (live && live.isNpc) {
+        if (live && live.isNpc && !live.sitting) {
           const dx = live.x - this.x;
           const dy = live.y - this.y;
           if (dx * dx + dy * dy <= 3.4225) {
@@ -356,7 +356,7 @@ export class LocalPlayer {
     let bestWorld: WorldEntityDef | null = null;
     let bestScore = Infinity;
     for (const e of entities.values()) {
-      if (!e.isNpc) continue;
+      if (!e.isNpc || e.sitting) continue;
       const dx = e.x - this.x;
       const dy = e.y - this.y;
       const d2 = dx * dx + dy * dy;

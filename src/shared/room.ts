@@ -1853,12 +1853,12 @@ export class TownRoomEngine {
       for (let i = 0, len = list.length; i < len; i++) list[i].events.push(onlineJson);
     }
 
-    this.npcSystem.tick(dt, now, this.grid, this.onNpcPeerChat);
+    const serverMs = now - this.startTime;
+    this.npcSystem.tick(dt, now, this.grid, this.onNpcPeerChat, serverMs);
     if (this.indoorNpcs.list.length > 0) this.indoorNpcs.tick(dt, now, this.indoorHooks);
 
     // Encode each dirty entity ONCE per tick into the shared staging table (also marks dirty cells)
     const dirtyEpoch = this.flushDirtyStaging();
-    const serverMs = now - this.startTime;
     const tickNo = this.tickNo;
     const farDiv = this.farUpdateDivisor;
     const unwatch = this.unwatchScratch;
