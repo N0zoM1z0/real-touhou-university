@@ -142,7 +142,7 @@ function playSfxRunning(ac: AudioContext, kind: SfxKind): void {
     env.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
     dur = 0.27;
   } else if (kind === "moto") {
-    // Retro Vespa engine blip (vroom!)
+    // Kappa Steam Scooter engine blip (vroom!)
     osc.type = "sawtooth";
     osc.frequency.setValueAtTime(92, now);
     osc.frequency.exponentialRampToValueAtTime(190, now + 0.14);

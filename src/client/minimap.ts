@@ -1,8 +1,8 @@
 /**
- * Interactive expandable minimap for Boston & MIT Town:
+ * Interactive expandable minimap for Real Touhou University:
  *  - Compact corner mode (click to expand) & large centered interactive mode (click anywhere to walk)
- *  - Curated, uncluttered landmark icons (10 enterable buildings, MBTA Red Line T stops, Bluebike/Vespa docks)
- *  - Live route preview line, target pin, remote players, and hover landmark readout
+ *  - Curated landmark icons (11 enterable halls / 13 interior zones, Yakumo Gap Express, Grand Campus Bus loop)
+ *  - Live route preview line, moving Campus Loop Buses, target pin, characters, and hover landmark readout
  */
 import { TownGrid, Vec2 } from "../shared/grid";
 import { INTERIOR_DOORS } from "../shared/interior_doors";
@@ -35,6 +35,8 @@ const SHORT_INTERIOR_LABELS: Record<string, { label: string; dy?: number }> = {
   mystia_izakaya: { label: "Mystia's", dy: 11 },
   hieda_history_hall: { label: "Hieda Hall", dy: 11 },
   hakurei_shrine: { label: "Hakurei Shrine", dy: 11 },
+  kourindou: { label: "Kourindou", dy: 11 },
+  phantasm_hall: { label: "Phantasm Gate", dy: -8 },
 };
 
 export interface MinimapCallbacks {
@@ -282,17 +284,17 @@ export class MinimapController {
       });
     }
 
-    // 3. Bluebike & Vespa ride docks (cyan icons)
+    // 3. Broom & Scooter ride docks (cyan icons)
     for (const obj of objects) {
-      if (obj.interactPreset === "bluebike" || obj.sprite?.includes("bluebike")) {
+      if (obj.interactPreset === "bluebike" || obj.sprite?.includes("bluebike") || obj.sprite?.includes("marisa_broom_rack")) {
         pois.push({
           kind: "ride",
           x: obj.x,
           y: obj.y,
           destX: obj.x,
           destY: obj.y - 1,
-          shortLabel: "Bike",
-          fullLabel: "Bluebike & Vespa Dock",
+          shortLabel: "Ride",
+          fullLabel: "Broom & Scooter Dock",
         });
       }
     }
@@ -397,7 +399,7 @@ export class MinimapController {
       const cy = (grid.height - 1 - (poi.y - grid.originY) + 0.5) * scale;
 
       if (poi.kind === "ride") {
-        // Cyan circle for Bluebike / Vespa dock
+        // Cyan circle for Broom / Scooter dock
         const r = scale >= 4 ? 3.5 : 1.7;
         bctx.fillStyle = "#06b6d4";
         bctx.beginPath();

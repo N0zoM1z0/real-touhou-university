@@ -880,7 +880,7 @@ export class TownRoomEngine {
     this.hashesJson = JSON.stringify(hashes);
   }
 
-  /** Keep MBTA T station & bench/café seat tiles synced with live entities.json. */
+  /** Keep Yakumo Gap Express station & bench/café seat tiles synced with live entities.json. */
   syncTransitFromEntities(
     entities: Array<{ x?: number; y?: number; transitStation?: string; interactPreset?: string; sprite?: string }>
   ): void {
@@ -1686,7 +1686,7 @@ export class TownRoomEngine {
       const dx = px - state.x;
       const dy = py - state.y;
       const distSq = dx * dx + dy * dy;
-      // Allow headroom for temporary café caffeine speed boost (1.4x) and outdoor vehicles (Bluebike / Vespa).
+      // Allow headroom for temporary herbal tea/lamprey speed boost (1.4x) and outdoor rides (Broom / Scooter / Hover-Orb).
       // Also honor previous-packet vehicle flags so dismounting mid-stride never triggers a false snapback.
       const isOutside = state.roomId === OUTSIDE;
       // Sitting is allowed outdoors and in interiors that define seat props

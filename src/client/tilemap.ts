@@ -157,7 +157,7 @@ export class TileMapRenderer {
         } else if (code === "K") {
           const v = h & 7;
           if (v === 0 || v === 1) {
-            // Weathered Boston red-brick tone accent
+            // Weathered Gensokyo stone-slate tone accent
             const bx = (h >> 4) % 3;
             const by = (h >> 7) % 4;
             ctx.fillStyle = v === 0 ? "rgba(130, 58, 42, 0.22)" : "rgba(218, 152, 118, 0.16)";
@@ -212,7 +212,7 @@ export class TileMapRenderer {
           if (wCode !== "Q") ctx.fillRect(dx, dy, 1, ts);
           if (eCode !== "Q") ctx.fillRect(dx + ts - 1, dy, 1, ts);
         } else if (code === "W") {
-          // Deep shoreline shadow + subtle foam where Charles River meets seawall
+          // Deep shoreline shadow + subtle foam where Misty Lake meets stone embankment
           if (nCode === "S" || nCode === "R") {
             ctx.fillStyle = "rgba(24, 66, 102, 0.38)"; ctx.fillRect(dx, dy, ts, 4);
             ctx.fillStyle = "rgba(216, 240, 255, 0.55)"; ctx.fillRect(dx + 3, dy + 4, ts - 6, 1);

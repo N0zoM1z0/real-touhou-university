@@ -132,7 +132,7 @@ export class SpriteBank {
     this.hashes = hashes;
   }
 
-  /** Mark sprites that will arrive in boston_atlas.webp so individual HTTP fetches are suppressed. */
+  /** Mark sprites that will arrive in touhou_atlas.webp so individual HTTP fetches are suppressed. */
   expectAtlas(frames: Record<string, [number, number, number, number]>): void {
     for (const key of Object.keys(frames)) this.atlasPending.add(key);
   }
@@ -278,7 +278,7 @@ export class SpriteBank {
     const sx = Math.round(cx * 2) * 0.5;
     const sy = Math.round((cy + 11) * 2) * 0.5;
     if (vehicle !== 0) {
-      // Slightly wider shadow under a bike or Vespa
+      // Slightly wider shadow under a Magic Broom, Kappa Scooter, or Hover-Orb
       const side = dir === Dir.Left || dir === Dir.Right;
       const rx = side ? 13 : 9;
       const img = this.getEllipseShadow(side ? 0 : 1, rx, 4, "rgba(0, 0, 0, 0.28)");

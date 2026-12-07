@@ -183,7 +183,7 @@ export class MapEditor {
       this.selectedEntityId = hit.id;
       if (hit.locked || hit.transitStation) {
         this.draggingEntity = null;
-        this.infoEl.textContent = `Anchored: ${hit.id} (${hit.transitStation ? `MBTA ${hit.transitStation}` : hit.sprite ?? hit.kind}) — locked in place`;
+        this.infoEl.textContent = `Anchored: ${hit.id} (${hit.transitStation ? `Gap Express ${hit.transitStation}` : hit.sprite ?? hit.kind}) — locked in place`;
         return true;
       }
       this.draggingEntity = hit;

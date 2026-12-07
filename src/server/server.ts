@@ -137,7 +137,7 @@ const indexGzipCache = new Map<string, Buffer>();
 const staticTextCache = new Map<string, { type: string; br: Buffer; gz: Buffer; etag: string }>();
 const hashedChunkCache = new Map<string, { br: Buffer; gz: Buffer }>();
 function rebuildArrivalCache(): void {
-  // Omit hashes for individual sprites already packed in spawn_atlas or boston_atlas (saves ~4.3 KB per welcome)
+  // Omit hashes for individual sprites already packed in spawn_atlas or touhou_atlas (saves ~4.3 KB per welcome)
   const arrivalHashes: Record<string, string> = {};
   for (const [k, v] of Object.entries(contentHashes)) {
     if (k.startsWith("sprites/")) {
