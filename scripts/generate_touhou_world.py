@@ -662,6 +662,10 @@ def build_world() -> None:
     for tx_p, ty_p in [(-21, 17), (2, 15), (20, 16), (-21, -9), (4, -9), (30, -11)]:
         add_prop("touhou/props/kappa_cable_tower.png", tx_p, ty_p, fp=[[0, 0]], layer=20)
 
+    # 15. Misty Lake & Genbu Stream Wooden Boat Piers (press E to launch a free-roaming rowboat!)
+    for bx_p, by_p in [(5, 3), (-13, 14), (-17, 6), (30, 8)]:
+        add_prop("touhou/props/boat_pier.png", bx_p, by_p, fp=[[0, 0]], layer=18)
+
     # 2-seat Campus Cedar Benches (layer 17 so sitters at layer 25 sort cleanly in front!)
     benches = [
         (4, 11), (12, 11), (-14, 18), (-23, 18),

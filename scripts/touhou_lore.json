@@ -281,6 +281,13 @@
         "Press **E** to board a swaying brass-and-glass Kappa Steam Gondola and glide high above Misty Lake, Boundary Hall, and the Bamboo Forest!",
         "Powered by Genbu Ravine hydro-turbines — watch the ambient cabins drift across the sky while casting shadows below."
       ]
+    },
+    "boat_pier": {
+      "speaker": "Misty Lake Lotus Skiff Boat Pier",
+      "facts": [
+        "Press **E** to launch a cedar Misty Lake Lotus Rowboat! Row freely across Misty Lake and right under all four Vermilion Bridges up Genbu Stream!",
+        "Use **WASD** or click the water to steer, press **SPACE** for an Oar Dash splash boost, and press **E** near any shore or Cirno's Islet to dock!"
+      ]
     }
   },
   "spriteToPreset": {
@@ -312,6 +319,7 @@
     "touhou/props/flower_sunflower_patch.png": "flower_sunflower_patch",
     "touhou/props/kappa_catapult.png": "kappa_catapult",
     "touhou/props/kappa_cable_tower.png": "kappa_cable_tower",
+    "touhou/props/boat_pier.png": "boat_pier",
     "touhou/campus_dorm_east.png": "campus_dorm_east",
     "touhou/campus_dorm_west.png": "campus_dorm_west",
     "touhou/phantasm_gate.png": "phantasm_gate",

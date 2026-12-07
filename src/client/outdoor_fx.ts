@@ -143,7 +143,11 @@ export function drawOutdoorOverFx(
     const cx = ent._drawX + ent._w * 0.5;
     const cy = ent._drawY + ent._h * 0.5;
 
-    if (spr === "touhou/props/paper_lantern_post.png" || spr === "touhou/props/stone_lantern.png") {
+    if (
+      spr === "touhou/props/paper_lantern_post.png" ||
+      spr === "touhou/props/stone_lantern.png" ||
+      spr === "touhou/props/boat_pier.png"
+    ) {
       const ly = ent._drawY + ent._h * 0.34;
       const r = spr.includes("paper") ? 28 : 22;
       const flicker = 0.22 + 0.05 * Math.sin(t * 3.8 + cx * 0.07);

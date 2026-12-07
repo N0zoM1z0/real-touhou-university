@@ -5,7 +5,7 @@
  *   after a 500ms (~30-frame) decay tail so idle audio graphs burn zero mobile CPU/battery.
  */
 
-export type SfxKind = "chat" | "talk" | "step" | "transit" | "bike" | "moto" | "catapult" | "land" | "cablecar" | "gap";
+export type SfxKind = "chat" | "talk" | "step" | "transit" | "bike" | "moto" | "catapult" | "land" | "cablecar" | "gap" | "splash";
 
 const FILTER_TAIL_MS = 500; // ~30 frames at 60 Hz for click-free filter ring-down
 
@@ -196,6 +196,16 @@ function playSfxRunning(ac: AudioContext, kind: SfxKind): void {
     env.gain.linearRampToValueAtTime(0.52, now + 0.02);
     env.gain.exponentialRampToValueAtTime(0.001, now + 0.36);
     dur = 0.38;
+  } else if (kind === "splash") {
+    // Crisp wooden oar water splash / plop!
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(280, now);
+    osc.frequency.exponentialRampToValueAtTime(520, now + 0.06);
+    osc.frequency.exponentialRampToValueAtTime(170, now + 0.17);
+    env.gain.setValueAtTime(0.001, now);
+    env.gain.linearRampToValueAtTime(0.45, now + 0.012);
+    env.gain.exponentialRampToValueAtTime(0.001, now + 0.19);
+    dur = 0.2;
   } else {
     // Subtle soft footstep tap
     osc.type = "sine";

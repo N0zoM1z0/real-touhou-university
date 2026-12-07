@@ -17,6 +17,7 @@
  */
 import type { TownGrid } from "../shared/grid";
 import { Dir } from "../shared/protocol";
+import { getTileCode, type TileMapData } from "../shared/tiles";
 import type { ViewRect } from "./interiorart/types";
 import { playSfx } from "./sfx";
 import type { SpriteBank } from "./sprites";
@@ -72,7 +73,7 @@ export const YUKARI_GAPS: Array<{ id: string; name: string; x: number; y: number
   { id: "gap_bamboo", name: "Bamboo Forest False Clearing Gap", x: 25, y: -23, dropX: 26, dropY: -23 },
 ];
 
-export type TransportMode = "idle" | "catapult_aim" | "catapult_fly" | "cablecar" | "gap_warp";
+export type TransportMode = "idle" | "catapult_aim" | "catapult_fly" | "cablecar" | "gap_warp" | "boat";
 
 interface BurstParticle {
   x: number;
@@ -94,7 +95,7 @@ interface ImpactRing {
 }
 
 export interface TransportCallbacks {
-  onArrive: (x: number, y: number, mode: "catapult" | "cablecar" | "gap", summary?: string) => void;
+  onArrive: (x: number, y: number, mode: "catapult" | "cablecar" | "gap" | "boat", summary?: string) => void;
   onToast: (text: string) => void;
 }
 
@@ -132,6 +133,185 @@ function snapWalkable(grid: TownGrid, gx: number, gy: number, maxR = 3): { x: nu
     if (bestD2 < Infinity) return { x: bestX, y: bestY, ok: true };
   }
   return { x: rx, y: ry, ok: false };
+}
+
+/** Check whether tile `(gx, gy)` is navigable open water (or water passing under a Vermilion Bridge!). */
+function isBoatWater(tileData: TileMapData | null, gx: number, gy: number): boolean {
+  if (!tileData) return false;
+  const rx = Math.round(gx);
+  const ry = Math.round(gy);
+  if (
+    rx <= tileData.origin.x + 1 ||
+    rx >= tileData.origin.x + tileData.width - 2 ||
+    ry <= tileData.origin.y + 1 ||
+    ry >= tileData.origin.y + tileData.height - 2
+  ) {
+    return false;
+  }
+  const code = getTileCode(tileData, rx, ry);
+  return code === "W" || code === "B" || code === "R";
+}
+
+/** Find the nearest open water tile ('W') to launch a boat from a lakeside pier! */
+function findLaunchWater(tileData: TileMapData | null, gx: number, gy: number): { x: number; y: number } | null {
+  if (!tileData) return null;
+  let bestX = 0;
+  let bestY = 0;
+  let bestD2 = Infinity;
+  for (let r = 1; r <= 6; r++) {
+    for (let dy = -r; dy <= r; dy++) {
+      for (let dx = -r; dx <= r; dx++) {
+        const cx = Math.round(gx) + dx;
+        const cy = Math.round(gy) + dy;
+        if (getTileCode(tileData, cx, cy) !== "W") continue;
+        if (!isBoatWater(tileData, cx, cy)) continue;
+        const d2 = dx * dx + dy * dy;
+        if (d2 < bestD2) {
+          bestD2 = d2;
+          bestX = cx;
+          bestY = cy;
+        }
+      }
+    }
+    if (bestD2 < Infinity) return { x: bestX, y: bestY };
+  }
+  return null;
+}
+
+/** Draw a detailed 16-bit procedural Misty Lake Wooden Lotus Rowboat with animated rowing oars & bow lantern! */
+function drawLotusRowboat(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  headingRad: number,
+  oarPhase: number,
+  speedNorm: number,
+  now: number,
+  sprites: SpriteBank,
+  playerSprite: string,
+): void {
+  const t = now * 0.001;
+  const bob = Math.sin(t * 3.2) * 1.4;
+  const cosH = Math.cos(headingRad);
+  const sinH = Math.sin(headingRad);
+  const facingDir: Dir =
+    Math.abs(cosH) >= Math.abs(sinH)
+      ? (cosH >= 0 ? Dir.Right : Dir.Left)
+      : (sinH >= 0 ? Dir.Up : Dir.Down);
+  const horizontal = Math.abs(cosH) >= Math.abs(sinH);
+  const flipX = cosH < 0 ? -1 : 1;
+
+  ctx.save();
+  ctx.translate(Math.round(cx), Math.round(cy + bob));
+
+  // Expanding concentric water ripple ring under the hull
+  const rp = (t * 0.85) % 1;
+  ctx.strokeStyle = `rgba(224, 247, 255, ${(1 - rp) * 0.48})`;
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.ellipse(0, 8, (horizontal ? 24 : 15) + rp * 10, (horizontal ? 10 : 14) + rp * 6, 0, 0, Math.PI * 2);
+  ctx.stroke();
+
+  const oarSwing = Math.sin(oarPhase) * (0.4 + speedNorm * 0.65);
+
+  if (horizontal) {
+    ctx.save();
+    ctx.scale(flipX, 1);
+
+    // Far-side wooden rowing oar dipping into the water
+    ctx.save();
+    ctx.translate(-2, -1);
+    ctx.rotate(-0.45 + oarSwing * 0.75);
+    ctx.fillStyle = "#5c3317";
+    ctx.fillRect(-1, -14, 2, 16);
+    ctx.fillStyle = "#d97706";
+    ctx.fillRect(-2, -17, 4, 5);
+    ctx.restore();
+
+    // Curved cedar wooden hull (back rim + interior)
+    ctx.fillStyle = "#2b160c";
+    ctx.beginPath();
+    ctx.ellipse(0, 4, 23, 10, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#9a5528";
+    ctx.beginPath();
+    ctx.ellipse(0, 3, 21, 8, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#5a3016";
+    ctx.beginPath();
+    ctx.ellipse(0, 2, 16, 5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#c27a3e";
+    ctx.fillRect(-4, -2, 8, 8);
+
+    // Glowing pink lotus blossom & warm lantern on the bow!
+    ctx.fillStyle = "#f472b6";
+    ctx.fillRect(16, -2, 6, 5);
+    ctx.fillStyle = "#fbcfe8";
+    ctx.fillRect(18, -3, 3, 3);
+    ctx.fillStyle = "#fef08a";
+    ctx.fillRect(19, -1, 2, 2);
+    ctx.restore();
+
+    // Seated Touhou character inside the boat!
+    sprites.drawCharacter(ctx, playerSprite, 0, 3, facingDir, false, 0, 0, 0, true, false);
+
+    // Front hull rim overlapping knees + near-side rowing oar!
+    ctx.save();
+    ctx.scale(flipX, 1);
+    ctx.fillStyle = "#7c3f1c";
+    ctx.fillRect(-15, 5, 30, 5);
+    ctx.fillStyle = "#b46532";
+    ctx.fillRect(-13, 6, 26, 2);
+    ctx.fillStyle = "#fcd34d";
+    ctx.fillRect(-11, 8, 22, 1);
+
+    ctx.save();
+    ctx.translate(2, 6);
+    ctx.rotate(0.45 - oarSwing * 0.85);
+    ctx.fillStyle = "#451a03";
+    ctx.fillRect(-1, -1, 3, 16);
+    ctx.fillStyle = "#f59e0b";
+    ctx.fillRect(-2, 13, 5, 6);
+    if (speedNorm > 0.15 && Math.cos(oarPhase) > 0.2) {
+      ctx.fillStyle = "rgba(224, 247, 255, 0.85)";
+      ctx.fillRect(-4, 17, 9, 2);
+    }
+    ctx.restore();
+    ctx.restore();
+  } else {
+    // Vertical (North / South) boat view with symmetrical twin rowing oars!
+    for (const side of [-1, 1]) {
+      ctx.save();
+      ctx.translate(side * 11, 2);
+      ctx.rotate(side * (0.5 + oarSwing * 0.75));
+      ctx.fillStyle = "#451a03";
+      ctx.fillRect(-1, -1, side * 14, 3);
+      ctx.fillStyle = "#f59e0b";
+      ctx.fillRect(side > 0 ? 11 : -16, -2, 5, 5);
+      ctx.restore();
+    }
+    ctx.fillStyle = "#2b160c";
+    ctx.beginPath();
+    ctx.ellipse(0, 3, 13, 20, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#9a5528";
+    ctx.beginPath();
+    ctx.ellipse(0, 2, 11, 18, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#5a3016";
+    ctx.beginPath();
+    ctx.ellipse(0, 2, 8, 13, 0, 0, Math.PI * 2);
+    ctx.fill();
+    const bowY = facingDir === Dir.Up ? -16 : 15;
+    ctx.fillStyle = "#f472b6";
+    ctx.fillRect(-3, bowY, 6, 5);
+    ctx.fillStyle = "#fef08a";
+    ctx.fillRect(-1, bowY + 1, 2, 2);
+    sprites.drawCharacter(ctx, playerSprite, 0, 4, facingDir, false, 0, 0, 0, true, false);
+  }
+
+  ctx.restore();
 }
 
 /** Draw a detailed 16-bit procedural Kappa Aerial Steam Gondola Cabin at (cx, cy). */
@@ -260,6 +440,20 @@ export class TransportController {
   private gapStartAt = 0;
   private readonly gapDurMs = 760;
 
+  // Free-roaming Misty Lake Rowboat state!
+  private boatX = 0;
+  private boatY = 0;
+  private boatVx = 0;
+  private boatVy = 0;
+  private boatHeading = 0;
+  private boatOarPhase = 0;
+  private boatSteerTarget: { x: number; y: number } | null = null;
+  private boatBoostUntil = 0;
+  private boatCanDock = false;
+  private boatDockX = 0;
+  private boatDockY = 0;
+  private boatWakeAccum = 0;
+
   // Camera shake & juicy FX particles
   shakeUntil = 0;
   shakeMag = 0;
@@ -299,6 +493,9 @@ export class TransportController {
     }
     if (this.mode === "cablecar") {
       return { x: this.rideCurX, y: this.rideCurY };
+    }
+    if (this.mode === "boat") {
+      return { x: this.boatX, y: this.boatY };
     }
     if (this.mode === "gap_warp") {
       const p = Math.min(1, (performance.now() - this.gapStartAt) / this.gapDurMs);
@@ -355,7 +552,62 @@ export class TransportController {
       this.hudBar.style.display = "none";
       playSfx("land");
       this.cb.onArrive(safe.x, safe.y, "cablecar", "🚠 Hopped off Kappa Aerial Gondola!");
+    } else if (this.mode === "boat") {
+      this.tryDockBoat(grid, true);
     }
+  }
+
+  /** Launch a free-roaming Misty Lake Lotus Rowboat from a lakeside pier or shoreline! */
+  startBoat(pierX: number, pierY: number, tileData: TileMapData | null, grid: TownGrid): boolean {
+    const water = findLaunchWater(tileData, pierX, pierY);
+    if (!water) {
+      this.cb.onToast("⚠️ Could not find open lake water nearby!");
+      return false;
+    }
+    this.mode = "boat";
+    this.boatX = water.x;
+    this.boatY = water.y;
+    this.boatVx = 0;
+    this.boatVy = 0;
+    this.boatHeading = Math.atan2(water.y - pierY, water.x - pierX);
+    this.boatOarPhase = 0;
+    this.boatSteerTarget = null;
+    this.boatBoostUntil = 0;
+    this.keysHeld.clear();
+    const shore = snapWalkable(grid, this.boatX, this.boatY, 3);
+    this.boatCanDock = shore.ok;
+    this.boatDockX = shore.x;
+    this.boatDockY = shore.y;
+    const p = tileToPx(water.x, water.y, grid);
+    this.spawnBurst(p.px, p.py, 12, ["#e0f2fe", "#7dd3fc", "#f9a8d4"]);
+    playSfx("splash");
+    this.updateHud();
+    return true;
+  }
+
+  /** Steer the rowboat toward a clicked lake tile! */
+  steerBoatTo(wx: number, wy: number): void {
+    if (this.mode !== "boat") return;
+    this.boatSteerTarget = { x: wx, y: wy };
+  }
+
+  /** Dock the rowboat at the nearest walkable shoreline tile! */
+  tryDockBoat(grid: TownGrid, force = false): boolean {
+    if (this.mode !== "boat") return false;
+    const shore = snapWalkable(grid, this.boatX, this.boatY, force ? 10 : 3);
+    if (!shore.ok) {
+      this.cb.onToast("🚣 Row closer to any shoreline, pier, or Cirno's Islet to dock!");
+      return false;
+    }
+    this.mode = "idle";
+    this.keysHeld.clear();
+    this.boatSteerTarget = null;
+    this.hudBar.style.display = "none";
+    const p = tileToPx(shore.x, shore.y, grid);
+    this.rings.push({ px: p.px, py: p.py, age: 0, maxAge: 0.45, color: "#7dd3fc" });
+    playSfx("splash");
+    this.cb.onArrive(shore.x, shore.y, "boat", "⚓ Docked Misty Lake Lotus Skiff ashore!");
+    return true;
   }
 
   /** Board a Kappa Aerial Steam Cable Car from `fromStation` to `toStation`! */
@@ -470,6 +722,28 @@ export class TransportController {
       this.cancel(grid);
       return true;
     }
+    if (this.mode === "boat") {
+      if (k === "e" || k === "r") {
+        this.tryDockBoat(grid, false);
+        return true;
+      }
+      if (k === " ") {
+        if (now > this.boatBoostUntil) {
+          this.boatBoostUntil = now + 520;
+          this.boatVx += Math.cos(this.boatHeading) * 5.2;
+          this.boatVy += Math.sin(this.boatHeading) * 5.2;
+          const p = tileToPx(this.boatX, this.boatY, grid);
+          this.spawnBurst(p.px, p.py + 4, 10, ["#e0f2fe", "#7dd3fc", "#ffffff"]);
+          playSfx("splash");
+        }
+        return true;
+      }
+      if (["w", "a", "s", "d", "arrowup", "arrowdown", "arrowleft", "arrowright"].includes(k)) {
+        this.boatSteerTarget = null;
+        this.keysHeld.add(k);
+        return true;
+      }
+    }
     return true;
   }
 
@@ -532,10 +806,17 @@ export class TransportController {
         `<span style="color:#cbd5e1;font-weight:500">Enjoy the panoramic Gensokyo sky view! · Press <b>SPACE / ESC</b> to hop off early</span>`;
     } else if (this.mode === "gap_warp") {
       this.hudBar.innerHTML = `🌀 <b>Stepping through Yukari's Boundary Gap</b> → ${this.gapDestName}...`;
+    } else if (this.mode === "boat") {
+      const dockHint = this.boatCanDock
+        ? `<span style="color:#4ade80">⚓ Shore nearby — Press <b>E</b> to Dock!</span>`
+        : `<span style="color:#7dd3fc">🌊 Open Water (row under bridges too!)</span>`;
+      this.hudBar.innerHTML =
+        `🚣 <b>Misty Lake Lotus Skiff</b> · ${dockHint}<br>` +
+        `<span style="color:#cbd5e1;font-weight:500">WASD or Click Lake to Row · <b>SPACE</b> Oar Dash · <b>E / ESC</b> Dock Ashore</span>`;
     }
   }
 
-  tick(dt: number, now: number, grid: TownGrid): void {
+  tick(dt: number, now: number, grid: TownGrid, tileData: TileMapData | null = null): void {
     // Update particles & shockwave rings
     for (let i = this.particles.length - 1; i >= 0; i--) {
       const p = this.particles[i]!;
@@ -651,6 +932,94 @@ export class TransportController {
         this.spawnBurst(landPx.px, landPx.py, 20, ["#c084fc", "#f43f5e", "#fef08a"]);
         this.rings.push({ px: landPx.px, py: landPx.py, age: 0, maxAge: 0.6, color: "#c084fc" });
         this.cb.onArrive(this.gapToX, this.gapToY, "gap", `🌀 Emerged at ${this.gapDestName}!`);
+      }
+    } else if (this.mode === "boat") {
+      let ax = 0;
+      let ay = 0;
+      if (this.keysHeld.has("a") || this.keysHeld.has("arrowleft")) ax -= 1;
+      if (this.keysHeld.has("d") || this.keysHeld.has("arrowright")) ax += 1;
+      if (this.keysHeld.has("w") || this.keysHeld.has("arrowup")) ay += 1;
+      if (this.keysHeld.has("s") || this.keysHeld.has("arrowdown")) ay -= 1;
+
+      if (ax === 0 && ay === 0 && this.boatSteerTarget) {
+        const dx = this.boatSteerTarget.x - this.boatX;
+        const dy = this.boatSteerTarget.y - this.boatY;
+        const d = Math.hypot(dx, dy);
+        if (d < 0.45) {
+          this.boatSteerTarget = null;
+        } else {
+          ax = dx / d;
+          ay = dy / d;
+        }
+      }
+
+      const len = Math.hypot(ax, ay);
+      const accel = now < this.boatBoostUntil ? 20 : 14.5;
+      if (len > 0.01) {
+        ax /= len;
+        ay /= len;
+        this.boatVx += ax * accel * dt;
+        this.boatVy += ay * accel * dt;
+        this.boatHeading = Math.atan2(ay, ax);
+      }
+
+      const drag = Math.exp(-3.1 * dt);
+      this.boatVx *= drag;
+      this.boatVy *= drag;
+      const spd = Math.hypot(this.boatVx, this.boatVy);
+      const maxSpd = now < this.boatBoostUntil ? 7.8 : 5.4;
+      if (spd > maxSpd) {
+        this.boatVx = (this.boatVx / spd) * maxSpd;
+        this.boatVy = (this.boatVy / spd) * maxSpd;
+      }
+
+      const nx = this.boatX + this.boatVx * dt;
+      const ny = this.boatY + this.boatVy * dt;
+      if (isBoatWater(tileData, nx, this.boatY)) {
+        this.boatX = nx;
+      } else {
+        this.boatVx *= -0.2;
+      }
+      if (isBoatWater(tileData, this.boatX, ny)) {
+        this.boatY = ny;
+      } else {
+        this.boatVy *= -0.2;
+      }
+
+      if (spd > 0.25) {
+        this.boatOarPhase += dt * (4.5 + spd * 1.15);
+        this.boatWakeAccum += dt * spd;
+        if (this.boatWakeAccum > 0.35) {
+          this.boatWakeAccum = 0;
+          const bp = tileToPx(this.boatX, this.boatY, grid);
+          const backX = -Math.cos(this.boatHeading);
+          const backY = Math.sin(this.boatHeading);
+          const perpX = -backY;
+          const perpY = backX;
+          for (const side of [-1, 1]) {
+            this.particles.push({
+              x: bp.px + backX * 14 + perpX * side * 6,
+              y: bp.py + backY * 10 + perpY * side * 4 + 4,
+              vx: backX * 12 + perpX * side * 14,
+              vy: backY * 12 + perpY * side * 10 - 25,
+              life: 0,
+              maxLife: 0.42,
+              color: side > 0 ? "#e0f2fe" : "#bae6fd",
+              size: 2,
+            });
+          }
+        }
+      }
+
+      const shore = snapWalkable(grid, this.boatX, this.boatY, 3);
+      if (shore.ok !== this.boatCanDock) {
+        this.boatCanDock = shore.ok;
+        this.boatDockX = shore.x;
+        this.boatDockY = shore.y;
+        this.updateHud();
+      } else if (shore.ok) {
+        this.boatDockX = shore.x;
+        this.boatDockY = shore.y;
       }
     }
   }
@@ -935,6 +1304,31 @@ export class TransportController {
       ctx.scale(sc, sc);
       sprites.drawCharacter(ctx, playerSprite, 0, 10, Dir.Down, false, 0, 0, 0, false, false);
       ctx.restore();
+    }
+
+    // 5b. FREE-ROAMING MISTY LAKE LOTUS ROWBOAT!
+    if (this.mode === "boat") {
+      const bp = tileToPx(this.boatX, this.boatY, grid);
+      const spdNorm = Math.min(1, Math.hypot(this.boatVx, this.boatVy) / 5.4);
+      if (this.boatSteerTarget) {
+        const tp = tileToPx(this.boatSteerTarget.x, this.boatSteerTarget.y, grid);
+        const p = 0.5 + 0.5 * Math.sin(t * 7);
+        ctx.strokeStyle = `rgba(125, 211, 252, ${0.45 + p * 0.4})`;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.ellipse(tp.px, tp.py, 8 + p * 5, 5 + p * 3, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      if (this.boatCanDock) {
+        const dp = tileToPx(this.boatDockX, this.boatDockY, grid);
+        const p = 0.5 + 0.5 * Math.sin(t * 5);
+        ctx.strokeStyle = `rgba(74, 222, 128, ${0.35 + p * 0.45})`;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.ellipse(dp.px, dp.py, 11, 7, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      drawLotusRowboat(ctx, bp.px, bp.py, this.boatHeading, this.boatOarPhase, spdNorm, now, sprites, playerSprite);
     }
 
     // 6. BURST PARTICLES & LANDING SHOCKWAVE RINGS!

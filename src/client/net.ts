@@ -488,7 +488,7 @@ export class NetClient {
     this.sendJson({ t: "room_action", action, ...payload });
   }
 
-  sendTransport(mode: "catapult" | "cablecar" | "gap", toX: number, toY: number): void {
+  sendTransport(mode: "catapult" | "cablecar" | "gap" | "boat", toX: number, toY: number): void {
     this.lastSentX = toX;
     this.lastSentY = toY;
     this.sendJson({ t: "transport", mode, toX: Math.round(toX), toY: Math.round(toY) });

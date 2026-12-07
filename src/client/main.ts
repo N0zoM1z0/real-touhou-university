@@ -891,6 +891,16 @@ async function boot(): Promise<void> {
       dialogue.openLandmark(ent.id, speaker, facts, [seatOpt]);
       return;
     }
+    if (!activeInterior && target.kind === "world" && target.entity.sprite?.includes("boat_pier")) {
+      buzz("selection");
+      player.path.length = 0;
+      player.pending = null;
+      player.engagedTarget = null;
+      if (mySitting) standUp(false);
+      if (myVehicle !== 0) setVehicle(0, false);
+      transport.startBoat(target.entity.x, target.entity.y, tilemap ? tilemap.getData() : null, grid);
+      return;
+    }
     if (!activeInterior && target.kind === "world" && target.entity.sprite?.includes("kappa_catapult")) {
       buzz("selection");
       player.path.length = 0;
@@ -1533,6 +1543,13 @@ async function boot(): Promise<void> {
       transport.fireCatapult(grid, performance.now());
       return;
     }
+    if (!activeInterior && transport.mode === "boat") {
+      pointerDownPos = null;
+      const wpx = renderer.screenToWorldPx(e.clientX, e.clientY);
+      const t = grid.pixelToTile(wpx.x, wpx.y);
+      transport.steerBoatTo(t.x, t.y);
+      return;
+    }
     if (!activeInterior && transport.isActive()) {
       pointerDownPos = null;
       return;
@@ -1797,7 +1814,7 @@ async function boot(): Promise<void> {
 
     const tSim0 = perfOn ? performance.now() : 0;
     dialogue.tick(now);
-    if (!activeInterior) transport.tick(dt, now, grid);
+    if (!activeInterior) transport.tick(dt, now, grid, tilemap ? tilemap.getData() : null);
 
     const curGrid = activeGrid();
     const locked =
@@ -1896,6 +1913,7 @@ async function boot(): Promise<void> {
           }
           const nearby = player.findNearby(locked || Boolean(editor?.enabled), net.npcs, interactables);
           const enterDef = nearby?.kind === "world" ? getInteriorForBuilding(nearby.entity.id) : undefined;
+          const isBoatPier = nearby?.kind === "world" && Boolean(nearby.entity.sprite?.includes("boat_pier"));
           const isCatapult = nearby?.kind === "world" && Boolean(nearby.entity.sprite?.includes("kappa_catapult"));
           const isCableCar = nearby?.kind === "world" && Boolean(nearby.entity.sprite?.includes("kappa_cable_tower"));
           const isYukariGap = nearby?.kind === "world" && Boolean(nearby.entity.sprite?.includes("yukari_gap_rift"));
@@ -1908,23 +1926,25 @@ async function boot(): Promise<void> {
           const isCafeSeat = isSeat && Boolean(nearby?.entity.sprite?.includes("cafe_table"));
           const nearbyLabel = enterDef
             ? enterDef.doorLabel
-            : isCatapult
-              ? "🎯 Aim & Launch Catapult"
-              : isCableCar
-                ? "🚠 Board Kappa Cable Car"
-                : isYukariGap
-                  ? "🌀 Step into Yukari's Gap"
-                  : isRideDock
-                    ? "🧹 Gensokyo Rides"
-                    : isSeat
-                      ? (isCafeSeat ? "Café Chair" : "Bench")
-                      : getNearbyPromptLabel(nearby, config);
+            : isBoatPier
+              ? "🚣 Launch Lotus Rowboat"
+              : isCatapult
+                ? "🎯 Aim & Launch Catapult"
+                : isCableCar
+                  ? "🚠 Board Kappa Cable Car"
+                  : isYukariGap
+                    ? "🌀 Step into Yukari's Gap"
+                    : isRideDock
+                      ? "🧹 Gensokyo Rides"
+                      : isSeat
+                        ? (isCafeSeat ? "Café Chair" : "Bench")
+                        : getNearbyPromptLabel(nearby, config);
           if (nearbyDoor) {
             hud.setTalkPrompt(nearbyDoor.door.label, "enter", false);
           } else {
             hud.setTalkPrompt(
               nearbyLabel,
-              enterDef ? "enter" : (isRideDock || isCatapult || isCableCar || isYukariGap) ? "ride" : isSeat ? "sit" : (nearby?.kind ?? "npc"),
+              enterDef ? "enter" : (isBoatPier || isRideDock || isCatapult || isCableCar || isYukariGap) ? "ride" : isSeat ? "sit" : (nearby?.kind ?? "npc"),
               Boolean(player.engagedTarget)
             );
           }
