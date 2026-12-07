@@ -128,6 +128,7 @@ export interface EasterEggCallbacks {
   onToast(text: string, durationMs?: number): void;
   onBubble(text: string): void;
   onBoost(durationMs: number, label: string): void;
+  onMochiComplete?(passed: boolean): void;
 }
 
 function tileCenterPx(gx: number, gy: number, grid: TownGrid): { px: number; py: number } {
@@ -559,6 +560,7 @@ export class EasterEggController {
         } else {
           this.cb.onBubble("🍡 ぺったん… chewy Lunar Mochi!");
         }
+        this.cb.onMochiComplete?.(passed);
       } else {
         statusEl.textContent = `Strike ${beatsDone + 1} / ${TOTAL_BEATS} · Score ${score} · Combo ${combo}`;
       }

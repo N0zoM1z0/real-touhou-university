@@ -15,6 +15,9 @@ import { drawOutdoorOverFx, drawOutdoorUnderFx } from "./outdoor_fx";
 import type { CablePassenger, TransportController } from "./transport";
 import type { BusPassenger, CampusBusSystem } from "./bus";
 import type { EasterEggController } from "./easter_eggs";
+import type { WeatherController } from "./weather";
+import type { SpellFireworksController } from "./spell_fx";
+import type { PassportController } from "./passport";
 
 interface CharSlot {
   px: number;
@@ -447,11 +450,14 @@ export class TownRenderer {
     transport?: TransportController | null;
     busSystem?: CampusBusSystem | null;
     easterEggs?: EasterEggController | null;
+    weather?: WeatherController | null;
+    spellFx?: SpellFireworksController | null;
+    passport?: PassportController | null;
   }): void {
     const {
       now, dt, simMs, rttMs, jitterMs, slowLine, grid, groundImg, tilemap, interior, sprites, skins, worldVersion,
       buildingList, objectList, entities, local, renderX, renderY,
-      myName, mySkinIdx, myVehicle, myTyping, mySitting, dialogueOpen, editMode, hoverTile, selectedEntityId, transport, busSystem, easterEggs,
+      myName, mySkinIdx, myVehicle, myTyping, mySitting, dialogueOpen, editMode, hoverTile, selectedEntityId, transport, busSystem, easterEggs, weather, spellFx, passport,
     } = opts;
     const fxNow = !interior && easterEggs ? easterEggs.getFxNow(now) : now;
 
@@ -575,6 +581,7 @@ export class TownRenderer {
     } else if (tilemap) {
       tilemap.draw(ctx, viewMinX, viewMinY, viewMaxX, viewMaxY, fxNow);
       drawOutdoorUnderFx(ctx, fxNow, view, grid);
+      weather?.drawUnderWorld(ctx, fxNow, view, grid);
       easterEggs?.drawUnderWorld(ctx, fxNow, view, grid);
     } else {
       const sx = Math.max(0, Math.floor(viewMinX));
@@ -898,6 +905,9 @@ export class TownRenderer {
       const c = item.char;
       if (c) {
         const drawPy = c.py - c.bouncePx;
+        if (c.isLocal && !interior) {
+          passport?.drawTrail(ctx, now, view, c.px, drawPy);
+        }
         if (c.scale < 0.99) {
           // Spawn pop-in: direct scaled transform (no save/restore state stack)
           const s = worldScale * c.scale;
@@ -943,6 +953,8 @@ export class TownRenderer {
       busSystem?.drawBuses(ctx, fxNow, view, grid, sprites, mySpritePath, busPassengers);
       drawOutdoorOverFx(ctx, fxNow, view, grid, pool, count);
       transport?.drawOverWorld(ctx, fxNow, view, grid, sprites, mySpritePath, local.dir, myName, cablePassengers);
+      weather?.drawOverWorld(ctx, fxNow, view, grid, pool, count, busSystem?.buses);
+      spellFx?.drawOverWorld(ctx, fxNow, view);
       easterEggs?.drawOverWorld(ctx, now, view, grid, hideLocal ? NaN : targetPxX, targetPxY - bouncePx);
     }
 

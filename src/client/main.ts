@@ -38,6 +38,11 @@ import { TileMapRenderer } from "./tilemap";
 import { findCableLinesAtTower, getCableEtaToStation, TransportController, YUKARI_GAPS } from "./transport";
 import { BUS_STOPS, CampusBusSystem } from "./bus";
 import { EasterEggController } from "./easter_eggs";
+import { WeatherController } from "./weather";
+import { SpellFireworksController } from "./spell_fx";
+import { BunbunmaruCameraController } from "./camera_mode";
+import { FishingController, GENSOKYO_CATCHES } from "./fishing";
+import { PassportController } from "./passport";
 
 function loadImage(src: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
@@ -386,7 +391,6 @@ async function boot(): Promise<void> {
       : 0;
   let boostUntil = 0;
   let boostLabel = "";
-  const mistyCatches = new Set<string>();
   let lastBoostSec = -1;
   if (savedState?.boostUntilEpoch && Number.isFinite(savedState.boostUntilEpoch)) {
     const rem = Math.min(40_000, savedState.boostUntilEpoch - Date.now());
@@ -520,6 +524,14 @@ async function boot(): Promise<void> {
     }
   }
 
+  const districtEl = document.getElementById("district-banner");
+  let lastDistrict = "";
+  let lastDistrictInteriorId = "";
+  let lastDistrictTx = NaN;
+  let lastDistrictTy = NaN;
+  let districtHideAt = 0;
+  let lastPromptScanAt = 0;
+
   const transport = new TransportController({
     onArrive: (x, y, mode, summary) => {
       player.snapTo(x, y);
@@ -532,12 +544,19 @@ async function boot(): Promise<void> {
         districtEl.classList.add("show");
         districtHideAt = performance.now() + 3200;
       }
+      if (mode === "catapult" && summary) passport.award("catapult_ace");
+      else if (mode === "gap") passport.award("gap_traveler");
     },
     onToast: (text) => {
       if (!districtEl) return;
       districtEl.textContent = text;
       districtEl.classList.add("show");
       districtHideAt = performance.now() + 2400;
+    },
+    onBoatFish: () => {
+      if (!activeInterior && !isBatch3ModalOpen()) {
+        fishing.open("Misty Lake Lotus Rowboat");
+      }
     },
   });
 
@@ -585,6 +604,263 @@ async function boot(): Promise<void> {
         persistPlayerState(true);
       }
     },
+    onMochiComplete: () => {
+      passport.award("mochi_drummer");
+    },
+  });
+
+  // --- Batch 3 Signature Touhou Gameplay Systems ---
+  const showSysToast = (text: string, durationMs = 3000) => {
+    if (!districtEl) return;
+    districtEl.textContent = text;
+    districtEl.classList.add("show");
+    districtHideAt = performance.now() + durationMs;
+  };
+  const weather = new WeatherController();
+  const spellFx = new SpellFireworksController();
+  const weatherBtn = document.getElementById("weather-btn");
+  const spellBtn = document.getElementById("spell-btn");
+  const spellCycleBtn = document.getElementById("spell-cycle-btn");
+  const photoBtn = document.getElementById("photo-btn");
+  const passportBtn = document.getElementById("passport-btn");
+
+  const syncWeatherBtn = () => {
+    if (weatherBtn) weatherBtn.textContent = weather.getMeta().shortLabel;
+  };
+  const syncSpellBtn = () => {
+    if (spellBtn) {
+      const st = spellFx.getStyle();
+      spellBtn.textContent = `${st.icon} ${st.shortName} (G)`;
+    }
+  };
+  const syncPassportBtn = () => {
+    if (passportBtn) passportBtn.textContent = `📖 ${passport.getCount()}/${passport.getTotal()}`;
+  };
+
+  const passport = new PassportController({
+    onToast: showSysToast,
+    onChange: () => syncPassportBtn(),
+  });
+  const fishing = new FishingController({
+    onToast: showSysToast,
+    onBubble: (text) => {
+      player.chatText = text;
+      player.chatUntil = performance.now() + 4800;
+      net.sendChat(text);
+    },
+    onBoost: (durationMs, label) => {
+      const nextUntil = performance.now() + durationMs;
+      if (nextUntil > boostUntil) {
+        boostUntil = nextUntil;
+        boostLabel = label;
+        persistPlayerState(true);
+      }
+    },
+    onCatchLogged: (_item, _isNew, total) => {
+      if (total >= 3) passport.award("lake_angler");
+    },
+  });
+  if (fishing.getCaughtCount() >= 3 && !passport.hasStamp("lake_angler")) {
+    passport.award("lake_angler");
+  }
+
+  const cameraMode = new BunbunmaruCameraController({
+    getCanvas: () => canvas,
+    scanFrame: (vfRect) => {
+      const curG = activeGrid();
+      const tl = renderer.screenToTile(vfRect.left, vfRect.top, curG);
+      const br = renderer.screenToTile(vfRect.right, vfRect.bottom, curG);
+      const minX = Math.min(tl.x, br.x) - 1.5;
+      const maxX = Math.max(tl.x, br.x) + 1.5;
+      const minY = Math.min(tl.y, br.y) - 1.5;
+      const maxY = Math.max(tl.y, br.y) + 1.5;
+      const visibleNpcs: string[] = [];
+      for (const e of net.entities.values()) {
+        if (e.tx >= minX && e.tx <= maxX && e.ty >= minY && e.ty <= maxY) {
+          if (e.name && !visibleNpcs.includes(e.name)) visibleNpcs.push(e.name);
+        }
+      }
+      const landmarks: string[] = [];
+      if (!activeInterior) {
+        const landmarkLabels: Array<[string, string]> = [
+          ["hakurei_onsen", "Hakurei Shrine Onsen"],
+          ["sunflower_arbor", "Yuuka's Garden of the Sun"],
+          ["festival_yagura", "Human Village Festival Yagura"],
+          ["floating_torii", "Misty Lake Floating Torii"],
+          ["fishing_deck", "Misty Lake Angling Pier"],
+          ["palanquin_anchor", "Palanquin Sky Anchor"],
+          ["autumn_bonfire", "Aki Sisters' Autumn Bonfire"],
+          ["witch_cauldron", "Forest of Magic Witch Cauldron"],
+          ["scarlet_clock_tower", "Scarlet Devil Clock Tower"],
+          ["myouren_bell_pavilion", "Myouren Temple Bronze Bell"],
+          ["hisoutensoku_statue", "Hisoutensoku Giant Automaton"],
+          ["eientei_mortar", "Eientei Lunar Mochi Mortar"],
+          ["kappa_cable_tower", "Kappa Aerial Cable Car"],
+          ["yukari_gap_rift", "Yukari's Floating Gap"],
+        ];
+        for (const ent of worldEntities) {
+          if (!ent.sprite) continue;
+          if (ent.x < minX - 1 || ent.x > maxX + 1 || ent.y < minY - 1 || ent.y > maxY + 1) continue;
+          for (const [key, label] of landmarkLabels) {
+            if (ent.sprite.includes(key) && !landmarks.includes(label)) {
+              landmarks.push(label);
+            }
+          }
+          if (landmarks.length >= 2) break;
+        }
+      }
+      const recent = spellFx.wasCastRecently(performance.now(), 5500);
+      const transitMode = activeInterior
+        ? "interior"
+        : busSystem.isRiding()
+          ? "bus"
+          : transport.mode !== "idle"
+            ? transport.mode
+            : "foot";
+      const dist = activeInterior
+        ? activeInterior.title
+        : detectDistrict(Math.round((tl.x + br.x) * 0.5), Math.round((tl.y + br.y) * 0.5));
+      return {
+        photographer: myName || "Scholar",
+        district: dist,
+        weather: weather.mode,
+        visibleNpcs,
+        landmarks,
+        transitMode,
+        recentSpell: recent.recent ? recent.spellName : "",
+        inInterior: Boolean(activeInterior),
+      };
+    },
+    onSnapComplete: (story) => {
+      showSysToast(`📰 Bunbunmaru Scoop #${story.issueNo} printed! Ready to download!`, 3200);
+      passport.award("aya_reporter");
+    },
+  });
+
+  const isBatch3ModalOpen = () => fishing.isOpen() || passport.isOpen() || cameraMode.isOpen();
+  const closeBatch3Modals = () => {
+    fishing.close();
+    passport.close();
+    cameraMode.close();
+  };
+
+  const triggerWeatherCycle = () => {
+    if (activeInterior) {
+      showSysToast("☀ Step outside to shift Gensokyo Incident Weather!", 2400);
+      return;
+    }
+    const meta = weather.cycle(performance.now());
+    syncWeatherBtn();
+    playSfx("gap");
+    buzz("selection");
+    showSysToast(meta.toast, 3400);
+    if (meta.id !== "clear") passport.award("incident_witness");
+  };
+
+  const triggerSpellCast = () => {
+    if (activeInterior) {
+      showSysToast("🎇 Spell-Card Fireworks are outdoor-only (Reimu's indoor safety rule!)", 2600);
+      return;
+    }
+    if (transport.isActive() || busSystem.isRiding()) {
+      showSysToast("🎇 Disembark before declaring a Spell-Card Firework!", 2200);
+      return;
+    }
+    const now = performance.now();
+    const res = spellFx.cast(player.x, player.y, now, grid, net.entities.values());
+    if (!res.ok) {
+      if (spellBtn) {
+        spellBtn.style.opacity = "0.6";
+        window.setTimeout(() => { if (spellBtn) spellBtn.style.opacity = "1"; }, 220);
+      }
+      return;
+    }
+    buzz("selection");
+    player.chatText = res.style.playerBubble;
+    player.chatUntil = now + 3800;
+    showSysToast(
+      `🎇 ${res.style.spellCard}!${res.reactedCount > 0 ? ` (${res.reactedCount} nearby cheering!)` : " (Shift+G or ↻ to switch)"}`,
+      3000,
+    );
+    passport.award("spell_caster");
+  };
+
+  const triggerSpellStyleCycle = () => {
+    const st = spellFx.cycleStyle();
+    syncSpellBtn();
+    playSfx("chat");
+    buzz("light");
+    showSysToast(`🎇 Spell-Card Pattern: ${st.icon} ${st.spellCard} (Press G to cast!)`, 2800);
+  };
+
+  syncWeatherBtn();
+  syncSpellBtn();
+  syncPassportBtn();
+
+  const isAnyUiBusy = () =>
+    hud.isModalOpen || Boolean(activities?.isOpen) || easterEggs.isModalOpen() || isBatch3ModalOpen();
+
+  weatherBtn?.addEventListener("click", () => {
+    if (isAnyUiBusy()) return;
+    triggerWeatherCycle();
+  });
+  let spellLongPressTimer: ReturnType<typeof setTimeout> | null = null;
+  let spellLongPressed = false;
+  spellBtn?.addEventListener("pointerdown", (ev) => {
+    if (ev.pointerType !== "touch") return;
+    spellLongPressed = false;
+    spellLongPressTimer = setTimeout(() => {
+      spellLongPressed = true;
+      if (!isAnyUiBusy()) triggerSpellStyleCycle();
+    }, 450);
+  });
+  const clearSpellLongPress = () => {
+    if (spellLongPressTimer !== null) {
+      clearTimeout(spellLongPressTimer);
+      spellLongPressTimer = null;
+    }
+  };
+  spellBtn?.addEventListener("pointerup", clearSpellLongPress);
+  spellBtn?.addEventListener("pointercancel", clearSpellLongPress);
+  spellBtn?.addEventListener("click", (ev) => {
+    if (spellLongPressed) {
+      spellLongPressed = false;
+      return;
+    }
+    if (isAnyUiBusy()) return;
+    if (ev.shiftKey) triggerSpellStyleCycle();
+    else triggerSpellCast();
+  });
+  spellBtn?.addEventListener("contextmenu", (ev) => {
+    ev.preventDefault();
+    if (isAnyUiBusy()) return;
+    triggerSpellStyleCycle();
+  });
+  spellCycleBtn?.addEventListener("click", () => {
+    if (isAnyUiBusy()) return;
+    triggerSpellStyleCycle();
+  });
+  photoBtn?.addEventListener("click", () => {
+    photoBtn.blur();
+    if (cameraMode.isOpen()) {
+      cameraMode.close();
+      return;
+    }
+    if (hud.isModalOpen || Boolean(activities?.isOpen) || easterEggs.isModalOpen() || fishing.isOpen() || passport.isOpen()) return;
+    dialogue.close();
+    minimap?.setExpanded(false);
+    cameraMode.openViewfinder();
+  });
+  passportBtn?.addEventListener("click", () => {
+    passportBtn.blur();
+    if (passport.isOpen()) {
+      passport.close();
+      return;
+    }
+    if (hud.isModalOpen || Boolean(activities?.isOpen) || easterEggs.isModalOpen() || fishing.isOpen() || cameraMode.isOpen()) return;
+    dialogue.close();
+    minimap?.setExpanded(false);
+    passport.open();
   });
   let omikujiTimer: ReturnType<typeof setTimeout> | null = null;
   const clearOmikujiTimer = () => {
@@ -784,7 +1060,7 @@ async function boot(): Promise<void> {
   // Mobile D-pad: dismiss dialogue or simple info popups immediately so players never feel stuck;
   // for interactive mini-game/form modals, shake + haptic so the reason movement is paused is obvious.
   player.bindDpad((dx, dy) => {
-    if (hud.isModalOpen || minimap?.isExpanded || easterEggs.isModalOpen()) return;
+    if (hud.isModalOpen || minimap?.isExpanded || easterEggs.isModalOpen() || isBatch3ModalOpen()) return;
     if (mySitting) {
       standUp(true, { dx, dy });
     }
@@ -814,6 +1090,8 @@ async function boot(): Promise<void> {
     dialogue.close();
     activities?.close();
     easterEggs.closeModal();
+    closeBatch3Modals();
+    passport.clearTrail();
     minimap?.close();
     if (editor?.enabled) editor.setEnabled(false);
 
@@ -884,6 +1162,7 @@ async function boot(): Promise<void> {
     dialogue.close();
     activities?.close();
     easterEggs.closeModal();
+    closeBatch3Modals();
     activities?.jukebox.stop();
     activeInterior = null;
     activeInteriorGrid = null;
@@ -987,6 +1266,7 @@ async function boot(): Promise<void> {
         if (mySitting) standUp(false);
         if (myVehicle !== 0) setVehicle(0, false);
         busSystem.boardBus(nearestIdx, destStopId);
+        passport.award("bus_rider");
       };
 
       const stopOpts = BUS_STOPS.filter((s) => s.id !== here.id).map((dest) => ({
@@ -1018,7 +1298,9 @@ async function boot(): Promise<void> {
       player.engagedTarget = null;
       if (mySitting) standUp(false);
       if (myVehicle !== 0) setVehicle(0, false);
-      transport.startBoat(target.entity.x, target.entity.y, tilemap ? tilemap.getData() : null, grid);
+      if (transport.startBoat(target.entity.x, target.entity.y, tilemap ? tilemap.getData() : null, grid)) {
+        passport.award("lake_rower");
+      }
       return;
     }
     if (!activeInterior && target.kind === "world" && target.entity.sprite?.includes("kappa_catapult")) {
@@ -1064,6 +1346,7 @@ async function boot(): Promise<void> {
               if (mySitting) standUp(false);
               if (myVehicle !== 0) setVehicle(0, false);
               transport.startCableCarRide(station, dest);
+              passport.award("cable_flyer");
             },
           }))
       );
@@ -1370,32 +1653,17 @@ async function boot(): Promise<void> {
       ];
       dialogue.open(
         "🎣 Misty Lake Angling Pier (霧の湖・釣り桟橋)",
-        `The Floating Vermilion Torii shimmers across Misty Lake. Bamboo poles sit ready (${mistyCatches.size}/8 catches logged this visit).`,
+        `The Floating Vermilion Torii shimmers across Misty Lake. Bamboo poles sit ready (${fishing.getCaughtCount()}/${GENSOKYO_CATCHES.length} Catchdex logged).`,
         [
           {
-            prompt: "🎣 Cast Bamboo Fishing Line into Misty Lake!",
+            prompt: "🎣 Cast Line & Fish Misty Lake! (Interactive Mini-Game)",
             answer: "",
-            onSelect: () => {
-              playSfx("splash");
-              const catches = [
-                { id: "carp", name: "Golden Misty Carp", bub: "🎣 Reeled in a Golden Misty Carp!" },
-                { id: "frog", name: "Cirno's Unfrozen Frog (hops right back!)", bub: "🐸 Cirno's frog hopped back in!" },
-                { id: "scale", name: "Wakasagihime's Iridescent Scale", bub: "✨ An iridescent mermaid scale!" },
-                { id: "wrench", name: "Nitori's Lost Cucumber Wrench", bub: "🔧 Found Nitori's lost wrench!" },
-                { id: "book", name: "Marisa's Waterlogged Grimoire", bub: "📖 Marisa's soggy grimoire?!" },
-                { id: "spoon", name: "Sakuya's Silver Darjeeling Teaspoon", bub: "🥄 A spotless silver teaspoon!" },
-                { id: "cap", name: "Ancient Kappa Soda Bottle Cap", bub: "⚙ Vintage Kappa bottle cap!" },
-                { id: "lotus", name: "Dew-Kissed Pink Lotus Blossom", bub: "🪷 Fresh Misty Lake lotus!" },
-              ];
-              const c = catches[Math.floor(Math.random() * catches.length)]!;
-              const isNew = !mistyCatches.has(c.id);
-              mistyCatches.add(c.id);
-              sayOutdoorBubble(c.bub);
-              showBannerToast(
-                `🎣 ${isNew ? "NEW CATCH! " : ""}${c.name} (${mistyCatches.size}/${catches.length})`,
-                3200
-              );
-            },
+            onSelect: () => fishing.open("Misty Lake Angling Pier", false),
+          },
+          {
+            prompt: `📖 View Gensokyo Catchdex (${fishing.getCaughtCount()}/${GENSOKYO_CATCHES.length})`,
+            answer: "",
+            onSelect: () => fishing.open("Misty Lake Angling Pier", true),
           },
           {
             prompt: "ℹ️ About Misty Lake Angling Pier",
@@ -1534,7 +1802,10 @@ async function boot(): Promise<void> {
           {
             prompt: '⏱ Stop Time! (Illusion World "The World" · 3.5s)',
             answer: "",
-            onSelect: () => easterEggs.triggerTimeStop(target.entity.x, target.entity.y, performance.now()),
+            onSelect: () => {
+              easterEggs.triggerTimeStop(target.entity.x, target.entity.y, performance.now());
+              passport.award("landmark_secret");
+            },
           },
           {
             prompt: "ℹ️ About the Scarlet Clock Tower",
@@ -1561,7 +1832,10 @@ async function boot(): Promise<void> {
           {
             prompt: "🔔 Strike the Bronze Bell! (ゴーン!)",
             answer: "",
-            onSelect: () => easterEggs.ringMyourenBell(target.entity.x, target.entity.y, performance.now()),
+            onSelect: () => {
+              easterEggs.ringMyourenBell(target.entity.x, target.entity.y, performance.now());
+              passport.award("landmark_secret");
+            },
           },
           {
             prompt: "ℹ️ About Incident Case TU-IR-142",
@@ -1588,7 +1862,10 @@ async function boot(): Promise<void> {
           {
             prompt: '🤖 Activate "100% Peaceful Meteorological Salute"!',
             answer: "",
-            onSelect: () => easterEggs.triggerHisoutensoku(target.entity.x, target.entity.y, performance.now(), grid),
+            onSelect: () => {
+              easterEggs.triggerHisoutensoku(target.entity.x, target.entity.y, performance.now(), grid);
+              passport.award("landmark_secret");
+            },
           },
           {
             prompt: "ℹ️ About Hisoutensoku Monument",
@@ -1617,6 +1894,7 @@ async function boot(): Promise<void> {
           performance.now(),
           grid
         );
+        passport.award("landmark_secret");
         // Display the drawn Omikuji Fortune Slip cleanly after the coin lands (strictly guarded against room switches/modals!)
         clearOmikujiTimer();
         omikujiTimer = window.setTimeout(() => {
@@ -1626,6 +1904,7 @@ async function boot(): Promise<void> {
             dialogue.isOpen ||
             activities?.isOpen ||
             easterEggs.isModalOpen() ||
+            isBatch3ModalOpen() ||
             hud.isModalOpen ||
             minimap?.isExpanded ||
             editor?.enabled ||
@@ -1751,7 +2030,7 @@ async function boot(): Promise<void> {
       net.sendChat(text);
     },
     onTalkPromptClick: () => {
-      if (dialogue.isOpen || activities?.isOpen || easterEggs.isModalOpen()) return;
+      if (dialogue.isOpen || activities?.isOpen || easterEggs.isModalOpen() || isBatch3ModalOpen()) return;
       if (mySitting) { standUp(); return; }
       if (activeInterior && nearbyStation) interactWithStation(nearbyStation);
       else if (!activeInterior && nearbyDoor) enterBuilding(nearbyDoor.def, nearbyDoor.door);
@@ -1887,6 +2166,8 @@ async function boot(): Promise<void> {
             dialogue.close();
             activities?.close();
             easterEggs.closeModal();
+            closeBatch3Modals();
+            passport.clearTrail();
             activities?.jukebox.stop();
             pendingStation = null;
             nearbyStation = null;
@@ -1926,6 +2207,8 @@ async function boot(): Promise<void> {
                 dialogue.close();
                 activities?.close();
                 easterEggs.closeModal();
+                closeBatch3Modals();
+                passport.clearTrail();
                 activities?.jukebox.stop();
                 if (editor?.enabled) editor.setEnabled(false);
                 pendingStation = null;
@@ -2079,7 +2362,7 @@ async function boot(): Promise<void> {
       }
       return;
     }
-    if (easterEggs.isModalOpen()) return;
+    if (easterEggs.isModalOpen() || isBatch3ModalOpen()) return;
     const actWasOpen = Boolean(activities?.isOpen);
     const actRes = activities ? activities.handleKey(e) : "none";
     if (actRes === "handled") {
@@ -2099,6 +2382,21 @@ async function boot(): Promise<void> {
     }
     if (e.key === "F3") { renderer.togglePerf(); e.preventDefault(); return; }
     if (document.activeElement === hud.chatInput) return;
+    if (!dialogue.isOpen && !editor?.enabled && !e.metaKey && !e.ctrlKey && !e.altKey) {
+      if (e.key === "i" || e.key === "I") {
+        if (!e.repeat) triggerWeatherCycle();
+        e.preventDefault();
+        return;
+      }
+      if (e.key === "p" || e.key === "P") {
+        if (!e.repeat) {
+          minimap?.setExpanded(false);
+          cameraMode.openViewfinder();
+        }
+        e.preventDefault();
+        return;
+      }
+    }
     if (!activeInterior && busSystem.isRiding()) {
       if (busSystem.onKeyDown(e.key, grid)) {
         e.preventDefault();
@@ -2138,6 +2436,14 @@ async function boot(): Promise<void> {
       if (activeInterior && performance.now() - lastModalDismissAt > 800) { exitBuilding(); e.preventDefault(); return; }
     }
     if ((e.key === "m" || e.key === "M") && !activeInterior) { void ensureMinimap(true); e.preventDefault(); return; }
+    if (e.key === "g" || e.key === "G") {
+      if (!e.repeat) {
+        if (e.shiftKey) triggerSpellStyleCycle();
+        else triggerSpellCast();
+      }
+      e.preventDefault();
+      return;
+    }
     if ((e.key === "b" || e.key === "B") && !activeInterior) {
       setVehicle(((myVehicle + 1) % 4) as VehicleKind, true);
       e.preventDefault();
@@ -2155,6 +2461,7 @@ async function boot(): Promise<void> {
         if (passing) {
           if (myVehicle !== 0) setVehicle(0, false);
           busSystem.boardBus(passing.index, null);
+          passport.award("bus_rider");
           e.preventDefault();
           return;
         }
@@ -2253,7 +2560,7 @@ async function boot(): Promise<void> {
       buzz("light");
       return;
     }
-    if (easterEggs.isModalOpen()) return;
+    if (easterEggs.isModalOpen() || isBatch3ModalOpen()) return;
     if (activities?.isOpen) {
       const wasSimple = activities.isSimpleCard;
       activities.close();
@@ -2354,14 +2661,6 @@ async function boot(): Promise<void> {
     lastPerfNow = perf;
     if (Math.abs(drift) >= 1500 && !document.hidden) handleWakeup();
   }, 1000);
-
-  const districtEl = document.getElementById("district-banner");
-  let lastDistrict = "";
-  let lastDistrictInteriorId = "";
-  let lastDistrictTx = NaN;
-  let lastDistrictTy = NaN;
-  let districtHideAt = 0;
-  let lastPromptScanAt = 0;
 
   function detectDistrict(tx: number, ty: number): string {
     if (config.districts && config.districts.length > 0) {
@@ -2472,6 +2771,7 @@ async function boot(): Promise<void> {
             districtEl.classList.add("show");
             districtHideAt = now + 2400;
           }
+          passport.recordDistrict(dist);
         }
       }
       if (districtHideAt > 0 && now >= districtHideAt) {
@@ -2496,6 +2796,12 @@ async function boot(): Promise<void> {
     const tSim0 = perfOn ? performance.now() : 0;
     dialogue.tick(now);
     easterEggs.tick(dt, now);
+    spellFx.tick(dt);
+    if (!activeInterior) {
+      const pPx = (player.x + 0.5 - grid.originX) * grid.tileSize;
+      const pPy = (grid.originY + grid.height - 1 - player.y + 0.5) * grid.tileSize;
+      passport.tickTrail(dt, now, pPx, pPy, player.moving, !transport.isActive() && !busSystem.isRiding());
+    }
     if (!activeInterior) {
       const liveClockSec = net.getBusClockSec(now);
       const freezeVehicles = easterEggs.isTimeStopped(now) && !busSystem.isRiding() && !transport.isActive();
@@ -2518,6 +2824,7 @@ async function boot(): Promise<void> {
       dialogue.isOpen ||
       Boolean(activities?.isOpen) ||
       easterEggs.isModalOpen() ||
+      isBatch3ModalOpen() ||
       hud.isModalOpen ||
       Boolean(minimap?.isExpanded) ||
       (!activeInterior && (transport.isActive() || busSystem.isRiding()));
@@ -2772,14 +3079,25 @@ async function boot(): Promise<void> {
     renderOpts.renderX = renderX;
     renderOpts.renderY = renderY;
     renderOpts.myName = myName;
-    (renderOpts as { transport?: TransportController; busSystem?: CampusBusSystem; easterEggs?: EasterEggController }).transport = transport;
-    (renderOpts as { busSystem?: CampusBusSystem }).busSystem = busSystem;
-    (renderOpts as { easterEggs?: EasterEggController }).easterEggs = easterEggs;
+    const ro = renderOpts as {
+      transport?: TransportController;
+      busSystem?: CampusBusSystem;
+      easterEggs?: EasterEggController;
+      weather?: WeatherController;
+      spellFx?: SpellFireworksController;
+      passport?: PassportController;
+    };
+    ro.transport = transport;
+    ro.busSystem = busSystem;
+    ro.easterEggs = easterEggs;
+    ro.weather = weather;
+    ro.spellFx = spellFx;
+    ro.passport = passport;
     renderOpts.mySkinIdx = mySkinIdx;
     renderOpts.myVehicle = activeInterior ? 0 : myVehicle;
     renderOpts.myTyping = myTyping;
     renderOpts.mySitting = mySitting;
-    renderOpts.dialogueOpen = dialogue.isOpen || Boolean(activities?.isOpen) || easterEggs.isModalOpen();
+    renderOpts.dialogueOpen = dialogue.isOpen || Boolean(activities?.isOpen) || easterEggs.isModalOpen() || isBatch3ModalOpen();
     renderOpts.editMode = !activeInterior && Boolean(editor?.enabled);
     renderOpts.hoverTile = editor?.hoverTile ?? null;
     renderOpts.selectedEntityId = editor?.selectedEntityId ?? null;

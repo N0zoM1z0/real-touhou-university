@@ -22,7 +22,11 @@ export type SfxKind =
   | "gong"
   | "mecha"
   | "coin"
-  | "boing";
+  | "boing"
+  | "spell"
+  | "shutter"
+  | "catch"
+  | "stamp";
 
 const FILTER_TAIL_MS = 500; // ~30 frames at 60 Hz for click-free filter ring-down
 
@@ -299,6 +303,48 @@ function playSfxRunning(ac: AudioContext, kind: SfxKind): void {
     env.gain.linearRampToValueAtTime(0.68, now + 0.012);
     env.gain.exponentialRampToValueAtTime(0.001, now + 0.38);
     dur = 0.4;
+  } else if (kind === "spell") {
+    // Shimmering Touhou Spell-Card declaration chime (bright crystalline rise)
+    osc.type = "triangle";
+    osc.frequency.setValueAtTime(587.33, now);
+    osc.frequency.exponentialRampToValueAtTime(1174.66, now + 0.14);
+    osc.frequency.exponentialRampToValueAtTime(1760, now + 0.28);
+    env.gain.setValueAtTime(0.001, now);
+    env.gain.linearRampToValueAtTime(0.62, now + 0.014);
+    env.gain.exponentialRampToValueAtTime(0.001, now + 0.44);
+    dur = 0.46;
+  } else if (kind === "shutter") {
+    // Crisp mechanical Bunbunmaru SLR camera shutter click!
+    osc.type = "square";
+    osc.frequency.setValueAtTime(980, now);
+    osc.frequency.exponentialRampToValueAtTime(160, now + 0.045);
+    osc.frequency.setValueAtTime(640, now + 0.055);
+    osc.frequency.exponentialRampToValueAtTime(120, now + 0.095);
+    env.gain.setValueAtTime(0.001, now);
+    env.gain.linearRampToValueAtTime(0.6, now + 0.005);
+    env.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+    dur = 0.12;
+  } else if (kind === "catch") {
+    // Joyful ascending 3-note fishing catch fanfare!
+    osc.type = "triangle";
+    osc.frequency.setValueAtTime(523.25, now);
+    osc.frequency.setValueAtTime(659.25, now + 0.08);
+    osc.frequency.setValueAtTime(1046.5, now + 0.16);
+    env.gain.setValueAtTime(0.001, now);
+    env.gain.linearRampToValueAtTime(0.6, now + 0.012);
+    env.gain.exponentialRampToValueAtTime(0.001, now + 0.42);
+    dur = 0.44;
+  } else if (kind === "stamp") {
+    // Warm wooden hanko stamp thump + sparkle ping!
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(220, now);
+    osc.frequency.exponentialRampToValueAtTime(96, now + 0.06);
+    osc.frequency.setValueAtTime(880, now + 0.08);
+    osc.frequency.exponentialRampToValueAtTime(1318.5, now + 0.22);
+    env.gain.setValueAtTime(0.001, now);
+    env.gain.linearRampToValueAtTime(0.65, now + 0.008);
+    env.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+    dur = 0.3;
   } else {
     // Subtle soft footstep tap
     osc.type = "sine";

@@ -3181,3 +3181,165 @@ describe("Batch 2 Outdoor Touhou Landmark Easter Eggs", () => {
     expect(boosts.length).toBeGreaterThanOrEqual(0);
   });
 });
+
+describe("Batch 3 Signature Touhou Gameplay Systems", () => {
+  test("Incident Weather cycles through all 4 canonical Touhou moods cleanly", async () => {
+    const { WeatherController, WEATHER_MODES } = await import("../src/client/weather");
+    expect(WEATHER_MODES.map((w) => w.id)).toEqual(["clear", "scarlet", "night", "snow"]);
+    const wc = new WeatherController();
+    wc.setMode("clear", 1000);
+    expect(wc.mode).toBe("clear");
+    expect(wc.cycle(2000).id).toBe("scarlet");
+    expect(wc.cycle(3000).id).toBe("night");
+    expect(wc.cycle(4000).id).toBe("snow");
+    expect(wc.cycle(5000).id).toBe("clear");
+  });
+
+  test("Spell-Card Fireworks cycle 4 Touhou patterns, respect cooldown & trigger local NPC cheers", async () => {
+    const { SpellFireworksController, SPELL_STYLES } = await import("../src/client/spell_fx");
+    expect(SPELL_STYLES.length).toBe(4);
+    const grid = new TownGrid(REAL_WORLD);
+    const ctrl = new SpellFireworksController();
+    ctrl.setStyle("hakurei");
+    expect(ctrl.getStyle().id).toBe("hakurei");
+    expect(ctrl.cycleStyle().id).toBe("marisa");
+
+    const mockNpcs = [
+      { id: 1, tx: 2, ty: 1, isNpc: true, sitting: false, chatText: "", chatUntil: 0, name: "Reimu" },
+      { id: 2, tx: 3, ty: 1, isNpc: true, sitting: true, chatText: "", chatUntil: 0, name: "Riding Marisa" },
+      { id: 3, tx: 40, ty: 20, isNpc: true, sitting: false, chatText: "", chatUntil: 0, name: "Far Aya" },
+    ] as unknown as Array<import("../src/client/net").RemoteEntity>;
+
+    const r1 = ctrl.cast(0, 0, 10_000, grid, mockNpcs);
+    expect(r1.ok).toBe(true);
+    expect(r1.reactedCount).toBe(1);
+    expect(mockNpcs[0]!.chatText.length).toBeGreaterThan(0);
+    expect(mockNpcs[1]!.chatText).toBe(""); // riding NPCs do not get overwritten
+    expect(mockNpcs[2]!.chatText).toBe(""); // far NPCs unaffected
+
+    // Immediate cast inside cooldown must be rejected cleanly
+    const r2 = ctrl.cast(0, 0, 10_400, grid, mockNpcs);
+    expect(r2.ok).toBe(false);
+    expect(r2.remainingMs).toBeGreaterThan(0);
+
+    // Recent spell check for Bunbunmaru Camera
+    expect(ctrl.wasCastRecently(11_000).recent).toBe(true);
+    expect(ctrl.wasCastRecently(20_000).recent).toBe(false);
+  });
+
+  test("Misty Lake Fishing catalog has 12 unique Gensokyo catches & perfect hook boosts rare roll", async () => {
+    const { GENSOKYO_CATCHES, rollGensokyoCatch, FishingController } = await import("../src/client/fishing");
+    expect(GENSOKYO_CATCHES.length).toBe(12);
+    const ids = new Set(GENSOKYO_CATCHES.map((c) => c.id));
+    expect(ids.size).toBe(12);
+    expect(GENSOKYO_CATCHES.some((c) => c.rarity === "Legendary")).toBe(true);
+
+    // Deterministic RNG sanity check
+    const rolled = rollGensokyoCatch(true, () => 0.99);
+    expect(rolled.rarity).toBe("Legendary");
+
+    const fc = new FishingController({
+      onToast: () => {},
+      onBubble: () => {},
+      onBoost: () => {},
+      onCatchLogged: () => {},
+    });
+    const first = fc.recordCatch(GENSOKYO_CATCHES[0]!);
+    expect(first.isNew).toBe(true);
+    expect(fc.hasCaught(GENSOKYO_CATCHES[0]!.id)).toBe(true);
+    const dup = fc.recordCatch(GENSOKYO_CATCHES[0]!);
+    expect(dup.isNew).toBe(false);
+  });
+
+  test("Campus Stamp Rally Passport tracks all 6 districts, 12 stamps & unlocks 4/8/12 aura trails", async () => {
+    const { CAMPUS_DISTRICTS, CAMPUS_STAMPS, PASSPORT_TRAILS, PassportController } = await import("../src/client/passport");
+    expect(CAMPUS_STAMPS.length).toBe(12);
+    expect(CAMPUS_DISTRICTS.length).toBe(6);
+    expect(PASSPORT_TRAILS.map((t) => t.requiredStamps)).toEqual([0, 4, 8, 12]);
+    // Every configured district in config.json matches CAMPUS_DISTRICTS
+    const cfgNames = (REAL_CONFIG.districts ?? []).map((d) => d.name);
+    for (const d of CAMPUS_DISTRICTS) {
+      expect(cfgNames).toContain(d);
+    }
+
+    const toasts: string[] = [];
+    const pc = new PassportController({ onToast: (t) => toasts.push(t) });
+    expect(pc.isTrailUnlocked("yuyuko")).toBe(false);
+    expect(pc.setTrail("yuyuko")).toBe(false);
+
+    // Visiting all 6 districts automatically awards "all_districts" stamp!
+    for (const d of CAMPUS_DISTRICTS) pc.recordDistrict(d);
+    expect(pc.hasStamp("all_districts")).toBe(true);
+
+    // Award 3 more -> reaches 4 stamps -> unlocks Yuyuko trail
+    pc.award("bus_rider");
+    pc.award("cable_flyer");
+    pc.award("lake_rower");
+    expect(pc.getCount()).toBe(4);
+    expect(pc.isTrailUnlocked("yuyuko")).toBe(true);
+    expect(pc.isTrailUnlocked("sakuya")).toBe(false);
+    expect(pc.getTrail()).toBe("yuyuko");
+
+    // Award 4 more -> reaches 8 stamps -> unlocks Sakuya trail
+    pc.award("catapult_ace");
+    pc.award("gap_traveler");
+    pc.award("spell_caster");
+    pc.award("aya_reporter");
+    expect(pc.getCount()).toBe(8);
+    expect(pc.isTrailUnlocked("sakuya")).toBe(true);
+    expect(pc.setTrail("sakuya")).toBe(true);
+
+    // Award final 4 -> reaches 12/12 -> unlocks Flandre trail
+    pc.award("lake_angler");
+    pc.award("incident_witness");
+    pc.award("landmark_secret");
+    pc.award("mochi_drummer");
+    expect(pc.getCount()).toBe(12);
+    expect(pc.isTrailUnlocked("flandre")).toBe(true);
+    expect(pc.setTrail("flandre")).toBe(true);
+    expect(toasts.some((t) => t.includes("Flandre"))).toBe(true);
+  });
+
+  test("Bunbunmaru Camera generates dynamic contextual front-page headlines & columns", async () => {
+    const { generateBunbunmaruStory } = await import("../src/client/camera_mode");
+
+    const sNpc = generateBunbunmaruStory({
+      photographer: "Reimu",
+      district: "Misty Lake & Forest of Magic",
+      weather: "night",
+      visibleNpcs: ["Cirno", "Marisa"],
+      landmarks: ["Misty Lake Floating Torii"],
+      transitMode: "foot",
+      recentSpell: "",
+      inInterior: false,
+    });
+    expect(sNpc.headline).toContain("CIRNO");
+    expect(sNpc.headline).toContain("MARISA");
+    expect(sNpc.colLeft).toContain("Reimu");
+
+    const sSpell = generateBunbunmaruStory({
+      photographer: "Aya",
+      district: "Boundary Hall & Phantasm Mist",
+      weather: "scarlet",
+      visibleNpcs: [],
+      landmarks: [],
+      transitMode: "foot",
+      recentSpell: 'Love Sign "Mini Master Spark"',
+      inInterior: false,
+    });
+    expect(sSpell.kicker).toContain("DANMAKU");
+    expect(sSpell.subhead).toContain("Mini Master Spark");
+
+    const sCable = generateBunbunmaruStory({
+      photographer: "Nitori",
+      district: "Youkai Mountain & Genbu Ravine",
+      weather: "snow",
+      visibleNpcs: [],
+      landmarks: [],
+      transitMode: "cablecar",
+      recentSpell: "",
+      inInterior: false,
+    });
+    expect(sCable.headline).toContain("GONDOLA");
+  });
+});

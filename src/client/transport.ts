@@ -83,6 +83,7 @@ interface ImpactRing {
 export interface TransportCallbacks {
   onArrive: (x: number, y: number, mode: "catapult" | "cablecar" | "gap" | "boat", summary?: string) => void;
   onToast: (text: string) => void;
+  onBoatFish?: () => void;
 }
 
 function tileToPx(gx: number, gy: number, grid: TownGrid): { px: number; py: number } {
@@ -782,6 +783,14 @@ export class TransportController {
         this.tryDockBoat(grid, false);
         return true;
       }
+      if (k === "f") {
+        this.keysHeld.clear();
+        this.boatSteerTarget = null;
+        this.boatVx = 0;
+        this.boatVy = 0;
+        this.cb.onBoatFish?.();
+        return true;
+      }
       if (k === " ") {
         if (now > this.boatBoostUntil) {
           this.boatBoostUntil = now + 520;
@@ -866,8 +875,19 @@ export class TransportController {
         ? `<span style="color:#4ade80">⚓ Shore nearby — Press <b>E</b> to Dock!</span>`
         : `<span style="color:#7dd3fc">🌊 Open Water (row under bridges too!)</span>`;
       this.hudBar.innerHTML =
-        `🚣 <b>Misty Lake Lotus Skiff</b> · ${dockHint}<br>` +
-        `<span style="color:#cbd5e1;font-weight:500">WASD or Click Lake to Row · <b>SPACE</b> Oar Dash · <b>E / ESC</b> Dock Ashore</span>`;
+        `🚣 <b>Misty Lake Lotus Skiff</b> · ${dockHint} ` +
+        `<button id="boat-fish-btn" type="button" style="margin-left:6px;background:rgba(2,132,199,0.9);color:#f0f9ff;border:1px solid #7dd3fc;border-radius:999px;padding:2px 9px;font-size:11.5px;font-weight:700;cursor:pointer;">🎣 Fish (F)</button><br>` +
+        `<span style="color:#cbd5e1;font-weight:500">WASD or Click Lake to Row · <b>SPACE</b> Oar Dash · <b>F</b> Fish Lake · <b>E / ESC</b> Dock Ashore</span>`;
+      const fishBtn = this.hudBar.querySelector<HTMLButtonElement>("#boat-fish-btn");
+      if (fishBtn) {
+        fishBtn.onclick = () => {
+          this.keysHeld.clear();
+          this.boatSteerTarget = null;
+          this.boatVx = 0;
+          this.boatVy = 0;
+          this.cb.onBoatFish?.();
+        };
+      }
     }
   }
 
