@@ -97,19 +97,43 @@
       ]
     },
     "campus_dorm_east": {
-      "speaker": "East Quad Residential Hall",
+      "speaker": "Bamboo Pavilion Dorm (竹林学寮)",
       "facts": [
-        "Student dormitory governed by the Residential Compatibility Charter — wingspan, moon-phase sensitivity, and midnight chanting hours are all declared up front.",
-        "Second-floor balconies overlook Misty Lake; residents routinely hang freshly washed talismans out to dry.",
-        "Quiet hours begin at 11 PM unless a nocturnal fairy choir submits Form 9-B three days in advance."
+        "Student residence nestled beside the Bamboo Forest of the Lost, governed by the Residential Compatibility Charter — wingspan, moon-phase sensitivity, and midnight chanting hours are all declared up front.",
+        "Second-floor balconies overlook the bamboo canopy; residents routinely hang freshly washed ofuda talismans out to dry.",
+        "Rumored to have a spare room key with no room number that has never been returned (Phantasm Seal Clue: 'A room door declined')."
       ]
     },
     "campus_dorm_west": {
-      "speaker": "Village Courtyard Residence",
+      "speaker": "Sakura Tea-House Dorm (桜花学寮)",
       "facts": [
-        "Traditional timber-and-plaster housing for visiting Human Village scholars and transfer students.",
+        "Traditional timber-and-plaster residence beneath the Hakurei sakura grove for visiting Human Village scholars and Outside World transfer students.",
         "Includes a communal kotatsu lounge where Heated Debates on Spell-Card Ethics routinely turn into tea parties.",
-        "Every room comes with a complimentary umbrella (Kogasa insists on checking the hallway rack once a week)."
+        "Every room comes with a complimentary umbrella (Kogasa insists on auditing the hallway rack every Friday)."
+      ]
+    },
+    "mushroom_grove": {
+      "speaker": "Forest of Magic Glowing Spores",
+      "facts": [
+        "Luminous sapphire-and-violet mushrooms thriving around Prof. Marisa's Seven-Day Magic Laboratory.",
+        "Marisa insists three varieties are 'mostly edible if fried with sufficient magical firepower.' Eientei Hospital disagrees.",
+        "Eientei Clinic classifies accidental sniffing as Complaint #MED-05: 'Unknown-mushroom exposure (mild levitation of eyebrows).'"
+      ]
+    },
+    "wooden_signpost": {
+      "speaker": "Bamboo Trail Signpost (迷いの道標)",
+      "facts": [
+        "Weathered timber trail post marking the canonical Eientei approach: East Gate → Rabbit Stop (兎停) → Lantern Fork (灯) → Eientei Clinic.",
+        "A second arrow pointing toward the False Clearing (偽の開け地) has been rotated 180 degrees three times since breakfast. Suspicion falls squarely on Tewi.",
+        "Follow the warm paper lanterns through the jade bamboo floor — and never trust a shortcut that looks freshly swept."
+      ]
+    },
+    "phantasm_gate": {
+      "speaker": "Phantasm Dream Gate (幻想門)",
+      "facts": [
+        "A shimmering twilight torii tucked in the northern mountain mist — rumored to be the entrance to Ninth Period: 'Practicum in Routes Not Taken.'",
+        "Step through the archway to enter the hidden **Phantasm Dream Lecture Hall** and inspect your **Six Phantasm Seals (答・票・異・鍵・課・路)**!",
+        "Faculty record: 'Doremy Sweet (denies teaching while awake) · −3 / +3 credits · Fourth floor, downstairs from the north stair.'"
       ]
     }
   },
@@ -126,7 +150,10 @@
     "touhou/props/ice_floe.png": "ice_floe",
     "touhou/props/notice_board.png": "notice_board",
     "touhou/props/paper_lantern_post.png": "paper_lantern_post",
+    "touhou/props/mushroom_grove.png": "mushroom_grove",
+    "touhou/props/wooden_signpost.png": "wooden_signpost",
     "touhou/campus_dorm_east.png": "campus_dorm_east",
-    "touhou/campus_dorm_west.png": "campus_dorm_west"
+    "touhou/campus_dorm_west.png": "campus_dorm_west",
+    "touhou/phantasm_gate.png": "phantasm_gate"
   }
 }

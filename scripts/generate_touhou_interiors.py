@@ -188,7 +188,7 @@ def build_interiors() -> list[dict]:
         theme="rotunda",
         ambient="hall",
         art="boundaryhall",
-        return_door={"x": 12, "y": 14},
+        return_door={"x": 8, "y": 12},
         spawn={"x": 11, "y": 2},
         layout=[
             "########################",  # y=13 north wall cornice
@@ -283,6 +283,15 @@ def build_interiors() -> list[dict]:
                 "accent": "#a855f7",
             },
             {
+                "id": "atrium_incidents",
+                "x": 15,
+                "y": 9,
+                "kind": "incidents",
+                "label": "Incident Investigation Desk (TU-IR-142)",
+                "icon": "🔔",
+                "accent": "#f59e0b",
+            },
+            {
                 "id": "atrium_jukebox",
                 "x": 4,
                 "y": 2,
@@ -353,7 +362,7 @@ def build_interiors() -> list[dict]:
         theme="library",
         ambient="library",
         art="boundaryhall",
-        return_door={"x": 12, "y": 14},
+        return_door={"x": 8, "y": 12},
         spawn={"x": 3, "y": 2},
         layout=[
             "####################",  # y=11 north cornice
@@ -463,7 +472,7 @@ def build_interiors() -> list[dict]:
         theme="radar",
         ambient="roof",
         art="boundaryhall",
-        return_door={"x": 12, "y": 14},
+        return_door={"x": 8, "y": 12},
         spawn={"x": 3, "y": 2},
         layout=[
             "######################",  # y=12 twilight stars & Imperishable Moon
@@ -554,59 +563,99 @@ def build_interiors() -> list[dict]:
         ],
     ))
 
-    # 4. MISTY LAKE LIBRARY (Scarlet Annex)
+    # 4. MISTY LAKE LIBRARY — VOILE GRAND READING HALL (Expanded 20x14 HD "mistylibrary" Art Pack!)
     rooms.append(make_room(
         room_id="misty_lake_library",
         building_id="bldg_library",
-        title="Misty Lake Library — Scarlet Annex",
+        title="Misty Lake Library — Voile Grand Reading Hall",
         door_label="Misty Lake Library",
-        subtitle="36,000+ Arcane Volumes · Please Keep Elemental Resonance Quiet",
+        subtitle="36,000+ Arcane Volumes · Seven-Element Bookcases · Moonlit Lake Stained Glass",
         theme="library",
         ambient="library",
-        return_door={"x": -16, "y": 13},
-        spawn={"x": 8, "y": 2},
+        art="mistylibrary",
+        return_door={"x": -18, "y": 18},
+        spawn={"x": 10, "y": 2},
         layout=[
-            "##################",
-            "#BBBB..TTTT..BBBB#",
-            "#B..............B#",
-            "#..BB..RRRR..BB..#",
-            "#..BB..R..R..BB..#",
-            "#......R..R......#",
-            "#..TT..RRRR..TT..#",
-            "#................#",
-            "#..C..........C..#",
-            "#######DDDD#######",
+            "####################",  # y=13 north gothic wall (stained glass & book bays)
+            "####################",  # y=12 north gothic wall lower
+            "#..................#",  # y=11 north gallery aisle
+            "#..XX...RRRR...XX..#",  # y=10 glowing 7-element bookcases + crimson carpet
+            "#.......RRRR.......#",  # y=9  central aisle
+            "#..XX..RRRRRR..XX..#",  # y=8  study tables + Patchouli's astrolabe podium
+            "#......RRRRRR......#",  # y=7  reading carpet
+            "#..XX..RRRRRR..XX..#",  # y=6  velvet benches
+            "#......RRRRRR......#",  # y=5  reading carpet
+            "#..XX...RRRR...XX..#",  # y=4  south bookcases
+            "#.......RRRR.......#",  # y=3  entry hall
+            "#..................#",  # y=2  entry hall
+            "#..................#",  # y=1  threshold
+            "########DDDD########",  # y=0  exit doors
+        ],
+        custom_props=[
+            {"id": "vl_shelf_nw", "sprite": "voile_bookshelf", "x": 3, "y": 10, "w": 2, "h": 1, "blocks": True,
+             "interact": {"speaker": "Fire & Water Grimoire Stack", "facts": [
+                 "Curated by Prof. Patchouli Knowledge. Top shelf: 'Seven-Day Elemental Resonance Vol. IV (Do Not Open Near Open Flames).'"
+             ]}},
+            {"id": "vl_shelf_ne", "sprite": "voile_bookshelf", "x": 15, "y": 10, "w": 2, "h": 1, "blocks": True,
+             "interact": {"speaker": "Sun, Moon & Boundary Stack", "facts": [
+                 "Contains two empty gaps where Marisa left polite sticky notes reading 'Borrowed till I die, ze!'"
+             ]}},
+            {"id": "vl_shelf_sw", "sprite": "voile_bookshelf", "x": 3, "y": 4, "w": 2, "h": 1, "blocks": True},
+            {"id": "vl_shelf_se", "sprite": "voile_bookshelf", "x": 15, "y": 4, "w": 2, "h": 1, "blocks": True},
+            {"id": "vl_table_w", "sprite": "voile_table", "x": 3, "y": 8, "w": 2, "h": 1, "blocks": True},
+            {"id": "vl_table_e", "sprite": "voile_table", "x": 15, "y": 8, "w": 2, "h": 1, "blocks": True},
+            {"id": "vl_bench_w", "sprite": "voile_bench", "x": 3, "y": 6, "w": 2, "h": 1, "blocks": True,
+             "seats": [{"x": 3.15, "y": 6, "dir": 0}, {"x": 4.15, "y": 6, "dir": 0}],
+             "interact": {"speaker": "Voile Velvet Reading Bench", "facts": [
+                 "Soft crimson velvet seating warmed by subtle fire-element floor runes."
+             ]}},
+            {"id": "vl_bench_e", "sprite": "voile_bench", "x": 15, "y": 6, "w": 2, "h": 1, "blocks": True,
+             "seats": [{"x": 15.15, "y": 6, "dir": 0}, {"x": 16.15, "y": 6, "dir": 0}]},
+            {"id": "vl_podium", "sprite": "voile_podium", "x": 9, "y": 10, "w": 2, "h": 1, "blocks": True},
+            {"id": "vl_gramophone", "sprite": "voile_gramophone", "x": 1, "y": 2, "w": 1, "h": 1, "blocks": True},
+            {"id": "vl_banner_w", "sprite": "voile_banner", "x": 1, "y": 11, "w": 1, "h": 1, "blocks": False},
+            {"id": "vl_banner_e", "sprite": "voile_banner", "x": 18, "y": 11, "w": 1, "h": 1, "blocks": False},
         ],
         stations=[
             {
                 "id": "lib_guestbook",
-                "x": 8,
-                "y": 7,
+                "x": 9,
+                "y": 9,
                 "kind": "guestbook",
                 "label": "Interlibrary Loan & Grimoire Ledger",
                 "icon": "📚",
                 "accent": "#a855f7",
             },
             {
+                "id": "lib_incidents",
+                "x": 15,
+                "y": 7,
+                "kind": "incidents",
+                "label": "Voile Incident Archive (TU-IR-142)",
+                "icon": "🔔",
+                "accent": "#f59e0b",
+            },
+            {
                 "id": "lib_jukebox",
-                "x": 4,
+                "x": 2,
                 "y": 2,
                 "kind": "jukebox",
-                "label": "Voile Chamber Jukebox",
+                "label": "Voile Chamber Gramophone",
                 "icon": "♪",
                 "accent": "#c084fc",
             },
             {
                 "id": "lib_plaque",
-                "x": 13,
-                "y": 2,
+                "x": 4,
+                "y": 7,
                 "kind": "plaque",
                 "label": "Shelf 7 — Missing Grimoire Notice",
                 "icon": "🔖",
                 "accent": "#f43f5e",
                 "facts": [
                     "Two Seven-Day Elemental monographs are currently listed as 'indefinitely accompanying Prof. Marisa Kirisame.'",
-                    "Sakuya checks the return chute every hour on the hour."
+                    "Sakuya checks the return chute every hour on the hour.",
+                    "Phantasm Clue: Returning a forgotten book is said to resonate with the northern mist."
                 ],
             },
         ],
@@ -617,13 +666,27 @@ def build_interiors() -> list[dict]:
                 "sprite": "characters/patchouli.png",
                 "dialogue": "patchouli.json",
                 "x": 11,
-                "y": 5,
-                "dir": 1,
+                "y": 9,
+                "dir": 0,
                 "lines": [
-                    "Silence in the stacks, please.",
-                    "120 years is still insufficient to establish permanence."
+                    "Welcome to the Voile Grand Reading Hall. Please keep elemental sparks away from the parchment.",
+                    "If you spot Marisa carrying three glowing books, kindly tell her they are due this century."
                 ],
-            }
+            },
+            {
+                "id": "in_sakuya_lib",
+                "name": "Sakuya",
+                "sprite": "characters/sakuya.png",
+                "dialogue": "sakuya.json",
+                "x": 8,
+                "y": 5,
+                "dir": 2,
+                "patrol": [{"x": 7, "y": 5}, {"x": 12, "y": 5}, {"x": 12, "y": 3}, {"x": 7, "y": 3}],
+                "lines": [
+                    "Fresh Darjeeling tea is served at the reading tables on the hour.",
+                    "I paused time for three seconds just now to straighten Shelf 4."
+                ],
+            },
         ],
         initial_notes=[
             {"author": "Patchouli", "text": "Reminder: Return borrowed grimoires before the next century."},
@@ -640,7 +703,7 @@ def build_interiors() -> list[dict]:
         subtitle="School of Magic Theory & Applied Prototyping",
         theme="lab",
         ambient="hall",
-        return_door={"x": -29, "y": 13},
+        return_door={"x": -31, "y": 18},
         spawn={"x": 8, "y": 2},
         layout=[
             "##################",
@@ -714,7 +777,7 @@ def build_interiors() -> list[dict]:
         subtitle="Hisoutensoku Prototyping · th08-web & Legal thbgm.dat Terminal",
         theme="medialab",
         ambient="hall",
-        return_door={"x": 27, "y": 13},
+        return_door={"x": 23, "y": 13},
         spawn={"x": 8, "y": 2},
         layout=[
             "##################",
@@ -785,7 +848,7 @@ def build_interiors() -> list[dict]:
         subtitle="Breaking News Before It Happens · Campus Dispatch Desk",
         theme="stata",
         ambient="hall",
-        return_door={"x": 39, "y": 13},
+        return_door={"x": 38, "y": 14},
         spawn={"x": 7, "y": 2},
         layout=[
             "################",
@@ -798,6 +861,15 @@ def build_interiors() -> list[dict]:
             "######DDDD######",
         ],
         stations=[
+            {
+                "id": "press_incidents",
+                "x": 4,
+                "y": 4,
+                "kind": "incidents",
+                "label": "Bunbunmaru Extra Desk (Case TU-IR-142)",
+                "icon": "🔔",
+                "accent": "#f59e0b",
+            },
             {
                 "id": "press_board",
                 "x": 7,
@@ -841,45 +913,80 @@ def build_interiors() -> list[dict]:
         ],
     ))
 
-    # 8. EIENTEI CAMPUS CLINIC
+    # 8. EIENTEI CAMPUS CLINIC & LUNAR PHARMACY (Expanded 20x14 HD "eientei" Art Pack!)
     rooms.append(make_room(
         room_id="eientei_clinic",
         building_id="bldg_eientei",
-        title="Eientei Campus Clinic & Lunar Pharmacy",
-        door_label="Eientei Clinic",
-        subtitle="School of Lunar Medicine · Hourai Herbal Tea Counter",
+        title="Eientei University Hospital & Lunar Pharmacy",
+        door_label="Eientei Lunar Clinic",
+        subtitle="Open 24 Hours · Bamboo Moon Pavilion · Interactive Lunar Triage & Hourai Tea",
         theme="cafe",
         ambient="library",
-        return_door={"x": -24, "y": -12},
-        spawn={"x": 7, "y": 2},
+        art="eientei",
+        return_door={"x": 36, "y": -10},
+        spawn={"x": 10, "y": 2},
         layout=[
-            "################",
-            "#BB..TTTTTT..BB#",
-            "#..............#",
-            "#..C..RRRR..C..#",
-            "#.....R..R.....#",
-            "#..C..RRRR..C..#",
-            "#..............#",
-            "######DDDD######",
+            "####################",  # y=13 north bamboo & Imperishable Full Moon veranda wall
+            "####################",  # y=12 north shoji wall lower
+            "#RRRRRRRRRRRRRRRRRR#",  # y=11 polished hinoki engawa corridor
+            "#..XX....XX....XX..#",  # y=10 apothecary tansu + golden lunar byobu + tansu
+            "#..................#",  # y=9  tatami consultation room
+            "#.......XXXX.......#",  # y=8  central Eientei Triage & Pharmacy Counter
+            "#..................#",  # y=7  tatami floor
+            "#..XX..........XX..#",  # y=6  cedar waiting benches with indigo zabuton cushions
+            "#..................#",  # y=5  tatami floor
+            "#..X............X..#",  # y=4  Hourai tea brazier (W) + bamboo music box (E)
+            "#..................#",  # y=3  entry tatami
+            "#.......RRRR.......#",  # y=2  entry hinoki runner
+            "#.......RRRR.......#",  # y=1  entry hinoki runner
+            "########DDDD########",  # y=0  exit doors
+        ],
+        custom_props=[
+            {"id": "ei_tansu_w", "sprite": "eientei_tansu", "x": 3, "y": 10, "w": 2, "h": 1, "blocks": True,
+             "interact": {"speaker": "Lunar Apothecary Tansu", "facts": [
+                 "Drawers labeled: 'Danmaku Abrasion Salve', 'Hakkero Burn Ointment', 'Mushroom Counter-Spore', and 'Definitely Not Hourai Elixir (Locked).'"
+             ]}},
+            {"id": "ei_byobu", "sprite": "eientei_byobu", "x": 9, "y": 10, "w": 2, "h": 1, "blocks": True,
+             "interact": {"speaker": "Imperishable Moon Byobu Screen", "facts": [
+                 "Gold-leaf folding screen commissioned by Kaguya Houraisan. Depicts the five impossible requests beneath a bamboo moon."
+             ]}},
+            {"id": "ei_tansu_e", "sprite": "eientei_tansu", "x": 15, "y": 10, "w": 2, "h": 1, "blocks": True},
+            {"id": "ei_counter_w", "sprite": "eientei_counter", "x": 8, "y": 8, "w": 2, "h": 1, "blocks": True},
+            {"id": "ei_counter_e", "sprite": "eientei_counter", "x": 10, "y": 8, "w": 2, "h": 1, "blocks": True},
+            {"id": "ei_bench_w", "sprite": "eientei_bench", "x": 3, "y": 6, "w": 2, "h": 1, "blocks": True,
+             "seats": [{"x": 3.15, "y": 6, "dir": 0}, {"x": 4.15, "y": 6, "dir": 0}]},
+            {"id": "ei_bench_e", "sprite": "eientei_bench", "x": 15, "y": 6, "w": 2, "h": 1, "blocks": True,
+             "seats": [{"x": 15.15, "y": 6, "dir": 0}, {"x": 16.15, "y": 6, "dir": 0}]},
+            {"id": "ei_tea", "sprite": "eientei_tea", "x": 3, "y": 4, "w": 1, "h": 1, "blocks": True},
+            {"id": "ei_music", "sprite": "eientei_gramophone", "x": 16, "y": 4, "w": 1, "h": 1, "blocks": True},
         ],
         stations=[
             {
-                "id": "eientei_tea",
-                "x": 7,
-                "y": 5,
+                "id": "eientei_triage",
+                "x": 9,
+                "y": 7,
+                "kind": "clinic",
+                "label": "Eientei Triage & Lunar Prescription Desk",
+                "icon": "🩺",
+                "accent": "#38bdf8",
+            },
+            {
+                "id": "eientei_tea_st",
+                "x": 4,
+                "y": 4,
                 "kind": "coffee",
-                "label": "Hourai Herbal Tea Counter (Speed Boost!)",
+                "label": "Hourai Herbal Tea (Speed Boost!)",
                 "icon": "🍵",
-                "accent": "#10b981",
+                "accent": "#34d399",
             },
             {
                 "id": "eientei_jukebox",
-                "x": 12,
-                "y": 5,
+                "x": 15,
+                "y": 4,
                 "kind": "jukebox",
-                "label": "Bamboo Moon-Viewing Jukebox",
+                "label": "Bamboo Moon Music Box",
                 "icon": "♪",
-                "accent": "#60a5fa",
+                "accent": "#a78bfa",
             },
         ],
         npcs=[
@@ -888,14 +995,28 @@ def build_interiors() -> list[dict]:
                 "name": "Reisen",
                 "sprite": "characters/reisen.png",
                 "dialogue": "reisen.json",
-                "x": 4,
-                "y": 4,
-                "dir": 2,
+                "x": 10,
+                "y": 9,
+                "dir": 0,
                 "lines": [
-                    "Welcome to Eientei Clinic! Have a cup of Hourai Herbal Tea for a speed boost!",
-                    "Master Eirin double-checked the dosage—mostly."
+                    "Welcome to Eientei Hospital! Step up to the Triage Desk if you've suffered danmaku abrasion or mushroom exposure.",
+                    "Master Eirin brewed fresh Hourai Herbal Tea on the western brazier!"
                 ],
-            }
+            },
+            {
+                "id": "in_kaguya",
+                "name": "Princess Kaguya",
+                "sprite": "characters/kaguya.png",
+                "dialogue": "kaguya.json",
+                "x": 14,
+                "y": 11,
+                "dir": 0,
+                "patrol": [{"x": 13, "y": 11}, {"x": 17, "y": 11}, {"x": 13, "y": 11}],
+                "lines": [
+                    "The Imperishable Moon looks lovely from the engawa tonight, doesn't it?",
+                    "If Mokou asks where I am, tell her I am reviewing five impossible theses."
+                ],
+            },
         ],
     ))
 
@@ -908,7 +1029,7 @@ def build_interiors() -> list[dict]:
         subtitle="Campus Izakaya · Charcoal-Grilled Lamprey & Evening Songs",
         theme="pub",
         ambient="hall",
-        return_door={"x": -9, "y": -12},
+        return_door={"x": -7, "y": -13},
         spawn={"x": 7, "y": 2},
         layout=[
             "################",
@@ -979,7 +1100,7 @@ def build_interiors() -> list[dict]:
         subtitle="School of History & Memory · Touhou University Entrance Exam",
         theme="amphitheater",
         ambient="library",
-        return_door={"x": 11, "y": -12},
+        return_door={"x": 8, "y": -13},
         spawn={"x": 8, "y": 2},
         layout=[
             "##################",
@@ -1000,6 +1121,15 @@ def build_interiors() -> list[dict]:
                 "label": "Touhou University Entrance Exam",
                 "icon": "🎓",
                 "accent": "#38bdf8",
+            },
+            {
+                "id": "hieda_incidents",
+                "x": 4,
+                "y": 4,
+                "kind": "incidents",
+                "label": "Roll-Book Incident Audit (TU-IR-142)",
+                "icon": "🔔",
+                "accent": "#f59e0b",
             },
             {
                 "id": "hieda_chronicle",
@@ -1040,7 +1170,7 @@ def build_interiors() -> list[dict]:
         subtitle="Great Hakurei Barrier Origin · Spell-Card Practicum & Shrine Tea",
         theme="rotunda",
         ambient="hall",
-        return_door={"x": 28, "y": -11},
+        return_door={"x": -25, "y": -12},
         spawn={"x": 7, "y": 2},
         layout=[
             "################",
@@ -1101,6 +1231,153 @@ def build_interiors() -> list[dict]:
         ],
         initial_score=21000,
         initial_score_by="Reimu Hakurei",
+    ))
+
+    # 12. KOURINDOU CURIO SHOP & OUTSIDE-OBJECT APPRAISAL DESK (New enterable building!)
+    rooms.append(make_room(
+        room_id="kourindou",
+        building_id="bldg_kourindou",
+        title="Kourindou — Outside-Object Appraisal & Curio Shop",
+        door_label="Kourindou Antiques",
+        subtitle="Curated by Rinnosuke Morichika · Artifact Provenance & Tsukumogami Risk Screening",
+        theme="bookshop",
+        ambient="library",
+        return_door={"x": -7, "y": -22},
+        spawn={"x": 8, "y": 2},
+        layout=[
+            "##################",
+            "#BBBB..TTTT..BBBB#",
+            "#................#",
+            "#..TT..RRRR..TT..#",
+            "#......R..R......#",
+            "#..CC..RRRR..CC..#",
+            "#................#",
+            "#######DDDD#######",
+        ],
+        stations=[
+            {
+                "id": "kourindou_appraisal",
+                "x": 8,
+                "y": 5,
+                "kind": "appraisal",
+                "label": "Outside-Object Appraisal Desk",
+                "icon": "🔍",
+                "accent": "#f59e0b",
+            },
+            {
+                "id": "kourindou_ledger",
+                "x": 13,
+                "y": 4,
+                "kind": "guestbook",
+                "label": "Kourindou Lost-Property Ledger",
+                "icon": "📒",
+                "accent": "#eab308",
+            },
+            {
+                "id": "kourindou_plaque",
+                "x": 4,
+                "y": 4,
+                "kind": "plaque",
+                "label": "Shelf 3 — 'Not For Sale Yet'",
+                "icon": "🏷",
+                "accent": "#38bdf8",
+                "facts": [
+                    "Items currently awaiting Rinnosuke's naming certainty: one solar calculator, one mechanical keyboard, and a miniature heater he insists is a 'portable sun-shrine.'",
+                    "If an object begins humming or objecting to disposition, place it immediately into a Deferred-Operation Seal Bag."
+                ],
+            },
+        ],
+        npcs=[
+            {
+                "id": "in_rinnosuke",
+                "name": "Rinnosuke",
+                "sprite": "characters/rinnosuke.png",
+                "dialogue": "rinnosuke.json",
+                "x": 10,
+                "y": 5,
+                "dir": 0,
+                "lines": [
+                    "Step up to the Appraisal Desk if you've found an Outside World relic drifting across campus.",
+                    "Fair warning: even after I name its true purpose, I will probably mark it 'not for sale yet.'"
+                ],
+            }
+        ],
+        initial_notes=[
+            {"author": "Rinnosuke Morichika", "text": "Catalogued one 'USB-C Cable' — appears to be a ritual serpent that only fits on the third rotation."},
+        ],
+    ))
+
+    # 13. HIDDEN PHANTASM DREAM LECTURE HALL (Ninth Period — enterable through Phantasm Dream Gate!)
+    rooms.append(make_room(
+        room_id="phantasm_hall",
+        building_id="bldg_phantasm_gate",
+        title="Ninth Period — Phantasm Dream Lecture Hall",
+        door_label="Phantasm Dream Gate",
+        subtitle="Practicum in Routes Not Taken · Doremy Sweet (denies teaching while awake) · −3 / +3 Credits",
+        theme="radar",
+        ambient="roof",
+        return_door={"x": -3, "y": 20},
+        spawn={"x": 8, "y": 2},
+        layout=[
+            "##################",
+            "#....TT.TT.TT....#",
+            "#................#",
+            "#..C..RRRRRR..C..#",
+            "#.....R....R.....#",
+            "#..C..RRRRRR..C..#",
+            "#................#",
+            "#######DDDD#######",
+        ],
+        stations=[
+            {
+                "id": "phantasm_altar",
+                "x": 8,
+                "y": 5,
+                "kind": "phantasm",
+                "label": "Six Phantasm Seals & Ninth Period Defence",
+                "icon": "🌙",
+                "accent": "#c084fc",
+            },
+            {
+                "id": "phantasm_guestbook",
+                "x": 12,
+                "y": 5,
+                "kind": "guestbook",
+                "label": "Dream Historiography Ledger",
+                "icon": "✦",
+                "accent": "#a855f7",
+            },
+            {
+                "id": "phantasm_danmaku",
+                "x": 4,
+                "y": 5,
+                "kind": "tetris",
+                "label": "Phantasm Extra Stage Practicum",
+                "icon": "☯",
+                "accent": "#f43f5e",
+            },
+        ],
+        npcs=[
+            {
+                "id": "in_koishi_dream",
+                "name": "Koishi (Ninth Period)",
+                "sprite": "characters/koishi.png",
+                "dialogue": "koishi.json",
+                "x": 10,
+                "y": 4,
+                "dir": 0,
+                "lines": [
+                    "You found the Ninth Period room! Fourth floor, downstairs from the north stair~",
+                    "Check the Six Phantasm Seals Altar — every campus adventure lights up another seal!"
+                ],
+            }
+        ],
+        initial_notes=[
+            {"author": "Doremy Sweet", "text": "Grading rubric: Absence 40% · Non-submission 30% · Punctual arrival at the wrong room 30%."},
+            {"author": "Yukari Yakumo", "text": "If you can read this ledger while awake, you have already passed."},
+        ],
+        initial_score=33333,
+        initial_score_by="Yukari Yakumo",
     ))
 
     return rooms

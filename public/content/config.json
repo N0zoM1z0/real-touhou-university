@@ -17,74 +17,79 @@
       "y": 0
     },
     {
-      "name": "Boundary Hall Plaza",
-      "x": 12,
-      "y": 11
+      "name": "Hakurei Shrine & Main Gate",
+      "x": -25,
+      "y": -14
+    },
+    {
+      "name": "Boundary Hall Grand Plaza",
+      "x": 8,
+      "y": 10
     },
     {
       "name": "Misty Lake Library",
-      "x": -16,
-      "y": 12
+      "x": -18,
+      "y": 17
     },
     {
       "name": "Seven-Day Magic Lab",
-      "x": -29,
+      "x": -31,
+      "y": 17
+    },
+    {
+      "name": "Cirno's Ice Fairy Islet",
+      "x": -18,
+      "y": 6
+    },
+    {
+      "name": "Phantasm Dream Gate",
+      "x": -3,
+      "y": 21
+    },
+    {
+      "name": "Kappa Joint Workshop",
+      "x": 23,
       "y": 12
     },
     {
-      "name": "Scarlet Academic Gate",
-      "x": -33,
-      "y": 4
-    },
-    {
-      "name": "Suzunaan Bookshop",
-      "x": -6,
-      "y": 4
-    },
-    {
-      "name": "Kappa Engineering Workshop",
-      "x": 27,
-      "y": 12
-    },
-    {
-      "name": "Bunbunmaru Tengu Press",
-      "x": 39,
-      "y": 12
-    },
-    {
-      "name": "Moriya Shrine Courtyard",
+      "name": "Moriya Shrine Sanctuary",
       "x": 28,
       "y": 20
     },
     {
-      "name": "Eientei Campus Clinic",
-      "x": -24,
-      "y": -13
-    },
-    {
-      "name": "Mystia's Night Sparrow",
-      "x": -9,
-      "y": -13
-    },
-    {
-      "name": "Hakurei Shrine Courtyard",
-      "x": 28,
-      "y": -14
+      "name": "Bunbunmaru Tengu Press",
+      "x": 38,
+      "y": 13
     },
     {
       "name": "Hieda History Hall",
-      "x": 11,
-      "y": -13
+      "x": 8,
+      "y": -14
     },
     {
       "name": "Kourindou Appraisal",
-      "x": 11,
+      "x": -7,
       "y": -23
     },
     {
-      "name": "Three-Breath Bamboo Way",
-      "x": -18,
+      "name": "Mystia's Night Sparrow",
+      "x": -7,
       "y": -14
+    },
+    {
+      "name": "Suzunaan Bookshop",
+      "x": 8,
+      "y": -23
+    },
+    {
+      "name": "Eientei Lunar Clinic",
+      "x": 36,
+      "y": -11
+    },
+    {
+      "name": "False Clearing (Bamboo Forest)",
+      "x": 27,
+      "y": -21
     }
   ],
   "playableSkins": [
@@ -233,8 +238,8 @@
     {
       "id": "npc_reimu",
       "name": "Prof. Reimu",
-      "x": 28,
-      "y": -11,
+      "x": -25,
+      "y": -12,
       "facing": [
         0,
         -1
@@ -245,8 +250,8 @@
     {
       "id": "npc_yukari",
       "name": "Prof. Yukari",
-      "x": 12,
-      "y": 12,
+      "x": 8,
+      "y": 11,
       "facing": [
         0,
         -1
@@ -257,8 +262,8 @@
     {
       "id": "npc_keine",
       "name": "Dean Keine",
-      "x": 11,
-      "y": -12,
+      "x": 8,
+      "y": -13,
       "facing": [
         0,
         -1
@@ -269,8 +274,8 @@
     {
       "id": "npc_patchouli",
       "name": "Prof. Patchouli",
-      "x": -16,
-      "y": 13,
+      "x": -18,
+      "y": 18,
       "facing": [
         0,
         -1
@@ -281,8 +286,8 @@
     {
       "id": "npc_marisa",
       "name": "Prof. Marisa",
-      "x": -29,
-      "y": 13,
+      "x": -31,
+      "y": 18,
       "facing": [
         0,
         -1
@@ -293,8 +298,8 @@
     {
       "id": "npc_eirin",
       "name": "Prof. Eirin",
-      "x": -24,
-      "y": -12,
+      "x": 36,
+      "y": -10,
       "facing": [
         0,
         -1
@@ -305,7 +310,7 @@
     {
       "id": "npc_nitori",
       "name": "Prof. Nitori",
-      "x": 27,
+      "x": 23,
       "y": 13,
       "facing": [
         0,
@@ -317,8 +322,8 @@
     {
       "id": "npc_aya",
       "name": "Prof. Aya",
-      "x": 39,
-      "y": 13,
+      "x": 38,
+      "y": 14,
       "facing": [
         0,
         -1
@@ -330,7 +335,7 @@
       "id": "npc_meiling",
       "name": "Meiling",
       "x": -33,
-      "y": 5,
+      "y": 8,
       "facing": [
         0,
         -1
@@ -341,8 +346,8 @@
     {
       "id": "npc_rinnosuke",
       "name": "Rinnosuke",
-      "x": 11,
-      "y": -23,
+      "x": -7,
+      "y": -22,
       "facing": [
         0,
         -1
@@ -353,8 +358,8 @@
     {
       "id": "npc_mystia",
       "name": "Mystia",
-      "x": -9,
-      "y": -12,
+      "x": -7,
+      "y": -13,
       "facing": [
         0,
         -1
@@ -365,14 +370,38 @@
     {
       "id": "npc_kosuzu",
       "name": "Kosuzu",
-      "x": -6,
-      "y": 5,
+      "x": 8,
+      "y": -22,
       "facing": [
         0,
         -1
       ],
       "sprite": "characters/kosuzu.png",
       "dialogue": "kosuzu.json"
+    },
+    {
+      "id": "npc_mokou_guide",
+      "name": "Mokou",
+      "x": 27,
+      "y": -22,
+      "facing": [
+        0,
+        -1
+      ],
+      "sprite": "characters/mokou.png",
+      "dialogue": "mokou.json"
+    },
+    {
+      "id": "npc_cirno_islet",
+      "name": "Cirno (9)",
+      "x": -18,
+      "y": 5,
+      "facing": [
+        0,
+        1
+      ],
+      "sprite": "characters/cirno.png",
+      "dialogue": "cirno.json"
     }
   ],
   "wanderingNpcs": [
@@ -393,12 +422,6 @@
       "name": "Flandre",
       "sprite": "characters/flandre.png",
       "dialogue": "flandre.json"
-    },
-    {
-      "id": "npc_cirno",
-      "name": "Cirno",
-      "sprite": "characters/cirno.png",
-      "dialogue": "cirno.json"
     },
     {
       "id": "npc_alice",
@@ -429,12 +452,6 @@
       "name": "Kaguya",
       "sprite": "characters/kaguya.png",
       "dialogue": "kaguya.json"
-    },
-    {
-      "id": "npc_mokou",
-      "name": "Mokou",
-      "sprite": "characters/mokou.png",
-      "dialogue": "mokou.json"
     },
     {
       "id": "npc_sanae",
@@ -475,65 +492,72 @@
   ],
   "districts": [
     {
-      "name": "Misty Lake & Scarlet Quarter",
+      "name": "Misty Lake & Forest of Magic",
       "x1": -40,
-      "y1": 3,
-      "x2": -2,
+      "y1": 2,
+      "x2": -4,
       "y2": 27
     },
     {
-      "name": "Youkai Mountain & Boundary Quad",
-      "x1": 2,
+      "name": "Boundary Hall & Phantasm Mist",
+      "x1": -3,
       "y1": 3,
+      "x2": 16,
+      "y2": 27
+    },
+    {
+      "name": "Youkai Mountain & Genbu Ravine",
+      "x1": 17,
+      "y1": 2,
       "x2": 47,
       "y2": 27
     },
     {
-      "name": "Bamboo Forest & Eientei Campus",
+      "name": "Hakurei Gate & Shrine Sanctuary",
       "x1": -40,
       "y1": -28,
-      "x2": -2,
+      "x2": -13,
       "y2": -3
     },
     {
-      "name": "Hakurei Shrine & History Quarter",
-      "x1": 2,
+      "name": "Human Village & History Quarter",
+      "x1": -12,
       "y1": -28,
-      "x2": 47,
+      "x2": 16,
       "y2": -3
     },
     {
-      "name": "Misty Lake Bridges",
-      "x1": -40,
-      "y1": -2,
+      "name": "Bamboo Forest of the Lost & Eientei",
+      "x1": 17,
+      "y1": -28,
       "x2": 47,
-      "y2": 2
+      "y2": -2
     }
   ],
   "transitStops": [
     {
       "id": "misty_lake",
       "name": "Misty Lake Library",
-      "x": -24,
-      "y": 5
+      "x": -8,
+      "y": 15
     },
     {
       "id": "youkai_mountain",
-      "name": "Youkai Mountain Workshop",
-      "x": 39,
-      "y": 5
-    },
-    {
-      "id": "eientei",
-      "name": "Eientei Bamboo Clinic",
-      "x": -33,
-      "y": -12
+      "name": "Youkai Mountain Ravine",
+      "x": 17,
+      "y": 3
     },
     {
       "id": "hakurei_gate",
-      "name": "Hakurei Shrine Gate",
-      "x": 39,
-      "y": -12
+      "name": "Hakurei Gate (Origin)",
+      "x": -33,
+      "y": -13
+    },
+    {
+      "id": "eientei",
+      "name": "Rabbit Stop · Eientei",
+      "x": 19,
+      "y": -13
     }
   ],
   "interactPresets": {
@@ -634,19 +658,43 @@
       ]
     },
     "campus_dorm_east": {
-      "speaker": "East Quad Residential Hall",
+      "speaker": "Bamboo Pavilion Dorm (竹林学寮)",
       "facts": [
-        "Student dormitory governed by the Residential Compatibility Charter — wingspan, moon-phase sensitivity, and midnight chanting hours are all declared up front.",
-        "Second-floor balconies overlook Misty Lake; residents routinely hang freshly washed talismans out to dry.",
-        "Quiet hours begin at 11 PM unless a nocturnal fairy choir submits Form 9-B three days in advance."
+        "Student residence nestled beside the Bamboo Forest of the Lost, governed by the Residential Compatibility Charter — wingspan, moon-phase sensitivity, and midnight chanting hours are all declared up front.",
+        "Second-floor balconies overlook the bamboo canopy; residents routinely hang freshly washed ofuda talismans out to dry.",
+        "Rumored to have a spare room key with no room number that has never been returned (Phantasm Seal Clue: 'A room door declined')."
       ]
     },
     "campus_dorm_west": {
-      "speaker": "Village Courtyard Residence",
+      "speaker": "Sakura Tea-House Dorm (桜花学寮)",
       "facts": [
-        "Traditional timber-and-plaster housing for visiting Human Village scholars and transfer students.",
+        "Traditional timber-and-plaster residence beneath the Hakurei sakura grove for visiting Human Village scholars and Outside World transfer students.",
         "Includes a communal kotatsu lounge where Heated Debates on Spell-Card Ethics routinely turn into tea parties.",
-        "Every room comes with a complimentary umbrella (Kogasa insists on checking the hallway rack once a week)."
+        "Every room comes with a complimentary umbrella (Kogasa insists on auditing the hallway rack every Friday)."
+      ]
+    },
+    "mushroom_grove": {
+      "speaker": "Forest of Magic Glowing Spores",
+      "facts": [
+        "Luminous sapphire-and-violet mushrooms thriving around Prof. Marisa's Seven-Day Magic Laboratory.",
+        "Marisa insists three varieties are 'mostly edible if fried with sufficient magical firepower.' Eientei Hospital disagrees.",
+        "Eientei Clinic classifies accidental sniffing as Complaint #MED-05: 'Unknown-mushroom exposure (mild levitation of eyebrows).'"
+      ]
+    },
+    "wooden_signpost": {
+      "speaker": "Bamboo Trail Signpost (迷いの道標)",
+      "facts": [
+        "Weathered timber trail post marking the canonical Eientei approach: East Gate → Rabbit Stop (兎停) → Lantern Fork (灯) → Eientei Clinic.",
+        "A second arrow pointing toward the False Clearing (偽の開け地) has been rotated 180 degrees three times since breakfast. Suspicion falls squarely on Tewi.",
+        "Follow the warm paper lanterns through the jade bamboo floor — and never trust a shortcut that looks freshly swept."
+      ]
+    },
+    "phantasm_gate": {
+      "speaker": "Phantasm Dream Gate (幻想門)",
+      "facts": [
+        "A shimmering twilight torii tucked in the northern mountain mist — rumored to be the entrance to Ninth Period: 'Practicum in Routes Not Taken.'",
+        "Step through the archway to enter the hidden **Phantasm Dream Lecture Hall** and inspect your **Six Phantasm Seals (答・票・異・鍵・課・路)**!",
+        "Faculty record: 'Doremy Sweet (denies teaching while awake) · −3 / +3 credits · Fourth floor, downstairs from the north stair.'"
       ]
     }
   }

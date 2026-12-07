@@ -4,8 +4,8 @@
     "kind": "building",
     "layer": 19,
     "sprite": "touhou/misty_lake_library.png",
-    "x": -16,
-    "y": 15,
+    "x": -18,
+    "y": 20,
     "pivotX": 104.0,
     "pivotY": 16,
     "footprint": [
@@ -52,11 +52,11 @@
     ],
     "label": "Misty Lake Library",
     "interact": {
-      "speaker": "Misty Lake Library (Scarlet Annex)",
+      "speaker": "Misty Lake Library (Voile Grand Reading Hall)",
       "portrait": "portraits/library-mobile.webp",
       "facts": [
-        "Home to 36,000+ arcane volumes curated by Prof. Patchouli Knowledge. Several shelves hover politely out of reach during full moons.",
-        "Step through the front doors to explore the Scarlet Reading Floor, consult the Spell-Card Archives, and sign the Interlibrary Ledger.",
+        "Home to 36,000+ arcane volumes curated by Prof. Patchouli Knowledge, overlooking the northern mist of Misty Lake.",
+        "Step through the crimson doors to explore the expanded **Voile Grand Reading Hall** with 7-element glowing bookcases, stained-glass lake views, and the Grimoire Archive!",
         "Overdue policy: '120 years is insufficient to establish permanence.' (Currently under appeal by the Provost.)"
       ]
     }
@@ -66,8 +66,8 @@
     "kind": "building",
     "layer": 19,
     "sprite": "touhou/seven_day_lab.png",
-    "x": -29,
-    "y": 15,
+    "x": -31,
+    "y": 20,
     "pivotX": 76.0,
     "pivotY": 16,
     "footprint": [
@@ -101,8 +101,8 @@
       "speaker": "Seven-Day Elemental Laboratory",
       "portrait": "portraits/seven-day-laboratory-mobile.webp",
       "facts": [
-        "School of Magic Theory & Practice — where Prof. Marisa Kirisame teaches 'Reproducible Failure' and Alice Margatroid tests autonomous dolls.",
-        "Enter to try the Mini-Hakkero Spell Calibration bench and the live Spell-Card Danmaku Practicum!",
+        "School of Magic Theory & Practice in the Forest of Magic — where Prof. Marisa Kirisame teaches 'Reproducible Failure' and Alice tests autonomous dolls.",
+        "Enter to try the Mini-Hakkero Spell Calibration bench and the live 60fps **Spell-Card Danmaku Practicum**!",
         "Roof tile replacement budget: classified (Marisa insists the skylight was already open)."
       ]
     }
@@ -113,7 +113,7 @@
     "layer": 19,
     "sprite": "touhou/scarlet_gatehouse.png",
     "x": -33,
-    "y": 7,
+    "y": 10,
     "pivotX": 74.0,
     "pivotY": 16,
     "footprint": [
@@ -146,8 +146,8 @@
     "interact": {
       "speaker": "Scarlet Academic Gatehouse",
       "facts": [
-        "Western academic entrance guarded by Hong Meiling. Visitor passes are checked with 100% vigilance between power naps.",
-        "The wrought-iron crest depicts twin crimson wings framing an open grimoire.",
+        "Western lakeside gate guarded by Hong Meiling. Visitor passes are checked with 100% vigilance between power naps.",
+        "Just north lies the Forest of Magic; just south crosses Scarlet Lake Bridge to Hakurei Gate.",
         "Marisa flies over this gate an average of 4.7 times per week."
       ]
     }
@@ -157,8 +157,8 @@
     "kind": "building",
     "layer": 19,
     "sprite": "touhou/gap_station.png",
-    "x": -24,
-    "y": 7,
+    "x": -8,
+    "y": 17,
     "pivotX": 73.5,
     "pivotY": 16,
     "footprint": [
@@ -192,151 +192,12 @@
     "locked": true
   },
   {
-    "id": "bldg_4",
-    "kind": "building",
-    "layer": 19,
-    "sprite": "touhou/suzunaan.png",
-    "x": -6,
-    "y": 7,
-    "pivotX": 82.0,
-    "pivotY": 16,
-    "footprint": [
-      [
-        -2,
-        0
-      ],
-      [
-        -1,
-        0
-      ],
-      [
-        0,
-        0
-      ],
-      [
-        1,
-        0
-      ],
-      [
-        2,
-        0
-      ],
-      [
-        -2,
-        1
-      ],
-      [
-        -1,
-        1
-      ],
-      [
-        0,
-        1
-      ],
-      [
-        1,
-        1
-      ],
-      [
-        2,
-        1
-      ]
-    ],
-    "label": "Suzunaan Bookshop",
-    "interact": {
-      "speaker": "Suzunaan Campus Bookshop",
-      "facts": [
-        "Run by Kosuzu Motoori — stocks official Touhou University textbooks, rare demon-script monographs, and Outside World computer science manuals.",
-        "Carry the complete `N0zoM1z0/th01..th20` source-reconstruction study guides on Shelf 9.",
-        "Please report any textbook that begins whispering in your backpack to Boundary Hall."
-      ],
-      "action": {
-        "label": "Browse Touhou University Archive",
-        "url": "https://github.com/N0zoM1z0/touhou-university"
-      }
-    }
-  },
-  {
-    "id": "bldg_5",
-    "kind": "building",
-    "layer": 19,
-    "sprite": "touhou/campus_dorm_east.png",
-    "x": -32,
-    "y": 22,
-    "pivotX": 74.0,
-    "pivotY": 16,
-    "footprint": [
-      [
-        -1,
-        0
-      ],
-      [
-        0,
-        0
-      ],
-      [
-        1,
-        0
-      ],
-      [
-        -1,
-        1
-      ],
-      [
-        0,
-        1
-      ],
-      [
-        1,
-        1
-      ]
-    ],
-    "interactPreset": "campus_dorm_east"
-  },
-  {
-    "id": "bldg_6",
-    "kind": "building",
-    "layer": 19,
-    "sprite": "touhou/campus_dorm_west.png",
-    "x": -8,
-    "y": 22,
-    "pivotX": 74.0,
-    "pivotY": 16,
-    "footprint": [
-      [
-        -1,
-        0
-      ],
-      [
-        0,
-        0
-      ],
-      [
-        1,
-        0
-      ],
-      [
-        -1,
-        1
-      ],
-      [
-        0,
-        1
-      ],
-      [
-        1,
-        1
-      ]
-    ],
-    "interactPreset": "campus_dorm_west"
-  },
-  {
     "id": "bldg_boundary_hall",
     "kind": "building",
     "layer": 19,
     "sprite": "touhou/boundary_hall.png",
-    "x": 12,
-    "y": 16,
+    "x": 8,
+    "y": 14,
     "pivotX": 108.0,
     "pivotY": 16,
     "footprint": [
@@ -386,9 +247,54 @@
       "speaker": "Boundary Hall — Touhou University Main Complex",
       "portrait": "portraits/boundary-hall-mobile.webp",
       "facts": [
-        "Flagship multi-zone complex of Gensokyo National Touhou University! Walk through the doors to explore Boundary Atrium, the Infinite Incident Corridor, the Sage's Mezzanine, and the Shrine Rooftop Overlook!",
-        "Inside: Playable 60fps Spell-Card Danmaku Practicum, Hieda Chronicle Guestbook, and live faculty NPCs!",
+        "Flagship 3-zone complex of Gensokyo National Touhou University! Walk through the doors to explore **Boundary Atrium**, **Sage's Gap Mezzanine**, and the **Spire Rooftop Overlook**!",
+        "Inside: Playable 60fps **Spell-Card Danmaku Practicum**, **Gensokyo Incident Investigation Board (`TU-IR-142`)**, Hieda Chronicle, and live faculty NPCs!",
         "Crowned with a golden Yin-Yang spire tuned by Yukari Yakumo to keep the campus simultaneously inside and outside common sense."
+      ]
+    }
+  },
+  {
+    "id": "bldg_phantasm_gate",
+    "kind": "building",
+    "layer": 19,
+    "sprite": "touhou/phantasm_gate.png",
+    "x": -3,
+    "y": 22,
+    "pivotX": 62.0,
+    "pivotY": 16,
+    "footprint": [
+      [
+        -1,
+        0
+      ],
+      [
+        0,
+        0
+      ],
+      [
+        1,
+        0
+      ],
+      [
+        -1,
+        1
+      ],
+      [
+        0,
+        1
+      ],
+      [
+        1,
+        1
+      ]
+    ],
+    "label": "Phantasm Dream Gate",
+    "interact": {
+      "speaker": "Phantasm Dream Gate (幻想門 · Ninth Period)",
+      "facts": [
+        "A shimmering twilight torii hidden in the misty northern cove between Misty Lake and Boundary Hall.",
+        "Step through the archway to enter the hidden **Ninth Period Dream Lecture Hall** ('Practicum in Routes Not Taken', Doremy Sweet, −3/+3 credits)!",
+        "Complete campus activities (Exam, Danmaku, Kourindou Appraisal, Eientei Triage, Incident TU-IR-142, Chronicle) to awaken all **Six Phantasm Seals (答・票・異・鍵・課・路)**!"
       ]
     }
   },
@@ -397,7 +303,7 @@
     "kind": "building",
     "layer": 19,
     "sprite": "touhou/kappa_workshop.png",
-    "x": 27,
+    "x": 23,
     "y": 15,
     "pivotX": 79.5,
     "pivotY": 16,
@@ -427,14 +333,14 @@
         1
       ]
     ],
-    "label": "Kappa Engineering Workshop",
+    "label": "Kappa Joint Workshop",
     "interact": {
-      "speaker": "Kappa Engineering Workshop (KPE)",
+      "speaker": "Kappa Joint Workshop (Genbu Ravine)",
       "portrait": "portraits/kappa-lab-mobile.webp",
       "facts": [
-        "Prof. Nitori Kawashiro's waterwheel-powered robotics & danmaku-engineering lab. Home of the Hisoutensoku Prototyping Club!",
-        "Step inside to access the **Touhou Reconstruction & Local TH08 BGM Terminal** (`th08-web`, BYO legal `thbgm.dat` player, and Danmaku Practicum)!",
-        "Powered 100% by Misty Lake hydro-turbines and suspiciously enthusiastic cucumbers."
+        "Prof. Nitori Kawashiro's waterwheel-powered robotics & danmaku-engineering lab beside the rushing Genbu Mountain Stream.",
+        "Step inside for the **Touhou Reconstruction & Local TH08 BGM Terminal** (`th08-web`, BYO legal `thbgm.dat` player, and Danmaku Practicum)!",
+        "Powered 100% by Genbu Ravine hydro-turbines and suspiciously enthusiastic cucumbers."
       ]
     }
   },
@@ -443,8 +349,8 @@
     "kind": "building",
     "layer": 19,
     "sprite": "touhou/tengu_press.png",
-    "x": 39,
-    "y": 15,
+    "x": 38,
+    "y": 16,
     "pivotX": 71.5,
     "pivotY": 16,
     "footprint": [
@@ -477,14 +383,14 @@
     "interact": {
       "speaker": "Bunbunmaru Tengu Press & Media School",
       "facts": [
-        "Headquarters of Prof. Aya Shameimaru's School of Tengu Journalism & Media. Headlines go to press approximately 30 seconds before events occur.",
-        "Step inside to read the latest campus dispatches or drop an anonymous tip on the pressroom board!",
+        "Headquarters of Prof. Aya Shameimaru's School of Tengu Journalism & Media on the eastern mountain wind-ridge.",
+        "Step inside to investigate **Incident Case TU-IR-142** (Bunbunmaru printed 'Late Bell Rings' nine minutes *before* the bell rang!) or post an anonymous scoop!",
         "Motto: 'Fast as the wind, twice as dramatic, retractions available upon written appeal.'"
       ]
     }
   },
   {
-    "id": "bldg_10",
+    "id": "bldg_8",
     "kind": "building",
     "layer": 19,
     "sprite": "touhou/moriya_shrine.png",
@@ -536,21 +442,21 @@
     ],
     "label": "Moriya Faith & Policy Hall",
     "interact": {
-      "speaker": "Moriya Hall — Faith, Pluralism & Public Life",
+      "speaker": "Moriya Shrine — Faith, Pluralism & Public Life",
       "facts": [
-        "School of Faith, Pluralism & Public Life, led by Sanae Kochiya, Kanako Yasaka, and Suwako Moriya.",
+        "Perched high on the Youkai Mountain autumn maple terrace, led by Sanae Kochiya, Kanako Yasaka, and Suwako Moriya.",
         "Houses the Comparative Miracles Seminar and the Hisoutensoku Civic Robotics Display.",
-        "Their rooftop wind turbine generates 40% of East Campus's lantern power (and 100% of Hakurei Shrine's side-eye)."
+        "Their ridge wind-shrine generates 40% of East Campus's lantern power (and 100% of Hakurei Shrine's side-eye)."
       ]
     }
   },
   {
-    "id": "bldg_11",
+    "id": "bldg_9",
     "kind": "building",
     "layer": 19,
     "sprite": "touhou/gap_station.png",
-    "x": 39,
-    "y": 7,
+    "x": 17,
+    "y": 5,
     "pivotX": 73.5,
     "pivotY": 16,
     "footprint": [
@@ -584,285 +490,12 @@
     "locked": true
   },
   {
-    "id": "bldg_12",
-    "kind": "building",
-    "layer": 19,
-    "sprite": "touhou/campus_dorm_east.png",
-    "x": 5,
-    "y": 22,
-    "pivotX": 74.0,
-    "pivotY": 16,
-    "footprint": [
-      [
-        -1,
-        0
-      ],
-      [
-        0,
-        0
-      ],
-      [
-        1,
-        0
-      ],
-      [
-        -1,
-        1
-      ],
-      [
-        0,
-        1
-      ],
-      [
-        1,
-        1
-      ]
-    ],
-    "interactPreset": "campus_dorm_east"
-  },
-  {
-    "id": "bldg_eientei",
-    "kind": "building",
-    "layer": 19,
-    "sprite": "touhou/eientei_clinic.png",
-    "x": -24,
-    "y": -10,
-    "pivotX": 102.0,
-    "pivotY": 16,
-    "footprint": [
-      [
-        -2,
-        0
-      ],
-      [
-        -1,
-        0
-      ],
-      [
-        0,
-        0
-      ],
-      [
-        1,
-        0
-      ],
-      [
-        2,
-        0
-      ],
-      [
-        -2,
-        1
-      ],
-      [
-        -1,
-        1
-      ],
-      [
-        0,
-        1
-      ],
-      [
-        1,
-        1
-      ],
-      [
-        2,
-        1
-      ]
-    ],
-    "label": "Eientei Campus Clinic",
-    "interact": {
-      "speaker": "Eientei Campus Clinic & Lunar Pharmacy",
-      "portrait": "portraits/eientei-clinic-mobile.webp",
-      "facts": [
-        "School of Lunar Medicine & Life Science directed by Prof. Eirin Yagokoro and Chief Resident Reisen Udongein Inaba.",
-        "Walk inside for triage, Hourai Herbal Tea (grants a crisp movement speed boost!), and the Lunar Pharmacy jukebox.",
-        "Warning: If the bamboo corridor outside suddenly loops twice, Tewi has been adjusting the welcome signs again."
-      ]
-    }
-  },
-  {
-    "id": "bldg_mystia",
-    "kind": "building",
-    "layer": 19,
-    "sprite": "touhou/mystia_izakaya.png",
-    "x": -9,
-    "y": -10,
-    "pivotX": 82.0,
-    "pivotY": 16,
-    "footprint": [
-      [
-        -2,
-        0
-      ],
-      [
-        -1,
-        0
-      ],
-      [
-        0,
-        0
-      ],
-      [
-        1,
-        0
-      ],
-      [
-        2,
-        0
-      ],
-      [
-        -2,
-        1
-      ],
-      [
-        -1,
-        1
-      ],
-      [
-        0,
-        1
-      ],
-      [
-        1,
-        1
-      ],
-      [
-        2,
-        1
-      ]
-    ],
-    "label": "Mystia's Night Sparrow Izakaya",
-    "interact": {
-      "speaker": "Mystia's Night Sparrow Campus Dining Hall",
-      "facts": [
-        "Beloved lantern-lit campus dining pavilion run by Mystia Lorelei. Famous for charcoal-grilled lamprey skewers and late-night study ramen.",
-        "Step inside for a warm skewer speed boost, Prismriver-style Jukebox tunes, and the dining guestbook!",
-        "Yuyuko Saigyouji holds the all-time dining-hall record (undisputed since Orientation Week)."
-      ]
-    }
-  },
-  {
-    "id": "bldg_15",
-    "kind": "building",
-    "layer": 19,
-    "sprite": "touhou/gap_station.png",
-    "x": -33,
-    "y": -10,
-    "pivotX": 73.5,
-    "pivotY": 16,
-    "footprint": [
-      [
-        -1,
-        0
-      ],
-      [
-        0,
-        0
-      ],
-      [
-        1,
-        0
-      ],
-      [
-        -1,
-        1
-      ],
-      [
-        0,
-        1
-      ],
-      [
-        1,
-        1
-      ]
-    ],
-    "label": "Gap Station: Eientei",
-    "transitStation": "eientei",
-    "locked": true
-  },
-  {
-    "id": "bldg_16",
-    "kind": "building",
-    "layer": 19,
-    "sprite": "touhou/campus_dorm_west.png",
-    "x": -28,
-    "y": -21,
-    "pivotX": 74.0,
-    "pivotY": 16,
-    "footprint": [
-      [
-        -1,
-        0
-      ],
-      [
-        0,
-        0
-      ],
-      [
-        1,
-        0
-      ],
-      [
-        -1,
-        1
-      ],
-      [
-        0,
-        1
-      ],
-      [
-        1,
-        1
-      ]
-    ],
-    "interactPreset": "campus_dorm_west"
-  },
-  {
-    "id": "bldg_17",
-    "kind": "building",
-    "layer": 19,
-    "sprite": "touhou/campus_dorm_east.png",
-    "x": -10,
-    "y": -21,
-    "pivotX": 74.0,
-    "pivotY": 16,
-    "footprint": [
-      [
-        -1,
-        0
-      ],
-      [
-        0,
-        0
-      ],
-      [
-        1,
-        0
-      ],
-      [
-        -1,
-        1
-      ],
-      [
-        0,
-        1
-      ],
-      [
-        1,
-        1
-      ]
-    ],
-    "interactPreset": "campus_dorm_east"
-  },
-  {
     "id": "bldg_hakurei",
     "kind": "building",
     "layer": 19,
     "sprite": "touhou/hakurei_shrine.png",
-    "x": 28,
-    "y": -9,
+    "x": -25,
+    "y": -10,
     "pivotX": 92.0,
     "pivotY": 16,
     "footprint": [
@@ -909,21 +542,99 @@
     ],
     "label": "Hakurei Shrine",
     "interact": {
-      "speaker": "Hakurei Shrine — Campus Founding Sanctuary",
+      "speaker": "Hakurei Shrine & Main Gate — Campus Founding Sanctuary",
+      "portrait": "portraits/campus-hero-mobile.webp",
       "facts": [
-        "Ancestral shrine of Prof. Reimu Hakurei and ceremonial origin of the Great Hakurei Barrier.",
-        "Enter to visit the Shrine Sanctuary, practice Spell-Card Rules, or leave a wish in the shrine ledger!",
-        "Tea on the veranda is free; complaining about tuition in front of the shrine maiden is not advised."
+        "Canonical southwest origin of Gensokyo National Touhou University — 'From Hakurei Gate, never mistake a shortcut for the same road.'",
+        "Step inside to visit the expanded **Hakurei Shrine Sanctuary**, practice Spell-Card Rules, or leave an offering in the ledger!",
+        "Tea on the veranda is free; low-altitude broom flight within 12 paces of the Torii is strictly prohibited."
       ]
     }
+  },
+  {
+    "id": "bldg_11",
+    "kind": "building",
+    "layer": 19,
+    "sprite": "touhou/gap_station.png",
+    "x": -33,
+    "y": -11,
+    "pivotX": 73.5,
+    "pivotY": 16,
+    "footprint": [
+      [
+        -1,
+        0
+      ],
+      [
+        0,
+        0
+      ],
+      [
+        1,
+        0
+      ],
+      [
+        -1,
+        1
+      ],
+      [
+        0,
+        1
+      ],
+      [
+        1,
+        1
+      ]
+    ],
+    "label": "Gap Station: Hakurei Gate",
+    "transitStation": "hakurei_gate",
+    "locked": true
+  },
+  {
+    "id": "bldg_12",
+    "kind": "building",
+    "layer": 19,
+    "sprite": "touhou/campus_dorm_west.png",
+    "x": -14,
+    "y": -19,
+    "pivotX": 80.0,
+    "pivotY": 16,
+    "footprint": [
+      [
+        -1,
+        0
+      ],
+      [
+        0,
+        0
+      ],
+      [
+        1,
+        0
+      ],
+      [
+        -1,
+        1
+      ],
+      [
+        0,
+        1
+      ],
+      [
+        1,
+        1
+      ]
+    ],
+    "label": "Sakura Tea-House Dorm",
+    "interactPreset": "campus_dorm_west"
   },
   {
     "id": "bldg_hieda",
     "kind": "building",
     "layer": 19,
     "sprite": "touhou/hieda_history_hall.png",
-    "x": 11,
-    "y": -10,
+    "x": 8,
+    "y": -11,
     "pivotX": 82.0,
     "pivotY": 16,
     "footprint": [
@@ -974,18 +685,18 @@
       "portrait": "portraits/hieda-history-hall-mobile.webp",
       "facts": [
         "School of History, Memory & Village Studies — home of Dean Keine Kamishirasawa and Archivist Hieda no Akyuu.",
-        "Step inside to take the **Touhou University Entrance Exam** and browse the Hieda Chronicle!",
+        "Step inside to take the **Touhou University Entrance Exam**, investigate **Incident Case TU-IR-142**, and browse the Hieda Chronicle!",
         "Every room is audited weekly to verify no lectures were accidentally erased during the last full moon."
       ]
     }
   },
   {
-    "id": "bldg_20",
+    "id": "bldg_mystia",
     "kind": "building",
     "layer": 19,
-    "sprite": "touhou/kourindou.png",
-    "x": 11,
-    "y": -21,
+    "sprite": "touhou/mystia_izakaya.png",
+    "x": -7,
+    "y": -11,
     "pivotX": 82.0,
     "pivotY": 16,
     "footprint": [
@@ -1030,23 +741,211 @@
         1
       ]
     ],
-    "label": "Kourindou Curio & Appraisal",
+    "label": "Mystia's Night Sparrow",
     "interact": {
-      "speaker": "Kourindou — Outside World Appraisal & Lost Property",
+      "speaker": "Mystia's Night Sparrow Campus Izakaya",
       "facts": [
-        "Curated by Rinnosuke Morichika. Appraises Outside World drift artifacts, misplaced spell cards, and campus lost property.",
-        "Currently displaying a 'Mechanical Keyboard' (classified as a loud percussion instrument) and a 'Game Boy' (classified as a pocket shrine).",
+        "Lantern-lit village dining pavilion run by Mystia Lorelei. Famous for charcoal-grilled lamprey skewers and late-night study ramen.",
+        "Step inside for a warm skewer speed boost, Prismriver-style Jukebox tunes, and the dining guestbook!",
+        "Yuyuko Saigyouji holds the all-time dining-hall record (undisputed since Orientation Week)."
+      ]
+    }
+  },
+  {
+    "id": "bldg_kourindou",
+    "kind": "building",
+    "layer": 19,
+    "sprite": "touhou/kourindou.png",
+    "x": -7,
+    "y": -20,
+    "pivotX": 82.0,
+    "pivotY": 16,
+    "footprint": [
+      [
+        -2,
+        0
+      ],
+      [
+        -1,
+        0
+      ],
+      [
+        0,
+        0
+      ],
+      [
+        1,
+        0
+      ],
+      [
+        2,
+        0
+      ],
+      [
+        -2,
+        1
+      ],
+      [
+        -1,
+        1
+      ],
+      [
+        0,
+        1
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        2,
+        1
+      ]
+    ],
+    "label": "Kourindou Antiques",
+    "interact": {
+      "speaker": "Kourindou — Outside-Object Appraisal Desk",
+      "facts": [
+        "Curated by Rinnosuke Morichika. Step inside to run **Outside-Object Appraisals** — inspect drifting Outside World artifacts, test tsukumogami agency, and receive Rinnosuke's canonical ruling!",
+        "Currently displaying a cracked 'Pocket Glass Slab' and a 'Solar Calculating Talisman' (both marked 'not for sale yet').",
         "No item has ever successfully been purchased on the first visit."
       ]
     }
   },
   {
-    "id": "bldg_21",
+    "id": "bldg_16",
+    "kind": "building",
+    "layer": 19,
+    "sprite": "touhou/suzunaan.png",
+    "x": 8,
+    "y": -20,
+    "pivotX": 82.0,
+    "pivotY": 16,
+    "footprint": [
+      [
+        -2,
+        0
+      ],
+      [
+        -1,
+        0
+      ],
+      [
+        0,
+        0
+      ],
+      [
+        1,
+        0
+      ],
+      [
+        2,
+        0
+      ],
+      [
+        -2,
+        1
+      ],
+      [
+        -1,
+        1
+      ],
+      [
+        0,
+        1
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        2,
+        1
+      ]
+    ],
+    "label": "Suzunaan Bookshop",
+    "interact": {
+      "speaker": "Suzunaan Campus Bookshop",
+      "facts": [
+        "Run by Kosuzu Motoori — stocks official Touhou University textbooks, rare demon-script monographs, and `N0zoM1z0/th01..th20` source-reconstruction study guides.",
+        "Please report any textbook that begins whispering in your backpack to Boundary Hall.",
+        "Rumor says returning a forbidden overdue book opens one of the Six Phantasm Seals."
+      ],
+      "action": {
+        "label": "Browse Touhou University Website",
+        "url": "https://github.com/N0zoM1z0/touhou-university"
+      }
+    }
+  },
+  {
+    "id": "bldg_eientei",
+    "kind": "building",
+    "layer": 19,
+    "sprite": "touhou/eientei_clinic.png",
+    "x": 36,
+    "y": -8,
+    "pivotX": 102.0,
+    "pivotY": 16,
+    "footprint": [
+      [
+        -2,
+        0
+      ],
+      [
+        -1,
+        0
+      ],
+      [
+        0,
+        0
+      ],
+      [
+        1,
+        0
+      ],
+      [
+        2,
+        0
+      ],
+      [
+        -2,
+        1
+      ],
+      [
+        -1,
+        1
+      ],
+      [
+        0,
+        1
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        2,
+        1
+      ]
+    ],
+    "label": "Eientei Lunar Clinic",
+    "interact": {
+      "speaker": "Eientei University Hospital & Lunar Pharmacy",
+      "portrait": "portraits/eientei-clinic-mobile.webp",
+      "facts": [
+        "School of Lunar Medicine & Life Science nestled deep in the Bamboo Forest of the Lost, directed by Prof. Eirin Yagokoro and Chief Resident Reisen U. Inaba.",
+        "Step inside the expanded **Eientei Tatami Clinic & Moonlit Bamboo Pavilion** for the interactive **Eientei Triage Desk**, Hourai Herbal Tea speed boost, and Lunar Pharmacy!",
+        "Open 24 hours; full-moon traffic diverts through the pharmacy corridor."
+      ]
+    }
+  },
+  {
+    "id": "bldg_18",
     "kind": "building",
     "layer": 19,
     "sprite": "touhou/gap_station.png",
-    "x": 39,
-    "y": -10,
+    "x": 19,
+    "y": -11,
     "pivotX": 73.5,
     "pivotY": 16,
     "footprint": [
@@ -1075,18 +974,18 @@
         1
       ]
     ],
-    "label": "Gap Station: Hakurei Gate",
-    "transitStation": "hakurei_gate",
+    "label": "Gap Station: Rabbit Stop",
+    "transitStation": "eientei",
     "locked": true
   },
   {
-    "id": "bldg_22",
+    "id": "bldg_19",
     "kind": "building",
     "layer": 19,
-    "sprite": "touhou/campus_dorm_west.png",
+    "sprite": "touhou/campus_dorm_east.png",
     "x": 39,
-    "y": -21,
-    "pivotX": 74.0,
+    "y": -20,
+    "pivotX": 80.0,
     "pivotY": 16,
     "footprint": [
       [
@@ -1114,14 +1013,15 @@
         1
       ]
     ],
-    "interactPreset": "campus_dorm_west"
+    "label": "Bamboo Pavilion Dorm",
+    "interactPreset": "campus_dorm_east"
   },
   {
     "id": "prop_0",
     "kind": "prop",
     "layer": 20,
     "sprite": "touhou/props/torii_gate.png",
-    "x": 12,
+    "x": 8,
     "y": 7,
     "pivotX": 41.0,
     "pivotY": 16,
@@ -1142,8 +1042,8 @@
     "kind": "prop",
     "layer": 20,
     "sprite": "touhou/props/torii_gate.png",
-    "x": 28,
-    "y": -18,
+    "x": -25,
+    "y": -21,
     "pivotX": 41.0,
     "pivotY": 16,
     "footprint": [
@@ -1161,9 +1061,51 @@
   {
     "id": "prop_2",
     "kind": "prop",
+    "layer": 20,
+    "sprite": "touhou/props/torii_gate.png",
+    "x": -25,
+    "y": -16,
+    "pivotX": 41.0,
+    "pivotY": 16,
+    "footprint": [
+      [
+        -1,
+        0
+      ],
+      [
+        1,
+        0
+      ]
+    ],
+    "interactPreset": "torii_gate"
+  },
+  {
+    "id": "prop_3",
+    "kind": "prop",
+    "layer": 20,
+    "sprite": "touhou/props/torii_gate.png",
+    "x": 27,
+    "y": 17,
+    "pivotX": 41.0,
+    "pivotY": 16,
+    "footprint": [
+      [
+        -1,
+        0
+      ],
+      [
+        1,
+        0
+      ]
+    ],
+    "interactPreset": "torii_gate"
+  },
+  {
+    "id": "prop_4",
+    "kind": "prop",
     "layer": 18,
     "sprite": "touhou/props/donation_box.png",
-    "x": 28,
+    "x": -25,
     "y": -13,
     "pivotX": 23.0,
     "pivotY": 16,
@@ -1176,46 +1118,12 @@
     "interactPreset": "donation_box"
   },
   {
-    "id": "prop_3",
-    "kind": "prop",
-    "layer": 18,
-    "sprite": "touhou/props/notice_board.png",
-    "x": 5,
-    "y": 7,
-    "pivotX": 20.0,
-    "pivotY": 16,
-    "footprint": [
-      [
-        0,
-        0
-      ]
-    ],
-    "interactPreset": "notice_board"
-  },
-  {
-    "id": "prop_4",
-    "kind": "prop",
-    "layer": 18,
-    "sprite": "touhou/props/notice_board.png",
-    "x": -16,
-    "y": 7,
-    "pivotX": 20.0,
-    "pivotY": 16,
-    "footprint": [
-      [
-        0,
-        0
-      ]
-    ],
-    "interactPreset": "notice_board"
-  },
-  {
     "id": "prop_5",
     "kind": "prop",
     "layer": 18,
     "sprite": "touhou/props/notice_board.png",
-    "x": 18,
-    "y": -8,
+    "x": 3,
+    "y": 7,
     "pivotX": 20.0,
     "pivotY": 16,
     "footprint": [
@@ -1229,11 +1137,11 @@
   {
     "id": "prop_6",
     "kind": "prop",
-    "layer": 17,
-    "sprite": "touhou/props/wooden_bench.png",
+    "layer": 18,
+    "sprite": "touhou/props/notice_board.png",
     "x": -13,
-    "y": 10,
-    "pivotX": 28.0,
+    "y": 16,
+    "pivotX": 20.0,
     "pivotY": 16,
     "footprint": [
       [
@@ -1241,16 +1149,16 @@
         0
       ]
     ],
-    "interactPreset": "wooden_bench"
+    "interactPreset": "notice_board"
   },
   {
     "id": "prop_7",
     "kind": "prop",
-    "layer": 17,
-    "sprite": "touhou/props/wooden_bench.png",
-    "x": -20,
-    "y": 10,
-    "pivotX": 28.0,
+    "layer": 18,
+    "sprite": "touhou/props/notice_board.png",
+    "x": 2,
+    "y": -10,
+    "pivotX": 20.0,
     "pivotY": 16,
     "footprint": [
       [
@@ -1258,16 +1166,16 @@
         0
       ]
     ],
-    "interactPreset": "wooden_bench"
+    "interactPreset": "notice_board"
   },
   {
     "id": "prop_8",
     "kind": "prop",
-    "layer": 17,
-    "sprite": "touhou/props/wooden_bench.png",
-    "x": 8,
-    "y": 10,
-    "pivotX": 28.0,
+    "layer": 18,
+    "sprite": "touhou/props/wooden_signpost.png",
+    "x": 21,
+    "y": -7,
+    "pivotX": 14.0,
     "pivotY": 16,
     "footprint": [
       [
@@ -1275,16 +1183,16 @@
         0
       ]
     ],
-    "interactPreset": "wooden_bench"
+    "interactPreset": "wooden_signpost"
   },
   {
     "id": "prop_9",
     "kind": "prop",
-    "layer": 17,
-    "sprite": "touhou/props/wooden_bench.png",
-    "x": 16,
-    "y": 10,
-    "pivotX": 28.0,
+    "layer": 18,
+    "sprite": "touhou/props/wooden_signpost.png",
+    "x": 26,
+    "y": -12,
+    "pivotX": 14.0,
     "pivotY": 16,
     "footprint": [
       [
@@ -1292,16 +1200,16 @@
         0
       ]
     ],
-    "interactPreset": "wooden_bench"
+    "interactPreset": "wooden_signpost"
   },
   {
     "id": "prop_10",
     "kind": "prop",
-    "layer": 17,
-    "sprite": "touhou/props/wooden_bench.png",
-    "x": 23,
-    "y": 8,
-    "pivotX": 28.0,
+    "layer": 18,
+    "sprite": "touhou/props/wooden_signpost.png",
+    "x": 29,
+    "y": -22,
+    "pivotX": 14.0,
     "pivotY": 16,
     "footprint": [
       [
@@ -1309,16 +1217,23 @@
         0
       ]
     ],
-    "interactPreset": "wooden_bench"
+    "interact": {
+      "speaker": "False Clearing Stone Marker (偽の開け地)",
+      "facts": [
+        "You have wandered into the canonical **False Clearing** from the Eientei Bamboo Map! Every bamboo stalk here looks faintly like the previous one.",
+        "Carved on the back in hasty rabbit handwriting: 'Definitely NOT Eientei — turn back north to Lantern Fork and head east! — Tewi'",
+        "Fujiwara no Mokou sometimes guides lost freshmen back toward the main lanterns from here."
+      ]
+    }
   },
   {
     "id": "prop_11",
     "kind": "prop",
-    "layer": 17,
-    "sprite": "touhou/props/wooden_bench.png",
-    "x": 33,
-    "y": 8,
-    "pivotX": 28.0,
+    "layer": 18,
+    "sprite": "touhou/props/mushroom_grove.png",
+    "x": -36,
+    "y": 17,
+    "pivotX": 26.0,
     "pivotY": 16,
     "footprint": [
       [
@@ -1326,16 +1241,16 @@
         0
       ]
     ],
-    "interactPreset": "wooden_bench"
+    "interactPreset": "mushroom_grove"
   },
   {
     "id": "prop_12",
     "kind": "prop",
-    "layer": 17,
-    "sprite": "touhou/props/wooden_bench.png",
-    "x": -16,
-    "y": -7,
-    "pivotX": 28.0,
+    "layer": 18,
+    "sprite": "touhou/props/mushroom_grove.png",
+    "x": -35,
+    "y": 22,
+    "pivotX": 26.0,
     "pivotY": 16,
     "footprint": [
       [
@@ -1343,16 +1258,16 @@
         0
       ]
     ],
-    "interactPreset": "wooden_bench"
+    "interactPreset": "mushroom_grove"
   },
   {
     "id": "prop_13",
     "kind": "prop",
-    "layer": 17,
-    "sprite": "touhou/props/wooden_bench.png",
-    "x": 5,
-    "y": -7,
-    "pivotX": 28.0,
+    "layer": 18,
+    "sprite": "touhou/props/mushroom_grove.png",
+    "x": -25,
+    "y": 22,
+    "pivotX": 26.0,
     "pivotY": 16,
     "footprint": [
       [
@@ -1360,16 +1275,16 @@
         0
       ]
     ],
-    "interactPreset": "wooden_bench"
+    "interactPreset": "mushroom_grove"
   },
   {
     "id": "prop_14",
     "kind": "prop",
-    "layer": 17,
-    "sprite": "touhou/props/wooden_bench.png",
-    "x": 24,
-    "y": -16,
-    "pivotX": 28.0,
+    "layer": 18,
+    "sprite": "touhou/props/mushroom_grove.png",
+    "x": -36,
+    "y": 12,
+    "pivotX": 26.0,
     "pivotY": 16,
     "footprint": [
       [
@@ -1377,16 +1292,16 @@
         0
       ]
     ],
-    "interactPreset": "wooden_bench"
+    "interactPreset": "mushroom_grove"
   },
   {
     "id": "prop_15",
     "kind": "prop",
-    "layer": 17,
-    "sprite": "touhou/props/wooden_bench.png",
-    "x": 32,
-    "y": -16,
-    "pivotX": 28.0,
+    "layer": 18,
+    "sprite": "touhou/props/mushroom_grove.png",
+    "x": -27,
+    "y": 14,
+    "pivotX": 26.0,
     "pivotY": 16,
     "footprint": [
       [
@@ -1394,16 +1309,16 @@
         0
       ]
     ],
-    "interactPreset": "wooden_bench"
+    "interactPreset": "mushroom_grove"
   },
   {
     "id": "prop_16",
     "kind": "prop",
-    "layer": 17,
-    "sprite": "touhou/props/wooden_bench.png",
-    "x": -4,
-    "y": 15,
-    "pivotX": 28.0,
+    "layer": 18,
+    "sprite": "touhou/props/mushroom_grove.png",
+    "x": -37,
+    "y": 20,
+    "pivotX": 26.0,
     "pivotY": 16,
     "footprint": [
       [
@@ -1411,15 +1326,49 @@
         0
       ]
     ],
-    "interactPreset": "wooden_bench"
+    "interactPreset": "mushroom_grove"
   },
   {
     "id": "prop_17",
     "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/mushroom_grove.png",
+    "x": -5,
+    "y": 24,
+    "pivotX": 26.0,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "mushroom_grove"
+  },
+  {
+    "id": "prop_18",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/mushroom_grove.png",
+    "x": 0,
+    "y": 24,
+    "pivotX": 26.0,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "mushroom_grove"
+  },
+  {
+    "id": "prop_19",
+    "kind": "prop",
     "layer": 17,
     "sprite": "touhou/props/wooden_bench.png",
-    "x": 43,
-    "y": -15,
+    "x": 4,
+    "y": 11,
     "pivotX": 28.0,
     "pivotY": 16,
     "footprint": [
@@ -1431,187 +1380,266 @@
     "interactPreset": "wooden_bench"
   },
   {
-    "id": "prop_18",
+    "id": "prop_20",
+    "kind": "prop",
+    "layer": 17,
+    "sprite": "touhou/props/wooden_bench.png",
+    "x": 12,
+    "y": 11,
+    "pivotX": 28.0,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "wooden_bench"
+  },
+  {
+    "id": "prop_21",
+    "kind": "prop",
+    "layer": 17,
+    "sprite": "touhou/props/wooden_bench.png",
+    "x": -14,
+    "y": 18,
+    "pivotX": 28.0,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "wooden_bench"
+  },
+  {
+    "id": "prop_22",
+    "kind": "prop",
+    "layer": 17,
+    "sprite": "touhou/props/wooden_bench.png",
+    "x": -23,
+    "y": 18,
+    "pivotX": 28.0,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "wooden_bench"
+  },
+  {
+    "id": "prop_23",
+    "kind": "prop",
+    "layer": 17,
+    "sprite": "touhou/props/wooden_bench.png",
+    "x": -21,
+    "y": -12,
+    "pivotX": 28.0,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "wooden_bench"
+  },
+  {
+    "id": "prop_24",
+    "kind": "prop",
+    "layer": 17,
+    "sprite": "touhou/props/wooden_bench.png",
+    "x": -29,
+    "y": -12,
+    "pivotX": 28.0,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "wooden_bench"
+  },
+  {
+    "id": "prop_25",
+    "kind": "prop",
+    "layer": 17,
+    "sprite": "touhou/props/wooden_bench.png",
+    "x": -3,
+    "y": -10,
+    "pivotX": 28.0,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "wooden_bench"
+  },
+  {
+    "id": "prop_26",
+    "kind": "prop",
+    "layer": 17,
+    "sprite": "touhou/props/wooden_bench.png",
+    "x": 13,
+    "y": -10,
+    "pivotX": 28.0,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "wooden_bench"
+  },
+  {
+    "id": "prop_27",
+    "kind": "prop",
+    "layer": 17,
+    "sprite": "touhou/props/wooden_bench.png",
+    "x": 31,
+    "y": -10,
+    "pivotX": 28.0,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "wooden_bench"
+  },
+  {
+    "id": "prop_28",
+    "kind": "prop",
+    "layer": 17,
+    "sprite": "touhou/props/wooden_bench.png",
+    "x": 41,
+    "y": -10,
+    "pivotX": 28.0,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "wooden_bench"
+  },
+  {
+    "id": "prop_29",
+    "kind": "prop",
+    "layer": 17,
+    "sprite": "touhou/props/wooden_bench.png",
+    "x": 20,
+    "y": 14,
+    "pivotX": 28.0,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "wooden_bench"
+  },
+  {
+    "id": "prop_30",
+    "kind": "prop",
+    "layer": 17,
+    "sprite": "touhou/props/wooden_bench.png",
+    "x": 34,
+    "y": 14,
+    "pivotX": 28.0,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "wooden_bench"
+  },
+  {
+    "id": "prop_31",
     "kind": "prop",
     "layer": 14,
     "sprite": "touhou/props/lotus_boat.png",
     "x": -11,
-    "y": 0,
+    "y": 4,
     "pivotX": 32.0,
     "pivotY": 16,
     "interactPreset": "lotus_boat"
   },
   {
-    "id": "prop_19",
+    "id": "prop_32",
     "kind": "prop",
     "layer": 14,
     "sprite": "touhou/props/lotus_boat.png",
-    "x": 9,
-    "y": 0,
+    "x": -23,
+    "y": 8,
     "pivotX": 32.0,
     "pivotY": 16,
     "flipX": true,
     "interactPreset": "lotus_boat"
   },
   {
-    "id": "prop_20",
+    "id": "prop_33",
     "kind": "prop",
     "layer": 14,
     "sprite": "touhou/props/lotus_boat.png",
-    "x": 27,
-    "y": 0,
+    "x": 12,
+    "y": 2,
     "pivotX": 32.0,
     "pivotY": 16,
     "interactPreset": "lotus_boat"
   },
   {
-    "id": "prop_21",
+    "id": "prop_34",
     "kind": "prop",
     "layer": 14,
     "sprite": "touhou/props/ice_floe.png",
-    "x": -31,
-    "y": 0,
+    "x": -14,
+    "y": 7,
     "pivotX": 32.0,
     "pivotY": 16,
     "interactPreset": "ice_floe"
   },
   {
-    "id": "prop_22",
+    "id": "prop_35",
     "kind": "prop",
     "layer": 14,
     "sprite": "touhou/props/ice_floe.png",
-    "x": -15,
-    "y": 0,
-    "pivotX": 32.0,
-    "pivotY": 16,
-    "interactPreset": "ice_floe"
-  },
-  {
-    "id": "prop_23",
-    "kind": "prop",
-    "layer": 18,
-    "sprite": "touhou/props/sakura_tree.png",
-    "x": 7,
-    "y": 13,
-    "pivotX": 34.0,
-    "pivotY": 16,
-    "footprint": [
-      [
-        0,
-        0
-      ]
-    ],
-    "interactPreset": "sakura_tree"
-  },
-  {
-    "id": "prop_24",
-    "kind": "prop",
-    "layer": 18,
-    "sprite": "touhou/props/sakura_tree.png",
-    "x": 17,
-    "y": 13,
-    "pivotX": 34.0,
-    "pivotY": 16,
-    "footprint": [
-      [
-        0,
-        0
-      ]
-    ],
-    "interactPreset": "sakura_tree"
-  },
-  {
-    "id": "prop_25",
-    "kind": "prop",
-    "layer": 18,
-    "sprite": "touhou/props/sakura_tree.png",
-    "x": 22,
-    "y": -7,
-    "pivotX": 34.0,
-    "pivotY": 16,
-    "footprint": [
-      [
-        0,
-        0
-      ]
-    ],
-    "interactPreset": "sakura_tree"
-  },
-  {
-    "id": "prop_26",
-    "kind": "prop",
-    "layer": 18,
-    "sprite": "touhou/props/sakura_tree.png",
-    "x": 34,
-    "y": -7,
-    "pivotX": 34.0,
-    "pivotY": 16,
-    "footprint": [
-      [
-        0,
-        0
-      ]
-    ],
-    "interactPreset": "sakura_tree"
-  },
-  {
-    "id": "prop_27",
-    "kind": "prop",
-    "layer": 18,
-    "sprite": "touhou/props/sakura_tree.png",
-    "x": 23,
-    "y": -22,
-    "pivotX": 34.0,
-    "pivotY": 16,
-    "footprint": [
-      [
-        0,
-        0
-      ]
-    ],
-    "interactPreset": "sakura_tree"
-  },
-  {
-    "id": "prop_28",
-    "kind": "prop",
-    "layer": 18,
-    "sprite": "touhou/props/sakura_tree.png",
-    "x": 33,
-    "y": -22,
-    "pivotX": 34.0,
-    "pivotY": 16,
-    "footprint": [
-      [
-        0,
-        0
-      ]
-    ],
-    "interactPreset": "sakura_tree"
-  },
-  {
-    "id": "prop_29",
-    "kind": "prop",
-    "layer": 18,
-    "sprite": "touhou/props/sakura_tree.png",
-    "x": -10,
-    "y": 15,
-    "pivotX": 34.0,
-    "pivotY": 16,
-    "footprint": [
-      [
-        0,
-        0
-      ]
-    ],
-    "interactPreset": "sakura_tree"
-  },
-  {
-    "id": "prop_30",
-    "kind": "prop",
-    "layer": 18,
-    "sprite": "touhou/props/sakura_tree.png",
     "x": -22,
-    "y": 15,
+    "y": 3,
+    "pivotX": 32.0,
+    "pivotY": 16,
+    "interactPreset": "ice_floe"
+  },
+  {
+    "id": "prop_36",
+    "kind": "prop",
+    "layer": 14,
+    "sprite": "touhou/props/ice_floe.png",
+    "x": -8,
+    "y": 1,
+    "pivotX": 32.0,
+    "pivotY": 16,
+    "interactPreset": "ice_floe"
+  },
+  {
+    "id": "prop_37",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/sakura_tree.png",
+    "x": -30,
+    "y": -16,
     "pivotX": 34.0,
     "pivotY": 16,
     "footprint": [
@@ -1623,12 +1651,97 @@
     "interactPreset": "sakura_tree"
   },
   {
-    "id": "prop_31",
+    "id": "prop_38",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/sakura_tree.png",
+    "x": -20,
+    "y": -16,
+    "pivotX": 34.0,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "sakura_tree"
+  },
+  {
+    "id": "prop_39",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/sakura_tree.png",
+    "x": -30,
+    "y": -23,
+    "pivotX": 34.0,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "sakura_tree"
+  },
+  {
+    "id": "prop_40",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/sakura_tree.png",
+    "x": -20,
+    "y": -23,
+    "pivotX": 34.0,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "sakura_tree"
+  },
+  {
+    "id": "prop_41",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/sakura_tree.png",
+    "x": -19,
+    "y": -20,
+    "pivotX": 34.0,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "sakura_tree"
+  },
+  {
+    "id": "prop_42",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/sakura_tree.png",
+    "x": -9,
+    "y": -22,
+    "pivotX": 34.0,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "sakura_tree"
+  },
+  {
+    "id": "prop_43",
     "kind": "prop",
     "layer": 18,
     "sprite": "touhou/props/sakura_tree.png",
     "x": 4,
-    "y": -18,
+    "y": 15,
     "pivotX": 34.0,
     "pivotY": 16,
     "footprint": [
@@ -1640,12 +1753,12 @@
     "interactPreset": "sakura_tree"
   },
   {
-    "id": "prop_32",
+    "id": "prop_44",
     "kind": "prop",
     "layer": 18,
     "sprite": "touhou/props/sakura_tree.png",
-    "x": 18,
-    "y": -22,
+    "x": 13,
+    "y": 15,
     "pivotX": 34.0,
     "pivotY": 16,
     "footprint": [
@@ -1657,11 +1770,45 @@
     "interactPreset": "sakura_tree"
   },
   {
-    "id": "prop_33",
+    "id": "prop_45",
     "kind": "prop",
     "layer": 18,
     "sprite": "touhou/props/sakura_tree.png",
-    "x": -3,
+    "x": 3,
+    "y": 11,
+    "pivotX": 34.0,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "sakura_tree"
+  },
+  {
+    "id": "prop_46",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/sakura_tree.png",
+    "x": 14,
+    "y": 11,
+    "pivotX": 34.0,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "sakura_tree"
+  },
+  {
+    "id": "prop_47",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/sakura_tree.png",
+    "x": -12,
     "y": 21,
     "pivotX": 34.0,
     "pivotY": 16,
@@ -1674,12 +1821,12 @@
     "interactPreset": "sakura_tree"
   },
   {
-    "id": "prop_34",
+    "id": "prop_48",
     "kind": "prop",
     "layer": 18,
     "sprite": "touhou/props/sakura_tree.png",
-    "x": 16,
-    "y": 22,
+    "x": -24,
+    "y": 21,
     "pivotX": 34.0,
     "pivotY": 16,
     "footprint": [
@@ -1691,12 +1838,80 @@
     "interactPreset": "sakura_tree"
   },
   {
-    "id": "prop_35",
+    "id": "prop_49",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/sakura_tree.png",
+    "x": 13,
+    "y": -15,
+    "pivotX": 34.0,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "sakura_tree"
+  },
+  {
+    "id": "prop_50",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/sakura_tree.png",
+    "x": -13,
+    "y": -15,
+    "pivotX": 34.0,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "sakura_tree"
+  },
+  {
+    "id": "prop_51",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/sakura_tree.png",
+    "x": -2,
+    "y": -23,
+    "pivotX": 34.0,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "sakura_tree"
+  },
+  {
+    "id": "prop_52",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/sakura_tree.png",
+    "x": 14,
+    "y": -23,
+    "pivotX": 34.0,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "sakura_tree"
+  },
+  {
+    "id": "prop_53",
     "kind": "prop",
     "layer": 18,
     "sprite": "touhou/props/bamboo_cluster.png",
-    "x": -36,
-    "y": -18,
+    "x": 18,
+    "y": -17,
     "pivotX": 34.0,
     "pivotY": 16,
     "footprint": [
@@ -1708,12 +1923,12 @@
     "interactPreset": "bamboo_cluster"
   },
   {
-    "id": "prop_36",
+    "id": "prop_54",
     "kind": "prop",
     "layer": 18,
     "sprite": "touhou/props/bamboo_cluster.png",
-    "x": -36,
-    "y": -24,
+    "x": 21,
+    "y": -21,
     "pivotX": 34.0,
     "pivotY": 16,
     "footprint": [
@@ -1725,11 +1940,45 @@
     "interactPreset": "bamboo_cluster"
   },
   {
-    "id": "prop_37",
+    "id": "prop_55",
     "kind": "prop",
     "layer": 18,
     "sprite": "touhou/props/bamboo_cluster.png",
-    "x": -32,
+    "x": 20,
+    "y": -25,
+    "pivotX": 34.0,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "bamboo_cluster"
+  },
+  {
+    "id": "prop_56",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/bamboo_cluster.png",
+    "x": 24,
+    "y": -17,
+    "pivotX": 34.0,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "bamboo_cluster"
+  },
+  {
+    "id": "prop_57",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/bamboo_cluster.png",
+    "x": 31,
     "y": -16,
     "pivotX": 34.0,
     "pivotY": 16,
@@ -1742,12 +1991,12 @@
     "interactPreset": "bamboo_cluster"
   },
   {
-    "id": "prop_38",
+    "id": "prop_58",
     "kind": "prop",
     "layer": 18,
     "sprite": "touhou/props/bamboo_cluster.png",
-    "x": -18,
-    "y": -17,
+    "x": 34,
+    "y": -15,
     "pivotX": 34.0,
     "pivotY": 16,
     "footprint": [
@@ -1759,11 +2008,45 @@
     "interactPreset": "bamboo_cluster"
   },
   {
-    "id": "prop_39",
+    "id": "prop_59",
     "kind": "prop",
     "layer": 18,
     "sprite": "touhou/props/bamboo_cluster.png",
-    "x": -16,
+    "x": 43,
+    "y": -14,
+    "pivotX": 34.0,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "bamboo_cluster"
+  },
+  {
+    "id": "prop_60",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/bamboo_cluster.png",
+    "x": 44,
+    "y": -8,
+    "pivotX": 34.0,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "bamboo_cluster"
+  },
+  {
+    "id": "prop_61",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/bamboo_cluster.png",
+    "x": 43,
     "y": -24,
     "pivotX": 34.0,
     "pivotY": 16,
@@ -1776,131 +2059,182 @@
     "interactPreset": "bamboo_cluster"
   },
   {
-    "id": "prop_40",
+    "id": "prop_62",
     "kind": "prop",
     "layer": 18,
     "sprite": "touhou/props/bamboo_cluster.png",
-    "x": -4,
-    "y": -17,
-    "pivotX": 34.0,
-    "pivotY": 16,
-    "footprint": [
-      [
-        0,
-        0
-      ]
-    ],
-    "interactPreset": "bamboo_cluster"
-  },
-  {
-    "id": "prop_41",
-    "kind": "prop",
-    "layer": 18,
-    "sprite": "touhou/props/bamboo_cluster.png",
-    "x": -4,
-    "y": -24,
-    "pivotX": 34.0,
-    "pivotY": 16,
-    "footprint": [
-      [
-        0,
-        0
-      ]
-    ],
-    "interactPreset": "bamboo_cluster"
-  },
-  {
-    "id": "prop_42",
-    "kind": "prop",
-    "layer": 18,
-    "sprite": "touhou/props/bamboo_cluster.png",
-    "x": -36,
-    "y": -6,
-    "pivotX": 34.0,
-    "pivotY": 16,
-    "footprint": [
-      [
-        0,
-        0
-      ]
-    ],
-    "interactPreset": "bamboo_cluster"
-  },
-  {
-    "id": "prop_43",
-    "kind": "prop",
-    "layer": 18,
-    "sprite": "touhou/props/bamboo_cluster.png",
-    "x": -18,
-    "y": -7,
-    "pivotX": 34.0,
-    "pivotY": 16,
-    "footprint": [
-      [
-        0,
-        0
-      ]
-    ],
-    "interactPreset": "bamboo_cluster"
-  },
-  {
-    "id": "prop_44",
-    "kind": "prop",
-    "layer": 18,
-    "sprite": "touhou/props/bamboo_cluster.png",
-    "x": -22,
-    "y": -24,
-    "pivotX": 34.0,
-    "pivotY": 16,
-    "footprint": [
-      [
-        0,
-        0
-      ]
-    ],
-    "interactPreset": "bamboo_cluster"
-  },
-  {
-    "id": "prop_45",
-    "kind": "prop",
-    "layer": 18,
-    "sprite": "touhou/props/bamboo_cluster.png",
-    "x": -3,
-    "y": -7,
-    "pivotX": 34.0,
-    "pivotY": 16,
-    "footprint": [
-      [
-        0,
-        0
-      ]
-    ],
-    "interactPreset": "bamboo_cluster"
-  },
-  {
-    "id": "prop_46",
-    "kind": "prop",
-    "layer": 18,
-    "sprite": "touhou/props/autumn_maple.png",
-    "x": 21,
-    "y": 16,
-    "pivotX": 34.0,
-    "pivotY": 16,
-    "footprint": [
-      [
-        0,
-        0
-      ]
-    ],
-    "interactPreset": "autumn_maple"
-  },
-  {
-    "id": "prop_47",
-    "kind": "prop",
-    "layer": 18,
-    "sprite": "touhou/props/autumn_maple.png",
     "x": 33,
-    "y": 16,
+    "y": -24,
+    "pivotX": 34.0,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "bamboo_cluster"
+  },
+  {
+    "id": "prop_63",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/bamboo_cluster.png",
+    "x": 23,
+    "y": -25,
+    "pivotX": 34.0,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "bamboo_cluster"
+  },
+  {
+    "id": "prop_64",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/bamboo_cluster.png",
+    "x": 30,
+    "y": -25,
+    "pivotX": 34.0,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "bamboo_cluster"
+  },
+  {
+    "id": "prop_65",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/bamboo_cluster.png",
+    "x": 18,
+    "y": -23,
+    "pivotX": 34.0,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "bamboo_cluster"
+  },
+  {
+    "id": "prop_66",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/bamboo_cluster.png",
+    "x": 44,
+    "y": -18,
+    "pivotX": 34.0,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "bamboo_cluster"
+  },
+  {
+    "id": "prop_67",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/bamboo_cluster.png",
+    "x": 31,
+    "y": -4,
+    "pivotX": 34.0,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "bamboo_cluster"
+  },
+  {
+    "id": "prop_68",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/bamboo_cluster.png",
+    "x": 42,
+    "y": -3,
+    "pivotX": 34.0,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "bamboo_cluster"
+  },
+  {
+    "id": "prop_69",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/bamboo_cluster.png",
+    "x": 26,
+    "y": -7,
+    "pivotX": 34.0,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "bamboo_cluster"
+  },
+  {
+    "id": "prop_70",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/bamboo_cluster.png",
+    "x": 29,
+    "y": -9,
+    "pivotX": 34.0,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "bamboo_cluster"
+  },
+  {
+    "id": "prop_71",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/bamboo_cluster.png",
+    "x": 18,
+    "y": -3,
+    "pivotX": 34.0,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "bamboo_cluster"
+  },
+  {
+    "id": "prop_72",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/autumn_maple.png",
+    "x": 19,
+    "y": 19,
     "pivotX": 34.0,
     "pivotY": 16,
     "footprint": [
@@ -1912,12 +2246,63 @@
     "interactPreset": "autumn_maple"
   },
   {
-    "id": "prop_48",
+    "id": "prop_73",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/autumn_maple.png",
+    "x": 22,
+    "y": 24,
+    "pivotX": 34.0,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "autumn_maple"
+  },
+  {
+    "id": "prop_74",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/autumn_maple.png",
+    "x": 34,
+    "y": 24,
+    "pivotX": 34.0,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "autumn_maple"
+  },
+  {
+    "id": "prop_75",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/autumn_maple.png",
+    "x": 36,
+    "y": 20,
+    "pivotX": 34.0,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "autumn_maple"
+  },
+  {
+    "id": "prop_76",
     "kind": "prop",
     "layer": 18,
     "sprite": "touhou/props/autumn_maple.png",
     "x": 44,
-    "y": 18,
+    "y": 19,
     "pivotX": 34.0,
     "pivotY": 16,
     "footprint": [
@@ -1929,79 +2314,96 @@
     "interactPreset": "autumn_maple"
   },
   {
-    "id": "prop_49",
-    "kind": "prop",
-    "layer": 18,
-    "sprite": "touhou/props/autumn_maple.png",
-    "x": 35,
-    "y": 23,
-    "pivotX": 34.0,
-    "pivotY": 16,
-    "footprint": [
-      [
-        0,
-        0
-      ]
-    ],
-    "interactPreset": "autumn_maple"
-  },
-  {
-    "id": "prop_50",
-    "kind": "prop",
-    "layer": 18,
-    "sprite": "touhou/props/autumn_maple.png",
-    "x": -36,
-    "y": 16,
-    "pivotX": 34.0,
-    "pivotY": 16,
-    "footprint": [
-      [
-        0,
-        0
-      ]
-    ],
-    "interactPreset": "autumn_maple"
-  },
-  {
-    "id": "prop_51",
-    "kind": "prop",
-    "layer": 18,
-    "sprite": "touhou/props/autumn_maple.png",
-    "x": -23,
-    "y": 23,
-    "pivotX": 34.0,
-    "pivotY": 16,
-    "footprint": [
-      [
-        0,
-        0
-      ]
-    ],
-    "interactPreset": "autumn_maple"
-  },
-  {
-    "id": "prop_52",
-    "kind": "prop",
-    "layer": 18,
-    "sprite": "touhou/props/autumn_maple.png",
-    "x": 20,
-    "y": 23,
-    "pivotX": 34.0,
-    "pivotY": 16,
-    "footprint": [
-      [
-        0,
-        0
-      ]
-    ],
-    "interactPreset": "autumn_maple"
-  },
-  {
-    "id": "prop_53",
+    "id": "prop_77",
     "kind": "prop",
     "layer": 18,
     "sprite": "touhou/props/autumn_maple.png",
     "x": 44,
+    "y": 13,
+    "pivotX": 34.0,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "autumn_maple"
+  },
+  {
+    "id": "prop_78",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/autumn_maple.png",
+    "x": 31,
+    "y": 14,
+    "pivotX": 34.0,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "autumn_maple"
+  },
+  {
+    "id": "prop_79",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/autumn_maple.png",
+    "x": 18,
+    "y": 11,
+    "pivotX": 34.0,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "autumn_maple"
+  },
+  {
+    "id": "prop_80",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/autumn_maple.png",
+    "x": 43,
+    "y": 24,
+    "pivotX": 34.0,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "autumn_maple"
+  },
+  {
+    "id": "prop_81",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/autumn_maple.png",
+    "x": 24,
+    "y": 9,
+    "pivotX": 34.0,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "autumn_maple"
+  },
+  {
+    "id": "prop_82",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/autumn_maple.png",
+    "x": 32,
     "y": 10,
     "pivotX": 34.0,
     "pivotY": 16,
@@ -2014,80 +2416,29 @@
     "interactPreset": "autumn_maple"
   },
   {
-    "id": "prop_54",
+    "id": "prop_83",
     "kind": "prop",
     "layer": 18,
-    "sprite": "touhou/props/cedar_tree.png",
-    "x": 44,
-    "y": -7,
-    "pivotX": 24.5,
-    "pivotY": 16,
-    "footprint": [
-      [
-        0,
-        0
-      ]
-    ],
-    "interactPreset": "cedar_tree"
-  },
-  {
-    "id": "prop_55",
-    "kind": "prop",
-    "layer": 18,
-    "sprite": "touhou/props/cedar_tree.png",
-    "x": 44,
-    "y": -23,
-    "pivotX": 24.5,
-    "pivotY": 16,
-    "footprint": [
-      [
-        0,
-        0
-      ]
-    ],
-    "interactPreset": "cedar_tree"
-  },
-  {
-    "id": "prop_56",
-    "kind": "prop",
-    "layer": 18,
-    "sprite": "touhou/props/cedar_tree.png",
-    "x": 23,
-    "y": -12,
-    "pivotX": 24.5,
-    "pivotY": 16,
-    "footprint": [
-      [
-        0,
-        0
-      ]
-    ],
-    "interactPreset": "cedar_tree"
-  },
-  {
-    "id": "prop_57",
-    "kind": "prop",
-    "layer": 18,
-    "sprite": "touhou/props/cedar_tree.png",
-    "x": 33,
-    "y": -12,
-    "pivotX": 24.5,
-    "pivotY": 16,
-    "footprint": [
-      [
-        0,
-        0
-      ]
-    ],
-    "interactPreset": "cedar_tree"
-  },
-  {
-    "id": "prop_58",
-    "kind": "prop",
-    "layer": 18,
-    "sprite": "touhou/props/cedar_tree.png",
-    "x": -36,
+    "sprite": "touhou/props/autumn_maple.png",
+    "x": 14,
     "y": 23,
+    "pivotX": 34.0,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "autumn_maple"
+  },
+  {
+    "id": "prop_84",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/cedar_tree.png",
+    "x": -37,
+    "y": -18,
     "pivotX": 24.5,
     "pivotY": 16,
     "footprint": [
@@ -2099,45 +2450,11 @@
     "interactPreset": "cedar_tree"
   },
   {
-    "id": "prop_59",
+    "id": "prop_85",
     "kind": "prop",
     "layer": 18,
     "sprite": "touhou/props/cedar_tree.png",
-    "x": 2,
-    "y": 15,
-    "pivotX": 24.5,
-    "pivotY": 16,
-    "footprint": [
-      [
-        0,
-        0
-      ]
-    ],
-    "interactPreset": "cedar_tree"
-  },
-  {
-    "id": "prop_60",
-    "kind": "prop",
-    "layer": 18,
-    "sprite": "touhou/props/cedar_tree.png",
-    "x": 43,
-    "y": 23,
-    "pivotX": 24.5,
-    "pivotY": 16,
-    "footprint": [
-      [
-        0,
-        0
-      ]
-    ],
-    "interactPreset": "cedar_tree"
-  },
-  {
-    "id": "prop_61",
-    "kind": "prop",
-    "layer": 18,
-    "sprite": "touhou/props/cedar_tree.png",
-    "x": 4,
+    "x": -37,
     "y": -24,
     "pivotX": 24.5,
     "pivotY": 16,
@@ -2150,7 +2467,194 @@
     "interactPreset": "cedar_tree"
   },
   {
-    "id": "prop_62",
+    "id": "prop_86",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/cedar_tree.png",
+    "x": -36,
+    "y": -6,
+    "pivotX": 24.5,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "cedar_tree"
+  },
+  {
+    "id": "prop_87",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/cedar_tree.png",
+    "x": -37,
+    "y": 15,
+    "pivotX": 24.5,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "cedar_tree"
+  },
+  {
+    "id": "prop_88",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/cedar_tree.png",
+    "x": -37,
+    "y": 24,
+    "pivotX": 24.5,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "cedar_tree"
+  },
+  {
+    "id": "prop_89",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/cedar_tree.png",
+    "x": -8,
+    "y": 24,
+    "pivotX": 24.5,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "cedar_tree"
+  },
+  {
+    "id": "prop_90",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/cedar_tree.png",
+    "x": 2,
+    "y": 24,
+    "pivotX": 24.5,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "cedar_tree"
+  },
+  {
+    "id": "prop_91",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/cedar_tree.png",
+    "x": 17,
+    "y": 24,
+    "pivotX": 24.5,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "cedar_tree"
+  },
+  {
+    "id": "prop_92",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/cedar_tree.png",
+    "x": 44,
+    "y": 22,
+    "pivotX": 24.5,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "cedar_tree"
+  },
+  {
+    "id": "prop_93",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/cedar_tree.png",
+    "x": 44,
+    "y": 3,
+    "pivotX": 24.5,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "cedar_tree"
+  },
+  {
+    "id": "prop_94",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/cedar_tree.png",
+    "x": -28,
+    "y": 24,
+    "pivotX": 24.5,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "cedar_tree"
+  },
+  {
+    "id": "prop_95",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/cedar_tree.png",
+    "x": -20,
+    "y": 24,
+    "pivotX": 24.5,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "cedar_tree"
+  },
+  {
+    "id": "prop_96",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/stone_lantern.png",
+    "x": 6,
+    "y": 9,
+    "pivotX": 10.5,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "stone_lantern"
+  },
+  {
+    "id": "prop_97",
     "kind": "prop",
     "layer": 18,
     "sprite": "touhou/props/stone_lantern.png",
@@ -2167,12 +2671,12 @@
     "interactPreset": "stone_lantern"
   },
   {
-    "id": "prop_63",
+    "id": "prop_98",
     "kind": "prop",
     "layer": 18,
     "sprite": "touhou/props/stone_lantern.png",
-    "x": 14,
-    "y": 9,
+    "x": 6,
+    "y": 12,
     "pivotX": 10.5,
     "pivotY": 16,
     "footprint": [
@@ -2184,12 +2688,12 @@
     "interactPreset": "stone_lantern"
   },
   {
-    "id": "prop_64",
+    "id": "prop_99",
     "kind": "prop",
     "layer": 18,
     "sprite": "touhou/props/stone_lantern.png",
-    "x": 26,
-    "y": -16,
+    "x": 10,
+    "y": 12,
     "pivotX": 10.5,
     "pivotY": 16,
     "footprint": [
@@ -2201,12 +2705,12 @@
     "interactPreset": "stone_lantern"
   },
   {
-    "id": "prop_65",
+    "id": "prop_100",
     "kind": "prop",
     "layer": 18,
     "sprite": "touhou/props/stone_lantern.png",
-    "x": 30,
-    "y": -16,
+    "x": -27,
+    "y": -18,
     "pivotX": 10.5,
     "pivotY": 16,
     "footprint": [
@@ -2218,12 +2722,12 @@
     "interactPreset": "stone_lantern"
   },
   {
-    "id": "prop_66",
+    "id": "prop_101",
     "kind": "prop",
     "layer": 18,
     "sprite": "touhou/props/stone_lantern.png",
-    "x": -26,
-    "y": -13,
+    "x": -23,
+    "y": -18,
     "pivotX": 10.5,
     "pivotY": 16,
     "footprint": [
@@ -2235,12 +2739,12 @@
     "interactPreset": "stone_lantern"
   },
   {
-    "id": "prop_67",
+    "id": "prop_102",
     "kind": "prop",
     "layer": 18,
     "sprite": "touhou/props/stone_lantern.png",
-    "x": -22,
-    "y": -13,
+    "x": -27,
+    "y": -14,
     "pivotX": 10.5,
     "pivotY": 16,
     "footprint": [
@@ -2252,11 +2756,96 @@
     "interactPreset": "stone_lantern"
   },
   {
-    "id": "prop_68",
+    "id": "prop_103",
     "kind": "prop",
     "layer": 18,
     "sprite": "touhou/props/stone_lantern.png",
-    "x": 26,
+    "x": -23,
+    "y": -14,
+    "pivotX": 10.5,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "stone_lantern"
+  },
+  {
+    "id": "prop_104",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/stone_lantern.png",
+    "x": 25,
+    "y": 19,
+    "pivotX": 10.5,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "stone_lantern"
+  },
+  {
+    "id": "prop_105",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/stone_lantern.png",
+    "x": 29,
+    "y": 19,
+    "pivotX": 10.5,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "stone_lantern"
+  },
+  {
+    "id": "prop_106",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/stone_lantern.png",
+    "x": -5,
+    "y": 22,
+    "pivotX": 10.5,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "stone_lantern"
+  },
+  {
+    "id": "prop_107",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/stone_lantern.png",
+    "x": -1,
+    "y": 22,
+    "pivotX": 10.5,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "stone_lantern"
+  },
+  {
+    "id": "prop_108",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/stone_lantern.png",
+    "x": 32,
     "y": -11,
     "pivotX": 10.5,
     "pivotY": 16,
@@ -2269,11 +2858,11 @@
     "interactPreset": "stone_lantern"
   },
   {
-    "id": "prop_69",
+    "id": "prop_109",
     "kind": "prop",
     "layer": 18,
     "sprite": "touhou/props/stone_lantern.png",
-    "x": 30,
+    "x": 40,
     "y": -11,
     "pivotX": 10.5,
     "pivotY": 16,
@@ -2286,12 +2875,12 @@
     "interactPreset": "stone_lantern"
   },
   {
-    "id": "prop_70",
+    "id": "prop_110",
     "kind": "prop",
     "layer": 18,
     "sprite": "touhou/props/stone_lantern.png",
-    "x": 9,
-    "y": 13,
+    "x": 26,
+    "y": -21,
     "pivotX": 10.5,
     "pivotY": 16,
     "footprint": [
@@ -2303,11 +2892,249 @@
     "interactPreset": "stone_lantern"
   },
   {
-    "id": "prop_71",
+    "id": "prop_111",
     "kind": "prop",
     "layer": 18,
-    "sprite": "touhou/props/stone_lantern.png",
-    "x": 15,
+    "sprite": "touhou/props/paper_lantern_post.png",
+    "x": -2,
+    "y": 4,
+    "pivotX": 10.5,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "paper_lantern_post"
+  },
+  {
+    "id": "prop_112",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/paper_lantern_post.png",
+    "x": 2,
+    "y": 4,
+    "pivotX": 10.5,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "paper_lantern_post"
+  },
+  {
+    "id": "prop_113",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/paper_lantern_post.png",
+    "x": -2,
+    "y": -4,
+    "pivotX": 10.5,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "paper_lantern_post"
+  },
+  {
+    "id": "prop_114",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/paper_lantern_post.png",
+    "x": 2,
+    "y": -4,
+    "pivotX": 10.5,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "paper_lantern_post"
+  },
+  {
+    "id": "prop_115",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/paper_lantern_post.png",
+    "x": -29,
+    "y": -5,
+    "pivotX": 10.5,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "paper_lantern_post"
+  },
+  {
+    "id": "prop_116",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/paper_lantern_post.png",
+    "x": -25,
+    "y": -5,
+    "pivotX": 10.5,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "paper_lantern_post"
+  },
+  {
+    "id": "prop_117",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/paper_lantern_post.png",
+    "x": -29,
+    "y": 8,
+    "pivotX": 10.5,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "paper_lantern_post"
+  },
+  {
+    "id": "prop_118",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/paper_lantern_post.png",
+    "x": -25,
+    "y": 8,
+    "pivotX": 10.5,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "paper_lantern_post"
+  },
+  {
+    "id": "prop_119",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/paper_lantern_post.png",
+    "x": 20,
+    "y": 8,
+    "pivotX": 10.5,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "paper_lantern_post"
+  },
+  {
+    "id": "prop_120",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/paper_lantern_post.png",
+    "x": 24,
+    "y": 8,
+    "pivotX": 10.5,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "paper_lantern_post"
+  },
+  {
+    "id": "prop_121",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/paper_lantern_post.png",
+    "x": 20,
+    "y": 0,
+    "pivotX": 10.5,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "paper_lantern_post"
+  },
+  {
+    "id": "prop_122",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/paper_lantern_post.png",
+    "x": 24,
+    "y": 0,
+    "pivotX": 10.5,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "paper_lantern_post"
+  },
+  {
+    "id": "prop_123",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/paper_lantern_post.png",
+    "x": 35,
+    "y": 3,
+    "pivotX": 10.5,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "paper_lantern_post"
+  },
+  {
+    "id": "prop_124",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/paper_lantern_post.png",
+    "x": 39,
+    "y": 3,
+    "pivotX": 10.5,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "paper_lantern_post"
+  },
+  {
+    "id": "prop_125",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/paper_lantern_post.png",
+    "x": 35,
     "y": 13,
     "pivotX": 10.5,
     "pivotY": 16,
@@ -2317,15 +3144,32 @@
         0
       ]
     ],
-    "interactPreset": "stone_lantern"
+    "interactPreset": "paper_lantern_post"
   },
   {
-    "id": "prop_72",
+    "id": "prop_126",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/paper_lantern_post.png",
+    "x": 39,
+    "y": 13,
+    "pivotX": 10.5,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "paper_lantern_post"
+  },
+  {
+    "id": "prop_127",
     "kind": "prop",
     "layer": 18,
     "sprite": "touhou/props/paper_lantern_post.png",
     "x": -3,
-    "y": 3,
+    "y": -16,
     "pivotX": 10.5,
     "pivotY": 16,
     "footprint": [
@@ -2337,12 +3181,12 @@
     "interactPreset": "paper_lantern_post"
   },
   {
-    "id": "prop_73",
+    "id": "prop_128",
     "kind": "prop",
     "layer": 18,
     "sprite": "touhou/props/paper_lantern_post.png",
     "x": 3,
-    "y": 3,
+    "y": -16,
     "pivotX": 10.5,
     "pivotY": 16,
     "footprint": [
@@ -2354,198 +3198,11 @@
     "interactPreset": "paper_lantern_post"
   },
   {
-    "id": "prop_74",
+    "id": "prop_129",
     "kind": "prop",
     "layer": 18,
     "sprite": "touhou/props/paper_lantern_post.png",
-    "x": -3,
-    "y": -3,
-    "pivotX": 10.5,
-    "pivotY": 16,
-    "footprint": [
-      [
-        0,
-        0
-      ]
-    ],
-    "interactPreset": "paper_lantern_post"
-  },
-  {
-    "id": "prop_75",
-    "kind": "prop",
-    "layer": 18,
-    "sprite": "touhou/props/paper_lantern_post.png",
-    "x": 3,
-    "y": -3,
-    "pivotX": 10.5,
-    "pivotY": 16,
-    "footprint": [
-      [
-        0,
-        0
-      ]
-    ],
-    "interactPreset": "paper_lantern_post"
-  },
-  {
-    "id": "prop_76",
-    "kind": "prop",
-    "layer": 18,
-    "sprite": "touhou/props/paper_lantern_post.png",
-    "x": -25,
-    "y": 3,
-    "pivotX": 10.5,
-    "pivotY": 16,
-    "footprint": [
-      [
-        0,
-        0
-      ]
-    ],
-    "interactPreset": "paper_lantern_post"
-  },
-  {
-    "id": "prop_77",
-    "kind": "prop",
-    "layer": 18,
-    "sprite": "touhou/props/paper_lantern_post.png",
-    "x": -19,
-    "y": 3,
-    "pivotX": 10.5,
-    "pivotY": 16,
-    "footprint": [
-      [
-        0,
-        0
-      ]
-    ],
-    "interactPreset": "paper_lantern_post"
-  },
-  {
-    "id": "prop_78",
-    "kind": "prop",
-    "layer": 18,
-    "sprite": "touhou/props/paper_lantern_post.png",
-    "x": 16,
-    "y": 3,
-    "pivotX": 10.5,
-    "pivotY": 16,
-    "footprint": [
-      [
-        0,
-        0
-      ]
-    ],
-    "interactPreset": "paper_lantern_post"
-  },
-  {
-    "id": "prop_79",
-    "kind": "prop",
-    "layer": 18,
-    "sprite": "touhou/props/paper_lantern_post.png",
-    "x": 22,
-    "y": 3,
-    "pivotX": 10.5,
-    "pivotY": 16,
-    "footprint": [
-      [
-        0,
-        0
-      ]
-    ],
-    "interactPreset": "paper_lantern_post"
-  },
-  {
-    "id": "prop_80",
-    "kind": "prop",
-    "layer": 18,
-    "sprite": "touhou/props/paper_lantern_post.png",
-    "x": 32,
-    "y": 3,
-    "pivotX": 10.5,
-    "pivotY": 16,
-    "footprint": [
-      [
-        0,
-        0
-      ]
-    ],
-    "interactPreset": "paper_lantern_post"
-  },
-  {
-    "id": "prop_81",
-    "kind": "prop",
-    "layer": 18,
-    "sprite": "touhou/props/paper_lantern_post.png",
-    "x": 38,
-    "y": 3,
-    "pivotX": 10.5,
-    "pivotY": 16,
-    "footprint": [
-      [
-        0,
-        0
-      ]
-    ],
-    "interactPreset": "paper_lantern_post"
-  },
-  {
-    "id": "prop_82",
-    "kind": "prop",
-    "layer": 18,
-    "sprite": "touhou/props/paper_lantern_post.png",
-    "x": -25,
-    "y": -3,
-    "pivotX": 10.5,
-    "pivotY": 16,
-    "footprint": [
-      [
-        0,
-        0
-      ]
-    ],
-    "interactPreset": "paper_lantern_post"
-  },
-  {
-    "id": "prop_83",
-    "kind": "prop",
-    "layer": 18,
-    "sprite": "touhou/props/paper_lantern_post.png",
-    "x": 16,
-    "y": -3,
-    "pivotX": 10.5,
-    "pivotY": 16,
-    "footprint": [
-      [
-        0,
-        0
-      ]
-    ],
-    "interactPreset": "paper_lantern_post"
-  },
-  {
-    "id": "prop_84",
-    "kind": "prop",
-    "layer": 18,
-    "sprite": "touhou/props/paper_lantern_post.png",
-    "x": 32,
-    "y": -3,
-    "pivotX": 10.5,
-    "pivotY": 16,
-    "footprint": [
-      [
-        0,
-        0
-      ]
-    ],
-    "interactPreset": "paper_lantern_post"
-  },
-  {
-    "id": "prop_85",
-    "kind": "prop",
-    "layer": 18,
-    "sprite": "touhou/props/paper_lantern_post.png",
-    "x": -14,
+    "x": 25,
     "y": -13,
     "pivotX": 10.5,
     "pivotY": 16,
@@ -2558,11 +3215,11 @@
     "interactPreset": "paper_lantern_post"
   },
   {
-    "id": "prop_86",
+    "id": "prop_130",
     "kind": "prop",
     "layer": 18,
     "sprite": "touhou/props/paper_lantern_post.png",
-    "x": -4,
+    "x": 29,
     "y": -13,
     "pivotX": 10.5,
     "pivotY": 16,

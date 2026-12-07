@@ -440,13 +440,23 @@ export class ActivityController {
     this.modal.classList.add("open");
 
     if (station.kind === "whiteboard" || station.kind === "guestbook") {
+      this.unlockPhantasmSeal("governance");
       this.renderBoard();
     } else if (station.kind === "tetris") {
+      this.unlockPhantasmSeal("unused_route");
       this.renderDanmaku();
     } else if (station.kind === "ai_train") {
       this.renderKappaTerminal();
     } else if (station.kind === "hbs_quiz") {
       this.renderExam();
+    } else if (station.kind === "appraisal") {
+      this.renderAppraisal();
+    } else if (station.kind === "clinic") {
+      this.renderClinic();
+    } else if (station.kind === "incidents") {
+      this.renderIncidents();
+    } else if (station.kind === "phantasm") {
+      this.renderPhantasm();
     }
   }
 
@@ -1226,6 +1236,7 @@ export class ActivityController {
       btn.onclick = () => {
         verdictEl.textContent = ch.verdict;
         verdictEl.classList.add("show");
+        this.unlockPhantasmSeal("coursework");
         this.cb.sendCounter();
         this.cb.sayBubble(`🎓 Answered Touhou U Exam #${(caseIdx % TOUHOU_EXAM_CASES.length) + 1}!`);
         buzz("selection");
@@ -1239,5 +1250,268 @@ export class ActivityController {
     nextBtn.onclick = () => this.renderExam((caseIdx + 1) % TOUHOU_EXAM_CASES.length);
 
     this.bodyEl.append(prompt, list, verdictEl, nextBtn);
+  }
+
+  // =========================================================================
+  // PHANTASM SIX SEALS PERSISTENCE (grounded in touhou-university/phantasm.js)
+  // =========================================================================
+  private getPhantasmSeals(): Set<string> {
+    try {
+      const raw = localStorage.getItem("rtu:phantasm_seals");
+      return new Set<string>(raw ? JSON.parse(raw) : []);
+    } catch {
+      return new Set<string>();
+    }
+  }
+
+  private unlockPhantasmSeal(sealId: string): void {
+    try {
+      const s = this.getPhantasmSeals();
+      if (!s.has(sealId)) {
+        s.add(sealId);
+        localStorage.setItem("rtu:phantasm_seals", JSON.stringify([...s]));
+      }
+    } catch {}
+  }
+
+  // =========================================================================
+  // 5. KOURINDOU OUTSIDE-OBJECT APPRAISAL DESK (touhou-university/appraisal.js)
+  // =========================================================================
+  private renderAppraisal(objIdx = 0): void {
+    const objects = [
+      {
+        code: "KRN-01",
+        name: "Pocket Glass Divination Slab (Cracked Smartphone)",
+        clues: "Warm dark mirror; emits chime when poked. Battery at 4%. Agency reading: 'Possible will formation (demands software update).'",
+        rulings: [
+          { label: "Kourindou Consignment Shelf", text: "Rinnosuke: 'Clearly a pocket mirror that reflects distant rumors. Priced at 12,000 yen — though I am marking it not for sale yet.'" },
+          { label: "Kappa Reversible Retrofit Bench", text: "Nitori: 'Only removable adapters approved! Tape is not automatically reversible — we wired it to the Genbu waterwheel instead.'" },
+          { label: "Deferred-Operation Seal Bag", text: "Ran Yakumo: 'Wise precaution. Sealed until we confirm it is not awakening as a chatterbox tsukumogami.'" },
+        ],
+      },
+      {
+        code: "KRN-02",
+        name: "Solar Calculating Talisman (Scientific Calculator)",
+        clues: "Requires no spiritual energy — awakens purely from sunlight. Cirno tried entering 9 + 9 and declared it 'broken.'",
+        rulings: [
+          { label: "Misty Lake Outside-Object Cabinet", text: "Patchouli: 'Provenance and operating limits logged. Surprisingly reliable for seven-element vector arithmetic.'" },
+          { label: "Kourindou Consignment Shelf", text: "Rinnosuke: 'A sacred abacus powered by Amaterasu herself. Definitely not for sale yet.'" },
+          { label: "Hieda Everyday-History Cabinet", text: "Akyuu: 'Preserved cleanly as an Outside World study relic without disturbing its circuitry.'" },
+        ],
+      },
+      {
+        code: "KRN-03",
+        name: "Whispering Magnetic Reel (Vintage Cassette Player)",
+        clues: "Spins silently and whispers 1990s synthesizer melodies when held near a torii. Agency reading: 'Explicitly objected to disposition.'",
+        rulings: [
+          { label: "Deferred-Operation Seal Bag", text: "Rinnosuke & Ran: 'Correct call! An object that begins humming back deserves respectful sealing before it demands a faculty chair.'" },
+          { label: "Kourindou Consignment Shelf", text: "Rinnosuke: 'It played a crisp trumpet fanfare when I dusted it. I shall keep it behind the counter indefinitely.'" },
+          { label: "Kappa Reversible Retrofit Bench", text: "Nitori: 'Connected to the Prismriver Jukebox bus with a removable clip — zero permanent alterations!'" },
+        ],
+      },
+    ];
+    const obj = objects[objIdx % objects.length];
+    this.bodyEl.innerHTML = "";
+
+    const header = document.createElement("p");
+    header.className = "act-desc";
+    header.innerHTML = `<strong>[${obj.code}] ${obj.name}</strong><br>${obj.clues}`;
+
+    const verdictEl = document.createElement("div");
+    verdictEl.className = "act-verdict";
+
+    const list = document.createElement("div");
+    list.className = "act-choices";
+    obj.rulings.forEach((r, idx) => {
+      const btn = document.createElement("button");
+      btn.className = "act-btn";
+      btn.textContent = `${idx + 1}. Assign → ${r.label}`;
+      btn.onclick = () => {
+        verdictEl.textContent = r.text;
+        verdictEl.classList.add("show");
+        this.unlockPhantasmSeal("housing");
+        this.cb.sendCounter();
+        this.cb.sayBubble(`🔍 Appraised ${obj.code} at Kourindou!`);
+        buzz("selection");
+      };
+      list.appendChild(btn);
+    });
+
+    const nextBtn = document.createElement("button");
+    nextBtn.className = "act-btn primary";
+    nextBtn.textContent = "Inspect Next Relic →";
+    nextBtn.onclick = () => this.renderAppraisal((objIdx + 1) % objects.length);
+
+    this.bodyEl.append(header, list, verdictEl, nextBtn);
+  }
+
+  // =========================================================================
+  // 6. EIENTEI UNIVERSITY HOSPITAL TRIAGE DESK (touhou-university/clinic.js)
+  // =========================================================================
+  private renderClinic(): void {
+    const complaints = [
+      {
+        code: "MED-01",
+        label: "Danmaku impact / talisman abrasion",
+        note: "Eirin's Prescription (TU-MED-88): Cool bamboo-dew poultice + 10 minutes rest on the engawa. Avoid grazing Cirno's ice needles until dusk.",
+      },
+      {
+        code: "MED-02",
+        label: "Magical feedback / hakkero overheating",
+        note: "Eirin's Prescription: Sleeves and thesis appendices still discharging sparks — dispensed 200 mL Lunar Grounding Tea. (+Speed Boost granted!)",
+      },
+      {
+        code: "MED-03",
+        label: "Boundary vertigo (door arrived before student)",
+        note: "Reisen's Triage Note: Classic Yukari Gap-commute symptom. Sit quietly facing the Full Moon until both shoes agree on the same floor.",
+      },
+      {
+        code: "MED-04",
+        label: "Unknown-mushroom exposure (Forest of Magic)",
+        note: "Eirin's Prescription: Counter-spore charcoal elixir! Please stop letting Marisa fry unidentified blue fungi as 'exam snacks.'",
+      },
+      {
+        code: "MED-05",
+        label: "Half-phantom duplicate check-in desynchrony",
+        note: "Reisen's Triage Note: Body arrived while half-phantom token remained on Misty Lake Bridge. Synchronized via lunar wavelength bell!",
+      },
+    ];
+    this.bodyEl.innerHTML = "";
+
+    const intro = document.createElement("p");
+    intro.className = "act-desc";
+    intro.textContent = "Eientei University Hospital (TU-MED-88 · Open 24h) — Select your campus complaint for Prof. Eirin's lunar prescription & restorative boost:";
+
+    const verdictEl = document.createElement("div");
+    verdictEl.className = "act-verdict";
+
+    const list = document.createElement("div");
+    list.className = "act-choices";
+    complaints.forEach((c) => {
+      const btn = document.createElement("button");
+      btn.className = "act-btn";
+      btn.textContent = `[${c.code}] ${c.label}`;
+      btn.onclick = () => {
+        verdictEl.textContent = `${c.note}  ✦ Restorative Lunar Elixir applied (30s sprint boost)!`;
+        verdictEl.classList.add("show");
+        this.unlockPhantasmSeal("course");
+        this.cb.grantSpeedBoost(30_000, "Eientei Lunar Elixir");
+        this.cb.sendCounter();
+        this.cb.sayBubble(`🩺 Triage complete (${c.code}) at Eientei!`);
+        buzz("success");
+      };
+      list.appendChild(btn);
+    });
+
+    this.bodyEl.append(intro, list, verdictEl);
+  }
+
+  // =========================================================================
+  // 7. GENSOKYO INCIDENT INVESTIGATION BOARD (Case TU-IR-142)
+  // =========================================================================
+  private renderIncidents(): void {
+    this.bodyEl.innerHTML = "";
+    const lead = document.createElement("p");
+    lead.className = "act-desc";
+    lead.innerHTML =
+      "<strong>Case TU-IR-142 · Boundary Hall Bell Tower</strong><br>" +
+      "<em>Seven punctual students heard the latecomer-only bell — 7 students, 2 classes, and 1 roll book insisting it is correct.</em><br><br>" +
+      "<strong>Evidence Binder:</strong><br>" +
+      "• <em>Kappa Tower Terminal (Log v1.3):</em> Bell fired once at 08:59:58.<br>" +
+      "• <em>Keine's Roll Page:</em> All 7 students marked strictly punctual.<br>" +
+      "• <em>Bunbunmaru Extra Clipping:</em> Aya printed 'LATE BELL RINGS!' <strong>9 minutes BEFORE</strong> the trial.";
+
+    const verdictEl = document.createElement("div");
+    verdictEl.className = "act-verdict";
+
+    const hypotheses = [
+      {
+        label: "The roll clock lags behind the bell tower",
+        verdict: "Closure Note: Plausible, yet the Kappa log and Keine's pocket watch agree to 0.1s. Still, the Senate accepted your audit — Phantasm Seal [異] lit!",
+      },
+      {
+        label: "Large tengu/vampire wings acoustically reflected the bell",
+        verdict: "Closure Note: Four-way roof audio confirms a suspicious echo off Boundary Spire! Aya denies standing near the belfry. Phantasm Seal [異] lit!",
+      },
+      {
+        label: "Bunbunmaru's early extra created an expectation of hearing it",
+        verdict: "Closure Note: Canonical Gensokyo verdict! Publishing the headline 9 minutes early caused 7 punctual students to hear a bell that hadn't rung yet. Phantasm Seal [異] lit!",
+      },
+    ];
+
+    const list = document.createElement("div");
+    list.className = "act-choices";
+    hypotheses.forEach((h, i) => {
+      const btn = document.createElement("button");
+      btn.className = "act-btn";
+      btn.textContent = `${i + 1}. Hypothesis: ${h.label}`;
+      btn.onclick = () => {
+        verdictEl.textContent = h.verdict;
+        verdictEl.classList.add("show");
+        this.unlockPhantasmSeal("incident");
+        this.cb.sendCounter();
+        this.cb.sayBubble("🔔 Stamped Incident Case TU-IR-142!");
+        buzz("success");
+      };
+      list.appendChild(btn);
+    });
+
+    this.bodyEl.append(lead, list, verdictEl);
+  }
+
+  // =========================================================================
+  // 8. PHANTASM GATE SIX SEALS & NINTH PERIOD DEFENCE (phantasm.js)
+  // =========================================================================
+  private renderPhantasm(): void {
+    const seals = this.getPhantasmSeals();
+    const defs = [
+      { id: "coursework", mark: "答", name: "An answer submitted", where: "Take Keine's Entrance Exam (Hieda Hall)" },
+      { id: "governance", mark: "票", name: "The ballot / chronicle signed", where: "Sign any Campus Chronicle or Guestbook" },
+      { id: "incident", mark: "異", name: "A hypothesis closure stamped", where: "Investigate Case TU-IR-142 (Boundary / Press / Library)" },
+      { id: "housing", mark: "鍵", name: "A relic appraised & sealed", where: "Appraise an Outside Object (Kourindou)" },
+      { id: "course", mark: "課", name: "The class still meeting (Triage)", where: "Visit Eientei Hospital Triage Desk" },
+      { id: "unused_route", mark: "路", name: "The unused route (Danmaku)", where: "Play Spell-Card Danmaku Practicum" },
+    ];
+    const count = defs.filter((d) => seals.has(d.id)).length;
+
+    this.bodyEl.innerHTML = "";
+    const intro = document.createElement("p");
+    intro.className = "act-desc";
+    intro.innerHTML =
+      `<strong>Ninth Period: Practicum in Routes Not Taken</strong><br>` +
+      `Instructor: <em>Doremy Sweet (denies teaching while awake)</em> · Credits: <strong>−3 / +3</strong> · Location: <em>Fourth floor, downstairs from the north stair</em>.<br><br>` +
+      `<strong>Six Phantasm Seals Awakened: ${count} / 6</strong>`;
+
+    const grid = document.createElement("div");
+    grid.style.cssText = "display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0 12px";
+    for (const d of defs) {
+      const lit = seals.has(d.id);
+      const card = document.createElement("div");
+      card.style.cssText =
+        `padding:8px;border-radius:8px;border:1px solid ${lit ? "rgba(192,132,252,0.75)" : "rgba(148,163,184,0.22)"};` +
+        `background:${lit ? "rgba(139,92,246,0.18)" : "rgba(15,23,42,0.45)"};font-size:12px;line-height:1.35`;
+      card.innerHTML = `<div style="font-weight:700;color:${lit ? "#e9d5ff" : "#94a3b8"}">${lit ? "✦" : "○"} [${d.mark}] ${d.name}</div>` +
+        `<div style="opacity:0.78;font-size:11px;margin-top:2px">${lit ? "Seal awakened!" : d.where}</div>`;
+      grid.appendChild(card);
+    }
+
+    const verdictEl = document.createElement("div");
+    verdictEl.className = "act-verdict";
+
+    const ringBtn = document.createElement("button");
+    ringBtn.className = "act-btn primary";
+    ringBtn.textContent = count >= 6 ? "🌙 Claim Phantasm Extra Transcript!" : "🔔 Ring the Ninth-Period Dream Bell";
+    ringBtn.onclick = () => {
+      verdictEl.textContent =
+        count >= 6
+          ? "✦ ALL SIX SEALS AWAKENED! Doremy Sweet stamps your Dream Transcript: '+3/−3 Credits — Passed with Phantasm Honors! Welcome to the true Gensokyo University.'"
+          : `You ring the Dream Bell (${count}/6 seals lit). Doremy whispers: 'Grading rubric: Absence 40% · Non-submission 30% · Punctual arrival at the wrong room 30%. Explore Kourindou, Eientei, Hieda Hall & Boundary Hall to light the remaining ${6 - count} seal(s)!'`;
+      verdictEl.classList.add("show");
+      this.cb.sendCounter();
+      this.cb.sayBubble(count >= 6 ? "🌙 Awakened all 6 Phantasm Seals!" : `🌙 Rang the Dream Bell (${count}/6 seals)`);
+      buzz("success");
+    };
+
+    this.bodyEl.append(intro, grid, ringBtn, verdictEl);
   }
 }

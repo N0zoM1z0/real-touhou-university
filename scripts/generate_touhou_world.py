@@ -1,14 +1,26 @@
 #!/usr/bin/env python3
 """
-Generate the 88x56 Real Touhou University (幻想郷立東方大学) campus pocket-world:
+Generate the 88x56 Real Touhou University (幻想郷立東方大学) Gensokyo campus world:
   - public/content/world/tiles.json    (88x56 editable ASCII tilemap)
   - public/content/world/walkable.json (walkability derived from tiles + building footprints)
-  - public/content/world/entities.json (zero-overlap Gensokyo University landmarks & props)
+  - public/content/world/entities.json (zero-overlap Gensokyo landmarks, shrines, groves & props)
   - public/content/world/ground.png    (pre-rendered fallback / social preview)
-  - public/content/config.json         (master config: skins, districts, transitStops, NPCs, POIs)
+  - public/content/config.json         (master config: 28 skins, 6 districts, transitStops, NPCs, POIs)
+
+Canonical Touhou University geography (grounded in N0zoM1z0/touhou-university):
+  - NW : Organic curving Misty Lake (霧の湖), Ice Fairy Islet, Scarlet Gatehouse,
+         Misty Lake Library (Voile Annex) & Forest of Magic Seven-Day Lab (starry moss + glowing mushrooms)
+  - NE : Youkai Mountain Foothills & Genbu Ravine (妖怪の山・玄武の沢), autumn maple turf,
+         winding Genbu Mountain Stream feeding Misty Lake, Moriya Shrine, Kappa Workshop & Tengu Press
+  - N  : Hidden Phantasm Dream Gate (幻想門 — Ninth Period entrance) tucked in the northern mountain mist
+  - C  : Boundary Hall Grand Terrace (境界講堂), Human Village Cobblestone Quarter (人里),
+         Hieda History Hall, Suzunaan Bookshop, Kourindou Antiques & Mystia's Night Sparrow Izakaya
+  - SW : Hakurei Gate & Great Hakurei Shrine (博麗門・博麗神社) on a ceremonial sakura-lined stone sando
+  - SE : Bamboo Forest of the Lost (迷いの竹林) with Rabbit Stop, Lantern Fork, False Clearing & Eientei Clinic
 """
 
 import json
+import math
 from pathlib import Path
 from PIL import Image
 
@@ -36,117 +48,214 @@ def build_world() -> None:
     atlas = Image.open(WORLD / "tileset.png").convert("RGBA")
     grid = [["G" for _ in range(W)] for _ in range(H)]
 
+    def get_t(x: int, y: int) -> str:
+        lx, ly = x - OX, y - OY
+        if 0 <= lx < W and 0 <= ly < H:
+            return grid[ly][lx]
+        return "W"
+
     def set_t(x: int, y: int, ch: str) -> None:
         lx, ly = x - OX, y - OY
         if 0 <= lx < W and 0 <= ly < H:
             grid[ly][lx] = ch
 
     def fill(x1: int, y1: int, x2: int, y2: int, ch: str) -> None:
-        for y in range(y1, y2 + 1):
-            for x in range(x1, x2 + 1):
+        for y in range(min(y1, y2), max(y1, y2) + 1):
+            for x in range(min(x1, x2), max(x1, x2) + 1):
                 set_t(x, y, ch)
 
-    # 1. Outer Misty Lake border (1 tile) + mossy stone embankment (1 tile)
+    def fill_ellipse(cx: float, cy: float, rx: float, ry: float, ch: str) -> None:
+        for y in range(int(math.floor(cy - ry - 1)), int(math.ceil(cy + ry + 1)) + 1):
+            for x in range(int(math.floor(cx - rx - 1)), int(math.ceil(cx + rx + 1)) + 1):
+                dx = (x - cx) / rx
+                dy = (y - cy) / ry
+                if dx * dx + dy * dy <= 1.0:
+                    set_t(x, y, ch)
+
+    # ========================================================================
+    # 1. SIX DISTINCT GENSOKYO BIOME BASE LAYERS (ZERO BOSTON GRID!)
+    # ========================================================================
+    # Default: sunlit Gensokyo Meadow ('G')
+    # NW West edge: Forest of Magic enchanted starry moss ('X')
+    fill_ellipse(-31, 14, 14, 15, "X")
+    fill(-38, 4, -22, 25, "X")
+    # NE: Youkai Mountain Foothills autumn maple highland turf ('Y')
+    fill(17, 2, 45, 25, "Y")
+    fill_ellipse(24, 18, 12, 10, "Y")
+    # SW: Hakurei Shrine & Gate sakura petal meadows ('F')
+    fill(-38, -26, -12, -4, "F")
+    fill_ellipse(-20, -14, 16, 12, "F")
+    # SE: Bamboo Forest of the Lost deep jade moss ('C')
+    fill(17, -26, 45, -2, "C")
+    fill_ellipse(26, -15, 16, 13, "C")
+    # Scatter natural sakura petals in central Academic Quad & meadow transitions
+    for fx, fy in [
+        (-8, 15), (-4, 21), (10, 14), (16, 17), (15, 9), (-10, -8),
+        (-6, -18), (6, -9), (12, -19), (2, 22), (8, 23), (-14, 22),
+    ]:
+        fill_ellipse(fx, fy, 2.3, 1.8, "F")
+
+    # ========================================================================
+    # 2. ORGANIC CURVING MISTY LAKE (NW) + GENBU MOUNTAIN STREAM (NE)
+    # ========================================================================
+    # Outer Gensokyo Misty Lake border (1 tile) + mossy stone rim (1 tile)
     fill(OX, OY, OX + W - 1, OY, "W")
     fill(OX, OY + H - 1, OX + W - 1, OY + H - 1, "W")
     fill(OX, OY, OX, OY + H - 1, "W")
     fill(OX + W - 1, OY, OX + W - 1, OY + H - 1, "W")
 
-    fill(OX + 1, OY + 1, OX + W - 2, OY + 1, "S")
-    fill(OX + 1, OY + H - 2, OX + W - 2, OY + H - 2, "S")
-    fill(OX + 1, OY + 1, OX + 1, OY + H - 2, "S")
-    fill(OX + W - 2, OY + 1, OX + W - 2, OY + H - 2, "S")
+    # Organic Misty Lake basin in NW/West-Center (irregular natural shoreline!)
+    fill_ellipse(-18, 5, 15.5, 8.2, "W")
+    fill_ellipse(-11, 2, 11.5, 5.2, "W")
+    fill_ellipse(-26, 2, 8.5, 4.5, "W")
+    fill_ellipse(-22, 10, 8.0, 4.0, "W")
 
-    # 2. MISTY LAKE WATERWAY (y = -1..1) + stone embankments & lakeside gravel promenades
-    fill(OX, -1, OX + W - 1, 1, "W")
-    fill(OX + 1, 2, OX + W - 2, 2, "S")
-    fill(OX + 1, -2, OX + W - 2, -2, "S")
-    fill(OX + 2, 3, OX + W - 3, 3, "P")
-    fill(OX + 2, -3, OX + W - 3, -3, "P")
+    # Channel narrowing smoothly through (0, 0) under Central Vermilion Shrine Bridge!
+    for x in range(-6, 46):
+        # Smooth organic S-curve climbing gently from Misty Lake (y=0) northeast up Genbu Ravine!
+        if x <= 6:
+            cy = 0.0
+            half_w = 1.6
+        elif x <= 26:
+            t = (x - 6) / 20.0
+            cy = 4.2 * math.sin(t * math.pi * 0.5)
+            half_w = 1.6
+        else:
+            t = (x - 26) / 20.0
+            cy = 4.2 + 5.8 * t + 1.2 * math.sin(t * math.pi)
+            half_w = 1.5
+        for y in range(int(math.floor(cy - half_w)), int(math.ceil(cy + half_w)) + 1):
+            if abs(y - cy) <= half_w:
+                set_t(x, y, "W")
 
-    # 3. MAIN EAST-WEST CAMPUS AVENUES
-    # Lakeside North Avenue (y = 4), flagstone walk at y = 5
-    fill(-38, 4, 45, 4, "H")
-    fill(-38, 5, 45, 5, "K")
-    # Upper Academic Promenade (y = 19)
-    fill(-38, 19, 45, 19, "P")
-    # Lakeside South Avenue (y = -4), flagstone walk at y = -5
-    fill(-38, -4, 45, -4, "H")
-    fill(-38, -5, 45, -5, "K")
+    # Cute walkable Ice-Fairy Lotus Peninsula / Islet inside Misty Lake (connected via mini stepping pier!)
+    fill_ellipse(-18, 5, 3.2, 2.2, "D")
 
-    # 4. NORTH-WEST: MISTY LAKE & SCARLET ACADEMIC QUARTER (x = -38..-2, y = 6..25)
-    fill(-38, 6, -2, 25, "G")
-    fill(-36, 6, -21, 10, "Q")      # Scarlet Gatehouse & Gap Station plaza
-    fill(-34, 13, -11, 18, "Q")     # Seven-Day Lab & Misty Lake Library terrace
-    fill(-19, 6, -13, 18, "K")      # Central Library stone walk
-    fill(-31, 11, -27, 18, "K")     # Seven-Day Lab walk
-    fill(-9, 6, -3, 10, "K")        # Suzunaan bookshop courtyard
-    fill(-38, 12, -2, 12, "P")      # Cross gravel path
-    for fx, fy in [(-22, 14), (-10, 14), (-21, 22), (-14, 22), (-3, 15)]:
-        set_t(fx, fy, "F")
+    # Auto-place organic mossy granite shoreline ('S') around all interior water edges (4-way border)
+    water_mask = [[get_t(OX + lx, OY + ly) == "W" for lx in range(W)] for ly in range(H)]
+    for ly in range(1, H - 1):
+        for lx in range(1, W - 1):
+            if water_mask[ly][lx]:
+                continue
+            x, y = OX + lx, OY + ly
+            if any(
+                water_mask[ly + dy][lx + dx]
+                for dx, dy in ((-1, 0), (1, 0), (0, -1), (0, 1))
+            ):
+                set_t(x, y, "S")
 
-    # 5. NORTH-EAST: YOUKAI MOUNTAIN & KAPPA TECH DISTRICT (x = 2..45, y = 6..25)
-    fill(2, 6, 45, 25, "G")
-    fill(7, 6, 17, 18, "Q")         # Grand Boundary Hall Plaza
-    fill(10, 6, 14, 15, "D")        # Ceremonial raked sand approach to Boundary Hall
-    fill(22, 6, 44, 18, "K")        # Kappa Workshop & Tengu Press stone plaza
-    fill(24, 13, 30, 17, "Q")       # Kappa Workshop apron
-    fill(35, 13, 41, 17, "Q")       # Tengu Press apron
-    fill(23, 20, 33, 25, "D")       # Moriya Shrine courtyard
-    fill(18, 12, 44, 12, "P")       # Mountain footway
-    for fx, fy in [(5, 8), (6, 15), (19, 9), (20, 22), (42, 21), (18, 15)]:
-        set_t(fx, fy, "F")
+    # ========================================================================
+    # 3. CEREMONIAL KYOTO FLAGSTONE SANDŌ, VILLAGE COBBLESTONES & BAMBOO TRAILS
+    #    (100% Traditional Japanese stonework — ZERO modern asphalt/crosswalks!)
+    # ========================================================================
+    # --- Central North-South Grand Shrine Sandō (x = -1..1, y = -22..18) ---
+    fill(-1, -22, 1, 18, "K")
+    fill(0, -22, 0, 18, "V")
 
-    # 6. SOUTH-WEST: BAMBOO FOREST & LUNAR MEDICAL CAMPUS (x = -38..-2, y = -26..-6)
-    fill(-38, -26, -2, -6, "C")     # Deep lush Bamboo Forest moss floor!
-    fill(-38, -14, -2, -14, "P")    # Three-Breath Bamboo Way (E-W gravel path)
-    fill(-27, -14, -21, -6, "Q")    # Eientei Campus Clinic arrival court
-    fill(-28, -12, -20, -8, "D")    # Eientei raked bamboo courtyard
-    fill(-13, -13, -5, -6, "K")     # Mystia's Night Sparrow dining plaza
-    fill(-36, -13, -30, -6, "Q")    # Eientei Gap Station pavilion court
-    fill(-23, -25, -21, -14, "P")   # South bamboo trail
-    fill(-11, -25, -9, -14, "P")    # Night Sparrow south trail
+    # --- Southern Cross-Campus Sandō (Hakurei Gate SW -> Village Center -> Bamboo Forest SE) ---
+    fill(-32, -8, 16, -6, "K")
+    fill(-32, -7, 16, -7, "H")
+    # Yin-Yang barrier medallion junction at South-Center Crossroads (0, -7)
+    fill(-1, -8, 1, -6, "Q")
+    set_t(0, -7, "A")
 
-    # 7. SOUTH-EAST: HAKUREI SHRINE, HUMAN VILLAGE & HISTORY QUARTER (x = 2..45, y = -26..-6)
-    fill(2, -26, 45, -6, "G")
-    fill(6, -14, 16, -6, "K")       # Hieda History Hall stone court
-    fill(6, -25, 16, -17, "K")      # Kourindou antique plaza
-    fill(2, -14, 45, -14, "P")      # Chronicle Stoneway (E-W gravel path)
-    fill(22, -20, 34, -6, "D")      # Hakurei Shrine sacred gravel/sand precinct!
-    fill(26, -25, 30, -6, "P")      # Hakurei Torii grand approach
-    fill(36, -13, 43, -6, "Q")      # Hakurei Gap Station terrace
-    fill(19, -25, 20, -6, "K")      # Village promenade from Kappa Bridge
-    # Sakura petal meadows around Hakurei Shrine & Village
-    for fx, fy in [
-        (4, -8), (18, -8), (21, -11), (35, -8), (43, -17),
-        (21, -22), (34, -22), (24, -23), (32, -23), (5, -22),
-    ]:
-        set_t(fx, fy, "F")
+    # --- Northern Cross-Campus Academic Sandō (Forest of Magic -> Misty Lake Library -> Boundary Hall -> Kappa Ravine) ---
+    fill(-34, 15, 16, 17, "K")
+    fill(-34, 16, 16, 16, "H")
+    fill(-1, 15, 1, 17, "Q")
+    set_t(0, 16, "A")
 
-    # 8. CENTRAL VERMILION AVENUE (x = 0, flanked by flagstone walks at x = -1 and x = 1)
-    fill(-1, -26, 1, 25, "K")
-    fill(0, -26, 0, 25, "V")
-    for iy in (4, -4):
-        set_t(0, iy, "A")
-        set_t(0, iy - 1, "Y")
-        set_t(0, iy + 1, "Y")
-        set_t(-1, iy, "X")
-        set_t(1, iy, "X")
-    set_t(0, -14, "Y")
-    set_t(-1, -14, "P")
-    set_t(1, -14, "P")
-    set_t(0, 19, "Y")
-    for bx in (-22, 19, 35):
-        for iy in (4, -4):
-            set_t(bx, iy, "X")
+    # --- SW: Hakurei Gate & Grand Shrine Approach (canonical SW origin!) ---
+    fill(-28, -24, -22, -7, "D")     # Sacred raked zen sand shrine courtyard & approach
+    fill(-26, -24, -24, -7, "V")     # Ceremonial stone sandō leading straight into Hakurei Shrine!
+    set_t(-25, -7, "A")              # Hakurei Gate arrival medallion
+    fill(-36, -15, -30, -8, "Q")     # Hakurei Gap Station terrace
+    fill(-17, -23, -10, -16, "Q")    # Sakura Tea-House Dorm courtyard
+    fill(-23, -19, -15, -18, "P")    # Sakura garden footpath connecting Dorm & Shrine
 
-    # 9. FOUR WALKABLE 3-TILE VERMILION BRIDGES ACROSS MISTY LAKE (y = -2..2)
-    for cx in (-22, 0, 19, 35):
-        fill(cx - 1, -2, cx + 1, 2, "B")
-        fill(cx - 2, -2, cx - 2, 2, "R")
-        fill(cx + 2, -2, cx + 2, 2, "R")
+    # --- NW: Forest of Magic & Misty Lake Library Terraces ---
+    fill(-35, 15, -26, 23, "Q")      # Seven-Day Magic Lab starry clearing terrace
+    fill(-24, 15, -13, 23, "Q")      # Misty Lake Library lakeside terrace
+    fill(-36, 7, -30, 14, "Q")       # Scarlet Gatehouse west arrival plaza
+    fill(-33, 6, -32, 16, "P")       # Forest footpath from Scarlet Gate to Seven-Day Lab
+    fill(-12, 14, -5, 19, "Q")       # Misty Lake Gap Station terrace
+    # Lakeside wooden pier out to Cirno's Ice Fairy Islet!
+    fill(-19, 7, -17, 15, "B")
+    fill(-20, 8, -20, 14, "R")
+    fill(-16, 8, -16, 14, "R")
 
-    # 10. PLACE ALL TOUHOU UNIVERSITY BUILDINGS & LANDMARKS
+    # --- North-Center: Boundary Hall Grand Sanctuary & Hidden Phantasm Gate Cove ---
+    fill(2, 5, 15, 17, "Q")          # Grand Boundary Hall Stone Plaza
+    fill(6, 5, 10, 14, "D")          # Ceremonial raked sand Torii approach to Boundary Hall
+    fill(7, 5, 9, 13, "V")           # Central stone steps up to Boundary Hall doors
+    set_t(8, 5, "A")                 # Boundary Plaza medallion
+    # Secret misty path heading north from Boundary Hall & Library to the Phantasm Dream Gate!
+    fill(-4, 17, -2, 23, "P")
+    fill(-6, 21, 0, 25, "X")         # Mystical starry twilight clearing around Phantasm Gate!
+    fill(-4, 21, -2, 24, "D")
+
+    # --- NE: Youkai Mountain Foothills, Kappa Ravine & Moriya Shrine ---
+    fill(17, 12, 31, 18, "Q")        # Kappa Engineering Workshop riverside terrace
+    fill(16, 14, 42, 15, "P")        # Mountain trail along Genbu Ravine
+    fill(32, 13, 43, 19, "Q")        # Bunbunmaru Tengu Press overlook terrace
+    fill(22, 20, 34, 25, "D")        # Moriya Shrine high mountain raked zen sanctuary!
+    fill(26, 15, 28, 22, "V")        # Ceremonial mountain stone steps up to Moriya Shrine
+    fill(17, 2, 25, 7, "Q")          # Youkai Mountain Gap Station terrace (south of ravine)
+    fill(2, 4, 26, 5, "H")           # Promenade from Vermilion Bridge east toward Kappa Bridge & Gap Station
+
+    # --- South-Center: Bustling Human Village & History Quarter ---
+    fill(-12, -16, -3, -8, "K")      # Mystia's Night Sparrow cozy lantern dining plaza
+    fill(2, -16, 14, -8, "K")        # Hieda History Hall stone courtyard
+    fill(-12, -24, -3, -17, "K")     # Kourindou antique appraisal courtyard
+    fill(3, -24, 13, -17, "K")       # Suzunaan bookshop stone courtyard
+    fill(-12, -17, 14, -17, "H")     # Human Village lower cobblestone lane
+    set_t(0, -17, "A")               # Village lantern square medallion
+
+    # --- SE: Bamboo Forest of the Lost & Eientei Labyrinth (from eientei-map.js!) ---
+    # Winding golden earthen bamboo trails: East Gate -> Rabbit Stop -> Lantern Fork -> False Clearing & Eientei!
+    fill(16, -7, 24, -6, "P")        # East Gate bamboo trail entry
+    fill(22, -13, 24, -6, "P")       # Southbound trail to Rabbit Express Stop (兎停)
+    fill(22, -14, 33, -12, "P")      # Lantern Fork (灯) main east trail
+    fill(26, -24, 28, -13, "P")      # Detour south to False Clearing (偽の開け地) & Bamboo Dorm!
+    fill(24, -24, 32, -20, "D")      # False Clearing zen circle (Mokou's lantern clearing!)
+    fill(34, -24, 43, -18, "Q")      # Bamboo Pavilion Dorm terrace
+    fill(30, -21, 36, -20, "P")      # Footpath to Bamboo Dorm
+    fill(30, -13, 42, -5, "D")       # Eientei Lunar Clinic serene raked zen bamboo courtyard!
+    fill(33, -13, 39, -11, "Q")      # Eientei entry stone steps
+    fill(17, -14, 21, -9, "Q")       # Rabbit Express / Eientei Gap Station terrace
+    fill(36, -5, 38, 4, "P")         # Eastern bamboo ridge trail climbing north to Tengu Bridge!
+
+    # ========================================================================
+    # 4. VERMILION JAPANESE DRUM-BRIDGES ACROSS MISTY LAKE & GENBU STREAM
+    # ========================================================================
+    # Bridge 1: Central Vermilion Shrine Bridge at (0, 0) — SPAWN POINT!
+    fill(-1, -3, 1, 3, "B")
+    fill(-2, -2, -2, 2, "R")
+    fill(2, -2, 2, 2, "R")
+
+    # Bridge 2: Western Scarlet Lake Bridge (connects Hakurei SW <-> Scarlet Gate NW at x = -27)
+    fill(-28, -4, -26, 7, "B")
+    fill(-29, -3, -29, 6, "R")
+    fill(-25, -3, -25, 6, "R")
+    # Connect southern bridgehead directly down to Hakurei Sandō
+    fill(-28, -7, -26, -4, "K")
+
+    # Bridge 3: Kappa Ravine Timber Bridge (connects Bamboo Forest SE <-> Kappa Workshop NE at x = 22)
+    fill(21, 1, 23, 7, "B")
+    fill(20, 2, 20, 6, "R")
+    fill(24, 2, 24, 6, "R")
+    fill(21, -6, 23, 1, "P")
+    fill(21, 7, 23, 14, "P")
+
+    # Bridge 4: Eastern Tengu Valley Bridge (connects Eientei Bamboo Ridge SE <-> Tengu Press NE at x = 37)
+    fill(36, 4, 38, 12, "B")
+    fill(35, 5, 35, 11, "R")
+    fill(39, 5, 39, 11, "R")
+    fill(36, 12, 38, 14, "P")
+
+    # ========================================================================
+    # 5. PLACE ALL 17 TOUHOU UNIVERSITY BUILDINGS & LANDMARKS
+    # ========================================================================
     entities: list[dict] = []
     bid = 0
 
@@ -189,97 +298,97 @@ def build_world() -> None:
         bid += 1
         return eid
 
-    # === NORTH-WEST: MISTY LAKE & SCARLET ACADEMIC QUARTER ===
+    # === NORTH-WEST: MISTY LAKE, SCARLET SHORE & FOREST OF MAGIC ===
     add_building(
-        "touhou/misty_lake_library.png", -16, 15, "Misty Lake Library",
+        "touhou/misty_lake_library.png", -18, 20, "Misty Lake Library",
         {
-            "speaker": "Misty Lake Library (Scarlet Annex)",
+            "speaker": "Misty Lake Library (Voile Grand Reading Hall)",
             "portrait": "portraits/library-mobile.webp",
             "facts": [
-                "Home to 36,000+ arcane volumes curated by Prof. Patchouli Knowledge. Several shelves hover politely out of reach during full moons.",
-                "Step through the front doors to explore the Scarlet Reading Floor, consult the Spell-Card Archives, and sign the Interlibrary Ledger.",
+                "Home to 36,000+ arcane volumes curated by Prof. Patchouli Knowledge, overlooking the northern mist of Misty Lake.",
+                "Step through the crimson doors to explore the expanded **Voile Grand Reading Hall** with 7-element glowing bookcases, stained-glass lake views, and the Grimoire Archive!",
                 "Overdue policy: '120 years is insufficient to establish permanence.' (Currently under appeal by the Provost.)"
             ],
         },
         custom_id="bldg_library",
     )
     add_building(
-        "touhou/seven_day_lab.png", -29, 15, "Seven-Day Elemental Lab",
+        "touhou/seven_day_lab.png", -31, 20, "Seven-Day Elemental Lab",
         {
             "speaker": "Seven-Day Elemental Laboratory",
             "portrait": "portraits/seven-day-laboratory-mobile.webp",
             "facts": [
-                "School of Magic Theory & Practice — where Prof. Marisa Kirisame teaches 'Reproducible Failure' and Alice Margatroid tests autonomous dolls.",
-                "Enter to try the Mini-Hakkero Spell Calibration bench and the live Spell-Card Danmaku Practicum!",
+                "School of Magic Theory & Practice in the Forest of Magic — where Prof. Marisa Kirisame teaches 'Reproducible Failure' and Alice tests autonomous dolls.",
+                "Enter to try the Mini-Hakkero Spell Calibration bench and the live 60fps **Spell-Card Danmaku Practicum**!",
                 "Roof tile replacement budget: classified (Marisa insists the skylight was already open)."
             ],
         },
         custom_id="bldg_seven_day",
     )
     add_building(
-        "touhou/scarlet_gatehouse.png", -33, 7, "Scarlet Gatehouse",
+        "touhou/scarlet_gatehouse.png", -33, 10, "Scarlet Gatehouse",
         {
             "speaker": "Scarlet Academic Gatehouse",
             "facts": [
-                "Western academic entrance guarded by Hong Meiling. Visitor passes are checked with 100% vigilance between power naps.",
-                "The wrought-iron crest depicts twin crimson wings framing an open grimoire.",
+                "Western lakeside gate guarded by Hong Meiling. Visitor passes are checked with 100% vigilance between power naps.",
+                "Just north lies the Forest of Magic; just south crosses Scarlet Lake Bridge to Hakurei Gate.",
                 "Marisa flies over this gate an average of 4.7 times per week."
             ],
         },
     )
     add_building(
-        "touhou/gap_station.png", -24, 7, "Gap Station: Misty Lake",
+        "touhou/gap_station.png", -8, 17, "Gap Station: Misty Lake",
         transit_station="misty_lake",
     )
-    add_building(
-        "touhou/suzunaan.png", -6, 7, "Suzunaan Bookshop",
-        {
-            "speaker": "Suzunaan Campus Bookshop",
-            "facts": [
-                "Run by Kosuzu Motoori — stocks official Touhou University textbooks, rare demon-script monographs, and Outside World computer science manuals.",
-                "Carry the complete `N0zoM1z0/th01..th20` source-reconstruction study guides on Shelf 9.",
-                "Please report any textbook that begins whispering in your backpack to Boundary Hall."
-            ],
-            "action": {"label": "Browse Touhou University Archive", "url": "https://github.com/N0zoM1z0/touhou-university"},
-        },
-    )
-    add_building("touhou/campus_dorm_east.png", -32, 22)
-    add_building("touhou/campus_dorm_west.png", -8, 22)
 
-    # === NORTH-EAST: YOUKAI MOUNTAIN & KAPPA TECH DISTRICT ===
+    # === NORTH-CENTER: BOUNDARY HALL & HIDDEN PHANTASM DREAM GATE ===
     add_building(
-        "touhou/boundary_hall.png", 12, 16, "Boundary Hall",
+        "touhou/boundary_hall.png", 8, 14, "Boundary Hall",
         {
             "speaker": "Boundary Hall — Touhou University Main Complex",
             "portrait": "portraits/boundary-hall-mobile.webp",
             "facts": [
-                "Flagship multi-zone complex of Gensokyo National Touhou University! Walk through the doors to explore Boundary Atrium, the Infinite Incident Corridor, the Sage's Mezzanine, and the Shrine Rooftop Overlook!",
-                "Inside: Playable 60fps Spell-Card Danmaku Practicum, Hieda Chronicle Guestbook, and live faculty NPCs!",
+                "Flagship 3-zone complex of Gensokyo National Touhou University! Walk through the doors to explore **Boundary Atrium**, **Sage's Gap Mezzanine**, and the **Spire Rooftop Overlook**!",
+                "Inside: Playable 60fps **Spell-Card Danmaku Practicum**, **Gensokyo Incident Investigation Board (`TU-IR-142`)**, Hieda Chronicle, and live faculty NPCs!",
                 "Crowned with a golden Yin-Yang spire tuned by Yukari Yakumo to keep the campus simultaneously inside and outside common sense."
             ],
         },
         custom_id="bldg_boundary_hall",
     )
     add_building(
-        "touhou/kappa_workshop.png", 27, 15, "Kappa Engineering Workshop",
+        "touhou/phantasm_gate.png", -3, 22, "Phantasm Dream Gate",
         {
-            "speaker": "Kappa Engineering Workshop (KPE)",
+            "speaker": "Phantasm Dream Gate (幻想門 · Ninth Period)",
+            "facts": [
+                "A shimmering twilight torii hidden in the misty northern cove between Misty Lake and Boundary Hall.",
+                "Step through the archway to enter the hidden **Ninth Period Dream Lecture Hall** ('Practicum in Routes Not Taken', Doremy Sweet, −3/+3 credits)!",
+                "Complete campus activities (Exam, Danmaku, Kourindou Appraisal, Eientei Triage, Incident TU-IR-142, Chronicle) to awaken all **Six Phantasm Seals (答・票・異・鍵・課・路)**!"
+            ],
+        },
+        custom_id="bldg_phantasm_gate",
+    )
+
+    # === NORTH-EAST: YOUKAI MOUNTAIN FOOTHILLS & GENBU RAVINE ===
+    add_building(
+        "touhou/kappa_workshop.png", 23, 15, "Kappa Joint Workshop",
+        {
+            "speaker": "Kappa Joint Workshop (Genbu Ravine)",
             "portrait": "portraits/kappa-lab-mobile.webp",
             "facts": [
-                "Prof. Nitori Kawashiro's waterwheel-powered robotics & danmaku-engineering lab. Home of the Hisoutensoku Prototyping Club!",
-                "Step inside to access the **Touhou Reconstruction & Local TH08 BGM Terminal** (`th08-web`, BYO legal `thbgm.dat` player, and Danmaku Practicum)!",
-                "Powered 100% by Misty Lake hydro-turbines and suspiciously enthusiastic cucumbers."
+                "Prof. Nitori Kawashiro's waterwheel-powered robotics & danmaku-engineering lab beside the rushing Genbu Mountain Stream.",
+                "Step inside for the **Touhou Reconstruction & Local TH08 BGM Terminal** (`th08-web`, BYO legal `thbgm.dat` player, and Danmaku Practicum)!",
+                "Powered 100% by Genbu Ravine hydro-turbines and suspiciously enthusiastic cucumbers."
             ],
         },
         custom_id="bldg_kappa_workshop",
     )
     add_building(
-        "touhou/tengu_press.png", 39, 15, "Bunbunmaru Tengu Press",
+        "touhou/tengu_press.png", 38, 16, "Bunbunmaru Tengu Press",
         {
             "speaker": "Bunbunmaru Tengu Press & Media School",
             "facts": [
-                "Headquarters of Prof. Aya Shameimaru's School of Tengu Journalism & Media. Headlines go to press approximately 30 seconds before events occur.",
-                "Step inside to read the latest campus dispatches or drop an anonymous tip on the pressroom board!",
+                "Headquarters of Prof. Aya Shameimaru's School of Tengu Journalism & Media on the eastern mountain wind-ridge.",
+                "Step inside to investigate **Incident Case TU-IR-142** (Bunbunmaru printed 'Late Bell Rings' nine minutes *before* the bell rang!) or post an anonymous scoop!",
                 "Motto: 'Fast as the wind, twice as dramatic, retractions available upon written appeal.'"
             ],
         },
@@ -288,40 +397,59 @@ def build_world() -> None:
     add_building(
         "touhou/moriya_shrine.png", 28, 22, "Moriya Faith & Policy Hall",
         {
-            "speaker": "Moriya Hall — Faith, Pluralism & Public Life",
+            "speaker": "Moriya Shrine — Faith, Pluralism & Public Life",
             "facts": [
-                "School of Faith, Pluralism & Public Life, led by Sanae Kochiya, Kanako Yasaka, and Suwako Moriya.",
+                "Perched high on the Youkai Mountain autumn maple terrace, led by Sanae Kochiya, Kanako Yasaka, and Suwako Moriya.",
                 "Houses the Comparative Miracles Seminar and the Hisoutensoku Civic Robotics Display.",
-                "Their rooftop wind turbine generates 40% of East Campus's lantern power (and 100% of Hakurei Shrine's side-eye)."
+                "Their ridge wind-shrine generates 40% of East Campus's lantern power (and 100% of Hakurei Shrine's side-eye)."
             ],
         },
     )
     add_building(
-        "touhou/gap_station.png", 39, 7, "Gap Station: Youkai Mountain",
+        "touhou/gap_station.png", 17, 5, "Gap Station: Youkai Mountain",
         transit_station="youkai_mountain",
     )
-    add_building("touhou/campus_dorm_east.png", 5, 22)
 
-    # === SOUTH-WEST: BAMBOO FOREST & LUNAR MEDICAL CAMPUS ===
+    # === SOUTH-WEST: HAKUREI GATE & GREAT HAKUREI SHRINE (CANONICAL ORIGIN) ===
     add_building(
-        "touhou/eientei_clinic.png", -24, -10, "Eientei Campus Clinic",
+        "touhou/hakurei_shrine.png", -25, -10, "Hakurei Shrine",
         {
-            "speaker": "Eientei Campus Clinic & Lunar Pharmacy",
-            "portrait": "portraits/eientei-clinic-mobile.webp",
+            "speaker": "Hakurei Shrine & Main Gate — Campus Founding Sanctuary",
+            "portrait": "portraits/campus-hero-mobile.webp",
             "facts": [
-                "School of Lunar Medicine & Life Science directed by Prof. Eirin Yagokoro and Chief Resident Reisen Udongein Inaba.",
-                "Walk inside for triage, Hourai Herbal Tea (grants a crisp movement speed boost!), and the Lunar Pharmacy jukebox.",
-                "Warning: If the bamboo corridor outside suddenly loops twice, Tewi has been adjusting the welcome signs again."
+                "Canonical southwest origin of Gensokyo National Touhou University — 'From Hakurei Gate, never mistake a shortcut for the same road.'",
+                "Step inside to visit the expanded **Hakurei Shrine Sanctuary**, practice Spell-Card Rules, or leave an offering in the ledger!",
+                "Tea on the veranda is free; low-altitude broom flight within 12 paces of the Torii is strictly prohibited."
             ],
         },
-        custom_id="bldg_eientei",
+        custom_id="bldg_hakurei",
     )
     add_building(
-        "touhou/mystia_izakaya.png", -9, -10, "Mystia's Night Sparrow Izakaya",
+        "touhou/gap_station.png", -33, -11, "Gap Station: Hakurei Gate",
+        transit_station="hakurei_gate",
+    )
+    add_building("touhou/campus_dorm_west.png", -14, -19, "Sakura Tea-House Dorm")
+
+    # === SOUTH-CENTER: HUMAN VILLAGE & HISTORY QUARTER ===
+    add_building(
+        "touhou/hieda_history_hall.png", 8, -11, "Hieda History Hall",
         {
-            "speaker": "Mystia's Night Sparrow Campus Dining Hall",
+            "speaker": "Hieda History Hall & Terakoya",
+            "portrait": "portraits/hieda-history-hall-mobile.webp",
             "facts": [
-                "Beloved lantern-lit campus dining pavilion run by Mystia Lorelei. Famous for charcoal-grilled lamprey skewers and late-night study ramen.",
+                "School of History, Memory & Village Studies — home of Dean Keine Kamishirasawa and Archivist Hieda no Akyuu.",
+                "Step inside to take the **Touhou University Entrance Exam**, investigate **Incident Case TU-IR-142**, and browse the Hieda Chronicle!",
+                "Every room is audited weekly to verify no lectures were accidentally erased during the last full moon."
+            ],
+        },
+        custom_id="bldg_hieda",
+    )
+    add_building(
+        "touhou/mystia_izakaya.png", -7, -11, "Mystia's Night Sparrow",
+        {
+            "speaker": "Mystia's Night Sparrow Campus Izakaya",
+            "facts": [
+                "Lantern-lit village dining pavilion run by Mystia Lorelei. Famous for charcoal-grilled lamprey skewers and late-night study ramen.",
                 "Step inside for a warm skewer speed boost, Prismriver-style Jukebox tunes, and the dining guestbook!",
                 "Yuyuko Saigyouji holds the all-time dining-hall record (undisputed since Orientation Week)."
             ],
@@ -329,56 +457,53 @@ def build_world() -> None:
         custom_id="bldg_mystia",
     )
     add_building(
-        "touhou/gap_station.png", -33, -10, "Gap Station: Eientei",
-        transit_station="eientei",
-    )
-    add_building("touhou/campus_dorm_west.png", -28, -21)
-    add_building("touhou/campus_dorm_east.png", -10, -21)
-
-    # === SOUTH-EAST: HAKUREI SHRINE, HUMAN VILLAGE & HISTORY QUARTER ===
-    add_building(
-        "touhou/hakurei_shrine.png", 28, -9, "Hakurei Shrine",
+        "touhou/kourindou.png", -7, -20, "Kourindou Antiques",
         {
-            "speaker": "Hakurei Shrine — Campus Founding Sanctuary",
+            "speaker": "Kourindou — Outside-Object Appraisal Desk",
             "facts": [
-                "Ancestral shrine of Prof. Reimu Hakurei and ceremonial origin of the Great Hakurei Barrier.",
-                "Enter to visit the Shrine Sanctuary, practice Spell-Card Rules, or leave a wish in the shrine ledger!",
-                "Tea on the veranda is free; complaining about tuition in front of the shrine maiden is not advised."
-            ],
-        },
-        custom_id="bldg_hakurei",
-    )
-    add_building(
-        "touhou/hieda_history_hall.png", 11, -10, "Hieda History Hall",
-        {
-            "speaker": "Hieda History Hall & Terakoya",
-            "portrait": "portraits/hieda-history-hall-mobile.webp",
-            "facts": [
-                "School of History, Memory & Village Studies — home of Dean Keine Kamishirasawa and Archivist Hieda no Akyuu.",
-                "Step inside to take the **Touhou University Entrance Exam** and browse the Hieda Chronicle!",
-                "Every room is audited weekly to verify no lectures were accidentally erased during the last full moon."
-            ],
-        },
-        custom_id="bldg_hieda",
-    )
-    add_building(
-        "touhou/kourindou.png", 11, -21, "Kourindou Curio & Appraisal",
-        {
-            "speaker": "Kourindou — Outside World Appraisal & Lost Property",
-            "facts": [
-                "Curated by Rinnosuke Morichika. Appraises Outside World drift artifacts, misplaced spell cards, and campus lost property.",
-                "Currently displaying a 'Mechanical Keyboard' (classified as a loud percussion instrument) and a 'Game Boy' (classified as a pocket shrine).",
+                "Curated by Rinnosuke Morichika. Step inside to run **Outside-Object Appraisals** — inspect drifting Outside World artifacts, test tsukumogami agency, and receive Rinnosuke's canonical ruling!",
+                "Currently displaying a cracked 'Pocket Glass Slab' and a 'Solar Calculating Talisman' (both marked 'not for sale yet').",
                 "No item has ever successfully been purchased on the first visit."
             ],
         },
+        custom_id="bldg_kourindou",
     )
     add_building(
-        "touhou/gap_station.png", 39, -10, "Gap Station: Hakurei Gate",
-        transit_station="hakurei_gate",
+        "touhou/suzunaan.png", 8, -20, "Suzunaan Bookshop",
+        {
+            "speaker": "Suzunaan Campus Bookshop",
+            "facts": [
+                "Run by Kosuzu Motoori — stocks official Touhou University textbooks, rare demon-script monographs, and `N0zoM1z0/th01..th20` source-reconstruction study guides.",
+                "Please report any textbook that begins whispering in your backpack to Boundary Hall.",
+                "Rumor says returning a forbidden overdue book opens one of the Six Phantasm Seals."
+            ],
+            "action": {"label": "Browse Touhou University Website", "url": "https://github.com/N0zoM1z0/touhou-university"},
+        },
     )
-    add_building("touhou/campus_dorm_west.png", 39, -21)
 
-    # 11. PLACE PROPS (TREES, BAMBOO, TORII, LANTERNS, BENCHES, BOATS, ICE FLOE, NOTICE BOARDS)
+    # === SOUTH-EAST: BAMBOO FOREST OF THE LOST & EIENTEI CLINIC ===
+    add_building(
+        "touhou/eientei_clinic.png", 36, -8, "Eientei Lunar Clinic",
+        {
+            "speaker": "Eientei University Hospital & Lunar Pharmacy",
+            "portrait": "portraits/eientei-clinic-mobile.webp",
+            "facts": [
+                "School of Lunar Medicine & Life Science nestled deep in the Bamboo Forest of the Lost, directed by Prof. Eirin Yagokoro and Chief Resident Reisen U. Inaba.",
+                "Step inside the expanded **Eientei Tatami Clinic & Moonlit Bamboo Pavilion** for the interactive **Eientei Triage Desk**, Hourai Herbal Tea speed boost, and Lunar Pharmacy!",
+                "Open 24 hours; full-moon traffic diverts through the pharmacy corridor."
+            ],
+        },
+        custom_id="bldg_eientei",
+    )
+    add_building(
+        "touhou/gap_station.png", 19, -11, "Gap Station: Rabbit Stop",
+        transit_station="eientei",
+    )
+    add_building("touhou/campus_dorm_east.png", 39, -20, "Bamboo Pavilion Dorm")
+
+    # ========================================================================
+    # 6. PLACE ATMOSPHERIC GENSOKYO PROPS (ZERO OVERLAP WITH FACADES/DOORS!)
+    # ========================================================================
     pid = 0
 
     def add_prop(
@@ -414,89 +539,119 @@ def build_world() -> None:
         entities.append(ent)
         pid += 1
 
-    # Grand Torii Gates (walkable archways — only side pillars block or non-blocking decorative gates!)
-    add_prop("touhou/props/torii_gate.png", 12, 7, fp=[[-1, 0], [1, 0]], layer=20)      # Boundary Hall Gate
-    add_prop("touhou/props/torii_gate.png", 28, -18, fp=[[-1, 0], [1, 0]], layer=20)    # Hakurei Shrine Gate
+    # Grand Vermilion Torii Gates (walkable central archways — only outer pillars block!)
+    add_prop("touhou/props/torii_gate.png", 8, 7, fp=[[-1, 0], [1, 0]], layer=20)        # Boundary Hall Torii
+    add_prop("touhou/props/torii_gate.png", -25, -21, fp=[[-1, 0], [1, 0]], layer=20)    # Hakurei Main Gate Outer Torii
+    add_prop("touhou/props/torii_gate.png", -25, -16, fp=[[-1, 0], [1, 0]], layer=20)    # Hakurei Inner Shrine Torii
+    add_prop("touhou/props/torii_gate.png", 27, 17, fp=[[-1, 0], [1, 0]], layer=20)      # Moriya Mountain Torii
 
     # Hakurei Donation Box (in Hakurei Shrine courtyard)
-    add_prop("touhou/props/donation_box.png", 28, -13, fp=[[0, 0]], layer=18)
+    add_prop("touhou/props/donation_box.png", -25, -13, fp=[[0, 0]], layer=18)
 
-    # Campus Notice Boards (placed cleanly in plazas)
-    add_prop("touhou/props/notice_board.png", 5, 7, fp=[[0, 0]])
-    add_prop("touhou/props/notice_board.png", -16, 7, fp=[[0, 0]])
-    add_prop("touhou/props/notice_board.png", 18, -8, fp=[[0, 0]])
+    # Campus Incident & Notice Boards
+    add_prop("touhou/props/notice_board.png", 3, 7, fp=[[0, 0]])
+    add_prop("touhou/props/notice_board.png", -13, 16, fp=[[0, 0]])
+    add_prop("touhou/props/notice_board.png", 2, -10, fp=[[0, 0]])
 
-    # 2-seat Campus Benches (layer 17 so sitters at layer 25 sort in front of backrest!)
+    # Eientei Bamboo Forest Wooden Signposts (canonical eientei-map.js trail markers!)
+    add_prop("touhou/props/wooden_signpost.png", 21, -7, fp=[[0, 0]])    # East Gate -> Rabbit Stop
+    add_prop("touhou/props/wooden_signpost.png", 26, -12, fp=[[0, 0]])   # Lantern Fork (灯)
+    add_prop("touhou/props/wooden_signpost.png", 29, -22, fp=[[0, 0]], interact={
+        "speaker": "False Clearing Stone Marker (偽の開け地)",
+        "facts": [
+            "You have wandered into the canonical **False Clearing** from the Eientei Bamboo Map! Every bamboo stalk here looks faintly like the previous one.",
+            "Carved on the back in hasty rabbit handwriting: 'Definitely NOT Eientei — turn back north to Lantern Fork and head east! — Tewi'",
+            "Fujiwara no Mokou sometimes guides lost freshmen back toward the main lanterns from here."
+        ],
+    })
+
+    # Forest of Magic Glowing Mushroom Groves (around Seven-Day Lab & Phantasm Cove!)
+    mushrooms = [
+        (-36, 17), (-35, 22), (-25, 22), (-36, 12), (-27, 14),
+        (-37, 20), (-5, 24), (0, 24),
+    ]
+    for mx, my in mushrooms:
+        add_prop("touhou/props/mushroom_grove.png", mx, my, fp=[[0, 0]])
+
+    # 2-seat Campus Cedar Benches (layer 17 so sitters at layer 25 sort cleanly in front!)
     benches = [
-        (-13, 10), (-20, 10), (8, 10), (16, 10),
-        (23, 8), (33, 8), (-16, -7), (5, -7),
-        (24, -16), (32, -16), (-4, 15), (43, -15),
+        (4, 11), (12, 11), (-14, 18), (-23, 18),
+        (-21, -12), (-29, -12), (-3, -10), (13, -10),
+        (31, -10), (41, -10), (20, 14), (34, 14),
     ]
     for bx, by in benches:
         add_prop("touhou/props/wooden_bench.png", bx, by, fp=[[0, 0]], layer=17)
 
-    # Misty Lake Boats & Cirno's Study Ice Floe (floating on water y = 0!)
-    add_prop("touhou/props/lotus_boat.png", -11, 0, layer=14)
-    add_prop("touhou/props/lotus_boat.png", 9, 0, layer=14, flip_x=True)
-    add_prop("touhou/props/lotus_boat.png", 27, 0, layer=14)
-    add_prop("touhou/props/ice_floe.png", -31, 0, layer=14)
-    add_prop("touhou/props/ice_floe.png", -15, 0, layer=14)
+    # Misty Lake Lotus Boats & Cirno's Ice Floes (floating on organic Misty Lake & Genbu Stream!)
+    add_prop("touhou/props/lotus_boat.png", -11, 4, layer=14)
+    add_prop("touhou/props/lotus_boat.png", -23, 8, layer=14, flip_x=True)
+    add_prop("touhou/props/lotus_boat.png", 12, 2, layer=14)
+    add_prop("touhou/props/ice_floe.png", -14, 7, layer=14)
+    add_prop("touhou/props/ice_floe.png", -22, 3, layer=14)
+    add_prop("touhou/props/ice_floe.png", -8, 1, layer=14)
 
-    # Sakura Cherry Blossom Trees (Hakurei Shrine, Boundary Hall & Lakeside)
+    # Sakura Cherry Blossom Trees (Hakurei Shrine, Boundary Hall, Village & Sakura Dorm!)
     sakuras = [
-        (7, 13), (17, 13), (22, -7), (34, -7),
-        (23, -22), (33, -22), (-10, 15), (-22, 15),
-        (4, -18), (18, -22), (-3, 21), (16, 22),
+        (-30, -16), (-20, -16), (-30, -23), (-20, -23),
+        (-19, -20), (-9, -22), (4, 15), (13, 15),
+        (3, 11), (14, 11), (-12, 21), (-24, 21),
+        (13, -15), (-13, -15), (-2, -23), (14, -23),
     ]
     for tx, ty in sakuras:
         add_prop("touhou/props/sakura_tree.png", tx, ty, fp=[[0, 0]])
 
-    # Lush Bamboo Grove Clusters (SW Bamboo Forest around Eientei)
+    # Dense Bamboo Grove Clusters (SE Bamboo Forest of the Lost around Eientei & False Clearing!)
     bamboos = [
-        (-36, -18), (-36, -24), (-32, -16), (-18, -17),
-        (-16, -24), (-4, -17), (-4, -24), (-36, -6),
-        (-18, -7), (-22, -24), (-3, -7),
+        (18, -17), (21, -21), (20, -25), (24, -17), (31, -16),
+        (34, -15), (43, -14), (44, -8), (43, -24), (33, -24),
+        (23, -25), (30, -25), (18, -23), (44, -18), (31, -4),
+        (42, -3), (26, -7), (29, -9), (18, -3),
     ]
     for tx, ty in bamboos:
         add_prop("touhou/props/bamboo_cluster.png", tx, ty, fp=[[0, 0]])
 
-    # Autumn Maples (Youkai Mountain & Misty Lake edges)
+    # Blazing Autumn Maples (NE Youkai Mountain Foothills & Genbu Ravine!)
     maples = [
-        (21, 16), (33, 16), (44, 18), (35, 23),
-        (-36, 16), (-23, 23), (20, 23), (44, 10),
+        (19, 19), (22, 24), (34, 24), (36, 20), (44, 19),
+        (44, 13), (31, 14), (18, 11), (43, 24), (24, 9),
+        (32, 10), (14, 23),
     ]
     for tx, ty in maples:
         add_prop("touhou/props/autumn_maple.png", tx, ty, fp=[[0, 0]])
 
-    # Sacred Cedar Trees (Shrine hills & outer avenues)
+    # Sacred Mountain Cedar Trees (Shrine sanctuaries, Forest of Magic perimeter & Phantasm Cove!)
     cedars = [
-        (44, -7), (44, -23), (23, -12), (33, -12),
-        (-36, 23), (2, 15), (43, 23), (4, -24),
+        (-37, -18), (-37, -24), (-36, -6), (-37, 15), (-37, 24),
+        (-8, 24), (2, 24), (17, 24), (44, 22), (44, 3),
+        (-28, 24), (-20, 24),
     ]
     for tx, ty in cedars:
         add_prop("touhou/props/cedar_tree.png", tx, ty, fp=[[0, 0]])
 
-    # Stone Toro Lanterns (lining Shrine approach, Eientei path, Boundary Plaza)
+    # Mossy Stone Toro Lanterns (Shrine approaches, Eientei lanterns, Boundary Hall & Phantasm Cove!)
     stone_lanterns = [
-        (10, 9), (14, 9), (26, -16), (30, -16),
-        (-26, -13), (-22, -13), (26, -11), (30, -11),
-        (9, 13), (15, 13),
+        (6, 9), (10, 9), (6, 12), (10, 12),
+        (-27, -18), (-23, -18), (-27, -14), (-23, -14),
+        (25, 19), (29, 19), (-5, 22), (-1, 22),
+        (32, -11), (40, -11), (26, -21),
     ]
     for lx, ly in stone_lanterns:
         add_prop("touhou/props/stone_lantern.png", lx, ly, fp=[[0, 0]])
 
-    # Paper Lantern Posts (along Misty Lake promenades & bridge heads)
+    # Warm Paper Chochin Lantern Posts (bridgeheads, village lanes & bamboo lantern fork!)
     lantern_posts = [
-        (-3, 3), (3, 3), (-3, -3), (3, -3),
-        (-25, 3), (-19, 3), (16, 3), (22, 3),
-        (32, 3), (38, 3), (-25, -3), (16, -3),
-        (32, -3), (-14, -13), (-4, -13),
+        (-2, 4), (2, 4), (-2, -4), (2, -4),
+        (-29, -5), (-25, -5), (-29, 8), (-25, 8),
+        (20, 8), (24, 8), (20, 0), (24, 0),
+        (35, 3), (39, 3), (35, 13), (39, 13),
+        (-3, -16), (3, -16), (25, -13), (29, -13),
     ]
     for lx, ly in lantern_posts:
         add_prop("touhou/props/paper_lantern_post.png", lx, ly, fp=[[0, 0]])
 
-    # 12. COMPUTE WALKABILITY GRID (from tiles + entity footprints)
-    # Note: walkable.json rows[0] = maxY (+27), rows[H-1] = origin.y (-28), '#' = walkable, '.' = blocked!
+    # ========================================================================
+    # 7. COMPUTE WALKABILITY GRID (rows[0]=maxY, '#' = walkable, '.' = blocked)
+    # ========================================================================
     walk = [[grid[ly][lx] in WALKABLE_TILES for lx in range(W)] for ly in range(H)]
     for ent in entities:
         fp = ent.get("footprint")
@@ -513,7 +668,9 @@ def build_world() -> None:
     for ly in range(H - 1, -1, -1):
         walkable_rows.append("".join("#" if walk[ly][lx] else "." for lx in range(W)))
 
-    # 13. WRITE WORLD JSON FILES
+    # ========================================================================
+    # 8. WRITE WORLD JSON FILES & FALLBACK GROUND.PNG
+    # ========================================================================
     tiles_json = {
         "tileSize": TS,
         "origin": {"x": OX, "y": OY},
@@ -533,8 +690,7 @@ def build_world() -> None:
     (WORLD / "walkable.json").write_text(json.dumps(walkable_json, indent=2) + "\n")
     (WORLD / "entities.json").write_text(json.dumps(entities, indent=2, ensure_ascii=False) + "\n")
 
-    # 14. RENDER PRE-BAKED FALLBACK GROUND.PNG
-    ground = Image.new("RGBA", (W * TS, H * TS), (70, 146, 196, 255))
+    ground = Image.new("RGBA", (W * TS, H * TS), (66, 138, 188, 255))
     tiles_cache = [atlas.crop((i * TS, 0, (i + 1) * TS, TS)) for i in range(16)]
     for ly in range(H):
         py = (H - 1 - ly) * TS
@@ -543,7 +699,9 @@ def build_world() -> None:
             ground.paste(tiles_cache[t_idx], (lx * TS, py))
     ground.save(WORLD / "ground.png", optimize=True)
 
-    # 15. WRITE MASTER CONFIG.JSON (28 playable Touhou skins, 8 fixed faculty, 16 wandering NPCs, POIs, districts, Gap Stations)
+    # ========================================================================
+    # 9. WRITE MASTER CONFIG.JSON (28 skins, 12 fixed + 16 wandering NPCs, 6 districts)
+    # ========================================================================
     playable_skins = [
         {"id": "reimu", "name": "Reimu Hakurei", "sprite": "characters/reimu.png"},
         {"id": "marisa", "name": "Marisa Kirisame", "sprite": "characters/marisa.png"},
@@ -575,34 +733,33 @@ def build_world() -> None:
         {"id": "koishi", "name": "Koishi Komeiji", "sprite": "characters/koishi.png"},
     ]
 
-    # Fixed campus greeters & faculty on duty right outside their iconic buildings
+    # Fixed campus faculty & iconic greeters placed cleanly in front of their canonical landmarks!
     fixed_npcs = [
-        {"id": "npc_reimu", "name": "Prof. Reimu", "x": 28, "y": -11, "facing": [0, -1], "sprite": "characters/reimu.png", "dialogue": "reimu.json"},
-        {"id": "npc_yukari", "name": "Prof. Yukari", "x": 12, "y": 12, "facing": [0, -1], "sprite": "characters/yukari.png", "dialogue": "yukari.json"},
-        {"id": "npc_keine", "name": "Dean Keine", "x": 11, "y": -12, "facing": [0, -1], "sprite": "characters/keine.png", "dialogue": "keine.json"},
-        {"id": "npc_patchouli", "name": "Prof. Patchouli", "x": -16, "y": 13, "facing": [0, -1], "sprite": "characters/patchouli.png", "dialogue": "patchouli.json"},
-        {"id": "npc_marisa", "name": "Prof. Marisa", "x": -29, "y": 13, "facing": [0, -1], "sprite": "characters/marisa.png", "dialogue": "marisa.json"},
-        {"id": "npc_eirin", "name": "Prof. Eirin", "x": -24, "y": -12, "facing": [0, -1], "sprite": "characters/eirin.png", "dialogue": "eirin.json"},
-        {"id": "npc_nitori", "name": "Prof. Nitori", "x": 27, "y": 13, "facing": [0, -1], "sprite": "characters/nitori.png", "dialogue": "nitori.json"},
-        {"id": "npc_aya", "name": "Prof. Aya", "x": 39, "y": 13, "facing": [0, -1], "sprite": "characters/aya.png", "dialogue": "aya.json"},
-        {"id": "npc_meiling", "name": "Meiling", "x": -33, "y": 5, "facing": [0, -1], "sprite": "characters/meiling.png", "dialogue": "meiling.json"},
-        {"id": "npc_rinnosuke", "name": "Rinnosuke", "x": 11, "y": -23, "facing": [0, -1], "sprite": "characters/rinnosuke.png", "dialogue": "rinnosuke.json"},
-        {"id": "npc_mystia", "name": "Mystia", "x": -9, "y": -12, "facing": [0, -1], "sprite": "characters/mystia.png", "dialogue": "mystia.json"},
-        {"id": "npc_kosuzu", "name": "Kosuzu", "x": -6, "y": 5, "facing": [0, -1], "sprite": "characters/kosuzu.png", "dialogue": "kosuzu.json"},
+        {"id": "npc_reimu", "name": "Prof. Reimu", "x": -25, "y": -12, "facing": [0, -1], "sprite": "characters/reimu.png", "dialogue": "reimu.json"},
+        {"id": "npc_yukari", "name": "Prof. Yukari", "x": 8, "y": 11, "facing": [0, -1], "sprite": "characters/yukari.png", "dialogue": "yukari.json"},
+        {"id": "npc_keine", "name": "Dean Keine", "x": 8, "y": -13, "facing": [0, -1], "sprite": "characters/keine.png", "dialogue": "keine.json"},
+        {"id": "npc_patchouli", "name": "Prof. Patchouli", "x": -18, "y": 18, "facing": [0, -1], "sprite": "characters/patchouli.png", "dialogue": "patchouli.json"},
+        {"id": "npc_marisa", "name": "Prof. Marisa", "x": -31, "y": 18, "facing": [0, -1], "sprite": "characters/marisa.png", "dialogue": "marisa.json"},
+        {"id": "npc_eirin", "name": "Prof. Eirin", "x": 36, "y": -10, "facing": [0, -1], "sprite": "characters/eirin.png", "dialogue": "eirin.json"},
+        {"id": "npc_nitori", "name": "Prof. Nitori", "x": 23, "y": 13, "facing": [0, -1], "sprite": "characters/nitori.png", "dialogue": "nitori.json"},
+        {"id": "npc_aya", "name": "Prof. Aya", "x": 38, "y": 14, "facing": [0, -1], "sprite": "characters/aya.png", "dialogue": "aya.json"},
+        {"id": "npc_meiling", "name": "Meiling", "x": -33, "y": 8, "facing": [0, -1], "sprite": "characters/meiling.png", "dialogue": "meiling.json"},
+        {"id": "npc_rinnosuke", "name": "Rinnosuke", "x": -7, "y": -22, "facing": [0, -1], "sprite": "characters/rinnosuke.png", "dialogue": "rinnosuke.json"},
+        {"id": "npc_mystia", "name": "Mystia", "x": -7, "y": -13, "facing": [0, -1], "sprite": "characters/mystia.png", "dialogue": "mystia.json"},
+        {"id": "npc_kosuzu", "name": "Kosuzu", "x": 8, "y": -22, "facing": [0, -1], "sprite": "characters/kosuzu.png", "dialogue": "kosuzu.json"},
+        {"id": "npc_mokou_guide", "name": "Mokou", "x": 27, "y": -22, "facing": [0, -1], "sprite": "characters/mokou.png", "dialogue": "mokou.json"},
+        {"id": "npc_cirno_islet", "name": "Cirno (9)", "x": -18, "y": 5, "facing": [0, 1], "sprite": "characters/cirno.png", "dialogue": "cirno.json"},
     ]
 
-    # Wandering Touhou characters commuting across bridges, libraries, shrines & cafes!
     wandering_npcs = [
         {"id": "npc_sakuya", "name": "Sakuya", "sprite": "characters/sakuya.png", "dialogue": "sakuya.json"},
         {"id": "npc_remilia", "name": "Remilia", "sprite": "characters/remilia.png", "dialogue": "remilia.json"},
         {"id": "npc_flandre", "name": "Flandre", "sprite": "characters/flandre.png", "dialogue": "flandre.json"},
-        {"id": "npc_cirno", "name": "Cirno", "sprite": "characters/cirno.png", "dialogue": "cirno.json"},
         {"id": "npc_alice", "name": "Alice", "sprite": "characters/alice.png", "dialogue": "alice.json"},
         {"id": "npc_youmu", "name": "Youmu", "sprite": "characters/youmu.png", "dialogue": "youmu.json"},
         {"id": "npc_yuyuko", "name": "Yuyuko", "sprite": "characters/yuyuko.png", "dialogue": "yuyuko.json"},
         {"id": "npc_reisen", "name": "Reisen", "sprite": "characters/reisen.png", "dialogue": "reisen.json"},
         {"id": "npc_kaguya", "name": "Kaguya", "sprite": "characters/kaguya.png", "dialogue": "kaguya.json"},
-        {"id": "npc_mokou", "name": "Mokou", "sprite": "characters/mokou.png", "dialogue": "mokou.json"},
         {"id": "npc_sanae", "name": "Sanae", "sprite": "characters/sanae.png", "dialogue": "sanae.json"},
         {"id": "npc_suwako", "name": "Suwako", "sprite": "characters/suwako.png", "dialogue": "suwako.json"},
         {"id": "npc_akyuu", "name": "Akyuu", "sprite": "characters/akyuu.png", "dialogue": "akyuu.json"},
@@ -613,35 +770,37 @@ def build_world() -> None:
 
     pois = [
         {"name": "Vermilion Shrine Bridge", "x": 0, "y": 0},
-        {"name": "Boundary Hall Plaza", "x": 12, "y": 11},
-        {"name": "Misty Lake Library", "x": -16, "y": 12},
-        {"name": "Seven-Day Magic Lab", "x": -29, "y": 12},
-        {"name": "Scarlet Academic Gate", "x": -33, "y": 4},
-        {"name": "Suzunaan Bookshop", "x": -6, "y": 4},
-        {"name": "Kappa Engineering Workshop", "x": 27, "y": 12},
-        {"name": "Bunbunmaru Tengu Press", "x": 39, "y": 12},
-        {"name": "Moriya Shrine Courtyard", "x": 28, "y": 20},
-        {"name": "Eientei Campus Clinic", "x": -24, "y": -13},
-        {"name": "Mystia's Night Sparrow", "x": -9, "y": -13},
-        {"name": "Hakurei Shrine Courtyard", "x": 28, "y": -14},
-        {"name": "Hieda History Hall", "x": 11, "y": -13},
-        {"name": "Kourindou Appraisal", "x": 11, "y": -23},
-        {"name": "Three-Breath Bamboo Way", "x": -18, "y": -14},
+        {"name": "Hakurei Shrine & Main Gate", "x": -25, "y": -14},
+        {"name": "Boundary Hall Grand Plaza", "x": 8, "y": 10},
+        {"name": "Misty Lake Library", "x": -18, "y": 17},
+        {"name": "Seven-Day Magic Lab", "x": -31, "y": 17},
+        {"name": "Cirno's Ice Fairy Islet", "x": -18, "y": 6},
+        {"name": "Phantasm Dream Gate", "x": -3, "y": 21},
+        {"name": "Kappa Joint Workshop", "x": 23, "y": 12},
+        {"name": "Moriya Shrine Sanctuary", "x": 28, "y": 20},
+        {"name": "Bunbunmaru Tengu Press", "x": 38, "y": 13},
+        {"name": "Hieda History Hall", "x": 8, "y": -14},
+        {"name": "Kourindou Appraisal", "x": -7, "y": -23},
+        {"name": "Mystia's Night Sparrow", "x": -7, "y": -14},
+        {"name": "Suzunaan Bookshop", "x": 8, "y": -23},
+        {"name": "Eientei Lunar Clinic", "x": 36, "y": -11},
+        {"name": "False Clearing (Bamboo Forest)", "x": 27, "y": -21},
     ]
 
     districts = [
-        {"name": "Misty Lake & Scarlet Quarter", "x1": -40, "y1": 3, "x2": -2, "y2": 27},
-        {"name": "Youkai Mountain & Boundary Quad", "x1": 2, "y1": 3, "x2": 47, "y2": 27},
-        {"name": "Bamboo Forest & Eientei Campus", "x1": -40, "y1": -28, "x2": -2, "y2": -3},
-        {"name": "Hakurei Shrine & History Quarter", "x1": 2, "y1": -28, "x2": 47, "y2": -3},
-        {"name": "Misty Lake Bridges", "x1": -40, "y1": -2, "x2": 47, "y2": 2},
+        {"name": "Misty Lake & Forest of Magic", "x1": -40, "y1": 2, "x2": -4, "y2": 27},
+        {"name": "Boundary Hall & Phantasm Mist", "x1": -3, "y1": 3, "x2": 16, "y2": 27},
+        {"name": "Youkai Mountain & Genbu Ravine", "x1": 17, "y1": 2, "x2": 47, "y2": 27},
+        {"name": "Hakurei Gate & Shrine Sanctuary", "x1": -40, "y1": -28, "x2": -13, "y2": -3},
+        {"name": "Human Village & History Quarter", "x1": -12, "y1": -28, "x2": 16, "y2": -3},
+        {"name": "Bamboo Forest of the Lost & Eientei", "x1": 17, "y1": -28, "x2": 47, "y2": -2},
     ]
 
     transit_stops = [
-        {"id": "misty_lake", "name": "Misty Lake Library", "x": -24, "y": 5},
-        {"id": "youkai_mountain", "name": "Youkai Mountain Workshop", "x": 39, "y": 5},
-        {"id": "eientei", "name": "Eientei Bamboo Clinic", "x": -33, "y": -12},
-        {"id": "hakurei_gate", "name": "Hakurei Shrine Gate", "x": 39, "y": -12},
+        {"id": "misty_lake", "name": "Misty Lake Library", "x": -8, "y": 15},
+        {"id": "youkai_mountain", "name": "Youkai Mountain Ravine", "x": 17, "y": 3},
+        {"id": "hakurei_gate", "name": "Hakurei Gate (Origin)", "x": -33, "y": -13},
+        {"id": "eientei", "name": "Rabbit Stop · Eientei", "x": 19, "y": -13},
     ]
 
     config = {
@@ -666,7 +825,7 @@ def build_world() -> None:
     }
     (CONTENT / "config.json").write_text(json.dumps(config, indent=2, ensure_ascii=False) + "\n")
 
-    # Sanity-check all fixed NPCs, POIs, and transit stops are on walkable tiles
+    # Sanity-check walkability of all fixed NPCs, POIs, and transit stops
     def is_walk(gx: int, gy: int) -> bool:
         lx, ly = gx - OX, gy - OY
         return 0 <= lx < W and 0 <= ly < H and walk[ly][lx]
@@ -684,7 +843,7 @@ def build_world() -> None:
     if bad:
         raise RuntimeError("Unwalkable anchors detected:\n  " + "\n  ".join(bad))
 
-    print(f"Generated Touhou University world: {W}x{H}, {len(entities)} entities, {len(fixed_npcs)} fixed + {len(wandering_npcs)} wandering Touhou NPCs!")
+    print(f"Generated canonical Gensokyo Touhou University world: {W}x{H}, {len(entities)} entities, {len(fixed_npcs)} fixed + {len(wandering_npcs)} wandering NPCs!")
 
 
 if __name__ == "__main__":

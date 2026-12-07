@@ -43,7 +43,11 @@ export type StationKind =
   | "ai_train"
   | "hbs_quiz"
   | "jukebox"
-  | "plaque";
+  | "plaque"
+  | "appraisal"
+  | "clinic"
+  | "incidents"
+  | "phantasm";
 
 export interface InteriorStation {
   id: string;

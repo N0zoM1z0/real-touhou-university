@@ -39,6 +39,8 @@ import { FIRST_PLAYER_ID, RoomConfig, RoomSocket, TownRoomEngine } from "../src/
 import { INDOOR_NPC_WALK_SPEED } from "../src/shared/indoorNpc";
 import { AMBIENT_PRESET_NAMES } from "../src/client/ambient";
 import { BOUNDARYHALL_SPRITES } from "../src/client/interiorart/boundaryhall";
+import { MISTYLIBRARY_SPRITES } from "../src/client/interiorart/mistylibrary";
+import { EIENTEI_SPRITES } from "../src/client/interiorart/eientei";
 import { MIT10_SPRITES } from "../src/client/interiorart/mit10";
 import { SpatialHash } from "../src/shared/spatial";
 import { getTileCode, setTileCode, TILE_BY_CODE, TileMapData } from "../src/shared/tiles";
@@ -828,7 +830,7 @@ describe("11. Enterable Building Interiors & Multiplayer Activities", () => {
     const interiorAtlas: Record<string, [number, number, number, number]> = JSON.parse(
       readFileSync(path.join(CONTENT_DIR, "world/interior_props_atlas.json"), "utf8")
     );
-    expect(INTERIORS.filter((d) => d.buildingId).length).toBe(9);
+    expect(INTERIORS.filter((d) => d.buildingId).length).toBe(11);
     const skins = new Set(REAL_CONFIG.playableSkins.map((s) => s.sprite));
     const grids = new Map(INTERIORS.map((d) => [d.id, new TownGrid(buildInteriorWorldData(d))]));
     const ids = new Set<string>();
@@ -1020,19 +1022,19 @@ describe("11. Enterable Building Interiors & Multiplayer Activities", () => {
     const p1 = mockSocket();
     const s1 = room.onOpen(p1.sock);
     p1.texts.length = 0;
-    room.onMessage(p1.sock, JSON.stringify({ t: "hello", name: "Marisa", roomId: "outside", x: 12, y: 11, dir: Dir.Up }));
+    room.onMessage(p1.sock, JSON.stringify({ t: "hello", name: "Marisa", roomId: "outside", x: 8, y: 10, dir: Dir.Up }));
     const p1Room = p1.texts.map((s) => JSON.parse(s)).find((m) => m.t === "room");
     expect(p1Room?.roomId).toBe("outside");
-    expect(s1.x).toBe(12);
-    expect(s1.y).toBe(11);
+    expect(s1.x).toBe(8);
+    expect(s1.y).toBe(10);
     expect(s1.dir).toBe(Dir.Up);
 
     // Second hello mid-session MUST NOT teleport the player
     p1.texts.length = 0;
     room.onMessage(p1.sock, JSON.stringify({ t: "hello", roomId: "outside", x: -16, y: 12 }));
     expect(p1.texts.some((s) => JSON.parse(s).t === "room")).toBe(false);
-    expect(s1.x).toBe(12);
-    expect(s1.y).toBe(11);
+    expect(s1.x).toBe(8);
+    expect(s1.y).toBe(10);
 
     // 2. Indoor room + returnDoor restore on initial hello (and unwatch outdoor viewers who saw spawn)
     const pNear = mockSocket();
@@ -2523,7 +2525,12 @@ describe("17. Multi-zone interiors (MIT Building 10 complex)", () => {
   const corridor = () => INTERIORS.find((d) => d.id === "boundary_hall")!;
 
   test("art-pack interiors only use sprite keys and ambient presets the client can render", () => {
-    const PACKS: Record<string, ReadonlySet<string>> = { boundaryhall: BOUNDARYHALL_SPRITES, mit10: MIT10_SPRITES };
+    const PACKS: Record<string, ReadonlySet<string>> = {
+      boundaryhall: BOUNDARYHALL_SPRITES,
+      mistylibrary: MISTYLIBRARY_SPRITES,
+      eientei: EIENTEI_SPRITES,
+      mit10: MIT10_SPRITES,
+    };
     for (const def of INTERIORS) {
       if (def.ambient !== undefined) expect(AMBIENT_PRESET_NAMES).toContain(def.ambient);
       if (!def.art) continue; // themed rooms use interior-atlas props (checked in section 11)

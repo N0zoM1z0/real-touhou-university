@@ -47,88 +47,106 @@
     204,
     148
   ],
-  "touhou/suzunaan.png": [
+  "touhou/campus_dorm_east.png": [
     539,
+    180,
+    160,
+    146
+  ],
+  "touhou/suzunaan.png": [
+    701,
     180,
     164,
     144
   ],
+  "touhou/campus_dorm_west.png": [
+    2,
+    338,
+    160,
+    140
+  ],
   "touhou/gap_station.png": [
-    705,
-    180,
+    164,
+    338,
     147,
     140
   ],
+  "touhou/phantasm_gate.png": [
+    313,
+    338,
+    124,
+    128
+  ],
   "touhou/mystia_izakaya.png": [
-    854,
-    180,
+    439,
+    338,
     164,
     123
   ],
   "touhou/kourindou.png": [
-    2,
+    605,
     338,
     164,
     122
   ],
   "touhou/hieda_history_hall.png": [
-    168,
+    771,
     338,
     164,
     119
   ],
-  "touhou/campus_dorm_east.png": [
-    334,
-    338,
-    148,
-    116
-  ],
-  "touhou/campus_dorm_west.png": [
-    484,
-    338,
-    148,
-    115
-  ],
   "touhou/scarlet_gatehouse.png": [
-    634,
-    338,
+    2,
+    480,
     148,
     111
   ],
   "touhou/props/cedar_tree.png": [
-    784,
-    338,
+    152,
+    480,
     49,
     84
   ],
   "touhou/props/bamboo_cluster.png": [
-    835,
-    338,
+    203,
+    480,
     68,
     82
   ],
   "touhou/props/autumn_maple.png": [
-    905,
-    338,
+    273,
+    480,
     68,
     69
   ],
+  "touhou/props/wooden_signpost.png": [
+    343,
+    480,
+    28,
+    56
+  ],
   "touhou/props/donation_box.png": [
-    975,
-    338,
+    373,
+    480,
     46,
     53
   ],
   "touhou/props/notice_board.png": [
-    2,
-    462,
+    421,
+    480,
     40,
     52
   ],
   "touhou/props/ice_floe.png": [
-    44,
-    462,
+    463,
+    480,
     64,
     45
+  ],
+  "touhou/props/mushroom_grove.png": [
+    529,
+    480,
+    52,
+    36
   ]
 }
