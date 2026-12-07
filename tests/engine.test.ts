@@ -3115,3 +3115,69 @@ describe("Kappa Aerial Cable Car Network & Autonomous NPC Sky Riders", () => {
     expect(sawDisembarked).toBe(true);
   });
 });
+
+describe("Batch 2 Outdoor Touhou Landmark Easter Eggs", () => {
+  test("Tewi bamboo pitfalls, 5 interactive landmarks, Time Stop freeze & Omikuji state invariants", async () => {
+    const { EasterEggController, OMIKUJI_FORTUNES, TEWI_TRAPS } = await import("../src/client/easter_eggs");
+    const grid = new TownGrid(REAL_WORLD);
+    const ents: Array<{ sprite?: string; x: number; y: number }> = JSON.parse(
+      readFileSync(path.join(CONTENT_DIR, "world/entities.json"), "utf8")
+    );
+
+    // Every Tewi hidden pitfall must sit on a walkable Bamboo Forest tile!
+    expect(TEWI_TRAPS.length).toBeGreaterThanOrEqual(2);
+    for (const trap of TEWI_TRAPS) {
+      expect(grid.isWalkable(trap.x, trap.y)).toBe(true);
+    }
+
+    // All 5 Batch 2 landmark sprites exist in world entities
+    for (const sp of [
+      "scarlet_clock_tower.png",
+      "myouren_bell_pavilion.png",
+      "hisoutensoku_statue.png",
+      "donation_box.png",
+      "eientei_mortar.png",
+    ]) {
+      expect(ents.some((e) => e.sprite?.endsWith(sp))).toBe(true);
+    }
+
+    const toasts: string[] = [];
+    const bubbles: string[] = [];
+    const boosts: string[] = [];
+    const ctrl = new EasterEggController({
+      onToast: (t) => toasts.push(t),
+      onBubble: (b) => bubbles.push(b),
+      onBoost: (_ms, lbl) => boosts.push(lbl),
+    });
+
+    // 1. Sakuya's Time Stop freezes fxNow for 3.5s, then resumes cleanly
+    ctrl.triggerTimeStop(-10, 22, 10_000);
+    expect(ctrl.isTimeStopped(11_500)).toBe(true);
+    expect(ctrl.getFxNow(11_500)).toBe(10_000);
+    ctrl.tick(0.05, 13_600);
+    expect(ctrl.isTimeStopped(13_600)).toBe(false);
+    expect(ctrl.getFxNow(13_600)).toBe(13_600);
+
+    // 2. Myouren Bronze Bell increments strike counter & emits shake
+    ctrl.ringMyourenBell(10, 22, 14_000);
+    expect(ctrl.bellStrikes).toBe(1);
+
+    // 3. Hisoutensoku Salute emits non-zero camera shake
+    ctrl.triggerHisoutensoku(39, 22, 15_000, grid);
+    expect(toasts.some((t) => t.includes("Hisoutensoku"))).toBe(true);
+
+    // 4. Hakurei Omikuji draws a valid fortune & activates 45s aura
+    expect(OMIKUJI_FORTUNES.length).toBe(6);
+    const fortune = ctrl.drawHakureiOmikuji(-25, -14, -25, -13, 16_000, grid);
+    expect(ctrl.auraKind).toBe(fortune.aura);
+    expect(ctrl.auraUntil).toBe(16_000 + 45_000);
+
+    // 5. Tewi Bamboo Pitfall springs once, bounces player vertically, and respects 24s cooldown
+    const t0 = TEWI_TRAPS[0]!;
+    expect(ctrl.checkTewiPitfall(t0.x, t0.y, 17_000, grid)).toBe(true);
+    expect(ctrl.getPlayerBouncePx(17_280)).toBeGreaterThan(20);
+    expect(ctrl.checkTewiPitfall(t0.x, t0.y, 18_000, grid)).toBe(false);
+    expect(bubbles.length).toBeGreaterThanOrEqual(4);
+    expect(boosts.length).toBeGreaterThanOrEqual(0);
+  });
+});

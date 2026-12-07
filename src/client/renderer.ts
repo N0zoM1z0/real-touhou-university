@@ -14,6 +14,7 @@ import { TileMapRenderer } from "./tilemap";
 import { drawOutdoorOverFx, drawOutdoorUnderFx } from "./outdoor_fx";
 import type { CablePassenger, TransportController } from "./transport";
 import type { BusPassenger, CampusBusSystem } from "./bus";
+import type { EasterEggController } from "./easter_eggs";
 
 interface CharSlot {
   px: number;
@@ -32,6 +33,8 @@ interface CharSlot {
   vehicle: VehicleKind;
   sitting: boolean;
   scale: number;
+  /** Vertical pixel hop offset (e.g. Tewi pitfall bounce) so ground shadow & Y-sort stay planted! */
+  bouncePx: number;
   /** Squared pixel distance to the local player (crowd label LOD). */
   distSq: number;
 }
@@ -443,12 +446,14 @@ export class TownRenderer {
     selectedEntityId: string | null;
     transport?: TransportController | null;
     busSystem?: CampusBusSystem | null;
+    easterEggs?: EasterEggController | null;
   }): void {
     const {
       now, dt, simMs, rttMs, jitterMs, slowLine, grid, groundImg, tilemap, interior, sprites, skins, worldVersion,
       buildingList, objectList, entities, local, renderX, renderY,
-      myName, mySkinIdx, myVehicle, myTyping, mySitting, dialogueOpen, editMode, hoverTile, selectedEntityId, transport, busSystem,
+      myName, mySkinIdx, myVehicle, myTyping, mySitting, dialogueOpen, editMode, hoverTile, selectedEntityId, transport, busSystem, easterEggs,
     } = opts;
+    const fxNow = !interior && easterEggs ? easterEggs.getFxNow(now) : now;
 
     const tDraw0 = this.perfOn ? performance.now() : 0;
     if (dt > 0) {
@@ -524,11 +529,22 @@ export class TownRenderer {
       ctx.fillRect(0, 0, vw, vh);
     }
 
-    // Direct world transform without per-frame ctx.save()/restore(), snapped to physical pixels (+ impact shake)
-    const shake = !interior && transport ? transport.getShakeOffset(now) : { sx: 0, sy: 0 };
+    // Direct world transform without per-frame ctx.save()/restore(), snapped to physical pixels (+ zero-alloc impact shake)
+    let shakeX = 0;
+    let shakeY = 0;
+    if (!interior && transport) {
+      const tsOff = transport.getShakeOffset(now);
+      shakeX += tsOff.sx;
+      shakeY += tsOff.sy;
+    }
+    if (!interior && easterEggs) {
+      const esOff = easterEggs.getShakeOffset(now);
+      shakeX += esOff.sx;
+      shakeY += esOff.sy;
+    }
     const worldScale = dpr * zoom;
-    const worldTx = Math.round((vw / 2 - this.cam.x * zoom + shake.sx) * dpr);
-    const worldTy = Math.round((vh / 2 - this.cam.y * zoom + shake.sy) * dpr);
+    const worldTx = Math.round((vw / 2 - this.cam.x * zoom + shakeX) * dpr);
+    const worldTy = Math.round((vh / 2 - this.cam.y * zoom + shakeY) * dpr);
     ctx.setTransform(worldScale, 0, 0, worldScale, worldTx, worldTy);
 
     const zone: BakedZone | null = interior && this.interiorRenderer ? this.interiorRenderer.zoneFor(interior) : null;
@@ -557,8 +573,9 @@ export class TownRenderer {
         this.interiorRenderer.draw(ctx, interior, now, sprites);
       }
     } else if (tilemap) {
-      tilemap.draw(ctx, viewMinX, viewMinY, viewMaxX, viewMaxY, now);
-      drawOutdoorUnderFx(ctx, now, view, grid);
+      tilemap.draw(ctx, viewMinX, viewMinY, viewMaxX, viewMaxY, fxNow);
+      drawOutdoorUnderFx(ctx, fxNow, view, grid);
+      easterEggs?.drawUnderWorld(ctx, fxNow, view, grid);
     } else {
       const sx = Math.max(0, Math.floor(viewMinX));
       const sy = Math.max(0, Math.floor(viewMinY));
@@ -595,8 +612,8 @@ export class TownRenderer {
         visDoors++;
       }
       if (visDoors > 0) {
-        const pulse = 0.55 + 0.35 * Math.sin(now * 0.005);
-        const bobY = Math.round(Math.sin(now * 0.005) * 1.5);
+        const pulse = 0.55 + 0.35 * Math.sin(fxNow * 0.005);
+        const bobY = Math.round(Math.sin(fxNow * 0.005) * 1.5);
         // Pass 1: all glowing doorway mats
         ctx.fillStyle = "#facc15";
         ctx.globalAlpha = pulse * 0.22;
@@ -718,6 +735,7 @@ export class TownRenderer {
       c.thought = r.thought;
       c.vehicle = r.vehicle;
       c.sitting = r.sitting;
+      c.bouncePx = 0;
       if (age >= 1) {
         c.scale = 1;
       } else {
@@ -732,11 +750,13 @@ export class TownRenderer {
     this.labelCutoffSq = this.computeLabelCutoff();
 
     const hideLocal = !interior && (Boolean(transport?.hidesGroundPlayer()) || Boolean(busSystem?.isRiding()));
+    const bouncePx = !interior && easterEggs ? easterEggs.getPlayerBouncePx(now) : 0;
     const mySpritePath = skins[mySkinIdx % skinCount]?.sprite ?? "characters/player.png";
     if (!hideLocal) {
       const lc = this.allocChar();
       lc.px = targetPxX;
       lc.py = targetPxY;
+      lc.bouncePx = bouncePx;
       lc.sprite = mySpritePath;
       lc.dir = local.dir;
       lc.moving = local.moving;
@@ -877,19 +897,20 @@ export class TownRenderer {
       }
       const c = item.char;
       if (c) {
+        const drawPy = c.py - c.bouncePx;
         if (c.scale < 0.99) {
           // Spawn pop-in: direct scaled transform (no save/restore state stack)
           const s = worldScale * c.scale;
-          ctx.setTransform(s, 0, 0, s, worldTx + Math.round(c.px) * worldScale, worldTy + Math.round(c.py + 10) * worldScale);
+          ctx.setTransform(s, 0, 0, s, worldTx + Math.round(c.px) * worldScale, worldTy + Math.round(drawPy + 10) * worldScale);
           sprites.drawCharacter(ctx, c.sprite, 0, -10, c.dir, c.moving, c.parity, c.phase, c.vehicle, c.sitting, false);
           ctx.setTransform(worldScale, 0, 0, worldScale, worldTx, worldTy);
         } else {
-          sprites.drawCharacter(ctx, c.sprite, c.px, c.py, c.dir, c.moving, c.parity, c.phase, c.vehicle, c.sitting, false);
+          sprites.drawCharacter(ctx, c.sprite, c.px, drawPy, c.dir, c.moving, c.parity, c.phase, c.vehicle, c.sitting, false);
         }
       } else {
         const ent = item.ent!;
         const sel = editMode && ent.id === selectedEntityId;
-        const bob = ent._bobs ? Math.round(Math.sin(now * 0.0022 + ent.x * 0.9) * 1.3) : 0;
+        const bob = ent._bobs ? Math.round(Math.sin(fxNow * 0.0022 + ent.x * 0.9) * 1.3) : 0;
         if (ent._img && ent.sprite) {
           sprites.drawCachedPlacement(
             ctx,
@@ -919,9 +940,10 @@ export class TownRenderer {
       this.interiorRenderer.drawForeground(ctx, interior);
       this.interiorRenderer.drawStationBadges(ctx, interior, now);
     } else if (!interior) {
-      busSystem?.drawBuses(ctx, now, view, grid, sprites, mySpritePath, busPassengers);
-      drawOutdoorOverFx(ctx, now, view, grid, pool, count);
-      transport?.drawOverWorld(ctx, now, view, grid, sprites, mySpritePath, local.dir, myName, cablePassengers);
+      busSystem?.drawBuses(ctx, fxNow, view, grid, sprites, mySpritePath, busPassengers);
+      drawOutdoorOverFx(ctx, fxNow, view, grid, pool, count);
+      transport?.drawOverWorld(ctx, fxNow, view, grid, sprites, mySpritePath, local.dir, myName, cablePassengers);
+      easterEggs?.drawOverWorld(ctx, now, view, grid, hideLocal ? NaN : targetPxX, targetPxY - bouncePx);
     }
 
     // Nameplates first (all from the shared atlas texture -> batched), then speech bubbles on top
@@ -983,7 +1005,7 @@ export class TownRenderer {
       slot = {
         px: 0, py: 0, sprite: "", dir: Dir.Down, moving: false, parity: 0, phase: 0,
         name: "", chat: "", isLocal: false, isNpc: false, talking: false, thought: false, vehicle: 0, sitting: false, scale: 1,
-        distSq: 0,
+        bouncePx: 0, distSq: 0,
       };
       this.charPool.push(slot);
     }
@@ -1436,7 +1458,7 @@ export class TownRenderer {
     const color = c.isLocal ? "#fde68a" : c.isNpc ? "#a5f3fc" : "#ffffff";
     const ns = this.getNameLabel(c.name, color);
     if (!ns || !this.labelAtlas) return;
-    const yName = Math.round((c.py - (c.sitting ? 29 : 22)) * 2) * 0.5;
+    const yName = Math.round((c.py - c.bouncePx - (c.sitting ? 29 : 22)) * 2) * 0.5;
     this.ctx.drawImage(this.labelAtlas.canvas, ns.sx, ns.sy, ns.sw, ns.sh, Math.round((c.px - ns.w / 2) * 2) * 0.5, yName - 7, ns.w, ns.h);
   }
 
@@ -1452,7 +1474,7 @@ export class TownRenderer {
       bs = this.getBubbleSprite(c.talking ? "💬" : "•••", "icon");
     }
     if (!bs) return;
-    const yName = Math.round((c.py - (c.sitting ? 29 : 22)) * 2) * 0.5;
+    const yName = Math.round((c.py - c.bouncePx - (c.sitting ? 29 : 22)) * 2) * 0.5;
     this.ctx.drawImage(bs.canvas, Math.round((c.px - bs.w / 2) * 2) * 0.5, yName - 8 - bs.h, bs.w, bs.h);
   }
 }

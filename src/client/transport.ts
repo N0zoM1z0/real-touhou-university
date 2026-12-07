@@ -563,14 +563,19 @@ export class TransportController {
     return this.mode !== "idle";
   }
 
+  private readonly shakeOut = { sx: 0, sy: 0 };
+
   getShakeOffset(now: number): { sx: number; sy: number } {
-    if (now >= this.shakeUntil) return { sx: 0, sy: 0 };
+    if (now >= this.shakeUntil) {
+      this.shakeOut.sx = 0;
+      this.shakeOut.sy = 0;
+      return this.shakeOut;
+    }
     const frac = (this.shakeUntil - now) / 260;
     const amp = this.shakeMag * Math.min(1, frac);
-    return {
-      sx: (Math.random() - 0.5) * 2 * amp,
-      sy: (Math.random() - 0.5) * 2 * amp,
-    };
+    this.shakeOut.sx = (Math.random() - 0.5) * 2 * amp;
+    this.shakeOut.sy = (Math.random() - 0.5) * 2 * amp;
+    return this.shakeOut;
   }
 
   /** Enter interactive aiming mode inside a Kappa Human-Launcher Catapult! */

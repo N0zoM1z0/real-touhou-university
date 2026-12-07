@@ -37,6 +37,7 @@ import { cleanStored, safeLocalGet, safeLocalSet, safeSessionGet, safeSessionSet
 import { TileMapRenderer } from "./tilemap";
 import { findCableLinesAtTower, getCableEtaToStation, TransportController, YUKARI_GAPS } from "./transport";
 import { BUS_STOPS, CampusBusSystem } from "./bus";
+import { EasterEggController } from "./easter_eggs";
 
 function loadImage(src: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
@@ -564,6 +565,36 @@ async function boot(): Promise<void> {
     },
   });
 
+  const easterEggs = new EasterEggController({
+    onToast: (text, durationMs = 3000) => {
+      if (!districtEl) return;
+      districtEl.textContent = text;
+      districtEl.classList.add("show");
+      districtHideAt = performance.now() + durationMs;
+    },
+    onBubble: (text) => {
+      player.chatText = text;
+      player.chatUntil = performance.now() + 4800;
+      net.sendChat(text);
+    },
+    onBoost: (durationMs, label) => {
+      const nextUntil = performance.now() + durationMs;
+      if (nextUntil > boostUntil) {
+        boostUntil = nextUntil;
+        boostLabel = label;
+        persistPlayerState(true);
+      }
+    },
+  });
+  let omikujiTimer: ReturnType<typeof setTimeout> | null = null;
+  const clearOmikujiTimer = () => {
+    if (omikujiTimer !== null) {
+      clearTimeout(omikujiTimer);
+      omikujiTimer = null;
+    }
+  };
+  let frozenTransitClockSec: number | null = null;
+
   function sitOnEntity(ent: WorldEntityDef): void {
     const g = activeGrid();
     // Interiors: seats come from the prop definition; outdoors: 2 slots per bench / café table
@@ -753,7 +784,7 @@ async function boot(): Promise<void> {
   // Mobile D-pad: dismiss dialogue or simple info popups immediately so players never feel stuck;
   // for interactive mini-game/form modals, shake + haptic so the reason movement is paused is obvious.
   player.bindDpad((dx, dy) => {
-    if (hud.isModalOpen || minimap?.isExpanded) return;
+    if (hud.isModalOpen || minimap?.isExpanded || easterEggs.isModalOpen()) return;
     if (mySitting) {
       standUp(true, { dx, dy });
     }
@@ -779,8 +810,10 @@ async function boot(): Promise<void> {
       hud.setVehicle(0);
     }
     activeBenchDialogueEntity = null;
+    clearOmikujiTimer();
     dialogue.close();
     activities?.close();
+    easterEggs.closeModal();
     minimap?.close();
     if (editor?.enabled) editor.setEnabled(false);
 
@@ -847,8 +880,10 @@ async function boot(): Promise<void> {
     enteringRoomGen++;
     const def = activeInterior;
     activeBenchDialogueEntity = null;
+    clearOmikujiTimer();
     dialogue.close();
     activities?.close();
+    easterEggs.closeModal();
     activities?.jukebox.stop();
     activeInterior = null;
     activeInteriorGrid = null;
@@ -1481,6 +1516,182 @@ async function boot(): Promise<void> {
       );
       return;
     }
+
+    // --- Batch 2 Playable Outdoor Landmark Easter Eggs ---
+    if (!activeInterior && target.kind === "world" && target.entity.sprite?.includes("scarlet_clock_tower")) {
+      buzz("selection");
+      player.path.length = 0;
+      player.pending = null;
+      player.engagedTarget = null;
+      player.dir = vecToDir(target.entity.x - player.x, target.entity.y - player.y, player.dir);
+      const facts = config.interactPresets?.scarlet_clock_tower?.facts ?? [
+        "Gothic lakeside clock tower kept to the millisecond by Head Maid Sakuya Izayoi.",
+      ];
+      dialogue.open(
+        "⏱ Scarlet Devil Clock Tower Pavilion",
+        "The golden hands tick with eerie precision. A silver pocket watch glints softly on the stone sill...",
+        [
+          {
+            prompt: '⏱ Stop Time! (Illusion World "The World" · 3.5s)',
+            answer: "",
+            onSelect: () => easterEggs.triggerTimeStop(target.entity.x, target.entity.y, performance.now()),
+          },
+          {
+            prompt: "ℹ️ About the Scarlet Clock Tower",
+            answer: facts[Math.floor(Math.random() * facts.length)]!,
+          },
+        ]
+      );
+      return;
+    }
+
+    if (!activeInterior && target.kind === "world" && target.entity.sprite?.includes("myouren_bell_pavilion")) {
+      buzz("selection");
+      player.path.length = 0;
+      player.pending = null;
+      player.engagedTarget = null;
+      player.dir = vecToDir(target.entity.x - player.x, target.entity.y - player.y, player.dir);
+      const facts = config.interactPresets?.myouren_bell_pavilion?.facts ?? [
+        "Ancient bronze Bonsho bell central to Incident Case TU-IR-142.",
+      ];
+      dialogue.open(
+        "🔔 Myouren Temple Bell Pavilion (梵鐘 · Case TU-IR-142)",
+        "A heavy cedar striker hangs poised beside the oxidized-bronze Bonshō bell. Pull the braided rope?",
+        [
+          {
+            prompt: "🔔 Strike the Bronze Bell! (ゴーン!)",
+            answer: "",
+            onSelect: () => easterEggs.ringMyourenBell(target.entity.x, target.entity.y, performance.now()),
+          },
+          {
+            prompt: "ℹ️ About Incident Case TU-IR-142",
+            answer: facts[Math.floor(Math.random() * facts.length)]!,
+          },
+        ]
+      );
+      return;
+    }
+
+    if (!activeInterior && target.kind === "world" && target.entity.sprite?.includes("hisoutensoku_statue")) {
+      buzz("selection");
+      player.path.length = 0;
+      player.pending = null;
+      player.engagedTarget = null;
+      player.dir = vecToDir(target.entity.x - player.x, target.entity.y - player.y, player.dir);
+      const facts = config.interactPresets?.hisoutensoku_statue?.facts ?? [
+        "A 100% peaceful meteorological observation monument jointly built by Nitori and Kanako.",
+      ];
+      dialogue.open(
+        "🤖 Hisoutensoku Giant Automaton Monument",
+        "Its amber visor hums softly above Youkai Mountain. A big brass lever at the pedestal reads: 'WEATHER TEST ONLY.'",
+        [
+          {
+            prompt: '🤖 Activate "100% Peaceful Meteorological Salute"!',
+            answer: "",
+            onSelect: () => easterEggs.triggerHisoutensoku(target.entity.x, target.entity.y, performance.now(), grid),
+          },
+          {
+            prompt: "ℹ️ About Hisoutensoku Monument",
+            answer: facts[Math.floor(Math.random() * facts.length)]!,
+          },
+        ]
+      );
+      return;
+    }
+
+    if (!activeInterior && target.kind === "world" && target.entity.sprite?.includes("donation_box")) {
+      buzz("selection");
+      player.path.length = 0;
+      player.pending = null;
+      player.engagedTarget = null;
+      player.dir = vecToDir(target.entity.x - player.x, target.entity.y - player.y, player.dir);
+      const facts = config.interactPresets?.donation_box?.facts ?? [
+        "Hakurei Donation & Repair Box — drop a 5-yen coin for Gensokyo luck!",
+      ];
+      const openOmikujiMenu = () => {
+        const fortune = easterEggs.drawHakureiOmikuji(
+          player.x,
+          player.y,
+          target.entity.x,
+          target.entity.y,
+          performance.now(),
+          grid
+        );
+        // Display the drawn Omikuji Fortune Slip cleanly after the coin lands (strictly guarded against room switches/modals!)
+        clearOmikujiTimer();
+        omikujiTimer = window.setTimeout(() => {
+          omikujiTimer = null;
+          if (
+            activeInterior ||
+            dialogue.isOpen ||
+            activities?.isOpen ||
+            easterEggs.isModalOpen() ||
+            hud.isModalOpen ||
+            minimap?.isExpanded ||
+            editor?.enabled ||
+            transport.isActive() ||
+            busSystem.isRiding() ||
+            Math.hypot(player.x - target.entity.x, player.y - target.entity.y) > 3.5
+          ) {
+            return;
+          }
+          dialogue.open(
+            `🎋 Hakurei Omikuji · ${fortune.rank}`,
+            `${fortune.title} — ${fortune.message} (${fortune.auraLabel} active for 45s!)`,
+            [
+              {
+                prompt: "🪙 Toss Another 5-Yen Coin (Reroll Fortune!)",
+                answer: "",
+                onSelect: () => openOmikujiMenu(),
+              },
+            ]
+          );
+        }, 420);
+      };
+      dialogue.open(
+        "🪙 Hakurei Donation Box & Omikuji (おみくじ)",
+        "A weathered cedar donation box beside Hakurei Shrine. Toss a lucky 5-yen coin to draw a Touhou Omikuji slip?",
+        [
+          {
+            prompt: "🪙 Toss 5-Yen Coin & Draw Omikuji Fortune!",
+            answer: "",
+            onSelect: () => openOmikujiMenu(),
+          },
+          {
+            prompt: "ℹ️ About Hakurei Donation Box",
+            answer: facts[Math.floor(Math.random() * facts.length)]!,
+          },
+        ]
+      );
+      return;
+    }
+
+    if (!activeInterior && target.kind === "world" && target.entity.sprite?.includes("eientei_mortar")) {
+      buzz("selection");
+      player.path.length = 0;
+      player.pending = null;
+      player.engagedTarget = null;
+      player.dir = vecToDir(target.entity.x - player.x, target.entity.y - player.y, player.dir);
+      const facts = config.interactPresets?.eientei_mortar?.facts ?? [
+        "Carved wooden usu mortar overflowing with freshly pounded lunar mochi!",
+      ];
+      dialogue.open(
+        "🍡 Eientei Lunar Mochi Mortar (月兎の餅つき)",
+        "Freshly steamed lunar rice sits warm inside the wooden usu mortar. Pick up a wooden mallet and pound in rhythm?",
+        [
+          {
+            prompt: "🔨 Play Lunar Mochi-Pounding Rhythm Game! (ぺったん!)",
+            answer: "",
+            onSelect: () => easterEggs.openMochiGame(target.entity.x, target.entity.y, grid),
+          },
+          {
+            prompt: "ℹ️ About Lunar Rabbit Mochi",
+            answer: facts[Math.floor(Math.random() * facts.length)]!,
+          },
+        ]
+      );
+      return;
+    }
     playSfx(target.kind === "world" ? "transit" : "talk");
     dispatchInteraction(target, {
       player,
@@ -1540,7 +1751,7 @@ async function boot(): Promise<void> {
       net.sendChat(text);
     },
     onTalkPromptClick: () => {
-      if (dialogue.isOpen || activities?.isOpen) return;
+      if (dialogue.isOpen || activities?.isOpen || easterEggs.isModalOpen()) return;
       if (mySitting) { standUp(); return; }
       if (activeInterior && nearbyStation) interactWithStation(nearbyStation);
       else if (!activeInterior && nearbyDoor) enterBuilding(nearbyDoor.def, nearbyDoor.door);
@@ -1672,8 +1883,10 @@ async function boot(): Promise<void> {
           const roomChanged = activeInterior !== null;
           if (roomChanged) {
             activeBenchDialogueEntity = null;
+            clearOmikujiTimer();
             dialogue.close();
             activities?.close();
+            easterEggs.closeModal();
             activities?.jukebox.stop();
             pendingStation = null;
             nearbyStation = null;
@@ -1709,8 +1922,10 @@ async function boot(): Promise<void> {
               if (roomChanged) {
                 if (mySitting) standUp(true);
                 activeBenchDialogueEntity = null;
+                clearOmikujiTimer();
                 dialogue.close();
                 activities?.close();
+                easterEggs.closeModal();
                 activities?.jukebox.stop();
                 if (editor?.enabled) editor.setEnabled(false);
                 pendingStation = null;
@@ -1864,6 +2079,7 @@ async function boot(): Promise<void> {
       }
       return;
     }
+    if (easterEggs.isModalOpen()) return;
     const actWasOpen = Boolean(activities?.isOpen);
     const actRes = activities ? activities.handleKey(e) : "none";
     if (actRes === "handled") {
@@ -2037,6 +2253,7 @@ async function boot(): Promise<void> {
       buzz("light");
       return;
     }
+    if (easterEggs.isModalOpen()) return;
     if (activities?.isOpen) {
       const wasSimple = activities.isSimpleCard;
       activities.close();
@@ -2278,17 +2495,29 @@ async function boot(): Promise<void> {
 
     const tSim0 = perfOn ? performance.now() : 0;
     dialogue.tick(now);
+    easterEggs.tick(dt, now);
     if (!activeInterior) {
-      const clockSec = net.getBusClockSec(now);
-      transport.setClockSec(clockSec);
-      transport.tick(dt, now, grid, tilemap ? tilemap.getData() : null);
-      busSystem.tick(dt, grid, clockSec);
+      const liveClockSec = net.getBusClockSec(now);
+      const freezeVehicles = easterEggs.isTimeStopped(now) && !busSystem.isRiding() && !transport.isActive();
+      if (freezeVehicles) {
+        if (frozenTransitClockSec === null) frozenTransitClockSec = liveClockSec;
+        transport.setClockSec(frozenTransitClockSec);
+        busSystem.tick(0, grid, frozenTransitClockSec);
+      } else {
+        frozenTransitClockSec = null;
+        transport.setClockSec(liveClockSec);
+        transport.tick(dt, now, grid, tilemap ? tilemap.getData() : null);
+        busSystem.tick(dt, grid, liveClockSec);
+      }
+    } else {
+      frozenTransitClockSec = null;
     }
 
     const curGrid = activeGrid();
     const locked =
       dialogue.isOpen ||
       Boolean(activities?.isOpen) ||
+      easterEggs.isModalOpen() ||
       hud.isModalOpen ||
       Boolean(minimap?.isExpanded) ||
       (!activeInterior && (transport.isActive() || busSystem.isRiding()));
@@ -2309,6 +2538,9 @@ async function boot(): Promise<void> {
       while (simAccum >= FIXED_DT) {
         player.stepFixed(FIXED_DT, curGrid, net.myId, locked || mySitting, net.entities, interactWith);
         simAccum -= FIXED_DT;
+      }
+      if (!activeInterior && !locked && !mySitting && !editor?.enabled) {
+        easterEggs.checkTewiPitfall(player.x, player.y, now, grid);
       }
       if (activeInterior && !player.moving) {
         const portal = interiorPortalAt(activeInterior, player.x, player.y);
@@ -2403,6 +2635,11 @@ async function boot(): Promise<void> {
           const isBonfire = nearby?.kind === "world" && Boolean(nearby.entity.sprite?.includes("autumn_bonfire"));
           const isCauldron = nearby?.kind === "world" && Boolean(nearby.entity.sprite?.includes("witch_cauldron"));
           const isVending = nearby?.kind === "world" && Boolean(nearby.entity.sprite?.includes("outside_vending"));
+          const isClockTower = nearby?.kind === "world" && Boolean(nearby.entity.sprite?.includes("scarlet_clock_tower"));
+          const isBellPavilion = nearby?.kind === "world" && Boolean(nearby.entity.sprite?.includes("myouren_bell_pavilion"));
+          const isHisoutensoku = nearby?.kind === "world" && Boolean(nearby.entity.sprite?.includes("hisoutensoku_statue"));
+          const isDonationBox = nearby?.kind === "world" && Boolean(nearby.entity.sprite?.includes("donation_box"));
+          const isMochiMortar = nearby?.kind === "world" && Boolean(nearby.entity.sprite?.includes("eientei_mortar"));
           const nearbyLabel = passingBus
             ? `🚌 Board ${passingBus.code}`
             : enterDef
@@ -2435,15 +2672,38 @@ async function boot(): Promise<void> {
                                         ? "🧪 Stir Witch Cauldron"
                                         : isVending
                                           ? "🥤 Use Vending Machine"
-                                          : isSeat
-                                            ? (isCafeSeat ? "Café Chair" : "Bench")
-                                            : getNearbyPromptLabel(nearby, config);
+                                          : isClockTower
+                                            ? "⏱ Stop Time · Scarlet Clock"
+                                            : isBellPavilion
+                                              ? "🔔 Ring Myouren Bronze Bell"
+                                              : isHisoutensoku
+                                                ? "🤖 Activate Hisoutensoku"
+                                                : isDonationBox
+                                                  ? "🪙 Toss 5¥ & Draw Omikuji"
+                                                  : isMochiMortar
+                                                    ? "🍡 Pound Lunar Mochi"
+                                                    : isSeat
+                                                      ? (isCafeSeat ? "Café Chair" : "Bench")
+                                                      : getNearbyPromptLabel(nearby, config);
           if (passingBus) {
             hud.setTalkPrompt(nearbyLabel, "ride", true);
           } else if (nearbyDoor) {
             hud.setTalkPrompt(nearbyDoor.door.label, "enter", false);
           } else {
-            const isScenicActivity = isOnsen || isSunflowerArbor || isYagura || isKingyo || isFishingDeck || isBonfire || isCauldron || isVending;
+            const isScenicActivity =
+              isOnsen ||
+              isSunflowerArbor ||
+              isYagura ||
+              isKingyo ||
+              isFishingDeck ||
+              isBonfire ||
+              isCauldron ||
+              isVending ||
+              isClockTower ||
+              isBellPavilion ||
+              isHisoutensoku ||
+              isDonationBox ||
+              isMochiMortar;
             hud.setTalkPrompt(
               nearbyLabel,
               enterDef ? "enter" : (isBusStop || isBoatPier || isRideDock || isCatapult || isCableCar || isYukariGap) ? "ride" : isScenicActivity ? "station" : isSeat ? "sit" : (nearby?.kind ?? "npc"),
@@ -2512,13 +2772,14 @@ async function boot(): Promise<void> {
     renderOpts.renderX = renderX;
     renderOpts.renderY = renderY;
     renderOpts.myName = myName;
-    (renderOpts as { transport?: TransportController; busSystem?: CampusBusSystem }).transport = transport;
+    (renderOpts as { transport?: TransportController; busSystem?: CampusBusSystem; easterEggs?: EasterEggController }).transport = transport;
     (renderOpts as { busSystem?: CampusBusSystem }).busSystem = busSystem;
+    (renderOpts as { easterEggs?: EasterEggController }).easterEggs = easterEggs;
     renderOpts.mySkinIdx = mySkinIdx;
     renderOpts.myVehicle = activeInterior ? 0 : myVehicle;
     renderOpts.myTyping = myTyping;
     renderOpts.mySitting = mySitting;
-    renderOpts.dialogueOpen = dialogue.isOpen || Boolean(activities?.isOpen);
+    renderOpts.dialogueOpen = dialogue.isOpen || Boolean(activities?.isOpen) || easterEggs.isModalOpen();
     renderOpts.editMode = !activeInterior && Boolean(editor?.enabled);
     renderOpts.hoverTile = editor?.hoverTile ?? null;
     renderOpts.selectedEntityId = editor?.selectedEntityId ?? null;

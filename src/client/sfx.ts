@@ -5,7 +5,24 @@
  *   after a 500ms (~30-frame) decay tail so idle audio graphs burn zero mobile CPU/battery.
  */
 
-export type SfxKind = "chat" | "talk" | "step" | "transit" | "bike" | "moto" | "catapult" | "land" | "cablecar" | "gap" | "splash" | "taiko";
+export type SfxKind =
+  | "chat"
+  | "talk"
+  | "step"
+  | "transit"
+  | "bike"
+  | "moto"
+  | "catapult"
+  | "land"
+  | "cablecar"
+  | "gap"
+  | "splash"
+  | "taiko"
+  | "timestop"
+  | "gong"
+  | "mecha"
+  | "coin"
+  | "boing";
 
 const FILTER_TAIL_MS = 500; // ~30 frames at 60 Hz for click-free filter ring-down
 
@@ -215,6 +232,73 @@ function playSfxRunning(ac: AudioContext, kind: SfxKind): void {
     env.gain.linearRampToValueAtTime(0.85, now + 0.008);
     env.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
     dur = 0.36;
+  } else if (kind === "timestop") {
+    // Iconic Sakuya "The World" descending clock-warp bass drop!
+    osc.type = "sawtooth";
+    osc.frequency.setValueAtTime(680, now);
+    osc.frequency.exponentialRampToValueAtTime(110, now + 0.28);
+    osc.frequency.exponentialRampToValueAtTime(42, now + 0.62);
+    env.gain.setValueAtTime(0.001, now);
+    env.gain.linearRampToValueAtTime(0.65, now + 0.02);
+    env.gain.exponentialRampToValueAtTime(0.001, now + 0.66);
+    dur = 0.68;
+  } else if (kind === "gong") {
+    // Deep Myouren Temple Bonsho bronze bell boom + shimmering metallic overtone!
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(138.6, now);
+    osc.frequency.exponentialRampToValueAtTime(132.0, now + 1.4);
+    env.gain.setValueAtTime(0.001, now);
+    env.gain.linearRampToValueAtTime(0.85, now + 0.015);
+    env.gain.exponentialRampToValueAtTime(0.001, now + 1.45);
+    dur = 1.48;
+    // Secondary metallic bronze overtone (2.42x inharmonic bell partial)
+    const over = ac.createOscillator();
+    const oenv = ac.createGain();
+    over.type = "triangle";
+    over.frequency.setValueAtTime(335.4, now);
+    over.frequency.exponentialRampToValueAtTime(328.0, now + 0.9);
+    oenv.gain.setValueAtTime(0.001, now);
+    oenv.gain.linearRampToValueAtTime(0.32, now + 0.01);
+    oenv.gain.exponentialRampToValueAtTime(0.001, now + 0.95);
+    activeVoices++;
+    over.connect(oenv);
+    oenv.connect(masterFilter);
+    over.onended = () => {
+      try { over.disconnect(); oenv.disconnect(); } catch {}
+      releaseVoice();
+    };
+    over.start(now);
+    over.stop(now + 0.98);
+  } else if (kind === "mecha") {
+    // Retro Hisoutensoku giant-robot visor power-up whine + hydraulic hiss!
+    osc.type = "sawtooth";
+    osc.frequency.setValueAtTime(120, now);
+    osc.frequency.exponentialRampToValueAtTime(480, now + 0.28);
+    osc.frequency.exponentialRampToValueAtTime(360, now + 0.56);
+    env.gain.setValueAtTime(0.001, now);
+    env.gain.linearRampToValueAtTime(0.55, now + 0.03);
+    env.gain.exponentialRampToValueAtTime(0.001, now + 0.62);
+    dur = 0.65;
+  } else if (kind === "coin") {
+    // Bright metallic 5-yen shrine coin toss clink!
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(1760, now);
+    osc.frequency.setValueAtTime(2637, now + 0.06);
+    env.gain.setValueAtTime(0.001, now);
+    env.gain.linearRampToValueAtTime(0.52, now + 0.006);
+    env.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+    dur = 0.3;
+  } else if (kind === "boing") {
+    // Playful Tewi bamboo pitfall spring BOING!
+    osc.type = "triangle";
+    osc.frequency.setValueAtTime(160, now);
+    osc.frequency.exponentialRampToValueAtTime(520, now + 0.11);
+    osc.frequency.exponentialRampToValueAtTime(240, now + 0.22);
+    osc.frequency.exponentialRampToValueAtTime(460, now + 0.33);
+    env.gain.setValueAtTime(0.001, now);
+    env.gain.linearRampToValueAtTime(0.68, now + 0.012);
+    env.gain.exponentialRampToValueAtTime(0.001, now + 0.38);
+    dur = 0.4;
   } else {
     // Subtle soft footstep tap
     osc.type = "sine";
