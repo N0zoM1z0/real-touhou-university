@@ -1,10 +1,12 @@
 /**
  * Procedural 16-bit pixel-art Touhou vehicle renderer (zero external assets, cached offscreen sprites).
- * Renders two distinct, richly shaded 4-directional Gensokyo rides matched to 32x32 chibi scale:
+ * Renders three distinct, richly shaded 4-directional Gensokyo rides matched to 32x32 chibi scale:
  *  - Vehicle 1: Marisa's Magic Broom (polished cedar broomstick, golden straw bristles, scarlet bow,
  *               trailing twinkling gold starlight dust)
  *  - Vehicle 2: Kappa Steam Scooter (Nitori's teal-and-brass steam-powered scooter, spoked wheels,
  *               copper boiler pipe, glowing headlamp cone, and drifting white steam puffs)
+ *  - Vehicle 3: Hakurei Yin-Yang Hover-Orb (floating golden-trimmed crimson & pearl Yin-Yang
+ *               spell-card disc with orbiting danmaku pearls and radiant aura trail)
  */
 import { Dir, VehicleKind } from "../shared/protocol";
 
@@ -152,6 +154,32 @@ function paintKappaScooterSide(g: CanvasRenderingContext2D, layer: Layer, spin: 
   }
 }
 
+/** Floating Hakurei Yin-Yang Spell-Card Hover-Disc (Vehicle 3) drawn in back/front layers. */
+function paintYinYangOrb(g: CanvasRenderingContext2D, layer: Layer, spin: number): void {
+  const cx = ANCHOR_X;
+  const cy = ANCHOR_Y + 6;
+  if (layer === "back") {
+    // Glowing golden rimmed hover-disc beneath feet
+    drawOutlinedPill(g, cx - 15, cy - 3, 30, 10, "#facc15", "#581c87");
+    drawOutlinedPill(g, cx - 13, cy - 2, 26, 8, "#fff8eb", "#7c2d12");
+    // Crimson half of Yin-Yang
+    px(g, cx, cy - 1, 12, 6, "#dc2626");
+    px(g, cx - 3, cy - 1, 4, 3, "#dc2626");
+    px(g, cx + 1, cy + 2, 3, 3, "#fff8eb");
+    // Yin-Yang eyes
+    px(g, cx + 5, cy, 2, 2, "#fff8eb");
+    px(g, cx - 7, cy + 2, 2, 2, "#dc2626");
+    // Twin floating spell-card talismans / orbiting pearls
+    const off = spin === 0 ? 0 : 2;
+    px(g, cx - 19, cy - 2 + off, 3, 3, "#f472b6");
+    px(g, cx + 16, cy - off, 3, 3, "#38bdf8");
+  } else {
+    // Front golden highlight rim over rider's boots
+    px(g, cx - 11, cy + 4, 22, 2, "#fde047");
+    px(g, cx - 7, cy + 5, 14, 1, "#fef9c3");
+  }
+}
+
 /** Front-facing (Dir.Down) Magic Broom & Kappa Steam Scooter. */
 function paintFront(g: CanvasRenderingContext2D, vehicle: VehicleKind, layer: Layer, spin: number): void {
   const cx = ANCHOR_X;
@@ -271,7 +299,9 @@ export class VehicleRenderer {
     if (!g) return null;
     g.imageSmoothingEnabled = false;
 
-    if (dir === Dir.Right) {
+    if (vehicle === 3) {
+      paintYinYangOrb(g, layer, spin);
+    } else if (dir === Dir.Right) {
       if (vehicle === 1) paintBroomSide(g, layer, spin);
       else paintKappaScooterSide(g, layer, spin);
     } else if (dir === Dir.Left) {
@@ -300,7 +330,15 @@ export class VehicleRenderer {
   ): void {
     if (vehicle === 0) return;
 
-    if (vehicle === 2) {
+    if (vehicle === 3) {
+      // Soft crimson-gold radiant floating halo under the Yin-Yang Hover-Orb
+      const grad = ctx.createRadialGradient(cx, cy + 7, 3, cx, cy + 7, 22);
+      grad.addColorStop(0, "rgba(250, 204, 21, 0.34)");
+      grad.addColorStop(0.6, "rgba(244, 63, 94, 0.16)");
+      grad.addColorStop(1, "rgba(192, 132, 252, 0)");
+      ctx.fillStyle = grad;
+      ctx.fillRect(cx - 22, cy - 15, 44, 44);
+    } else if (vehicle === 2) {
       const cone = this.getHeadlightCone(dir);
       if (cone) ctx.drawImage(cone.canvas, cx + cone.ox, cy + cone.oy);
     }
@@ -308,7 +346,18 @@ export class VehicleRenderer {
     if (moving) {
       const p1 = phase;
       const p2 = (phase + 0.5) % 1;
-      if (vehicle === 1) {
+      if (vehicle === 3) {
+        // Orbiting rainbow/sakura danmaku trail behind the Yin-Yang Hover-Orb!
+        for (const p of [p1, p2]) {
+          const dist = 10 + p * 16;
+          const ox = dir === Dir.Right ? -dist : dir === Dir.Left ? dist : Math.sin(p * Math.PI * 2) * 8;
+          const oy = dir === Dir.Down ? -dist * 0.6 : dir === Dir.Up ? dist * 0.5 : 5 + Math.cos(p * Math.PI * 2) * 4;
+          ctx.fillStyle = p < 0.5 ? "rgba(244, 114, 182, 0.85)" : "rgba(192, 132, 252, 0.8)";
+          ctx.fillRect(Math.round(cx + ox) - 1, Math.round(cy + oy) - 1, 3, 3);
+          ctx.fillStyle = "rgba(254, 240, 138, 0.9)";
+          ctx.fillRect(Math.round(cx + ox), Math.round(cy + oy), 1, 1);
+        }
+      } else if (vehicle === 1) {
         // Marisa's twinkling gold starlight dust behind Magic Broom!
         for (const p of [p1, p2]) {
           const dist = 12 + p * 14;

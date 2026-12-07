@@ -654,6 +654,14 @@ def build_world() -> None:
     ]:
         add_prop("touhou/props/flower_sunflower_patch.png", fx, fy, fp=[[0, 0]])
 
+    # 13. Nitori's Interactive Aimable Kappa Human-Launcher Catapults (3 scenic launchpads!)
+    for cx_p, cy_p in [(12, 6), (28, 13), (-22, -16)]:
+        add_prop("touhou/props/kappa_catapult.png", cx_p, cy_p, fp=[[0, 0]], layer=19)
+
+    # 14. Kappa Aerial Steam Cable Car Station Towers (2 elevated lines across campus!)
+    for tx_p, ty_p in [(-21, 17), (2, 15), (20, 16), (-21, -9), (4, -9), (30, -11)]:
+        add_prop("touhou/props/kappa_cable_tower.png", tx_p, ty_p, fp=[[0, 0]], layer=20)
+
     # 2-seat Campus Cedar Benches (layer 17 so sitters at layer 25 sort cleanly in front!)
     benches = [
         (4, 11), (12, 11), (-14, 18), (-23, 18),

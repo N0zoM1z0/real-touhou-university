@@ -488,6 +488,12 @@ export class NetClient {
     this.sendJson({ t: "room_action", action, ...payload });
   }
 
+  sendTransport(mode: "catapult" | "cablecar" | "gap", toX: number, toY: number): void {
+    this.lastSentX = toX;
+    this.lastSentY = toY;
+    this.sendJson({ t: "transport", mode, toX: Math.round(toX), toY: Math.round(toY) });
+  }
+
   maybeSendPing(now: number): void {
     if (!this.ws || this.ws.readyState !== WebSocket.OPEN || this.myId === 0) return;
     const slot = this.clock.pollPing(now);
@@ -528,7 +534,9 @@ export class NetClient {
     sitting = false
   ): void {
     if (!this.ws || this.ws.readyState !== WebSocket.OPEN || this.myId === 0) return;
-    const rideFlag = !sitting ? (vehicle === 2 ? FLAG_RIDE_MOTO : vehicle === 1 ? FLAG_RIDE_BIKE : 0) : 0;
+    const rideFlag = !sitting
+      ? (vehicle === 3 ? (FLAG_RIDE_BIKE | FLAG_RIDE_MOTO) : vehicle === 2 ? FLAG_RIDE_MOTO : vehicle === 1 ? FLAG_RIDE_BIKE : 0)
+      : 0;
     const typingFlag = typing ? FLAG_THOUGHT : 0;
     const sitFlag = sitting ? FLAG_SITTING : 0;
     const flags = (moving ? FLAG_MOVING : 0) | (stepParity ? FLAG_STEP_PARITY : 0) | rideFlag | typingFlag | sitFlag;
@@ -829,7 +837,7 @@ export class NetClient {
         let r = this.entities.get(id);
         if (!r) {
           const meta = this.metaCache.get(id);
-          const vehicle = ((flags & FLAG_RIDE_MOTO) !== 0 ? 2 : (flags & FLAG_RIDE_BIKE) !== 0 ? 1 : 0) as VehicleKind;
+          const vehicle = (((flags & FLAG_RIDE_BIKE) !== 0 ? 1 : 0) + ((flags & FLAG_RIDE_MOTO) !== 0 ? 2 : 0)) as VehicleKind;
           const sitting = (flags & FLAG_SITTING) !== 0;
           const pooled = this.remotePool.pop();
           if (pooled) {
@@ -910,7 +918,7 @@ export class NetClient {
           r.stepParity = (flags & FLAG_STEP_PARITY) !== 0 ? 1 : 0;
           r.talking = (flags & FLAG_TALKING) !== 0;
           r.thought = (flags & FLAG_THOUGHT) !== 0;
-          r.vehicle = ((flags & FLAG_RIDE_MOTO) !== 0 ? 2 : (flags & FLAG_RIDE_BIKE) !== 0 ? 1 : 0) as VehicleKind;
+          r.vehicle = (((flags & FLAG_RIDE_BIKE) !== 0 ? 1 : 0) + ((flags & FLAG_RIDE_MOTO) !== 0 ? 2 : 0)) as VehicleKind;
           r.sitting = (flags & FLAG_SITTING) !== 0;
           r.skinIdx = skinIdx;
           pushSample(r, serverMs, x, y);

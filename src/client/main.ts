@@ -35,6 +35,7 @@ import { playSfx } from "./sfx";
 import { SpriteBank, TownConfig, WorldEntityDef } from "./sprites";
 import { cleanStored, safeLocalGet, safeLocalSet, safeSessionGet, safeSessionSet } from "./stored";
 import { TileMapRenderer } from "./tilemap";
+import { ALL_CABLE_STATIONS, CABLE_LINES, TransportController, YUKARI_GAPS } from "./transport";
 
 function loadImage(src: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
@@ -378,7 +379,7 @@ async function boot(): Promise<void> {
   let portalCooldownUntil = 0;
   let pendingStation: InteriorStation | null = null;
   let myVehicle: VehicleKind =
-    !activeInterior && (savedState?.vehicle === 1 || savedState?.vehicle === 2)
+    !activeInterior && (savedState?.vehicle === 1 || savedState?.vehicle === 2 || savedState?.vehicle === 3)
       ? (savedState.vehicle as VehicleKind)
       : 0;
   let boostUntil = 0;
@@ -498,10 +499,15 @@ async function boot(): Promise<void> {
     hud.setVehicle(myVehicle);
     persistPlayerState(true);
     if (next !== 0) {
-      playSfx(next === 2 ? "moto" : "bike");
+      playSfx(next === 3 ? "transit" : next === 2 ? "moto" : "bike");
       buzz("selection");
       if (announce) {
-        const line = next === 2 ? "⚙ Hopped on Nitori's Kappa Steam Scooter!" : "🧹 Mounted Marisa's Magic Broom!";
+        const line =
+          next === 3
+            ? "☯ Summoned the Hakurei Yin-Yang Hover-Orb!"
+            : next === 2
+              ? "⚙ Hopped on Nitori's Kappa Steam Scooter!"
+              : "🧹 Mounted Marisa's Magic Broom!";
         player.chatText = line;
         player.chatUntil = performance.now() + 3600;
         net.sendChat(line);
@@ -510,6 +516,27 @@ async function boot(): Promise<void> {
       buzz("light");
     }
   }
+
+  const transport = new TransportController({
+    onArrive: (x, y, mode, summary) => {
+      player.snapTo(x, y);
+      player.path.length = 0;
+      player.pending = null;
+      net.sendTransport(mode, x, y);
+      persistPlayerState(true);
+      if (summary && districtEl) {
+        districtEl.textContent = summary;
+        districtEl.classList.add("show");
+        districtHideAt = performance.now() + 3200;
+      }
+    },
+    onToast: (text) => {
+      if (!districtEl) return;
+      districtEl.textContent = text;
+      districtEl.classList.add("show");
+      districtHideAt = performance.now() + 2400;
+    },
+  });
 
   function sitOnEntity(ent: WorldEntityDef): void {
     const g = activeGrid();
@@ -864,29 +891,118 @@ async function boot(): Promise<void> {
       dialogue.openLandmark(ent.id, speaker, facts, [seatOpt]);
       return;
     }
+    if (!activeInterior && target.kind === "world" && target.entity.sprite?.includes("kappa_catapult")) {
+      buzz("selection");
+      player.path.length = 0;
+      player.pending = null;
+      player.engagedTarget = null;
+      if (mySitting) standUp(false);
+      if (myVehicle !== 0) setVehicle(0, false);
+      transport.startCatapultAim(target.entity.x, target.entity.y, grid);
+      return;
+    }
+    if (!activeInterior && target.kind === "world" && target.entity.sprite?.includes("kappa_cable_tower")) {
+      buzz("selection");
+      player.path.length = 0;
+      player.pending = null;
+      player.engagedTarget = null;
+      player.dir = vecToDir(target.entity.x - player.x, target.entity.y - player.y, player.dir);
+      // Match closest cable station
+      let here = ALL_CABLE_STATIONS[0]!;
+      let bestD = Infinity;
+      for (const st of ALL_CABLE_STATIONS) {
+        const d = Math.hypot(st.x - target.entity.x, st.y - target.entity.y);
+        if (d < bestD) { bestD = d; here = st; }
+      }
+      const line = CABLE_LINES.find((l) => l.id === here.lineId)!;
+      const destOpts = line.stations
+        .filter((s) => s.id !== here.id)
+        .map((dest) => ({
+          prompt: `🚠 Ride to ${dest.name}`,
+          answer: "",
+          onSelect: () => {
+            if (mySitting) standUp(false);
+            if (myVehicle !== 0) setVehicle(0, false);
+            transport.startCableCarRide(here, dest);
+          },
+        }));
+      dialogue.open(
+        `🚠 ${line.name}`,
+        `Currently at ${here.name}. Board a swaying brass Kappa Steam Gondola to glide high above Gensokyo:`,
+        [
+          ...destOpts,
+          {
+            prompt: "ℹ️ About Kappa Aerial Cable Cars",
+            answer: config.interactPresets?.kappa_cable_tower?.facts?.[1] ?? "Powered 100% by Genbu Ravine hydro-turbines!",
+          },
+        ]
+      );
+      return;
+    }
+    if (!activeInterior && target.kind === "world" && target.entity.sprite?.includes("yukari_gap_rift")) {
+      buzz("selection");
+      player.path.length = 0;
+      player.pending = null;
+      player.engagedTarget = null;
+      player.dir = vecToDir(target.entity.x - player.x, target.entity.y - player.y, player.dir);
+      let here = YUKARI_GAPS[0]!;
+      let bestD = Infinity;
+      for (const g of YUKARI_GAPS) {
+        const d = Math.hypot(g.x - target.entity.x, g.y - target.entity.y);
+        if (d < bestD) { bestD = d; here = g; }
+      }
+      const warpOpts = YUKARI_GAPS.filter((g) => g.id !== here.id).map((dest) => ({
+        prompt: `🌀 Step through Gap → ${dest.name}`,
+        answer: "",
+        onSelect: () => {
+          if (mySitting) standUp(false);
+          if (myVehicle !== 0) setVehicle(0, false);
+          transport.startGapWarp(player.x, player.y, dest, performance.now());
+        },
+      }));
+      dialogue.open(
+        "🌀 Yukari's Floating Boundary Gap",
+        `A crimson-ribboned rift blinks curiously at you (${here.name}). Step inside?`,
+        [
+          ...warpOpts,
+          {
+            prompt: "👀 Inspect the blinking golden eye",
+            answer: config.interactPresets?.yukari_gap_rift?.facts?.[0] ?? "Yes, it really did just blink at you.",
+          },
+        ]
+      );
+      return;
+    }
     if (
       !activeInterior &&
       target.kind === "world" &&
-      (target.entity.interactPreset === "bluebike" || target.entity.sprite?.includes("bluebike"))
+      (target.entity.interactPreset === "bluebike" ||
+        target.entity.sprite?.includes("bluebike") ||
+        target.entity.sprite?.includes("marisa_broom_rack"))
     ) {
       buzz("selection");
       player.path.length = 0;
       player.pending = null;
       player.engagedTarget = null;
       player.dir = vecToDir(target.entity.x - player.x, target.entity.y - player.y, player.dir);
-      const infoFacts = config.interactPresets?.bluebike?.facts ?? [
-        "Bluebikes is Metro Boston's bike-share network connecting Harvard, MIT, Kendall, and Back Bay!",
+      const infoFacts = config.interactPresets?.marisa_broom_rack?.facts ?? [
+        "Designated parking rail for flying brooms, Kappa scooters, and Hakurei Yin-Yang Hover-Orbs!",
       ];
       const opts = [
         {
-          prompt: myVehicle === 1 ? "🚲 Keep riding Bluebike" : "🚲 Rent Bluebike (+65% speed)",
+          prompt: myVehicle === 1 ? "🧹 Keep riding Magic Broom" : "🧹 Mount Marisa's Magic Broom (+65% speed)",
           answer: "",
           onSelect: () => setVehicle(1, true),
         },
         {
-          prompt: myVehicle === 2 ? "🛵 Keep riding Crimson Vespa" : "🛵 Hop on Crimson Vespa Moto (+80% speed)",
+          prompt: myVehicle === 2 ? "⚙ Keep riding Kappa Scooter" : "⚙ Hop on Kappa Steam Scooter (+80% speed)",
           answer: "",
           onSelect: () => setVehicle(2, true),
+        },
+        {
+          prompt: myVehicle === 3 ? "☯ Keep riding Yin-Yang Orb" : "☯ Summon Hakurei Yin-Yang Hover-Orb (+95% speed!)",
+          answer: "",
+          onSelect: () => setVehicle(3, true),
         },
         ...(myVehicle !== 0
           ? [
@@ -898,15 +1014,15 @@ async function boot(): Promise<void> {
             ]
           : []),
         {
-          prompt: "ℹ️ About Boston Bluebikes",
+          prompt: "ℹ️ About Gensokyo Campus Rides",
           answer: infoFacts[Math.floor(Math.random() * infoFacts.length)],
         },
       ];
       dialogue.open(
-        "🚲 Bluebike & Vespa Dock",
+        "🧹 Gensokyo Broom & Kappa Ride Stand",
         myVehicle !== 0
-          ? "Want to switch rides, park at the dock, or cruise down Memorial Drive?"
-          : "Pick a ride to zip across Cambridge & Boston (press R anytime to park!):",
+          ? "Switch rides, summon a Yin-Yang Hover-Orb, or park on the rack!"
+          : "Pick a Gensokyo ride to zip across campus (press B to cycle or R to park anytime!):",
         opts
       );
       return;
@@ -942,8 +1058,8 @@ async function boot(): Promise<void> {
       }
     },
     onRideCycleClick: () => {
-      if (activeInterior) return;
-      const next = ((myVehicle + 1) % 3) as VehicleKind;
+      if (activeInterior || transport.isActive()) return;
+      const next = ((myVehicle + 1) % 4) as VehicleKind;
       setVehicle(next, true);
     },
     onTokenChange: (tok) => {
@@ -1308,6 +1424,12 @@ async function boot(): Promise<void> {
     }
     if (e.key === "F3") { renderer.togglePerf(); e.preventDefault(); return; }
     if (document.activeElement === hud.chatInput) return;
+    if (!activeInterior && transport.isActive()) {
+      if (transport.onKeyDown(e.key, grid, performance.now())) {
+        e.preventDefault();
+        return;
+      }
+    }
     if (dialogue.isOpen) {
       if (activeBenchDialogueEntity && (e.key === "e" || e.key === "E")) {
         const benchEnt = activeBenchDialogueEntity;
@@ -1336,7 +1458,7 @@ async function boot(): Promise<void> {
     }
     if ((e.key === "m" || e.key === "M") && !activeInterior) { void ensureMinimap(true); e.preventDefault(); return; }
     if ((e.key === "b" || e.key === "B") && !activeInterior) {
-      setVehicle(((myVehicle + 1) % 3) as VehicleKind, true);
+      setVehicle(((myVehicle + 1) % 4) as VehicleKind, true);
       e.preventDefault();
       return;
     }
@@ -1367,7 +1489,10 @@ async function boot(): Promise<void> {
     }
     if (player.onKeyDown(e.key)) { pendingStation = null; e.preventDefault(); }
   });
-  window.addEventListener("keyup", (e) => player.onKeyUp(e.key));
+  window.addEventListener("keyup", (e) => {
+    transport.onKeyUp(e.key);
+    player.onKeyUp(e.key);
+  });
   window.addEventListener("blur", () => player.clearInput());
 
   let pointerDownPos: Vec2 | null = null;
@@ -1388,12 +1513,30 @@ async function boot(): Promise<void> {
     }
   });
   canvas.addEventListener("pointermove", (e) => {
+    if (!activeInterior && transport.mode === "catapult_aim") {
+      const wpx = renderer.screenToWorldPx(e.clientX, e.clientY);
+      const t = grid.pixelToTile(wpx.x, wpx.y);
+      transport.aimAtWorldTile(t.x, t.y, grid);
+      return;
+    }
     if (!activeInterior && editor?.enabled) {
       const wpx = renderer.screenToWorldPx(e.clientX, e.clientY);
       editor.onPointerMove(wpx, grid.pixelToTile(wpx.x, wpx.y));
     }
   });
   const finishEditorOrClick = (e: PointerEvent) => {
+    if (!activeInterior && transport.mode === "catapult_aim") {
+      pointerDownPos = null;
+      const wpx = renderer.screenToWorldPx(e.clientX, e.clientY);
+      const t = grid.pixelToTile(wpx.x, wpx.y);
+      transport.aimAtWorldTile(t.x, t.y, grid);
+      transport.fireCatapult(grid, performance.now());
+      return;
+    }
+    if (!activeInterior && transport.isActive()) {
+      pointerDownPos = null;
+      return;
+    }
     const consumed = (!activeInterior && (editor?.onPointerUp() ?? false)) || editorConsumedDown;
     editorConsumedDown = false;
     if (consumed) { pointerDownPos = null; return; }
@@ -1639,9 +1782,11 @@ async function boot(): Promise<void> {
       }
     }
 
-    // Speed calculation: vehicles (Bluebike +65%, Vespa +80%) & café caffeine boost
+    // Speed calculation: Touhou vehicles (Broom +65%, Scooter +80%, Yin-Yang Orb +95%) & tea/skewer boost
     const hasBoost = now < boostUntil;
-    const rideMult = !activeInterior ? (myVehicle === 2 ? 1.8 : myVehicle === 1 ? 1.65 : 1.0) : 1.0;
+    const rideMult = !activeInterior
+      ? (myVehicle === 3 ? 1.95 : myVehicle === 2 ? 1.8 : myVehicle === 1 ? 1.65 : 1.0)
+      : 1.0;
     const boostMult = hasBoost ? (rideMult > 1 ? 1.2 : 1.4) : 1.0;
     player.speed = basePlayerSpeed * rideMult * boostMult;
     const boostSec = hasBoost ? Math.ceil((boostUntil - now) / 1000) : 0;
@@ -1652,9 +1797,15 @@ async function boot(): Promise<void> {
 
     const tSim0 = perfOn ? performance.now() : 0;
     dialogue.tick(now);
+    if (!activeInterior) transport.tick(dt, now, grid);
 
     const curGrid = activeGrid();
-    const locked = dialogue.isOpen || Boolean(activities?.isOpen) || hud.isModalOpen || Boolean(minimap?.isExpanded);
+    const locked =
+      dialogue.isOpen ||
+      Boolean(activities?.isOpen) ||
+      hud.isModalOpen ||
+      Boolean(minimap?.isExpanded) ||
+      (!activeInterior && transport.isActive());
     simAccum += dt;
     if (simAccum >= FIXED_DT) {
       // Rebuild local occupancy only at 30 Hz AND only while player is actually moving/inputting
@@ -1745,24 +1896,35 @@ async function boot(): Promise<void> {
           }
           const nearby = player.findNearby(locked || Boolean(editor?.enabled), net.npcs, interactables);
           const enterDef = nearby?.kind === "world" ? getInteriorForBuilding(nearby.entity.id) : undefined;
+          const isCatapult = nearby?.kind === "world" && Boolean(nearby.entity.sprite?.includes("kappa_catapult"));
+          const isCableCar = nearby?.kind === "world" && Boolean(nearby.entity.sprite?.includes("kappa_cable_tower"));
+          const isYukariGap = nearby?.kind === "world" && Boolean(nearby.entity.sprite?.includes("yukari_gap_rift"));
           const isRideDock =
             nearby?.kind === "world" &&
-            (nearby.entity.interactPreset === "bluebike" || Boolean(nearby.entity.sprite?.includes("bluebike")));
+            (nearby.entity.interactPreset === "bluebike" ||
+              Boolean(nearby.entity.sprite?.includes("bluebike")) ||
+              Boolean(nearby.entity.sprite?.includes("marisa_broom_rack")));
           const isSeat = nearby?.kind === "world" && isBenchEntity(nearby.entity);
           const isCafeSeat = isSeat && Boolean(nearby?.entity.sprite?.includes("cafe_table"));
           const nearbyLabel = enterDef
             ? enterDef.doorLabel
-            : isRideDock
-              ? "Bluebike / Vespa"
-              : isSeat
-                ? (isCafeSeat ? "Café Chair" : "Bench")
-                : getNearbyPromptLabel(nearby, config);
+            : isCatapult
+              ? "🎯 Aim & Launch Catapult"
+              : isCableCar
+                ? "🚠 Board Kappa Cable Car"
+                : isYukariGap
+                  ? "🌀 Step into Yukari's Gap"
+                  : isRideDock
+                    ? "🧹 Gensokyo Rides"
+                    : isSeat
+                      ? (isCafeSeat ? "Café Chair" : "Bench")
+                      : getNearbyPromptLabel(nearby, config);
           if (nearbyDoor) {
             hud.setTalkPrompt(nearbyDoor.door.label, "enter", false);
           } else {
             hud.setTalkPrompt(
               nearbyLabel,
-              enterDef ? "enter" : isRideDock ? "ride" : isSeat ? "sit" : (nearby?.kind ?? "npc"),
+              enterDef ? "enter" : (isRideDock || isCatapult || isCableCar || isYukariGap) ? "ride" : isSeat ? "sit" : (nearby?.kind ?? "npc"),
               Boolean(player.engagedTarget)
             );
           }
@@ -1777,17 +1939,19 @@ async function boot(): Promise<void> {
     const myTyping = hud.isTyping(now);
     if (perfOn) profiler.to(FramePhase.Net, performance.now());
     net.maybeSendPing(now);
-    net.maybeSendPos(
-      now,
-      player.x,
-      player.y,
-      player.dir,
-      player.moving,
-      player.stepParity,
-      activeInterior ? 0 : myVehicle,
-      myTyping,
-      mySitting
-    );
+    if (activeInterior || !transport.isActive()) {
+      net.maybeSendPos(
+        now,
+        player.x,
+        player.y,
+        player.dir,
+        player.moving,
+        player.stepParity,
+        activeInterior ? 0 : myVehicle,
+        myTyping,
+        mySitting
+      );
+    }
     net.tickEntities(now, dt);
 
     const simMs = perfOn ? performance.now() - tSim0 : 0;
@@ -1808,6 +1972,7 @@ async function boot(): Promise<void> {
     renderOpts.renderX = renderX;
     renderOpts.renderY = renderY;
     renderOpts.myName = myName;
+    (renderOpts as { transport?: TransportController }).transport = transport;
     renderOpts.mySkinIdx = mySkinIdx;
     renderOpts.myVehicle = activeInterior ? 0 : myVehicle;
     renderOpts.myTyping = myTyping;

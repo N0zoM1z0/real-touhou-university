@@ -36,7 +36,7 @@ export const FLAG_RIDE_BIKE = 32;
 export const FLAG_RIDE_MOTO = 64;
 export const FLAG_SITTING = 128;
 
-export type VehicleKind = 0 | 1 | 2; // 0 = on foot, 1 = Bluebike, 2 = Crimson Vespa/Moto
+export type VehicleKind = 0 | 1 | 2 | 3; // 0 = on foot, 1 = Magic Broom, 2 = Kappa Steam Scooter, 3 = Yin-Yang Hover-Orb
 
 export interface EntitySnapshotEntry {
   id: number;
@@ -112,7 +112,8 @@ export type ClientJsonMsg =
   | { t: "enter"; buildingId: string; door?: string }
   | { t: "portal"; id: string }
   | { t: "exit" }
-  | { t: "room_action"; action: "note" | "score" | "counter"; text?: string; value?: number };
+  | { t: "room_action"; action: "note" | "score" | "counter"; text?: string; value?: number }
+  | { t: "transport"; mode: "catapult" | "cablecar" | "gap"; toX: number; toY: number };
 
 export const POS_BYTES = 7;
 export const SNAPSHOT_HEADER_BYTES = 7;

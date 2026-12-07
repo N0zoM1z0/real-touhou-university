@@ -137,122 +137,134 @@
     148,
     111
   ],
-  "touhou/props/cedar_tree.png": [
+  "touhou/props/kappa_cable_tower.png": [
     776,
+    484,
+    63,
+    108
+  ],
+  "touhou/props/cedar_tree.png": [
+    841,
     484,
     49,
     84
   ],
   "touhou/props/bamboo_cluster.png": [
-    827,
+    892,
     484,
     68,
     82
   ],
   "touhou/props/festival_dango_stall.png": [
-    897,
-    484,
+    2,
+    614,
     70,
     79
   ],
   "touhou/props/onbashira_pillar.png": [
-    969,
-    484,
+    74,
+    614,
     31,
     76
   ],
+  "touhou/props/kappa_catapult.png": [
+    107,
+    614,
+    76,
+    75
+  ],
   "touhou/props/shrine_water_basin.png": [
-    2,
+    185,
     614,
     66,
     74
   ],
   "touhou/props/autumn_maple.png": [
-    70,
+    253,
     614,
     68,
     69
   ],
   "touhou/props/ema_wish_rack.png": [
-    140,
+    323,
     614,
     56,
     66
   ],
   "touhou/props/kappa_waterwheel.png": [
-    198,
+    381,
     614,
     60,
     64
   ],
   "touhou/props/tea_parasol_set.png": [
-    260,
+    443,
     614,
     46,
     64
   ],
   "touhou/props/marisa_broom_rack.png": [
-    308,
+    491,
     614,
     56,
     60
   ],
   "touhou/props/yukari_gap_rift.png": [
-    366,
+    549,
     614,
     39,
     56
   ],
   "touhou/props/wooden_signpost.png": [
-    407,
+    590,
     614,
     28,
     56
   ],
   "touhou/props/cirno_ice_sculpture.png": [
-    437,
+    620,
     614,
     39,
     54
   ],
   "touhou/props/flower_sunflower_patch.png": [
-    478,
+    661,
     614,
     52,
     53
   ],
   "touhou/props/donation_box.png": [
-    532,
+    715,
     614,
     46,
     53
   ],
   "touhou/props/notice_board.png": [
-    580,
+    763,
     614,
     40,
     52
   ],
   "touhou/props/stone_jizo_statue.png": [
-    622,
+    805,
     614,
     26,
     48
   ],
   "touhou/props/ice_floe.png": [
-    650,
+    833,
     614,
     64,
     45
   ],
   "touhou/props/eientei_mortar.png": [
-    716,
+    899,
     614,
     50,
     40
   ],
   "touhou/props/mushroom_grove.png": [
-    768,
+    951,
     614,
     52,
     36

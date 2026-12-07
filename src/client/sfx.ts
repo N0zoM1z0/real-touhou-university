@@ -5,7 +5,7 @@
  *   after a 500ms (~30-frame) decay tail so idle audio graphs burn zero mobile CPU/battery.
  */
 
-export type SfxKind = "chat" | "talk" | "step" | "transit" | "bike" | "moto";
+export type SfxKind = "chat" | "talk" | "step" | "transit" | "bike" | "moto" | "catapult" | "land" | "cablecar" | "gap";
 
 const FILTER_TAIL_MS = 500; // ~30 frames at 60 Hz for click-free filter ring-down
 
@@ -151,6 +151,51 @@ function playSfxRunning(ac: AudioContext, kind: SfxKind): void {
     env.gain.linearRampToValueAtTime(0.42, now + 0.015);
     env.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
     dur = 0.33;
+  } else if (kind === "catapult") {
+    // Whimsical spring BOING + rising launch whoosh!
+    osc.type = "sawtooth";
+    osc.frequency.setValueAtTime(140, now);
+    osc.frequency.exponentialRampToValueAtTime(760, now + 0.16);
+    osc.frequency.exponentialRampToValueAtTime(420, now + 0.28);
+    osc.frequency.exponentialRampToValueAtTime(980, now + 0.42);
+    env.gain.setValueAtTime(0.001, now);
+    env.gain.linearRampToValueAtTime(0.65, now + 0.015);
+    env.gain.exponentialRampToValueAtTime(0.001, now + 0.46);
+    dur = 0.48;
+  } else if (kind === "land") {
+    // Comedic landing thud + bright Touhou chime!
+    osc.type = "triangle";
+    osc.frequency.setValueAtTime(180, now);
+    osc.frequency.exponentialRampToValueAtTime(64, now + 0.09);
+    osc.frequency.setValueAtTime(880, now + 0.1);
+    osc.frequency.exponentialRampToValueAtTime(1318.5, now + 0.26);
+    env.gain.setValueAtTime(0.001, now);
+    env.gain.linearRampToValueAtTime(0.65, now + 0.01);
+    env.gain.exponentialRampToValueAtTime(0.18, now + 0.09);
+    env.gain.linearRampToValueAtTime(0.45, now + 0.11);
+    env.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+    dur = 0.32;
+  } else if (kind === "cablecar") {
+    // Classic brass tram/gondola boarding double-chime (ding-dong!)
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(1046.5, now); // C6
+    osc.frequency.setValueAtTime(783.99, now + 0.13); // G5
+    env.gain.setValueAtTime(0.001, now);
+    env.gain.linearRampToValueAtTime(0.55, now + 0.01);
+    env.gain.exponentialRampToValueAtTime(0.08, now + 0.12);
+    env.gain.linearRampToValueAtTime(0.55, now + 0.14);
+    env.gain.exponentialRampToValueAtTime(0.001, now + 0.38);
+    dur = 0.4;
+  } else if (kind === "gap") {
+    // Shimmering twilight Yukari boundary warp shimmer
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(622.25, now); // Eb5
+    osc.frequency.exponentialRampToValueAtTime(233.08, now + 0.14);
+    osc.frequency.exponentialRampToValueAtTime(932.33, now + 0.32);
+    env.gain.setValueAtTime(0.001, now);
+    env.gain.linearRampToValueAtTime(0.52, now + 0.02);
+    env.gain.exponentialRampToValueAtTime(0.001, now + 0.36);
+    dur = 0.38;
   } else {
     // Subtle soft footstep tap
     osc.type = "sine";

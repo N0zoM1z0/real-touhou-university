@@ -1516,6 +1516,40 @@ export class TownRoomEngine {
             sock.sendBinary(this.correctBuf);
           }
         }
+      } else if (
+        msg.t === "transport" &&
+        !state.spectating &&
+        state.roomId === OUTSIDE &&
+        typeof msg.toX === "number" &&
+        typeof msg.toY === "number" &&
+        Number.isFinite(msg.toX) &&
+        Number.isFinite(msg.toY)
+      ) {
+        if (now - state.lastTransitAt < 600) return;
+        const tx = Math.round(msg.toX);
+        const ty = Math.round(msg.toY);
+        const inBounds =
+          tx >= this.grid.originX &&
+          tx < this.grid.originX + this.grid.width &&
+          ty >= this.grid.originY &&
+          ty < this.grid.originY + this.grid.height;
+        if (!inBounds) return;
+        state.lastTransitAt = now;
+        this.releaseTalk(state, now);
+        const dest =
+          this.grid.isWalkable(tx, ty) && !this.grid.isBlocked(tx, ty, state.id)
+            ? { x: tx, y: ty }
+            : this.grid.randomWalkableNear(tx, ty, 4, state.id);
+        this.grid.release(state.cellX, state.cellY, state.id);
+        state.x = dest.x;
+        state.y = dest.y;
+        state.cellX = dest.x;
+        state.cellY = dest.y;
+        state.lastPosAt = now;
+        state.moveBudget = 4.0;
+        this.grid.claim(dest.x, dest.y, state.id);
+        this.hashUpdate(state.id, OUTSIDE_IDX, state.x, state.y);
+        this.store.setPose(state.id, state.x, state.y, state.dir, state.flags, state.skinIdx);
       } else if (msg.t === "enter" && typeof msg.buildingId === "string" && !state.spectating) {
         // Extra entrances (`doors`) must be used from right in front of them; main doors allow 8 tiles
         const viaDoor = typeof msg.door === "string" ? getInteriorDoor(msg.door) : undefined;
@@ -1659,11 +1693,16 @@ export class TownRoomEngine {
       const canSit = isOutside || this.rooms[state.roomIdx].seats.size > 0;
       const isSitting = canSit && (pflags & FLAG_SITTING) !== 0;
       const wasSitting = canSit && (state.flags & FLAG_SITTING) !== 0;
+      const ridingOrb =
+        isOutside &&
+        !isSitting &&
+        (((pflags & (FLAG_RIDE_BIKE | FLAG_RIDE_MOTO)) === (FLAG_RIDE_BIKE | FLAG_RIDE_MOTO)) ||
+          ((state.flags & (FLAG_RIDE_BIKE | FLAG_RIDE_MOTO)) === (FLAG_RIDE_BIKE | FLAG_RIDE_MOTO)));
       const ridingMoto =
-        isOutside && !isSitting && ((pflags & FLAG_RIDE_MOTO) !== 0 || (state.flags & FLAG_RIDE_MOTO) !== 0);
+        isOutside && !isSitting && !ridingOrb && ((pflags & FLAG_RIDE_MOTO) !== 0 || (state.flags & FLAG_RIDE_MOTO) !== 0);
       const ridingBike =
-        isOutside && !isSitting && !ridingMoto && ((pflags & FLAG_RIDE_BIKE) !== 0 || (state.flags & FLAG_RIDE_BIKE) !== 0);
-      const speedMult = ridingMoto ? 2.35 : ridingBike ? 2.1 : 1.45;
+        isOutside && !isSitting && !ridingOrb && !ridingMoto && ((pflags & FLAG_RIDE_BIKE) !== 0 || (state.flags & FLAG_RIDE_BIKE) !== 0);
+      const speedMult = ridingOrb ? 2.6 : ridingMoto ? 2.35 : ridingBike ? 2.1 : 1.45;
       const maxSpeed = (this.config.tuning?.playerSpeed ?? 4.2) * speedMult + 3.0;
       // Token-bucket headroom: refills continuously with elapsed time and absorbs bursty packet arrival after brief stalls
       const elapsedSec = Math.max(0, Math.min(1.5, (now - state.lastPosAt) / 1000));

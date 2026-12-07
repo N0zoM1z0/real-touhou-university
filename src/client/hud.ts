@@ -439,13 +439,20 @@ export class HudController {
   setVehicle(vehicle: VehicleKind): void {
     if (this.rideBtn) {
       this.rideBtn.textContent =
-        vehicle === 1 ? "Ride: Broom 🧹 (B)" : vehicle === 2 ? "Ride: Scooter ⚙ (B)" : "Ride: Foot (B)";
+        vehicle === 1
+          ? "Ride: Broom 🧹 (B)"
+          : vehicle === 2
+            ? "Ride: Scooter ⚙ (B)"
+            : vehicle === 3
+              ? "Ride: Yin-Yang ☯ (B)"
+              : "Ride: Foot (B)";
     }
     if (vehicle === 0) {
       this.dismountBtn.style.display = "none";
       return;
     }
-    this.dismountBtn.textContent = vehicle === 2 ? "Park Scooter ⚙ (R)" : "Park Broom 🧹 (R)";
+    this.dismountBtn.textContent =
+      vehicle === 3 ? "Dismiss Orb ☯ (R)" : vehicle === 2 ? "Park Scooter ⚙ (R)" : "Park Broom 🧹 (R)";
     this.dismountBtn.style.display = "inline-flex";
   }
 

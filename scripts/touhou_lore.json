@@ -267,6 +267,20 @@
         "Radiant tall sunflowers swaying gently in the Gensokyo breeze, personally tended under strict Garden-of-the-Sun etiquette.",
         "Plucking a petal without Yuuka Kazami's written permission is classified by Campus Safety as a Category-5 Incident."
       ]
+    },
+    "kappa_catapult": {
+      "speaker": "Nitori's Kappa Human-Launcher Catapult",
+      "facts": [
+        "Press **E** to hop into the cushioned cedar launch spoon, aim 360° with Mouse or WASD, and press **Click / SPACE** to launch yourself soaring across Gensokyo!",
+        "Engineered by Prof. Nitori Kawashiro with triple-coiled cucumber-steel springs. Landing accuracy guaranteed to within three flowerbeds!"
+      ]
+    },
+    "kappa_cable_tower": {
+      "speaker": "Kappa Aerial Steam Cable Car Station",
+      "facts": [
+        "Press **E** to board a swaying brass-and-glass Kappa Steam Gondola and glide high above Misty Lake, Boundary Hall, and the Bamboo Forest!",
+        "Powered by Genbu Ravine hydro-turbines — watch the ambient cabins drift across the sky while casting shadows below."
+      ]
     }
   },
   "spriteToPreset": {
@@ -296,6 +310,8 @@
     "touhou/props/stone_jizo_statue.png": "stone_jizo_statue",
     "touhou/props/ema_wish_rack.png": "ema_wish_rack",
     "touhou/props/flower_sunflower_patch.png": "flower_sunflower_patch",
+    "touhou/props/kappa_catapult.png": "kappa_catapult",
+    "touhou/props/kappa_cable_tower.png": "kappa_cable_tower",
     "touhou/campus_dorm_east.png": "campus_dorm_east",
     "touhou/campus_dorm_west.png": "campus_dorm_west",
     "touhou/phantasm_gate.png": "phantasm_gate",

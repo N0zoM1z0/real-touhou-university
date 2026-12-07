@@ -1,0 +1,963 @@
+/**
+ * Gensokyo Dynamic Aerial Transport & Catapult Engine (`transport.ts`).
+ *
+ * Powers three interactive outdoor Touhou transit spectacles at 60 FPS:
+ *   1. Aimable Kappa Human-Launcher Catapult (`kappa_catapult.png`):
+ *      - Step in, aim 360° & adjust distance (5..34 tiles) with mouse or WASD/Arrows
+ *      - Real-time 3D parabolic trajectory arc preview + green/red walkable target reticle
+ *      - Press Space or Click to LAUNCH: spring recoil burst, high-altitude spinning flight,
+ *        altitude perspective scale, shrinking ground shadow, wind speedlines, camera follow,
+ *        and starburst landing shockwave + flight distance toast!
+ *   2. Live Suspended Kappa Aerial Steam Cable Cars (`kappa_cable_tower.png`):
+ *      - Two scenic elevated cable routes crossing Misty Lake, Boundary Hall, Hakurei & Eientei
+ *      - Always-running swaying brass-and-cedar gondola cabins gliding across the sky with steam
+ *      - Board any station tower to ride inside the panoramic cabin high above rooftops!
+ *   3. Yukari Boundary Gap Warp (`yukari_gap_rift.png`):
+ *      - Swirling crimson-violet fold animation warping between secret Gap Rifts across campus.
+ */
+import type { TownGrid } from "../shared/grid";
+import { Dir } from "../shared/protocol";
+import type { ViewRect } from "./interiorart/types";
+import { playSfx } from "./sfx";
+import type { SpriteBank } from "./sprites";
+
+const TS = 32;
+
+export interface CableStation {
+  id: string;
+  lineId: string;
+  name: string;
+  x: number;
+  y: number;
+  /** Safe walkable tile right next to the station stairs for boarding/disembarking. */
+  dropX: number;
+  dropY: number;
+}
+
+export interface CableLine {
+  id: string;
+  name: string;
+  color: string;
+  stations: CableStation[];
+}
+
+export const CABLE_LINES: CableLine[] = [
+  {
+    id: "west_express",
+    name: "Misty Lake Aerial Express",
+    color: "#38bdf8",
+    stations: [
+      { id: "cc_misty_west", lineId: "west_express", name: "Misty Lake Library Deck", x: -21, y: 17, dropX: -21, dropY: 16 },
+      { id: "cc_boundary_n", lineId: "west_express", name: "Boundary Hall North Deck", x: 2, y: 15, dropX: 2, dropY: 14 },
+      { id: "cc_kappa_mtn", lineId: "west_express", name: "Kappa Ravine Summit Deck", x: 20, y: 16, dropX: 20, dropY: 15 },
+    ],
+  },
+  {
+    id: "south_panorama",
+    name: "Hakurei–Bamboo Panorama Line",
+    color: "#f472b6",
+    stations: [
+      { id: "cc_hakurei_s", lineId: "south_panorama", name: "Hakurei Sakura Deck", x: -21, y: -9, dropX: -21, dropY: -10 },
+      { id: "cc_village_c", lineId: "south_panorama", name: "Human Village Square Deck", x: 4, y: -9, dropX: 4, dropY: -10 },
+      { id: "cc_eientei_e", lineId: "south_panorama", name: "Eientei Bamboo Deck", x: 30, y: -11, dropX: 30, dropY: -12 },
+    ],
+  },
+];
+
+export const ALL_CABLE_STATIONS: CableStation[] = CABLE_LINES.flatMap((l) => l.stations);
+
+export const YUKARI_GAPS: Array<{ id: string; name: string; x: number; y: number; dropX: number; dropY: number }> = [
+  { id: "gap_phantasm", name: "Phantasm Northern Mist Gap", x: -6, y: 21, dropX: -5, dropY: 21 },
+  { id: "gap_bell_hill", name: "Boundary Bell Hill Gap", x: 5, y: 20, dropX: 6, dropY: 20 },
+  { id: "gap_bamboo", name: "Bamboo Forest False Clearing Gap", x: 25, y: -23, dropX: 26, dropY: -23 },
+];
+
+export type TransportMode = "idle" | "catapult_aim" | "catapult_fly" | "cablecar" | "gap_warp";
+
+interface BurstParticle {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  life: number;
+  maxLife: number;
+  color: string;
+  size: number;
+}
+
+interface ImpactRing {
+  px: number;
+  py: number;
+  age: number;
+  maxAge: number;
+  color: string;
+}
+
+export interface TransportCallbacks {
+  onArrive: (x: number, y: number, mode: "catapult" | "cablecar" | "gap", summary?: string) => void;
+  onToast: (text: string) => void;
+}
+
+function tileToPx(gx: number, gy: number, grid: TownGrid): { px: number; py: number } {
+  const maxY = grid.originY + grid.height - 1;
+  return {
+    px: (gx + 0.5 - grid.originX) * TS,
+    py: (maxY - gy + 0.5) * TS,
+  };
+}
+
+/** Find the closest walkable tile within radius `maxR` of `(gx, gy)`. */
+function snapWalkable(grid: TownGrid, gx: number, gy: number, maxR = 3): { x: number; y: number; ok: boolean } {
+  const rx = Math.round(gx);
+  const ry = Math.round(gy);
+  if (grid.isWalkable(rx, ry)) return { x: rx, y: ry, ok: true };
+  let bestX = rx;
+  let bestY = ry;
+  let bestD2 = Infinity;
+  for (let r = 1; r <= maxR; r++) {
+    for (let dy = -r; dy <= r; dy++) {
+      for (let dx = -r; dx <= r; dx++) {
+        if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
+        const cx = rx + dx;
+        const cy = ry + dy;
+        if (!grid.isWalkable(cx, cy)) continue;
+        const d2 = (cx - gx) ** 2 + (cy - gy) ** 2;
+        if (d2 < bestD2) {
+          bestD2 = d2;
+          bestX = cx;
+          bestY = cy;
+        }
+      }
+    }
+    if (bestD2 < Infinity) return { x: bestX, y: bestY, ok: true };
+  }
+  return { x: rx, y: ry, ok: false };
+}
+
+/** Draw a detailed 16-bit procedural Kappa Aerial Steam Gondola Cabin at (cx, cy). */
+function drawGondolaCabin(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  swayRad: number,
+  now: number,
+  accent: string,
+  rider?: { sprites: SpriteBank; sprite: string; dir: Dir; name: string },
+): void {
+  const t = now * 0.001;
+  ctx.save();
+  ctx.translate(Math.round(cx), Math.round(cy));
+  ctx.rotate(swayRad);
+
+  // Brass cable grip & hanger arm up to the overhead cable (cable sits at y = -22)
+  ctx.fillStyle = "#1e293b";
+  ctx.fillRect(-5, -24, 10, 4);
+  ctx.fillStyle = "#eab308";
+  ctx.fillRect(-4, -23, 8, 2);
+  ctx.fillStyle = "#78350f";
+  ctx.fillRect(-1, -20, 2, 10);
+
+  // Copper steam chimney puffing on roof
+  ctx.fillStyle = "#b45309";
+  ctx.fillRect(7, -15, 4, 6);
+  ctx.fillStyle = "#fcd34d";
+  ctx.fillRect(6, -16, 6, 2);
+  const puffPhase = (t * 1.9 + cx * 0.02) % 1;
+  ctx.fillStyle = `rgba(241, 245, 249, ${(1 - puffPhase) * 0.65})`;
+  ctx.beginPath();
+  ctx.arc(9 + puffPhase * 8, -18 - puffPhase * 12, 2.5 + puffPhase * 3, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Curved timber & brass gondola roof
+  ctx.fillStyle = "#1f1410";
+  ctx.fillRect(-18, -11, 36, 5);
+  ctx.fillStyle = accent;
+  ctx.fillRect(-17, -10, 34, 3);
+  ctx.fillStyle = "#fef08a";
+  ctx.fillRect(-15, -7, 30, 1);
+
+  // Cabin frame + warm panoramic glass interior
+  ctx.fillStyle = "#291810";
+  ctx.fillRect(-16, -6, 32, 24);
+  ctx.fillStyle = "#0f2a38";
+  ctx.fillRect(-14, -4, 28, 12);
+  ctx.fillStyle = "rgba(125, 211, 252, 0.35)";
+  ctx.fillRect(-13, -3, 26, 10);
+
+  // Draw the riding player character right inside the panoramic window!
+  if (rider) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(-14, -6, 28, 15);
+    ctx.clip();
+    rider.sprites.drawCharacter(ctx, rider.sprite, 0, 12, rider.dir, false, 0, 0, 0, true, false);
+    ctx.restore();
+  } else {
+    // Cozy warm cabin interior glow for ambient gondolas
+    ctx.fillStyle = "rgba(254, 240, 138, 0.42)";
+    ctx.fillRect(-9, -1, 18, 6);
+  }
+
+  // Brass window mullions & timber lower hull
+  ctx.fillStyle = "#92400e";
+  ctx.fillRect(-15, 8, 30, 9);
+  ctx.fillStyle = "#d97706";
+  ctx.fillRect(-14, 9, 28, 3);
+  ctx.fillStyle = "#fcd34d";
+  ctx.fillRect(-14, 13, 28, 2);
+  // Window vertical bars
+  ctx.fillStyle = "#291810";
+  ctx.fillRect(-5, -5, 2, 13);
+  ctx.fillRect(3, -5, 2, 13);
+  // Bottom brass lantern under cabin
+  ctx.fillStyle = "#fde047";
+  ctx.fillRect(-2, 18, 4, 3);
+
+  ctx.restore();
+}
+
+export class TransportController {
+  mode: TransportMode = "idle";
+  bestFlightTiles = 0;
+
+  // Catapult aim & flight state
+  private catOriginX = 0;
+  private catOriginY = 0;
+  private aimAngle = -Math.PI * 0.25;
+  private aimDist = 18;
+  private targetX = 0;
+  private targetY = 0;
+  private targetValid = true;
+  private flyStartAt = 0;
+  private flyDurMs = 1200;
+  private flyPeakPx = 150;
+  private flyFromX = 0;
+  private flyFromY = 0;
+  private flyToX = 0;
+  private flyToY = 0;
+  private flyCurX = 0;
+  private flyCurY = 0;
+  private flyCurZ = 0;
+  private flySpin = 0;
+
+  // Cable car ride state
+  private rideLine: CableLine | null = null;
+  private rideWaypoints: Array<{ x: number; y: number }> = [];
+  private rideDropX = 0;
+  private rideDropY = 0;
+  private rideDestName = "";
+  private rideSegIdx = 0;
+  private rideSegT = 0;
+  private rideCurX = 0;
+  private rideCurY = 0;
+
+  // Yukari Gap Warp state
+  private gapFromX = 0;
+  private gapFromY = 0;
+  private gapToX = 0;
+  private gapToY = 0;
+  private gapDestName = "";
+  private gapStartAt = 0;
+  private readonly gapDurMs = 760;
+
+  // Camera shake & juicy FX particles
+  shakeUntil = 0;
+  shakeMag = 0;
+  private particles: BurstParticle[] = [];
+  private rings: ImpactRing[] = [];
+  private keysHeld = new Set<string>();
+  private hudBar: HTMLDivElement;
+
+  constructor(private cb: TransportCallbacks) {
+    this.hudBar = document.createElement("div");
+    this.hudBar.id = "transport-hud";
+    this.hudBar.style.cssText =
+      "position:fixed;left:50%;bottom:66px;transform:translateX(-50%);z-index:26;display:none;" +
+      "background:rgba(15,23,42,0.92);color:#fef9c3;border:2px solid #f59e0b;border-radius:12px;" +
+      "padding:8px 16px;font:600 13px/1.35 system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,0.45);" +
+      "text-align:center;pointer-events:auto;backdrop-filter:blur(6px);max-width:92vw;";
+    if (typeof document !== "undefined") {
+      document.body.appendChild(this.hudBar);
+    }
+  }
+
+  isActive(): boolean {
+    return this.mode !== "idle";
+  }
+
+  /** World tile coordinate that the camera should smoothly track while using transport. */
+  getCameraTarget(): { x: number; y: number } | null {
+    if (this.mode === "catapult_aim") {
+      // Shift camera slightly toward the landing reticle so the player sees the whole parabolic arc!
+      return {
+        x: this.catOriginX * 0.58 + this.targetX * 0.42,
+        y: this.catOriginY * 0.58 + this.targetY * 0.42,
+      };
+    }
+    if (this.mode === "catapult_fly") {
+      return { x: this.flyCurX, y: this.flyCurY };
+    }
+    if (this.mode === "cablecar") {
+      return { x: this.rideCurX, y: this.rideCurY };
+    }
+    if (this.mode === "gap_warp") {
+      const p = Math.min(1, (performance.now() - this.gapStartAt) / this.gapDurMs);
+      const e = p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
+      return {
+        x: this.gapFromX + (this.gapToX - this.gapFromX) * e,
+        y: this.gapFromY + (this.gapToY - this.gapFromY) * e,
+      };
+    }
+    return null;
+  }
+
+  /** Should the normal ground player sprite be hidden (because transport renders the airborne/cabin player)? */
+  hidesGroundPlayer(): boolean {
+    return this.mode !== "idle";
+  }
+
+  getShakeOffset(now: number): { sx: number; sy: number } {
+    if (now >= this.shakeUntil) return { sx: 0, sy: 0 };
+    const frac = (this.shakeUntil - now) / 260;
+    const amp = this.shakeMag * Math.min(1, frac);
+    return {
+      sx: (Math.random() - 0.5) * 2 * amp,
+      sy: (Math.random() - 0.5) * 2 * amp,
+    };
+  }
+
+  /** Enter interactive aiming mode inside a Kappa Human-Launcher Catapult! */
+  startCatapultAim(originX: number, originY: number, grid: TownGrid): void {
+    this.mode = "catapult_aim";
+    this.catOriginX = originX;
+    this.catOriginY = originY;
+    // Default aim toward the center of the campus so it's immediately valid & fun
+    this.aimAngle = Math.atan2(-originY, -originX);
+    this.aimDist = 18;
+    this.keysHeld.clear();
+    this.recomputeAimTarget(grid);
+    playSfx("talk");
+    this.updateHud();
+  }
+
+  /** Cancel catapult aiming or hop off cable car cleanly. */
+  cancel(grid: TownGrid): void {
+    if (this.mode === "catapult_aim") {
+      this.mode = "idle";
+      this.keysHeld.clear();
+      this.hudBar.style.display = "none";
+      const safe = snapWalkable(grid, this.catOriginX, this.catOriginY - 1, 3);
+      this.cb.onArrive(safe.x, safe.y, "catapult");
+    } else if (this.mode === "cablecar") {
+      // Hop off safely at the nearest walkable spot under the cable car!
+      const safe = snapWalkable(grid, this.rideCurX, this.rideCurY, 6);
+      this.mode = "idle";
+      this.hudBar.style.display = "none";
+      playSfx("land");
+      this.cb.onArrive(safe.x, safe.y, "cablecar", "🚠 Hopped off Kappa Aerial Gondola!");
+    }
+  }
+
+  /** Board a Kappa Aerial Steam Cable Car from `fromStation` to `toStation`! */
+  startCableCarRide(fromStation: CableStation, toStation: CableStation): void {
+    const line = CABLE_LINES.find((l) => l.id === fromStation.lineId);
+    if (!line) return;
+    const i0 = line.stations.findIndex((s) => s.id === fromStation.id);
+    const i1 = line.stations.findIndex((s) => s.id === toStation.id);
+    if (i0 < 0 || i1 < 0 || i0 === i1) return;
+
+    const waypoints: Array<{ x: number; y: number }> = [];
+    const step = i1 > i0 ? 1 : -1;
+    for (let i = i0; ; i += step) {
+      waypoints.push({ x: line.stations[i].x, y: line.stations[i].y });
+      if (i === i1) break;
+    }
+
+    this.mode = "cablecar";
+    this.rideLine = line;
+    this.rideWaypoints = waypoints;
+    this.rideDropX = toStation.dropX;
+    this.rideDropY = toStation.dropY;
+    this.rideDestName = toStation.name;
+    this.rideSegIdx = 0;
+    this.rideSegT = 0;
+    this.rideCurX = waypoints[0].x;
+    this.rideCurY = waypoints[0].y;
+    playSfx("cablecar");
+    this.updateHud();
+  }
+
+  /** Step into a Yukari Gap Rift and warp smoothly to another Gap across Gensokyo! */
+  startGapWarp(fromX: number, fromY: number, dest: { name: string; dropX: number; dropY: number }, now: number): void {
+    this.mode = "gap_warp";
+    this.gapFromX = fromX;
+    this.gapFromY = fromY;
+    this.gapToX = dest.dropX;
+    this.gapToY = dest.dropY;
+    this.gapDestName = dest.name;
+    this.gapStartAt = now;
+    playSfx("gap");
+    this.updateHud();
+  }
+
+  /** Update catapult aim target from mouse world tile coordinates. */
+  aimAtWorldTile(wx: number, wy: number, grid: TownGrid): void {
+    if (this.mode !== "catapult_aim") return;
+    const dx = wx - this.catOriginX;
+    const dy = wy - this.catOriginY;
+    const rawDist = Math.hypot(dx, dy);
+    if (rawDist > 0.5) {
+      this.aimAngle = Math.atan2(dy, dx);
+    }
+    this.aimDist = Math.max(5, Math.min(34, rawDist));
+    this.recomputeAimTarget(grid);
+    this.updateHud();
+  }
+
+  /** Fire the Kappa Catapult! Returns true if launched. */
+  fireCatapult(grid: TownGrid, now: number): boolean {
+    if (this.mode !== "catapult_aim") return false;
+    this.recomputeAimTarget(grid);
+    if (!this.targetValid) {
+      this.cb.onToast("⚠️ That spot is deep water or blocked! Aim for a green target!");
+      return false;
+    }
+
+    this.mode = "catapult_fly";
+    this.flyFromX = this.catOriginX;
+    this.flyFromY = this.catOriginY;
+    this.flyToX = this.targetX;
+    this.flyToY = this.targetY;
+    this.flyCurX = this.flyFromX;
+    this.flyCurY = this.flyFromY;
+    this.flyCurZ = 0;
+    this.flySpin = 0;
+    this.flyStartAt = now;
+
+    const dist = Math.hypot(this.flyToX - this.flyFromX, this.flyToY - this.flyFromY);
+    this.flyDurMs = Math.max(850, Math.min(1850, 620 + dist * 38));
+    this.flyPeakPx = Math.min(240, 88 + dist * 4.6);
+
+    // Launch recoil burst + screen shake + comedic BOING-WHOOSH!
+    this.shakeUntil = now + 260;
+    this.shakeMag = 7;
+    const p0 = tileToPx(this.flyFromX, this.flyFromY, grid);
+    this.spawnBurst(p0.px, p0.py - 8, 22, ["#fde047", "#5eead4", "#f8fafc", "#fb923c"]);
+    this.rings.push({ px: p0.px, py: p0.py, age: 0, maxAge: 0.55, color: "#5eead4" });
+    playSfx("catapult");
+    this.updateHud();
+    return true;
+  }
+
+  onKeyDown(key: string, grid: TownGrid, now: number): boolean {
+    if (this.mode === "idle") return false;
+    const k = key.toLowerCase();
+    if (k === "escape") {
+      this.cancel(grid);
+      return true;
+    }
+    if (this.mode === "catapult_aim") {
+      if (k === " " || k === "enter" || k === "e") {
+        this.fireCatapult(grid, now);
+        return true;
+      }
+      if (["w", "a", "s", "d", "arrowup", "arrowdown", "arrowleft", "arrowright"].includes(k)) {
+        this.keysHeld.add(k);
+        return true;
+      }
+    }
+    if (this.mode === "cablecar" && (k === " " || k === "r" || k === "e")) {
+      this.cancel(grid);
+      return true;
+    }
+    return true;
+  }
+
+  onKeyUp(key: string): void {
+    this.keysHeld.delete(key.toLowerCase());
+  }
+
+  private recomputeAimTarget(grid: TownGrid): void {
+    const rawX = this.catOriginX + Math.cos(this.aimAngle) * this.aimDist;
+    const rawY = this.catOriginY + Math.sin(this.aimAngle) * this.aimDist;
+    const minX = grid.originX + 2;
+    const maxX = grid.originX + grid.width - 3;
+    const minY = grid.originY + 2;
+    const maxY = grid.originY + grid.height - 3;
+    const cx = Math.max(minX, Math.min(maxX, rawX));
+    const cy = Math.max(minY, Math.min(maxY, rawY));
+    const snapped = snapWalkable(grid, cx, cy, 2);
+    this.targetX = snapped.x;
+    this.targetY = snapped.y;
+    this.targetValid = snapped.ok;
+  }
+
+  private spawnBurst(px: number, py: number, count: number, colors: string[]): void {
+    for (let i = 0; i < count; i++) {
+      const a = (i / count) * Math.PI * 2 + Math.random() * 0.4;
+      const spd = 28 + Math.random() * 95;
+      this.particles.push({
+        x: px,
+        y: py,
+        vx: Math.cos(a) * spd,
+        vy: Math.sin(a) * spd - 16,
+        life: 0,
+        maxLife: 0.35 + Math.random() * 0.4,
+        color: colors[i % colors.length]!,
+        size: 2 + (i % 3),
+      });
+    }
+  }
+
+  private updateHud(): void {
+    if (this.mode === "idle") {
+      this.hudBar.style.display = "none";
+      return;
+    }
+    this.hudBar.style.display = "block";
+    if (this.mode === "catapult_aim") {
+      const dist = Math.round(Math.hypot(this.targetX - this.catOriginX, this.targetY - this.catOriginY));
+      const badge = this.targetValid
+        ? `<span style="color:#4ade80">● VALID LANDING (${dist} tiles)</span>`
+        : `<span style="color:#f87171">● WATER / BLOCKED — Aim elsewhere!</span>`;
+      this.hudBar.innerHTML =
+        `🎯 <b>KAPPA HUMAN-CATAPULT</b> · ${badge}<br>` +
+        `<span style="color:#cbd5e1;font-weight:500">Move Mouse or WASD to Aim · <b>Click / SPACE</b> to LAUNCH! · <b>ESC</b> to Hop Off</span>`;
+    } else if (this.mode === "catapult_fly") {
+      const dist = Math.round(Math.hypot(this.flyToX - this.flyFromX, this.flyToY - this.flyFromY));
+      this.hudBar.innerHTML = `🚀 <b>AIRBORNE! KAPPA AIR-MAIL EXPRESS (${dist} tiles!)</b> · Hold onto your hat!!`;
+    } else if (this.mode === "cablecar") {
+      this.hudBar.innerHTML =
+        `🚠 <b>${this.rideLine?.name ?? "Kappa Cable Car"}</b> → <span style="color:#7dd3fc">${this.rideDestName}</span><br>` +
+        `<span style="color:#cbd5e1;font-weight:500">Enjoy the panoramic Gensokyo sky view! · Press <b>SPACE / ESC</b> to hop off early</span>`;
+    } else if (this.mode === "gap_warp") {
+      this.hudBar.innerHTML = `🌀 <b>Stepping through Yukari's Boundary Gap</b> → ${this.gapDestName}...`;
+    }
+  }
+
+  tick(dt: number, now: number, grid: TownGrid): void {
+    // Update particles & shockwave rings
+    for (let i = this.particles.length - 1; i >= 0; i--) {
+      const p = this.particles[i]!;
+      p.life += dt;
+      if (p.life >= p.maxLife) {
+        this.particles.splice(i, 1);
+        continue;
+      }
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.vy += 110 * dt;
+    }
+    for (let i = this.rings.length - 1; i >= 0; i--) {
+      const r = this.rings[i]!;
+      r.age += dt;
+      if (r.age >= r.maxAge) this.rings.splice(i, 1);
+    }
+
+    if (this.mode === "catapult_aim") {
+      let changed = false;
+      if (this.keysHeld.has("a") || this.keysHeld.has("arrowleft")) {
+        this.aimAngle += dt * 1.9;
+        changed = true;
+      }
+      if (this.keysHeld.has("d") || this.keysHeld.has("arrowright")) {
+        this.aimAngle -= dt * 1.9;
+        changed = true;
+      }
+      if (this.keysHeld.has("w") || this.keysHeld.has("arrowup")) {
+        this.aimDist = Math.min(34, this.aimDist + dt * 18);
+        changed = true;
+      }
+      if (this.keysHeld.has("s") || this.keysHeld.has("arrowdown")) {
+        this.aimDist = Math.max(5, this.aimDist - dt * 18);
+        changed = true;
+      }
+      if (changed) {
+        this.recomputeAimTarget(grid);
+        this.updateHud();
+      }
+    } else if (this.mode === "catapult_fly") {
+      const u = Math.min(1, (now - this.flyStartAt) / this.flyDurMs);
+      this.flyCurX = this.flyFromX + (this.flyToX - this.flyFromX) * u;
+      this.flyCurY = this.flyFromY + (this.flyToY - this.flyFromY) * u;
+      this.flyCurZ = 4 * this.flyPeakPx * u * (1 - u);
+      this.flySpin = u * Math.PI * 4.5;
+
+      // Spawn airborne starlight & steam contrail behind flying player
+      if (Math.random() < 0.72) {
+        const pt = tileToPx(this.flyCurX, this.flyCurY, grid);
+        this.particles.push({
+          x: pt.px + (Math.random() - 0.5) * 6,
+          y: pt.py - this.flyCurZ + (Math.random() - 0.5) * 6,
+          vx: (Math.random() - 0.5) * 14,
+          vy: 8 + Math.random() * 14,
+          life: 0,
+          maxLife: 0.45,
+          color: Math.random() < 0.5 ? "#fef08a" : "#7dd3fc",
+          size: 3,
+        });
+      }
+
+      if (u >= 1) {
+        const dist = Math.round(Math.hypot(this.flyToX - this.flyFromX, this.flyToY - this.flyFromY));
+        const isRecord = dist > this.bestFlightTiles;
+        if (isRecord) this.bestFlightTiles = dist;
+        const landPx = tileToPx(this.flyToX, this.flyToY, grid);
+        this.spawnBurst(landPx.px, landPx.py, 26, ["#fef08a", "#f9a8d4", "#7dd3fc", "#ffffff"]);
+        this.rings.push({ px: landPx.px, py: landPx.py, age: 0, maxAge: 0.65, color: "#fde047" });
+        this.rings.push({ px: landPx.px, py: landPx.py, age: 0.1, maxAge: 0.75, color: "#f472b6" });
+        this.shakeUntil = now + 200;
+        this.shakeMag = 5.5;
+        playSfx("land");
+        this.mode = "idle";
+        this.hudBar.style.display = "none";
+        const msg = isRecord
+          ? `🎯 Bullseye! ${dist}-tile Kappa Air-Mail Flight! (New Record!)`
+          : `🎯 Safe Landing! ${dist}-tile Kappa Catapult Flight!`;
+        this.cb.onArrive(this.flyToX, this.flyToY, "catapult", msg);
+      }
+    } else if (this.mode === "cablecar") {
+      if (this.rideSegIdx < this.rideWaypoints.length - 1) {
+        const a = this.rideWaypoints[this.rideSegIdx]!;
+        const b = this.rideWaypoints[this.rideSegIdx + 1]!;
+        const segLen = Math.max(1, Math.hypot(b.x - a.x, b.y - a.y));
+        const speedTilesPerSec = 9.5;
+        this.rideSegT += (speedTilesPerSec / segLen) * dt;
+        if (this.rideSegT >= 1) {
+          this.rideSegIdx++;
+          this.rideSegT = 0;
+        }
+        if (this.rideSegIdx >= this.rideWaypoints.length - 1) {
+          // Arrived at destination cable car deck!
+          this.mode = "idle";
+          this.hudBar.style.display = "none";
+          playSfx("cablecar");
+          const landPx = tileToPx(this.rideDropX, this.rideDropY, grid);
+          this.rings.push({ px: landPx.px, py: landPx.py, age: 0, maxAge: 0.5, color: "#38bdf8" });
+          this.cb.onArrive(this.rideDropX, this.rideDropY, "cablecar", `🚠 Arrived at ${this.rideDestName}!`);
+        } else {
+          const curA = this.rideWaypoints[this.rideSegIdx]!;
+          const curB = this.rideWaypoints[this.rideSegIdx + 1]!;
+          this.rideCurX = curA.x + (curB.x - curA.x) * this.rideSegT;
+          this.rideCurY = curA.y + (curB.y - curA.y) * this.rideSegT;
+        }
+      }
+    } else if (this.mode === "gap_warp") {
+      const p = Math.min(1, (now - this.gapStartAt) / this.gapDurMs);
+      if (p >= 1) {
+        this.mode = "idle";
+        this.hudBar.style.display = "none";
+        const landPx = tileToPx(this.gapToX, this.gapToY, grid);
+        this.spawnBurst(landPx.px, landPx.py, 20, ["#c084fc", "#f43f5e", "#fef08a"]);
+        this.rings.push({ px: landPx.px, py: landPx.py, age: 0, maxAge: 0.6, color: "#c084fc" });
+        this.cb.onArrive(this.gapToX, this.gapToY, "gap", `🌀 Emerged at ${this.gapDestName}!`);
+      }
+    }
+  }
+
+  /** Render ALL elevated cables, swaying ambient & player gondolas, catapult aiming arc, airborne player & bursts! */
+  drawOverWorld(
+    ctx: CanvasRenderingContext2D,
+    now: number,
+    view: ViewRect,
+    grid: TownGrid,
+    sprites: SpriteBank,
+    playerSprite: string,
+    playerDir: Dir,
+    playerName: string,
+  ): void {
+    const t = now * 0.001;
+    ctx.save();
+
+    // 1. ALWAYS-RUNNING AERIAL KAPPA STEAM CABLE CAR LINES & AMBIENT GONDOLAS!
+    const CABLE_H = 68; // Pulley wheel height above tower base
+    for (let li = 0; li < CABLE_LINES.length; li++) {
+      const line = CABLE_LINES[li]!;
+      const pts = line.stations.map((s) => tileToPx(s.x, s.y, grid));
+
+      // Draw ground shadow cable + suspended twin steel cables with subtle catenary sag
+      for (let i = 0; i < pts.length - 1; i++) {
+        const a = pts[i]!;
+        const b = pts[i + 1]!;
+        const minX = Math.min(a.px, b.px) - 40;
+        const maxX = Math.max(a.px, b.px) + 40;
+        const minY = Math.min(a.py, b.py) - CABLE_H - 40;
+        const maxY = Math.max(a.py, b.py) + 40;
+        if (maxX < view.minX || minX > view.maxX || maxY < view.minY || minY > view.maxY) continue;
+
+        const mx = (a.px + b.px) * 0.5;
+        const my = (a.py + b.py) * 0.5;
+        // Faint ground shadow of the cable
+        ctx.strokeStyle = "rgba(15, 23, 42, 0.14)";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(a.px, a.py - 4);
+        ctx.quadraticCurveTo(mx, my + 8, b.px, b.py - 4);
+        ctx.stroke();
+
+        // Twin overhead steel cables (upper & lower return line)
+        ctx.strokeStyle = "rgba(30, 41, 59, 0.85)";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(a.px, a.py - CABLE_H);
+        ctx.quadraticCurveTo(mx, my - CABLE_H + 14, b.px, b.py - CABLE_H);
+        ctx.stroke();
+
+        ctx.strokeStyle = "rgba(148, 163, 184, 0.65)";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(a.px, a.py - CABLE_H + 4);
+        ctx.quadraticCurveTo(mx, my - CABLE_H + 18, b.px, b.py - CABLE_H + 4);
+        ctx.stroke();
+
+        // Always-running ambient swaying Kappa Gondola Cabin gliding back & forth on each span!
+        const pingPong = 0.5 - 0.5 * Math.cos(t * (0.28 + li * 0.05) + i * 2.1 + li * 1.4);
+        const gx = a.px + (b.px - a.px) * pingPong;
+        const sag = 4 * 14 * pingPong * (1 - pingPong);
+        const gyBase = a.py + (b.py - a.py) * pingPong;
+        const gyCabin = gyBase - CABLE_H + sag + 22;
+        if (gx + 40 >= view.minX && gx - 40 <= view.maxX && gyBase + 30 >= view.minY && gyCabin - 40 <= view.maxY) {
+          // Gondola shadow on ground far below
+          ctx.fillStyle = "rgba(15, 23, 42, 0.2)";
+          ctx.beginPath();
+          ctx.ellipse(gx, gyBase - 2, 14, 6, 0, 0, Math.PI * 2);
+          ctx.fill();
+          const sway = Math.sin(t * 2.4 + i + li) * 0.06;
+          drawGondolaCabin(ctx, gx, gyCabin, sway, now, line.color);
+        }
+      }
+    }
+
+    // 2. PLAYER-RIDDEN KAPPA GONDOLA CABIN!
+    if (this.mode === "cablecar" && this.rideLine) {
+      const curPx = tileToPx(this.rideCurX, this.rideCurY, grid);
+      const sag = 4 * 14 * this.rideSegT * (1 - this.rideSegT);
+      const cabinY = curPx.py - CABLE_H + sag + 22;
+      // Ground shadow
+      ctx.fillStyle = "rgba(15, 23, 42, 0.28)";
+      ctx.beginPath();
+      ctx.ellipse(curPx.px, curPx.py - 2, 16, 7, 0, 0, Math.PI * 2);
+      ctx.fill();
+      const sway = Math.sin(t * 3.1) * 0.08;
+      drawGondolaCabin(ctx, curPx.px, cabinY, sway, now, "#facc15", {
+        sprites,
+        sprite: playerSprite,
+        dir: Dir.Down,
+        name: playerName,
+      });
+    }
+
+    // 3. KAPPA CATAPULT REAL-TIME 3D PARABOLIC AIMING ARC & LANDING RETICLE!
+    if (this.mode === "catapult_aim") {
+      const p0 = tileToPx(this.catOriginX, this.catOriginY, grid);
+      const p1 = tileToPx(this.targetX, this.targetY, grid);
+      const dist = Math.hypot(this.targetX - this.catOriginX, this.targetY - this.catOriginY);
+      const peakPx = Math.min(240, 88 + dist * 4.6);
+
+      // Draw player sitting snugly inside the quilted red-and-cream cedar launch spoon!
+      sprites.drawCharacter(ctx, playerSprite, p0.px + 10, p0.py - 26, Dir.Down, false, 0, 0, 0, true, false);
+
+      // Rotating golden compass dial around catapult base
+      ctx.strokeStyle = "rgba(15, 23, 42, 0.55)";
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.arc(p0.px, p0.py, 26, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.strokeStyle = "rgba(250, 204, 21, 0.9)";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(p0.px, p0.py, 26, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Ground projection line (crisp dotted line from catapult to landing target)
+      ctx.strokeStyle = this.targetValid ? "rgba(22, 163, 74, 0.55)" : "rgba(220, 38, 38, 0.55)";
+      ctx.lineWidth = 2;
+      ctx.setLineDash([5, 5]);
+      ctx.beginPath();
+      ctx.moveTo(p0.px, p0.py);
+      ctx.lineTo(p1.px, p1.py);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Continuous subtle 3D parabolic ribbon + dark-outlined marching glowing orbs!
+      ctx.strokeStyle = "rgba(15, 23, 42, 0.35)";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      for (let s = 0; s <= 24; s++) {
+        const u = s / 24;
+        const ax = p0.px + (p1.px - p0.px) * u;
+        const ay = p0.py + (p1.py - p0.py) * u - 4 * peakPx * u * (1 - u) - 18;
+        if (s === 0) ctx.moveTo(ax, ay);
+        else ctx.lineTo(ax, ay);
+      }
+      ctx.stroke();
+
+      const dots = 22;
+      const scroll = (t * 1.4) % 1;
+      for (let i = 0; i < dots; i++) {
+        const u = (i + scroll) / dots;
+        if (u > 1) continue;
+        const ax = p0.px + (p1.px - p0.px) * u;
+        const ay = p0.py + (p1.py - p0.py) * u;
+        const az = 4 * peakPx * u * (1 - u);
+        const r = 3.0 + Math.sin(u * Math.PI) * 2.2;
+        ctx.fillStyle = "rgba(15, 23, 42, 0.78)";
+        ctx.beginPath();
+        ctx.arc(ax, ay - az - 18, r + 1.3, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = this.targetValid
+          ? (i % 2 === 0 ? "#fde047" : "#2dd4bf")
+          : "#f87171";
+        ctx.beginPath();
+        ctx.arc(ax, ay - az - 18, r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Pulsing Landing Target Reticle on the ground with crisp dark contrast ring!
+      const pulse = 1 + 0.14 * Math.sin(t * 7);
+      const retCol = this.targetValid ? "#22c55e" : "#ef4444";
+      ctx.fillStyle = this.targetValid ? "rgba(34, 197, 94, 0.28)" : "rgba(239, 68, 68, 0.28)";
+      ctx.beginPath();
+      ctx.ellipse(p1.px, p1.py, 19 * pulse, 12 * pulse, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = "rgba(15, 23, 42, 0.75)";
+      ctx.lineWidth = 4.5;
+      ctx.beginPath();
+      ctx.ellipse(p1.px, p1.py, 17 * pulse, 10.5 * pulse, 0, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.strokeStyle = retCol;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.ellipse(p1.px, p1.py, 17 * pulse, 10.5 * pulse, 0, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Crosshair ticks
+      ctx.beginPath();
+      ctx.moveTo(p1.px - 23, p1.py); ctx.lineTo(p1.px - 10, p1.py);
+      ctx.moveTo(p1.px + 10, p1.py); ctx.lineTo(p1.px + 23, p1.py);
+      ctx.moveTo(p1.px, p1.py - 16); ctx.lineTo(p1.px, p1.py - 6);
+      ctx.moveTo(p1.px, p1.py + 6); ctx.lineTo(p1.px, p1.py + 16);
+      ctx.stroke();
+
+      // Compact floating distance pill right above landing target
+      const tag = this.targetValid ? `🎯 ${Math.round(dist)}t · FIRE!` : `✖ BLOCKED`;
+      ctx.font = "bold 9px system-ui, sans-serif";
+      const tw = ctx.measureText(tag).width + 10;
+      ctx.fillStyle = "rgba(15, 23, 42, 0.88)";
+      ctx.fillRect(Math.round(p1.px - tw / 2), Math.round(p1.py - 30), Math.round(tw), 14);
+      ctx.fillStyle = this.targetValid ? "#86efac" : "#fca5a5";
+      ctx.textAlign = "center";
+      ctx.fillText(tag, Math.round(p1.px), Math.round(p1.py - 20));
+      ctx.textAlign = "start";
+    }
+
+    // 4. AIRBORNE PARABOLIC CATAPULT FLIGHT RENDERING (HIGH ALTITUDE + SPIN + GROUND SHADOW + WIND!)
+    if (this.mode === "catapult_fly") {
+      const pt = tileToPx(this.flyCurX, this.flyCurY, grid);
+      const u = Math.min(1, (now - this.flyStartAt) / this.flyDurMs);
+      const altFrac = Math.sin(u * Math.PI); // 0 at ground, 1 at peak apex
+
+      // Shrinking ground shadow gliding across rivers, roofs, and trees far below!
+      const shScale = Math.max(0.38, 1 - altFrac * 0.55);
+      ctx.fillStyle = `rgba(15, 23, 42, ${0.34 - altFrac * 0.14})`;
+      ctx.beginPath();
+      ctx.ellipse(pt.px, pt.py + 2, 12 * shScale, 6 * shScale, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Faint pulsing target ring ahead so you can watch yourself zero in on the bullseye!
+      const dst = tileToPx(this.flyToX, this.flyToY, grid);
+      ctx.strokeStyle = "rgba(254, 240, 138, 0.55)";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.ellipse(dst.px, dst.py, 14 * (1 - u * 0.4), 8 * (1 - u * 0.4), 0, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Perspective-scaled spinning airborne player!
+      const airScale = 1 + altFrac * 0.58;
+      const airY = pt.py - this.flyCurZ;
+
+      // Glowing golden-cyan flight aura behind airborne player
+      const aura = ctx.createRadialGradient(pt.px, airY - 12, 3, pt.px, airY - 12, 26 * airScale);
+      aura.addColorStop(0, "rgba(254, 240, 138, 0.48)");
+      aura.addColorStop(0.6, "rgba(56, 189, 248, 0.2)");
+      aura.addColorStop(1, "rgba(56, 189, 248, 0)");
+      ctx.fillStyle = aura;
+      ctx.fillRect(pt.px - 44, airY - 56, 88, 88);
+
+      // Dynamic wind speedlines around airborne character
+      const angle = Math.atan2(dst.py - pt.py, dst.px - pt.px);
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.72)";
+      ctx.lineWidth = 1.5;
+      for (let k = -1; k <= 1; k++) {
+        const perpX = -Math.sin(angle) * k * 9;
+        const perpY = Math.cos(angle) * k * 9;
+        const sx = pt.px + perpX - Math.cos(angle) * 10;
+        const sy = airY - 10 + perpY - Math.sin(angle) * 10;
+        ctx.beginPath();
+        ctx.moveTo(sx, sy);
+        ctx.lineTo(sx - Math.cos(angle) * 16, sy - Math.sin(angle) * 16);
+        ctx.stroke();
+      }
+
+      // Draw spinning airborne Touhou character!
+      ctx.save();
+      ctx.translate(Math.round(pt.px), Math.round(airY - 10));
+      ctx.rotate(this.flySpin);
+      ctx.scale(airScale, airScale);
+      sprites.drawCharacter(ctx, playerSprite, 0, 12, playerDir, true, Math.floor(now / 90) & 1, 0, 0, false, false);
+      ctx.restore();
+    }
+
+    // 5. YUKARI BOUNDARY GAP SWIRL-WARP ANIMATION!
+    if (this.mode === "gap_warp") {
+      const p = Math.min(1, (now - this.gapStartAt) / this.gapDurMs);
+      const isOut = p < 0.5;
+      const localP = isOut ? p * 2 : (p - 0.5) * 2;
+      const pt = isOut ? tileToPx(this.gapFromX, this.gapFromY, grid) : tileToPx(this.gapToX, this.gapToY, grid);
+      const sc = isOut ? Math.max(0.05, 1 - localP) : Math.max(0.05, localP);
+
+      // Swirling crimson-violet boundary portal
+      const r = 18 + Math.sin(localP * Math.PI) * 14;
+      const g = ctx.createRadialGradient(pt.px, pt.py - 8, 2, pt.px, pt.py - 8, r);
+      g.addColorStop(0, "rgba(15, 5, 30, 0.92)");
+      g.addColorStop(0.65, "rgba(192, 132, 252, 0.72)");
+      g.addColorStop(1, "rgba(225, 29, 72, 0)");
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(pt.px, pt.py - 8, r, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.save();
+      ctx.translate(pt.px, pt.py - 8);
+      ctx.rotate(localP * Math.PI * 3);
+      ctx.scale(sc, sc);
+      sprites.drawCharacter(ctx, playerSprite, 0, 10, Dir.Down, false, 0, 0, 0, false, false);
+      ctx.restore();
+    }
+
+    // 6. BURST PARTICLES & LANDING SHOCKWAVE RINGS!
+    for (let i = 0; i < this.rings.length; i++) {
+      const r = this.rings[i]!;
+      if (r.age < 0) continue;
+      const f = r.age / r.maxAge;
+      ctx.strokeStyle = r.color;
+      ctx.globalAlpha = Math.max(0, 1 - f);
+      ctx.lineWidth = 3 * (1 - f) + 1;
+      ctx.beginPath();
+      ctx.ellipse(r.px, r.py, 8 + f * 38, 5 + f * 22, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+
+    for (let i = 0; i < this.particles.length; i++) {
+      const p = this.particles[i]!;
+      ctx.globalAlpha = Math.max(0, 1 - p.life / p.maxLife);
+      ctx.fillStyle = p.color;
+      ctx.fillRect(Math.round(p.x), Math.round(p.y), p.size, p.size);
+    }
+    ctx.globalAlpha = 1;
+    ctx.restore();
+  }
+}

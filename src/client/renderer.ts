@@ -10,6 +10,7 @@ import { LocalPlayer } from "./player";
 import { SkinDef, SpriteBank, SpriteRef, WorldEntityDef } from "./sprites";
 import { TileMapRenderer } from "./tilemap";
 import { drawOutdoorOverFx, drawOutdoorUnderFx } from "./outdoor_fx";
+import type { TransportController } from "./transport";
 
 interface CharSlot {
   px: number;
@@ -437,11 +438,12 @@ export class TownRenderer {
     editMode: boolean;
     hoverTile: Vec2 | null;
     selectedEntityId: string | null;
+    transport?: TransportController | null;
   }): void {
     const {
       now, dt, simMs, rttMs, jitterMs, slowLine, grid, groundImg, tilemap, interior, sprites, skins, worldVersion,
       buildingList, objectList, entities, local, renderX, renderY,
-      myName, mySkinIdx, myVehicle, myTyping, mySitting, dialogueOpen, editMode, hoverTile, selectedEntityId,
+      myName, mySkinIdx, myVehicle, myTyping, mySitting, dialogueOpen, editMode, hoverTile, selectedEntityId, transport,
     } = opts;
 
     const tDraw0 = this.perfOn ? performance.now() : 0;
@@ -480,12 +482,17 @@ export class TownRenderer {
     this.bubbleBudget = NEW_BUBBLES_PER_FRAME;
     if ((this.frameNo & 127) === 0) this.sweepChatBubbles();
 
-    // Inline tileToPixel for local target (zero Vec2 allocation)
+    // Inline tileToPixel for local target (zero Vec2 allocation); follow active transport camera when airborne/riding
+    const tCam = !interior && transport ? transport.getCameraTarget() : null;
+    const camTileX = tCam ? tCam.x : renderX;
+    const camTileY = tCam ? tCam.y : renderY;
     const targetPxX = (renderX + 0.5 - originX) * ts;
     const targetPxY = (maxY - renderY + 0.5) * ts;
-    const camAlpha = 1 - Math.exp(-dt * 8);
-    this.cam.x += (targetPxX - this.cam.x) * camAlpha;
-    this.cam.y += (targetPxY - this.cam.y) * camAlpha;
+    const camTargetPxX = (camTileX + 0.5 - originX) * ts;
+    const camTargetPxY = (maxY - camTileY + 0.5) * ts;
+    const camAlpha = 1 - Math.exp(-dt * (tCam ? 10 : 8));
+    this.cam.x += (camTargetPxX - this.cam.x) * camAlpha;
+    this.cam.y += (camTargetPxY - this.cam.y) * camAlpha;
 
     const vw = this.vw;
     const vh = this.vh;
@@ -513,10 +520,11 @@ export class TownRenderer {
       ctx.fillRect(0, 0, vw, vh);
     }
 
-    // Direct world transform without per-frame ctx.save()/restore(), snapped to physical pixels for smooth panning
+    // Direct world transform without per-frame ctx.save()/restore(), snapped to physical pixels (+ impact shake)
+    const shake = !interior && transport ? transport.getShakeOffset(now) : { sx: 0, sy: 0 };
     const worldScale = dpr * zoom;
-    const worldTx = Math.round((vw / 2 - this.cam.x * zoom) * dpr);
-    const worldTy = Math.round((vh / 2 - this.cam.y * zoom) * dpr);
+    const worldTx = Math.round((vw / 2 - this.cam.x * zoom + shake.sx) * dpr);
+    const worldTy = Math.round((vh / 2 - this.cam.y * zoom + shake.sy) * dpr);
     ctx.setTransform(worldScale, 0, 0, worldScale, worldTx, worldTy);
 
     const zone: BakedZone | null = interior && this.interiorRenderer ? this.interiorRenderer.zoneFor(interior) : null;
@@ -692,24 +700,28 @@ export class TownRenderer {
     }
     this.labelCutoffSq = this.computeLabelCutoff();
 
-    const lc = this.allocChar();
-    lc.px = targetPxX;
-    lc.py = targetPxY;
-    lc.sprite = skins[mySkinIdx % skinCount]?.sprite ?? "characters/player.png";
-    lc.dir = local.dir;
-    lc.moving = local.moving;
-    lc.parity = local.stepParity;
-    lc.phase = local.stepProgress;
-    lc.name = myName;
-    lc.chat = now < local.chatUntil ? local.chatText : "";
-    lc.isLocal = true;
-    lc.isNpc = false;
-    lc.talking = dialogueOpen;
-    lc.thought = myTyping;
-    lc.vehicle = myVehicle;
-    lc.sitting = mySitting;
-    lc.scale = 1;
-    lc.distSq = 0;
+    const hideLocal = !interior && Boolean(transport?.hidesGroundPlayer());
+    const mySpritePath = skins[mySkinIdx % skinCount]?.sprite ?? "characters/player.png";
+    if (!hideLocal) {
+      const lc = this.allocChar();
+      lc.px = targetPxX;
+      lc.py = targetPxY;
+      lc.sprite = mySpritePath;
+      lc.dir = local.dir;
+      lc.moving = local.moving;
+      lc.parity = local.stepParity;
+      lc.phase = local.stepProgress;
+      lc.name = myName;
+      lc.chat = now < local.chatUntil ? local.chatText : "";
+      lc.isLocal = true;
+      lc.isNpc = false;
+      lc.talking = dialogueOpen;
+      lc.thought = myTyping;
+      lc.vehicle = myVehicle;
+      lc.sitting = mySitting;
+      lc.scale = 1;
+      lc.distSq = 0;
+    }
 
     // Unified 3/4 bottom-baseline Y-sorting using pooled DrawItems & spatial chunk culling
     this.drawCount = 0;
@@ -877,6 +889,7 @@ export class TownRenderer {
       this.interiorRenderer.drawStationBadges(ctx, interior, now);
     } else if (!interior) {
       drawOutdoorOverFx(ctx, now, view, grid, pool, count);
+      transport?.drawOverWorld(ctx, now, view, grid, sprites, mySpritePath, local.dir, myName);
     }
 
     // Nameplates first (all from the shared atlas texture -> batched), then speech bubbles on top
