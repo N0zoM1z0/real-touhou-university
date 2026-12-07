@@ -8,6 +8,10 @@ const IMPORTERS: Record<string, () => Promise<{ createArtPack(): ArtPack }>> = {
   boundaryhall: () => import("./boundaryhall"),
   mistylibrary: () => import("./mistylibrary"),
   eientei: () => import("./eientei"),
+  villagehalls: () => import("./village_halls"),
+  sanctuary: () => import("./sanctuary"),
+  workshops: () => import("./workshops"),
+  phantasm: () => import("./phantasm"),
   mit10: () => import("./mit10"),
 };
 

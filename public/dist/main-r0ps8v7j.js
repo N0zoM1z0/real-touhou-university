@@ -1,2 +1,0 @@
-import{Ca as x}from"./main-j6cbvxyj.js";var G={boundaryhall:()=>import("./boundaryhall-4mzzzwqr.js"),mistylibrary:()=>import("./mistylibrary-xjdhdvhj.js"),eientei:()=>import("./eientei-vvcny6mp.js"),mit10:()=>import("./mit10-dt8zhedz.js")},A=new Map,z=new Map;function H(f){return A.get(f)??null}function J(f){let B=A.get(f);if(B)return Promise.resolve(B);let q=z.get(f);if(!q){let C=G[f];q=C?C().then((F)=>{let D=F.createArtPack();return A.set(f,D),D}).catch(()=>{return z.delete(f),null}):Promise.resolve(null),z.set(f,q)}return q}
-export{H as F,J as G};

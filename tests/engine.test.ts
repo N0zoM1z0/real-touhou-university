@@ -41,6 +41,10 @@ import { AMBIENT_PRESET_NAMES } from "../src/client/ambient";
 import { BOUNDARYHALL_SPRITES } from "../src/client/interiorart/boundaryhall";
 import { MISTYLIBRARY_SPRITES } from "../src/client/interiorart/mistylibrary";
 import { EIENTEI_SPRITES } from "../src/client/interiorart/eientei";
+import { VILLAGEHALLS_SPRITES } from "../src/client/interiorart/village_halls";
+import { SANCTUARY_SPRITES } from "../src/client/interiorart/sanctuary";
+import { WORKSHOPS_SPRITES } from "../src/client/interiorart/workshops";
+import { PHANTASM_SPRITES } from "../src/client/interiorart/phantasm";
 import { MIT10_SPRITES } from "../src/client/interiorart/mit10";
 import { SpatialHash } from "../src/shared/spatial";
 import { getTileCode, setTileCode, TILE_BY_CODE, TileMapData } from "../src/shared/tiles";
@@ -1046,7 +1050,7 @@ describe("11. Enterable Building Interiors & Multiplayer Activities", () => {
     p2.texts.length = 0;
     room.onMessage(
       p2.sock,
-      JSON.stringify({ t: "hello", name: "Reimu", roomId: "tengu_press", x: 7, y: 4, dir: Dir.Right, returnX: 39, returnY: 13 })
+      JSON.stringify({ t: "hello", name: "Reimu", roomId: "tengu_press", x: 7, y: 4, dir: Dir.Right, returnX: 38, returnY: 13 })
     );
     const p2Room = p2.texts.map((s) => JSON.parse(s)).find((m) => m.t === "room");
     expect(p2Room?.roomId).toBe("tengu_press");
@@ -1064,7 +1068,7 @@ describe("11. Enterable Building Interiors & Multiplayer Activities", () => {
     room.onMessage(p2.sock, JSON.stringify({ t: "exit" }));
     const p2Exit = p2.texts.map((s) => JSON.parse(s)).find((m) => m.t === "room");
     expect(p2Exit?.roomId).toBe("outside");
-    expect(Math.max(Math.abs(p2Exit.x - 39), Math.abs(p2Exit.y - 13))).toBeLessThanOrEqual(4);
+    expect(Math.max(Math.abs(p2Exit.x - 38), Math.abs(p2Exit.y - 13))).toBeLessThanOrEqual(4);
   });
 
   test("vehicles ride faster outdoors without correction, strip flags indoors, and cross-map navigation finds river-crossing routes", () => {
@@ -2529,6 +2533,10 @@ describe("17. Multi-zone interiors (MIT Building 10 complex)", () => {
       boundaryhall: BOUNDARYHALL_SPRITES,
       mistylibrary: MISTYLIBRARY_SPRITES,
       eientei: EIENTEI_SPRITES,
+      villagehalls: VILLAGEHALLS_SPRITES,
+      sanctuary: SANCTUARY_SPRITES,
+      workshops: WORKSHOPS_SPRITES,
+      phantasm: PHANTASM_SPRITES,
       mit10: MIT10_SPRITES,
     };
     for (const def of INTERIORS) {
@@ -2795,17 +2803,27 @@ describe("17. Multi-zone interiors (MIT Building 10 complex)", () => {
     expect(inside.events().some((e) => e.t === "chat" && e.id === guide.id)).toBe(true);
   });
 
-  test("seatless interiors strip the sitting flag and rejected enters resync full view", () => {
-    let now = 4_000_000;
-    const room = new TownRoomEngine(REAL_WORLD, { ...REAL_CONFIG, wanderingNpcs: [] }, {}, () => now);
-    const legacy = INTERIORS.find((d) => d.id === "tengu_press")!;
-    const l = sockModel();
-    const sl = room.onOpen(l.sock);
-    stand(sl, legacy.returnDoor.x, legacy.returnDoor.y);
-    room.onMessage(l.sock, JSON.stringify({ t: "enter", buildingId: legacy.buildingId }));
-    now += 1000;
-    room.onMessage(l.sock, encodePos(sl.x, sl.y, Dir.Down, FLAG_SITTING));
-    expect((sl.flags & FLAG_SITTING) === 0).toBe(true);
+  test("seatless interiors strip the sitting flag and rejected enters resync full view", async () => {
+    const { registerInteriors } = await import("../src/shared/interiors");
+    const original = [...INTERIORS];
+    try {
+      const seatless = original.map((d) =>
+        d.id === "tengu_press" ? { ...d, props: (d.props ?? []).map(({ seats: _s, ...rest }) => rest) } : d
+      );
+      registerInteriors(seatless);
+      let now = 4_000_000;
+      const room = new TownRoomEngine(REAL_WORLD, { ...REAL_CONFIG, wanderingNpcs: [] }, {}, () => now);
+      const legacy = INTERIORS.find((d) => d.id === "tengu_press")!;
+      const l = sockModel();
+      const sl = room.onOpen(l.sock);
+      stand(sl, legacy.returnDoor.x, legacy.returnDoor.y);
+      room.onMessage(l.sock, JSON.stringify({ t: "enter", buildingId: legacy.buildingId }));
+      now += 1000;
+      room.onMessage(l.sock, encodePos(sl.x, sl.y, Dir.Down, FLAG_SITTING));
+      expect((sl.flags & FLAG_SITTING) === 0).toBe(true);
+    } finally {
+      registerInteriors(original);
+    }
   });
 
   test("a rejected enter/portal resyncs the client's whole view (optimistic clients cleared it)", () => {

@@ -694,33 +694,61 @@ def build_interiors() -> list[dict]:
         ],
     ))
 
-    # 5. SEVEN-DAY ELEMENTAL LABORATORY
+    # 5. SEVEN-DAY ELEMENTAL LABORATORY (Expanded 18x12 HD "workshops" Art Pack — Marisa's Witch Cottage!)
     rooms.append(make_room(
         room_id="seven_day_lab",
         building_id="bldg_seven_day",
         title="Seven-Day Elemental Laboratory",
         door_label="Seven-Day Lab",
-        subtitle="School of Magic Theory & Applied Prototyping",
+        subtitle="Marisa's Forest-of-Magic Spellcraft Lab · Golden Star-Pentacle & Mini-Hakkero Calibrator",
         theme="lab",
         ambient="hall",
+        art="workshops",
         return_door={"x": -31, "y": 18},
-        spawn={"x": 8, "y": 2},
+        spawn={"x": 9, "y": 2},
         layout=[
-            "##################",
-            "#BB..TT....TT..BB#",
-            "#................#",
-            "#..TT..RRRR..TT..#",
-            "#......R..R......#",
-            "#..C...RRRR...C..#",
-            "#................#",
-            "#..BB........BB..#",
-            "#######DDDD#######",
+            "##################",  # y=11 north witch cottage wall (forest windows, grimoire shelf, mushrooms)
+            "##################",  # y=10 north wall lower
+            "#................#",  # y=9  north aisle
+            "#..XX..X..X..XX..#",  # y=8  hakkero bench (W), cauldrons, hakkero bench (E)
+            "#................#",  # y=7  open floor
+            "#..X..RRRRRR..X..#",  # y=6  book pile (W) + star magic circle carpet + broom rack (E)
+            "#.....RRRRRR.....#",  # y=5  star magic circle center
+            "#.....RRRRRR.....#",  # y=4  star magic circle lower
+            "#..XX........XX..#",  # y=3  star-velvet witch benches (sitable!)
+            "#................#",  # y=2  entry floor
+            "#................#",  # y=1  threshold
+            "#######DDDD#######",  # y=0  exit doors
+        ],
+        custom_props=[
+            {"id": "sd_hakkero_w", "sprite": "witch_hakkero_bench", "x": 3, "y": 8, "w": 2, "h": 1, "blocks": True,
+             "interact": {"speaker": "Mini-Hakkero Calibration Workbench", "facts": [
+                 "Scorch marks around the octagonal furnace read: 'Attempt #9 — Master Spark output exceeded syllabus ceiling, ze!'"
+             ]}},
+            {"id": "sd_cauldron_w", "sprite": "witch_cauldron", "x": 7, "y": 8, "w": 1, "h": 1, "blocks": True,
+             "interact": {"speaker": "Forest-of-Magic Glowing Brew", "facts": [
+                 "Simmering with luminescent blue mushrooms collected near Alice's house. Smells faintly like ozone and starlight."
+             ]}},
+            {"id": "sd_cauldron_e", "sprite": "witch_cauldron", "x": 10, "y": 8, "w": 1, "h": 1, "blocks": True},
+            {"id": "sd_hakkero_e", "sprite": "witch_hakkero_bench", "x": 13, "y": 8, "w": 2, "h": 1, "blocks": True},
+            {"id": "sd_books", "sprite": "witch_book_pile", "x": 3, "y": 6, "w": 1, "h": 1, "blocks": True,
+             "interact": {"speaker": "Precariously Stacked 'Borrowed' Grimoires", "facts": [
+                 "Every single volume has a Voile Library call slip stamped 'OVERDUE — PLEASE RETURN IMMEDIATELY (P.K.)'."
+             ]}},
+            {"id": "sd_broom", "sprite": "witch_broom_rack", "x": 14, "y": 6, "w": 1, "h": 1, "blocks": True,
+             "interact": {"speaker": "Marisa's Starlight Broom", "facts": [
+                 "Freshly waxed bamboo bristles sprouting tiny glowing Forest-of-Magic spores along the tail."
+             ]}},
+            {"id": "sd_bench_w", "sprite": "witch_bench", "x": 3, "y": 3, "w": 2, "h": 1, "blocks": True,
+             "seats": [{"x": 3.15, "y": 3, "dir": 0}, {"x": 4.15, "y": 3, "dir": 0}]},
+            {"id": "sd_bench_e", "sprite": "witch_bench", "x": 13, "y": 3, "w": 2, "h": 1, "blocks": True,
+             "seats": [{"x": 13.15, "y": 3, "dir": 0}, {"x": 14.15, "y": 3, "dir": 0}]},
         ],
         stations=[
             {
                 "id": "lab_danmaku",
-                "x": 6,
-                "y": 6,
+                "x": 4,
+                "y": 7,
                 "kind": "tetris",
                 "label": "Mini-Hakkero Danmaku Practicum",
                 "icon": "★",
@@ -728,8 +756,8 @@ def build_interiors() -> list[dict]:
             },
             {
                 "id": "lab_trainer",
-                "x": 11,
-                "y": 6,
+                "x": 13,
+                "y": 7,
                 "kind": "ai_train",
                 "label": "Elemental & thXX Calibration Deck",
                 "icon": "⚡",
@@ -737,8 +765,8 @@ def build_interiors() -> list[dict]:
             },
             {
                 "id": "lab_whiteboard",
-                "x": 4,
-                "y": 4,
+                "x": 8,
+                "y": 7,
                 "kind": "whiteboard",
                 "label": "Reproducible Failure Chalkboard",
                 "icon": "✎",
@@ -751,14 +779,28 @@ def build_interiors() -> list[dict]:
                 "name": "Prof. Marisa",
                 "sprite": "characters/marisa.png",
                 "dialogue": "marisa.json",
-                "x": 13,
-                "y": 4,
-                "dir": 1,
+                "x": 6,
+                "y": 5,
+                "dir": 2,
                 "lines": [
                     "Step right up and test your dodging on my Master Spark simulator, ze!",
                     "Safety goggles are optional—starlight isn't!"
                 ],
-            }
+            },
+            {
+                "id": "in_alice",
+                "name": "Alice Margatroid",
+                "sprite": "characters/alice.png",
+                "dialogue": "alice.json",
+                "x": 12,
+                "y": 5,
+                "dir": 1,
+                "patrol": [{"x": 11, "y": 5}, {"x": 12, "y": 6}, {"x": 12, "y": 4}],
+                "lines": [
+                    "Marisa, if your cauldron melts one more Shanghai doll ribbon I am moving my workshop across Misty Lake.",
+                    "Still, the star-pentacle magic circle on the floor is surprisingly well calibrated."
+                ],
+            },
         ],
         initial_notes=[
             {"author": "Marisa", "text": "Lab Rule #1: If it sparkles and shakes the roof tiles, log the parameters!"},
@@ -768,33 +810,59 @@ def build_interiors() -> list[dict]:
         counter_label="Mini-Hakkero Runs",
     ))
 
-    # 6. KAPPA ENGINEERING WORKSHOP (Home of thXX Reconstruction & BYO thbgm.dat Terminal!)
+    # 6. KAPPA ENGINEERING WORKSHOP (Expanded 20x13 HD "workshops" Art Pack — Genbu Hydro Lab!)
     rooms.append(make_room(
         room_id="kappa_workshop",
         building_id="bldg_kappa_workshop",
         title="Kappa Engineering Workshop (KPE)",
         door_label="Kappa Workshop",
-        subtitle="Hisoutensoku Prototyping · th08-web & Legal thbgm.dat Terminal",
+        subtitle="Genbu Hydro-Engineering Lab · Hisoutensoku Blueprint · th08-web & Legal thbgm.dat Terminal",
         theme="medialab",
         ambient="hall",
+        art="workshops",
         return_door={"x": 23, "y": 13},
-        spawn={"x": 8, "y": 2},
+        spawn={"x": 10, "y": 2},
         layout=[
-            "##################",
-            "#TT..TT....TT..TT#",
-            "#................#",
-            "#..TT..RRRR..TT..#",
-            "#......R..R......#",
-            "#..C...RRRR...C..#",
-            "#................#",
-            "#..BB........BB..#",
-            "#######DDDD#######",
+            "####################",  # y=12 north hydro-dam wall (waterfall wheel, Hisoutensoku blueprint, pipes)
+            "####################",  # y=11 north hydro trench base
+            "#..................#",  # y=10 north walkway beside hydro canal
+            "#..XX..XX..XX..XX..#",  # y=9  CRT terminals & hydro workbenches
+            "#..................#",  # y=8  open floor
+            "#..X...RRRRRR...X..#",  # y=7  cucumber crate (W) + riveted work bay + danmaku rig (E)
+            "#......RRRRRR......#",  # y=6  riveted engineering bay
+            "#......RRRRRR......#",  # y=5  riveted engineering bay
+            "#..XX..........XX..#",  # y=4  kappa padded benches (sitable!)
+            "#..................#",  # y=3  entry aisle
+            "#..................#",  # y=2  spawn aisle
+            "#..................#",  # y=1  threshold
+            "########DDDD########",  # y=0  exit doors
+        ],
+        custom_props=[
+            {"id": "kp_crt_w", "sprite": "kappa_crt_terminal", "x": 3, "y": 9, "w": 2, "h": 1, "blocks": True,
+             "interact": {"speaker": "Genbu Telemetry CRT Array", "facts": [
+                 "Live oscilloscope feed from Genbu Ravine's hydro-turbines and the clean-room thXX reconstruction bench."
+             ]}},
+            {"id": "kp_wb_w", "sprite": "kappa_workbench", "x": 7, "y": 9, "w": 2, "h": 1, "blocks": True,
+             "interact": {"speaker": "Hisoutensoku Blueprint Bench", "facts": [
+                 "Scale blueprints for a 'completely peaceful weather-observing giant automaton.' Includes cupholders for cucumbers."
+             ]}},
+            {"id": "kp_wb_e", "sprite": "kappa_workbench", "x": 11, "y": 9, "w": 2, "h": 1, "blocks": True},
+            {"id": "kp_crt_e", "sprite": "kappa_crt_terminal", "x": 15, "y": 9, "w": 2, "h": 1, "blocks": True},
+            {"id": "kp_cuke", "sprite": "kappa_cucumber_crate", "x": 3, "y": 7, "w": 1, "h": 1, "blocks": True,
+             "interact": {"speaker": "Emergency Kappa Cucumber Reserve", "facts": [
+                 "Strictly for late-night debugging fuel. Nitori insists crisp cucumbers raise FPS by 9%."
+             ]}},
+            {"id": "kp_rig", "sprite": "kappa_danmaku_rig", "x": 16, "y": 7, "w": 1, "h": 1, "blocks": True},
+            {"id": "kp_bench_w", "sprite": "kappa_bench", "x": 3, "y": 4, "w": 2, "h": 1, "blocks": True,
+             "seats": [{"x": 3.15, "y": 4, "dir": 0}, {"x": 4.15, "y": 4, "dir": 0}]},
+            {"id": "kp_bench_e", "sprite": "kappa_bench", "x": 15, "y": 4, "w": 2, "h": 1, "blocks": True,
+             "seats": [{"x": 15.15, "y": 4, "dir": 0}, {"x": 16.15, "y": 4, "dir": 0}]},
         ],
         stations=[
             {
                 "id": "kappa_thxx",
-                "x": 6,
-                "y": 6,
+                "x": 4,
+                "y": 8,
                 "kind": "ai_train",
                 "label": "thXX Reconstruction & Local thbgm.dat Terminal",
                 "icon": "⚙",
@@ -802,8 +870,8 @@ def build_interiors() -> list[dict]:
             },
             {
                 "id": "kappa_danmaku",
-                "x": 11,
-                "y": 6,
+                "x": 15,
+                "y": 7,
                 "kind": "tetris",
                 "label": "Danmaku Engine Benchmark Cabinet",
                 "icon": "☯",
@@ -811,8 +879,8 @@ def build_interiors() -> list[dict]:
             },
             {
                 "id": "kappa_jukebox",
-                "x": 13,
-                "y": 4,
+                "x": 15,
+                "y": 8,
                 "kind": "jukebox",
                 "label": "Kappa FM / Local TH08 Jukebox",
                 "icon": "♪",
@@ -825,46 +893,82 @@ def build_interiors() -> list[dict]:
                 "name": "Prof. Nitori",
                 "sprite": "characters/nitori.png",
                 "dialogue": "nitori.json",
-                "x": 4,
-                "y": 4,
-                "dir": 2,
+                "x": 9,
+                "y": 7,
+                "dir": 0,
+                "patrol": [{"x": 8, "y": 7}, {"x": 11, "y": 7}, {"x": 11, "y": 5}, {"x": 8, "y": 5}],
                 "lines": [
                     "Check out the thXX Terminal! Launch th08-web or drop your own legal thbgm.dat locally!",
                     "Zero retail files bundled—100% clean-room Kappa engineering!"
                 ],
-            }
+            },
+            {
+                "id": "in_cirno_lab",
+                "name": "Cirno",
+                "sprite": "characters/cirno.png",
+                "dialogue": "cirno.json",
+                "x": 6,
+                "y": 5,
+                "dir": 2,
+                "lines": [
+                    "Nitori said my ice magic is the STRONGEST liquid-cooling system in Gensokyo!",
+                    "Wait—why did the pressure gauge just freeze at ⑨?!"
+                ],
+            },
         ],
         initial_score=18500,
         initial_score_by="Nitori Kawashiro",
         counter_label="Hisoutensoku Builds",
     ))
 
-    # 7. BUNBUNMARU TENGU PRESS
+    # 7. BUNBUNMARU TENGU PRESS (Expanded 18x12 HD "workshops" Art Pack — Bunbunmaru Newsroom!)
     rooms.append(make_room(
         room_id="tengu_press",
         building_id="bldg_tengu_press",
         title="Bunbunmaru Tengu Press & Media School",
         door_label="Bunbunmaru Press",
-        subtitle="Breaking News Before It Happens · Campus Dispatch Desk",
+        subtitle="Bunbunmaru Newsroom · Red-String Scoop Wall · Iron Rotary Printing Press",
         theme="stata",
         ambient="hall",
+        art="workshops",
         return_door={"x": 38, "y": 14},
-        spawn={"x": 7, "y": 2},
+        spawn={"x": 9, "y": 2},
         layout=[
-            "################",
-            "#BB..TT..TT..BB#",
-            "#..............#",
-            "#..TT.RRRR.TT..#",
-            "#.....RRRR.....#",
-            "#..C........C..#",
-            "#..............#",
-            "######DDDD######",
+            "##################",  # y=11 north newsroom wall (mountain maple windows & red-string scoop wall)
+            "##################",  # y=10 north wall lower
+            "#................#",  # y=9  north press gallery
+            "#..XX..XX....XX..#",  # y=8  rotary press (W), scoop desk (C), rotary press (E)
+            "#................#",  # y=7  open floor
+            "#..X..RRRRRR..X..#",  # y=6  camera tripod (W) + crimson press runner + newspaper stack (E)
+            "#.....RRRRRR.....#",  # y=5  editorial runner
+            "#.....RRRRRR.....#",  # y=4  editorial runner
+            "#..XX........XX..#",  # y=3  Bunbunmaru press benches (sitable!)
+            "#................#",  # y=2  entry floor
+            "#................#",  # y=1  threshold
+            "#######DDDD#######",  # y=0  exit doors
+        ],
+        custom_props=[
+            {"id": "tp_press_w", "sprite": "tengu_press_machine", "x": 3, "y": 8, "w": 2, "h": 1, "blocks": True,
+             "interact": {"speaker": "Bunbunmaru Rotary Printing Press", "facts": [
+                 "Prints 900 copies per minute — fast enough to report on an incident before the culprit finishes monologuing."
+             ]}},
+            {"id": "tp_desk", "sprite": "tengu_scoop_desk", "x": 7, "y": 8, "w": 2, "h": 1, "blocks": True},
+            {"id": "tp_press_e", "sprite": "tengu_press_machine", "x": 13, "y": 8, "w": 2, "h": 1, "blocks": True},
+            {"id": "tp_camera", "sprite": "tengu_camera_tripod", "x": 3, "y": 6, "w": 1, "h": 1, "blocks": True,
+             "interact": {"speaker": "Aya's High-Speed Tengu Camera", "facts": [
+                 "Shutter speed rated for capturing danmaku mid-flight. The flash bulb still smells slightly like ozone."
+             ]}},
+            {"id": "tp_stacks", "sprite": "tengu_news_stack", "x": 14, "y": 6, "w": 1, "h": 1, "blocks": True},
+            {"id": "tp_bench_w", "sprite": "tengu_bench", "x": 3, "y": 3, "w": 2, "h": 1, "blocks": True,
+             "seats": [{"x": 3.15, "y": 3, "dir": 0}, {"x": 4.15, "y": 3, "dir": 0}]},
+            {"id": "tp_bench_e", "sprite": "tengu_bench", "x": 13, "y": 3, "w": 2, "h": 1, "blocks": True,
+             "seats": [{"x": 13.15, "y": 3, "dir": 0}, {"x": 14.15, "y": 3, "dir": 0}]},
         ],
         stations=[
             {
                 "id": "press_incidents",
                 "x": 4,
-                "y": 4,
+                "y": 7,
                 "kind": "incidents",
                 "label": "Bunbunmaru Extra Desk (Case TU-IR-142)",
                 "icon": "🔔",
@@ -872,8 +976,8 @@ def build_interiors() -> list[dict]:
             },
             {
                 "id": "press_board",
-                "x": 7,
-                "y": 5,
+                "x": 8,
+                "y": 7,
                 "kind": "whiteboard",
                 "label": "Bunbunmaru Scoop & Tip Board",
                 "icon": "📰",
@@ -881,8 +985,8 @@ def build_interiors() -> list[dict]:
             },
             {
                 "id": "press_plaque",
-                "x": 11,
-                "y": 4,
+                "x": 13,
+                "y": 7,
                 "kind": "plaque",
                 "label": "Front-Page Archive Wall",
                 "icon": "📷",
@@ -899,14 +1003,27 @@ def build_interiors() -> list[dict]:
                 "name": "Prof. Aya",
                 "sprite": "characters/aya.png",
                 "dialogue": "aya.json",
-                "x": 5,
-                "y": 4,
+                "x": 7,
+                "y": 5,
                 "dir": 2,
                 "lines": [
                     "Ayaya! Leave a hot campus scoop on the newsroom board!",
                     "Remember: speed of publication beats verifying both sides!"
                 ],
-            }
+            },
+            {
+                "id": "in_sanae_press",
+                "name": "Sanae",
+                "sprite": "characters/sanae.png",
+                "dialogue": "sanae.json",
+                "x": 11,
+                "y": 5,
+                "dir": 1,
+                "lines": [
+                    "Aya! Yesterday's Moriya Shrine headline was 80% exaggeration—though our donations did go up!",
+                    "Wait, are you taking my photo right now?!"
+                ],
+            },
         ],
         initial_notes=[
             {"author": "Aya Shameimaru", "text": "SCOOP: Mysterious transfer student spotted testing every bench on campus!"},
@@ -1020,32 +1137,60 @@ def build_interiors() -> list[dict]:
         ],
     ))
 
-    # 9. MYSTIA'S NIGHT SPARROW IZAKAYA
+    # 9. MYSTIA'S NIGHT SPARROW IZAKAYA (Expanded 18x12 HD "villagehalls" Art Pack!)
     rooms.append(make_room(
         room_id="mystia_izakaya",
         building_id="bldg_mystia",
         title="Mystia's Night Sparrow Dining Hall",
         door_label="Night Sparrow Izakaya",
-        subtitle="Campus Izakaya · Charcoal-Grilled Lamprey & Evening Songs",
+        subtitle="Warm Cedar Izakaya · Crimson Noren · Charcoal Lamprey Grill & Live Stage",
         theme="pub",
         ambient="hall",
+        art="villagehalls",
         return_door={"x": -7, "y": -13},
-        spawn={"x": 7, "y": 2},
+        spawn={"x": 9, "y": 2},
         layout=[
-            "################",
-            "#..TTTTTTTTTT..#",
-            "#..............#",
-            "#..C..RRRR..C..#",
-            "#..T..RRRR..T..#",
-            "#..C........C..#",
-            "#..............#",
-            "######DDDD######",
+            "##################",  # y=11 north izakaya wall (crimson noren, glowing chochin lanterns, hearth)
+            "##################",  # y=10 north wall lower
+            "#................#",  # y=9  kitchen counter service lane
+            "#..X.XX..XX..XX..#",  # y=8  sake barrel, grill counter (W), grill counter (C), live stage (E)
+            "#................#",  # y=7  open dining aisle
+            "#..XX.RRRRRR.XX..#",  # y=6  chabudai low tables & woven tatami dining zone
+            "#.....RRRRRR.....#",  # y=5  tatami dining zone
+            "#..XX.RRRRRR.XX..#",  # y=4  sitable izakaya benches
+            "#................#",  # y=3  entry aisle
+            "#..X..........X..#",  # y=2  sake barrels flanking entry
+            "#................#",  # y=1  threshold
+            "#######DDDD#######",  # y=0  exit doors
+        ],
+        custom_props=[
+            {"id": "my_barrel_nw", "sprite": "izakaya_barrel", "x": 3, "y": 8, "w": 1, "h": 1, "blocks": True,
+             "interact": {"speaker": "Gensokyo Plum Sake Cask", "facts": [
+                 "Brewed in the Human Village — Suika and Yuugi are legally restricted to two ladles per visit."
+             ]}},
+            {"id": "my_grill_w", "sprite": "izakaya_grill_counter", "x": 5, "y": 8, "w": 2, "h": 1, "blocks": True,
+             "interact": {"speaker": "Charcoal Lamprey Grill Counter", "facts": [
+                 "Sizzling skewers glazed in Mystia's secret sweet-soy tare! Instant remedy for late-night studying."
+             ]}},
+            {"id": "my_grill_c", "sprite": "izakaya_grill_counter", "x": 9, "y": 8, "w": 2, "h": 1, "blocks": True},
+            {"id": "my_stage", "sprite": "izakaya_stage", "x": 13, "y": 8, "w": 2, "h": 1, "blocks": True,
+             "interact": {"speaker": "Night Sparrow Acoustic Stage", "facts": [
+                 "Mystia's midnight karaoke & punk-bird performance corner — occasionally joined by Kyouko!"
+             ]}},
+            {"id": "my_table_w", "sprite": "izakaya_low_table", "x": 3, "y": 6, "w": 2, "h": 1, "blocks": True},
+            {"id": "my_table_e", "sprite": "izakaya_low_table", "x": 13, "y": 6, "w": 2, "h": 1, "blocks": True},
+            {"id": "my_bench_w", "sprite": "izakaya_bench", "x": 3, "y": 4, "w": 2, "h": 1, "blocks": True,
+             "seats": [{"x": 3.15, "y": 4, "dir": 0}, {"x": 4.15, "y": 4, "dir": 0}]},
+            {"id": "my_bench_e", "sprite": "izakaya_bench", "x": 13, "y": 4, "w": 2, "h": 1, "blocks": True,
+             "seats": [{"x": 13.15, "y": 4, "dir": 0}, {"x": 14.15, "y": 4, "dir": 0}]},
+            {"id": "my_barrel_sw", "sprite": "izakaya_barrel", "x": 3, "y": 2, "w": 1, "h": 1, "blocks": True},
+            {"id": "my_barrel_se", "sprite": "izakaya_barrel", "x": 14, "y": 2, "w": 1, "h": 1, "blocks": True},
         ],
         stations=[
             {
                 "id": "mystia_food",
-                "x": 7,
-                "y": 5,
+                "x": 9,
+                "y": 7,
                 "kind": "coffee",
                 "label": "Grilled Lamprey Skewers (Speed Boost!)",
                 "icon": "🍢",
@@ -1053,8 +1198,8 @@ def build_interiors() -> list[dict]:
             },
             {
                 "id": "mystia_jukebox",
-                "x": 12,
-                "y": 5,
+                "x": 13,
+                "y": 7,
                 "kind": "jukebox",
                 "label": "Night Sparrow Live Stage",
                 "icon": "♪",
@@ -1062,8 +1207,8 @@ def build_interiors() -> list[dict]:
             },
             {
                 "id": "mystia_book",
-                "x": 3,
-                "y": 5,
+                "x": 5,
+                "y": 7,
                 "kind": "guestbook",
                 "label": "Diner Review Book",
                 "icon": "📖",
@@ -1076,14 +1221,41 @@ def build_interiors() -> list[dict]:
                 "name": "Mystia",
                 "sprite": "characters/mystia.png",
                 "dialogue": "mystia.json",
-                "x": 9,
-                "y": 5,
+                "x": 8,
+                "y": 9,
                 "dir": 0,
+                "patrol": [{"x": 6, "y": 9}, {"x": 11, "y": 9}, {"x": 6, "y": 9}],
                 "lines": [
                     "Irasshaimase! Grab a hot lamprey skewer before your evening classes!",
                     "Live song requests at the stage counter!"
                 ],
-            }
+            },
+            {
+                "id": "in_yuyuko_diner",
+                "name": "Yuyuko",
+                "sprite": "characters/yuyuko.png",
+                "dialogue": "yuyuko.json",
+                "x": 6,
+                "y": 5,
+                "dir": 3,
+                "lines": [
+                    "Mmm~ The aroma of charcoal-grilled lamprey drifted all the way to Hakugyokurou!",
+                    "Mystia dear, put us down for twelve more plates—no, make it twenty!"
+                ],
+            },
+            {
+                "id": "in_youmu_diner",
+                "name": "Youmu",
+                "sprite": "characters/youmu.png",
+                "dialogue": "youmu.json",
+                "x": 11,
+                "y": 5,
+                "dir": 1,
+                "lines": [
+                    "Lady Yuyuko, our dining hall meal plan only covers six skewers per evening!",
+                    "Excuse me, transfer student—please don't encourage her second order!"
+                ],
+            },
         ],
         initial_notes=[
             {"author": "Yuyuko", "text": "Five stars! Would eat twelve more skewers if Youmu stopped watching."},
@@ -1091,32 +1263,59 @@ def build_interiors() -> list[dict]:
         ],
     ))
 
-    # 10. HIEDA HISTORY HALL & TERAKOYA
+    # 10. HIEDA HISTORY HALL & TERAKOYA (Expanded 18x12 HD "villagehalls" Art Pack!)
     rooms.append(make_room(
         room_id="hieda_history_hall",
         building_id="bldg_hieda",
         title="Hieda History Hall & Terakoya",
         door_label="Hieda History Hall",
-        subtitle="School of History & Memory · Touhou University Entrance Exam",
+        subtitle="Edo Terakoya Classroom · Hanging Chronicle Scrolls · Touhou University Entrance Exam",
         theme="amphitheater",
         ambient="library",
+        art="villagehalls",
         return_door={"x": 8, "y": -13},
-        spawn={"x": 8, "y": 2},
+        spawn={"x": 9, "y": 2},
         layout=[
-            "##################",
-            "#BBBB..TTTT..BBBB#",
-            "#................#",
-            "#..TT..RRRR..TT..#",
-            "#......R..R......#",
-            "#..CC..RRRR..CC..#",
-            "#................#",
-            "#######DDDD#######",
+            "##################",  # y=11 north Terakoya wall (chalk timeline blackboard & hanging scrolls)
+            "##################",  # y=10 north wall lower
+            "#RRRRRRRRRRRRRRRR#",  # y=9  polished cedar teacher's dais
+            "#..X....XX....X..#",  # y=8  incident pinboard (W), Terakoya lectern (C), scroll rack (E)
+            "#................#",  # y=7  tatami lecture aisle
+            "#..XX...XX...XX..#",  # y=6  front row of Edo wooden brush-ink student desks (symmetric!)
+            "#................#",  # y=5  student seating aisle
+            "#..XX...XX...XX..#",  # y=4  sitable Terakoya tatami benches (symmetric!)
+            "#................#",  # y=3  rear aisle
+            "#.X............X.#",  # y=2  chronicle scroll racks flanking corners
+            "#................#",  # y=1  threshold
+            "#######DDDD#######",  # y=0  exit doors
+        ],
+        custom_props=[
+            {"id": "hh_pinboard", "sprite": "incident_pinboard", "x": 3, "y": 8, "w": 1, "h": 1, "blocks": True,
+             "interact": {"speaker": "Terakoya Roll-Book Incident Board", "facts": [
+                 "Notes on Case TU-IR-142: 'A bell rang between 8th period and sunset; Keine remembers eating it twice.'"
+             ]}},
+            {"id": "hh_lectern", "sprite": "terakoya_lectern", "x": 8, "y": 8, "w": 2, "h": 1, "blocks": True,
+             "interact": {"speaker": "Terakoya Head Lecturer's Podium", "facts": [
+                 "Stack of freshly inked Gensokyo Entrance Exams and a well-worn bamboo pointer."
+             ]}},
+            {"id": "hh_rack_ne", "sprite": "hieda_scroll_rack", "x": 14, "y": 8, "w": 1, "h": 1, "blocks": True},
+            {"id": "hh_desk_1", "sprite": "terakoya_desk", "x": 3, "y": 6, "w": 2, "h": 1, "blocks": True},
+            {"id": "hh_desk_2", "sprite": "terakoya_desk", "x": 8, "y": 6, "w": 2, "h": 1, "blocks": True},
+            {"id": "hh_desk_3", "sprite": "terakoya_desk", "x": 13, "y": 6, "w": 2, "h": 1, "blocks": True},
+            {"id": "hh_bench_1", "sprite": "terakoya_bench", "x": 3, "y": 4, "w": 2, "h": 1, "blocks": True,
+             "seats": [{"x": 3.15, "y": 4, "dir": 3}, {"x": 4.15, "y": 4, "dir": 3}]},
+            {"id": "hh_bench_2", "sprite": "terakoya_bench", "x": 8, "y": 4, "w": 2, "h": 1, "blocks": True,
+             "seats": [{"x": 8.15, "y": 4, "dir": 3}, {"x": 9.15, "y": 4, "dir": 3}]},
+            {"id": "hh_bench_3", "sprite": "terakoya_bench", "x": 13, "y": 4, "w": 2, "h": 1, "blocks": True,
+             "seats": [{"x": 13.15, "y": 4, "dir": 3}, {"x": 14.15, "y": 4, "dir": 3}]},
+            {"id": "hh_rack_sw", "sprite": "hieda_scroll_rack", "x": 2, "y": 2, "w": 1, "h": 1, "blocks": True},
+            {"id": "hh_rack_se", "sprite": "hieda_scroll_rack", "x": 15, "y": 2, "w": 1, "h": 1, "blocks": True},
         ],
         stations=[
             {
                 "id": "hieda_exam",
                 "x": 8,
-                "y": 5,
+                "y": 7,
                 "kind": "hbs_quiz",
                 "label": "Touhou University Entrance Exam",
                 "icon": "🎓",
@@ -1125,7 +1324,7 @@ def build_interiors() -> list[dict]:
             {
                 "id": "hieda_incidents",
                 "x": 4,
-                "y": 4,
+                "y": 8,
                 "kind": "incidents",
                 "label": "Roll-Book Incident Audit (TU-IR-142)",
                 "icon": "🔔",
@@ -1134,7 +1333,7 @@ def build_interiors() -> list[dict]:
             {
                 "id": "hieda_chronicle",
                 "x": 13,
-                "y": 4,
+                "y": 8,
                 "kind": "guestbook",
                 "label": "Hieda Campus Chronicle",
                 "icon": "📜",
@@ -1147,46 +1346,97 @@ def build_interiors() -> list[dict]:
                 "name": "Akyuu",
                 "sprite": "characters/akyuu.png",
                 "dialogue": "akyuu.json",
-                "x": 5,
-                "y": 4,
-                "dir": 2,
+                "x": 14,
+                "y": 5,
+                "dir": 1,
                 "lines": [
                     "Try the Touhou University Entrance Exam at the center lectern!",
                     "Every visitor's entry in the Chronicle becomes part of Gensokyo history."
                 ],
-            }
+            },
+            {
+                "id": "in_keine",
+                "name": "Prof. Keine",
+                "sprite": "characters/keine.png",
+                "dialogue": "keine.json",
+                "x": 9,
+                "y": 9,
+                "dir": 0,
+                "lines": [
+                    "Take a seat at any Terakoya desk! Today's lecture covers the founding of the Great Hakurei Barrier.",
+                    "And yes, Cirno—there WILL be a pop quiz on why nine is not the only prime number."
+                ],
+            },
+            {
+                "id": "in_kosuzu",
+                "name": "Kosuzu",
+                "sprite": "characters/kosuzu.png",
+                "dialogue": "kosuzu.json",
+                "x": 6,
+                "y": 5,
+                "dir": 3,
+                "lines": [
+                    "I brought three newly deciphered demon-script volumes from Suzunaan to compare with Akyuu's Chronicle!",
+                    "Don't worry, Prof. Keine checked that none of them bite anymore."
+                ],
+            },
         ],
         initial_notes=[
             {"author": "Hieda no Akyuu", "text": "Gensokyo Chronicle Vol. 9: Real Touhou University welcomed its first class today."},
         ],
     ))
 
-    # 11. HAKUREI SHRINE SANCTUARY
+    # 11. HAKUREI SHRINE SANCTUARY (Expanded 18x12 HD "sanctuary" Art Pack!)
     rooms.append(make_room(
         room_id="hakurei_shrine",
         building_id="bldg_hakurei",
         title="Hakurei Shrine — Founding Sanctuary",
         door_label="Hakurei Shrine",
-        subtitle="Great Hakurei Barrier Origin · Spell-Card Practicum & Shrine Tea",
+        subtitle="Hakurei Honden Altar · Braided Shimenawa · Sakura Engawa & Spell-Card Practicum",
         theme="rotunda",
         ambient="hall",
+        art="sanctuary",
         return_door={"x": -25, "y": -12},
-        spawn={"x": 7, "y": 2},
+        spawn={"x": 9, "y": 2},
         layout=[
-            "################",
-            "#..TT..TT..TT..#",
-            "#..............#",
-            "#...RRRRRRRR...#",
-            "#...R......R...#",
-            "#...RRRRRRRR...#",
-            "#..............#",
-            "######DDDD######",
+            "##################",  # y=11 north Honden wall (sakura engawa windows, shimenawa, Yin-Yang mirror)
+            "##################",  # y=10 north wall lower
+            "#................#",  # y=9  hinoki shrine walkway
+            "#..X....XX....X..#",  # y=8  lanterns flanking main Hakurei Altar
+            "#....RRRRRRRR....#",  # y=7  crimson-hemmed sanctuary tatami
+            "#..X.RRRRRRRR.XX.#",  # y=6  danmaku stand (W) + tatami + saisen box (E)
+            "#....RRRRRRRR....#",  # y=5  Yin-Yang medallion tatami center
+            "#..XX........XX..#",  # y=4  veranda tea table (W) & festival shrine bench (E)
+            "#................#",  # y=3  open veranda aisle
+            "#..XX.X....X.....#",  # y=2  sitable veranda bench (W) + entry lanterns flanking doors
+            "#................#",  # y=1  threshold
+            "#######DDDD#######",  # y=0  exit doors
+        ],
+        custom_props=[
+            {"id": "hs_lan_nw", "sprite": "shrine_lantern", "x": 3, "y": 8, "w": 1, "h": 1, "blocks": True},
+            {"id": "hs_altar", "sprite": "shrine_altar", "x": 8, "y": 8, "w": 2, "h": 1, "blocks": True,
+             "interact": {"speaker": "Hakurei Main Altar", "facts": [
+                 "Consecrated to the Great Hakurei Barrier. Polished to a mirror sheen—mostly when Reimu expects visitors."
+             ]}},
+            {"id": "hs_lan_ne", "sprite": "shrine_lantern", "x": 14, "y": 8, "w": 1, "h": 1, "blocks": True},
+            {"id": "hs_danmaku", "sprite": "shrine_danmaku_stand", "x": 3, "y": 6, "w": 1, "h": 1, "blocks": True},
+            {"id": "hs_saisen", "sprite": "shrine_saisen", "x": 14, "y": 6, "w": 2, "h": 1, "blocks": True,
+             "interact": {"speaker": "Hakurei Offering Box & Wish Ledger", "facts": [
+                 "A hand-painted sign reads: '100,000 yen donations receive instant incident-resolution priority!'"
+             ]}},
+            {"id": "hs_tea_tbl", "sprite": "shrine_tea_table", "x": 3, "y": 4, "w": 2, "h": 1, "blocks": True},
+            {"id": "hs_bench_e", "sprite": "shrine_bench", "x": 13, "y": 4, "w": 2, "h": 1, "blocks": True,
+             "seats": [{"x": 13.15, "y": 4, "dir": 0}, {"x": 14.15, "y": 4, "dir": 0}]},
+            {"id": "hs_bench_w", "sprite": "shrine_bench", "x": 3, "y": 2, "w": 2, "h": 1, "blocks": True,
+             "seats": [{"x": 3.15, "y": 2, "dir": 3}, {"x": 4.15, "y": 2, "dir": 3}]},
+            {"id": "hs_lan_sw", "sprite": "shrine_lantern", "x": 6, "y": 2, "w": 1, "h": 1, "blocks": True},
+            {"id": "hs_lan_se", "sprite": "shrine_lantern", "x": 11, "y": 2, "w": 1, "h": 1, "blocks": True},
         ],
         stations=[
             {
                 "id": "hakurei_danmaku",
-                "x": 7,
-                "y": 5,
+                "x": 4,
+                "y": 6,
                 "kind": "tetris",
                 "label": "Hakurei Spell-Card Practicum",
                 "icon": "☯",
@@ -1194,8 +1444,8 @@ def build_interiors() -> list[dict]:
             },
             {
                 "id": "hakurei_tea",
-                "x": 3,
-                "y": 5,
+                "x": 5,
+                "y": 4,
                 "kind": "coffee",
                 "label": "Shrine Veranda Green Tea",
                 "icon": "🍵",
@@ -1203,8 +1453,8 @@ def build_interiors() -> list[dict]:
             },
             {
                 "id": "hakurei_ledger",
-                "x": 11,
-                "y": 5,
+                "x": 13,
+                "y": 6,
                 "kind": "guestbook",
                 "label": "Shrine Wish & Incident Ledger",
                 "icon": "⛩",
@@ -1217,14 +1467,27 @@ def build_interiors() -> list[dict]:
                 "name": "Prof. Reimu",
                 "sprite": "characters/reimu.png",
                 "dialogue": "reimu.json",
-                "x": 7,
-                "y": 4,
+                "x": 8,
+                "y": 6,
                 "dir": 0,
                 "lines": [
                     "Pour yourself some tea and try the Spell-Card Practicum.",
                     "Donations for roof repairs are always gratefully accepted."
                 ],
-            }
+            },
+            {
+                "id": "in_suwako",
+                "name": "Prof. Suwako",
+                "sprite": "characters/suwako.png",
+                "dialogue": "suwako.json",
+                "x": 11,
+                "y": 5,
+                "dir": 1,
+                "lines": [
+                    "Kero kero~ Just dropping by from Moriya Shrine for some veranda tea and sakura petals!",
+                    "Don't tell Reimu, I slipped a shiny gold coin into her saisen box."
+                ],
+            },
         ],
         initial_notes=[
             {"author": "Reimu Hakurei", "text": "Wishing for fewer incidents and slightly more donations this semester."},
@@ -1233,32 +1496,59 @@ def build_interiors() -> list[dict]:
         initial_score_by="Reimu Hakurei",
     ))
 
-    # 12. KOURINDOU CURIO SHOP & OUTSIDE-OBJECT APPRAISAL DESK (New enterable building!)
+    # 12. KOURINDOU CURIO SHOP & OUTSIDE-OBJECT APPRAISAL DESK (Expanded 18x12 HD "villagehalls" Art Pack!)
     rooms.append(make_room(
         room_id="kourindou",
         building_id="bldg_kourindou",
         title="Kourindou — Outside-Object Appraisal & Curio Shop",
         door_label="Kourindou Antiques",
-        subtitle="Curated by Rinnosuke Morichika · Artifact Provenance & Tsukumogami Risk Screening",
+        subtitle="Rinnosuke's Antique Curio Shop · Glass Relic Cases ('NOT FOR SALE') & Kotatsu Hearth",
         theme="bookshop",
         ambient="library",
+        art="villagehalls",
         return_door={"x": -7, "y": -22},
-        spawn={"x": 8, "y": 2},
+        spawn={"x": 9, "y": 2},
         layout=[
-            "##################",
-            "#BBBB..TTTT..BBBB#",
-            "#................#",
-            "#..TT..RRRR..TT..#",
-            "#......R..R......#",
-            "#..CC..RRRR..CC..#",
-            "#................#",
-            "#######DDDD#######",
+            "##################",  # y=11 north curio wall (antique shelves, twilight window, pendulum clock)
+            "##################",  # y=10 north wall lower
+            "#................#",  # y=9  behind counter
+            "#..XX...XX...XX..#",  # y=8  relic shelf (W), Rinnosuke's appraisal counter (C), relic shelf (E)
+            "#................#",  # y=7  appraisal aisle
+            "#..XX.RRRRRR.XX..#",  # y=6  Outside World glass curio cases + indigo-gold antique rug
+            "#.....RRRRRR.....#",  # y=5  antique rug center
+            "#..XX.RRRRRR.XX..#",  # y=4  cozy sitable Kourindou kotatsu benches!
+            "#................#",  # y=3  entry aisle
+            "#..XX........XX..#",  # y=2  south antique shelves
+            "#................#",  # y=1  threshold
+            "#######DDDD#######",  # y=0  exit doors
+        ],
+        custom_props=[
+            {"id": "kr_shelf_nw", "sprite": "kourindou_shelf", "x": 3, "y": 8, "w": 2, "h": 1, "blocks": True,
+             "interact": {"speaker": "Shelf 3 — 'Not For Sale Yet'", "facts": [
+                 "Contains a solar calculator, a mechanical keyboard, and a miniature fan Rinnosuke calls a 'pocket typhoon shrine.'"
+             ]}},
+            {"id": "kr_counter", "sprite": "kourindou_counter", "x": 8, "y": 8, "w": 2, "h": 1, "blocks": True},
+            {"id": "kr_shelf_ne", "sprite": "kourindou_shelf", "x": 13, "y": 8, "w": 2, "h": 1, "blocks": True},
+            {"id": "kr_disp_w", "sprite": "kourindou_display", "x": 3, "y": 6, "w": 2, "h": 1, "blocks": True,
+             "interact": {"speaker": "Outside-World Glass Curio Case", "facts": [
+                 "Inside sits a glowing glass rectangle labeled 'Pocket Oracle Slab — NOT FOR SALE (Awaiting Naming Certainty).'"
+             ]}},
+            {"id": "kr_disp_e", "sprite": "kourindou_display", "x": 13, "y": 6, "w": 2, "h": 1, "blocks": True,
+             "interact": {"speaker": "Tsukumogami Quarantine Case", "facts": [
+                 "Houses a cassette tape player that occasionally hums Touhou melodies when nobody is looking."
+             ]}},
+            {"id": "kr_kotatsu_w", "sprite": "kourindou_kotatsu", "x": 3, "y": 4, "w": 2, "h": 1, "blocks": True,
+             "seats": [{"x": 3.15, "y": 4, "dir": 0}, {"x": 4.15, "y": 4, "dir": 0}]},
+            {"id": "kr_kotatsu_e", "sprite": "kourindou_kotatsu", "x": 13, "y": 4, "w": 2, "h": 1, "blocks": True,
+             "seats": [{"x": 13.15, "y": 4, "dir": 0}, {"x": 14.15, "y": 4, "dir": 0}]},
+            {"id": "kr_shelf_sw", "sprite": "kourindou_shelf", "x": 3, "y": 2, "w": 2, "h": 1, "blocks": True},
+            {"id": "kr_shelf_se", "sprite": "kourindou_shelf", "x": 13, "y": 2, "w": 2, "h": 1, "blocks": True},
         ],
         stations=[
             {
                 "id": "kourindou_appraisal",
                 "x": 8,
-                "y": 5,
+                "y": 7,
                 "kind": "appraisal",
                 "label": "Outside-Object Appraisal Desk",
                 "icon": "🔍",
@@ -1267,7 +1557,7 @@ def build_interiors() -> list[dict]:
             {
                 "id": "kourindou_ledger",
                 "x": 13,
-                "y": 4,
+                "y": 7,
                 "kind": "guestbook",
                 "label": "Kourindou Lost-Property Ledger",
                 "icon": "📒",
@@ -1276,7 +1566,7 @@ def build_interiors() -> list[dict]:
             {
                 "id": "kourindou_plaque",
                 "x": 4,
-                "y": 4,
+                "y": 7,
                 "kind": "plaque",
                 "label": "Shelf 3 — 'Not For Sale Yet'",
                 "icon": "🏷",
@@ -1293,46 +1583,83 @@ def build_interiors() -> list[dict]:
                 "name": "Rinnosuke",
                 "sprite": "characters/rinnosuke.png",
                 "dialogue": "rinnosuke.json",
-                "x": 10,
-                "y": 5,
+                "x": 9,
+                "y": 9,
                 "dir": 0,
                 "lines": [
                     "Step up to the Appraisal Desk if you've found an Outside World relic drifting across campus.",
                     "Fair warning: even after I name its true purpose, I will probably mark it 'not for sale yet.'"
                 ],
-            }
+            },
+            {
+                "id": "in_mokou_shop",
+                "name": "Mokou",
+                "sprite": "characters/mokou.png",
+                "dialogue": "mokou.json",
+                "x": 11,
+                "y": 5,
+                "dir": 1,
+                "lines": [
+                    "Dropped by to warm up by Rinnosuke's kotatsu after guiding lost students out of the Bamboo Forest.",
+                    "Hands off that weird glowing keyboard—I still don't trust objects that light up in rainbow colors."
+                ],
+            },
         ],
         initial_notes=[
             {"author": "Rinnosuke Morichika", "text": "Catalogued one 'USB-C Cable' — appears to be a ritual serpent that only fits on the third rotation."},
         ],
     ))
 
-    # 13. HIDDEN PHANTASM DREAM LECTURE HALL (Ninth Period — enterable through Phantasm Dream Gate!)
+    # 13. HIDDEN PHANTASM DREAM LECTURE HALL (Expanded 18x12 HD "phantasm" Art Pack!)
     rooms.append(make_room(
         room_id="phantasm_hall",
         building_id="bldg_phantasm_gate",
         title="Ninth Period — Phantasm Dream Lecture Hall",
         door_label="Phantasm Dream Gate",
-        subtitle="Practicum in Routes Not Taken · Doremy Sweet (denies teaching while awake) · −3 / +3 Credits",
+        subtitle="Ninth Period Dream Horizon · Giant Six-Seal Magic Circle · Imperishable Moon & Boundary Gaps",
         theme="radar",
         ambient="roof",
+        art="phantasm",
         return_door={"x": -3, "y": 20},
-        spawn={"x": 8, "y": 2},
+        spawn={"x": 9, "y": 2},
         layout=[
-            "##################",
-            "#....TT.TT.TT....#",
-            "#................#",
-            "#..C..RRRRRR..C..#",
-            "#.....R....R.....#",
-            "#..C..RRRRRR..C..#",
-            "#................#",
-            "#######DDDD#######",
+            "##################",  # y=11 north Dream Horizon wall (Imperishable Moon, Escher stairs, Boundary Gaps)
+            "##################",  # y=10 north wall lower balustrade
+            "#................#",  # y=9  starry astral gallery
+            "#..X....XX....X..#",  # y=8  dream orbs flanking the Six-Seal Phantasm Altar
+            "#....RRRRRRRR....#",  # y=7  six-seal magic circle sanctuary
+            "#..X.RRRRRRRR.XX.#",  # y=6  extra-stage orb (W) + magic circle + dream ledger stand (E)
+            "#....RRRRRRRR....#",  # y=5  six-seal magic circle center
+            "#....RRRRRRRR....#",  # y=4  six-seal magic circle south
+            "#..XX........XX..#",  # y=3  plush twilight cloud benches (sitable!)
+            "#.....X....X.....#",  # y=2  entry dream orbs flanking south portal
+            "#................#",  # y=1  threshold
+            "#######DDDD#######",  # y=0  exit doors
+        ],
+        custom_props=[
+            {"id": "ph_orb_nw", "sprite": "phantasm_dream_orb", "x": 3, "y": 8, "w": 1, "h": 1, "blocks": True,
+             "interact": {"speaker": "Doremy's Crimson Dream Orb", "facts": [
+                 "Inside swirls a dream where every student arrived early to Ninth Period and somehow still missed roll call."
+             ]}},
+            {"id": "ph_seal_altar", "sprite": "phantasm_seal_altar", "x": 8, "y": 8, "w": 2, "h": 1, "blocks": True,
+             "interact": {"speaker": "Six Phantasm Seals Altar", "facts": [
+                 "Six hovering moon-crystal gems resonate with Hakurei Shrine, Voile Library, Eientei, Kourindou, Mystia's Izakaya, and Boundary Hall."
+             ]}},
+            {"id": "ph_orb_ne", "sprite": "phantasm_dream_orb", "x": 14, "y": 8, "w": 1, "h": 1, "blocks": True},
+            {"id": "ph_extra_orb", "sprite": "phantasm_extra_orb", "x": 3, "y": 6, "w": 1, "h": 1, "blocks": True},
+            {"id": "ph_ledger", "sprite": "phantasm_ledger_stand", "x": 14, "y": 6, "w": 2, "h": 1, "blocks": True},
+            {"id": "ph_bench_w", "sprite": "phantasm_cloud_bench", "x": 3, "y": 3, "w": 2, "h": 1, "blocks": True,
+             "seats": [{"x": 3.15, "y": 3, "dir": 3}, {"x": 4.15, "y": 3, "dir": 3}]},
+            {"id": "ph_bench_e", "sprite": "phantasm_cloud_bench", "x": 13, "y": 3, "w": 2, "h": 1, "blocks": True,
+             "seats": [{"x": 13.15, "y": 3, "dir": 3}, {"x": 14.15, "y": 3, "dir": 3}]},
+            {"id": "ph_orb_sw", "sprite": "phantasm_dream_orb", "x": 6, "y": 2, "w": 1, "h": 1, "blocks": True},
+            {"id": "ph_orb_se", "sprite": "phantasm_dream_orb", "x": 11, "y": 2, "w": 1, "h": 1, "blocks": True},
         ],
         stations=[
             {
                 "id": "phantasm_altar",
                 "x": 8,
-                "y": 5,
+                "y": 7,
                 "kind": "phantasm",
                 "label": "Six Phantasm Seals & Ninth Period Defence",
                 "icon": "🌙",
@@ -1340,8 +1667,8 @@ def build_interiors() -> list[dict]:
             },
             {
                 "id": "phantasm_guestbook",
-                "x": 12,
-                "y": 5,
+                "x": 13,
+                "y": 6,
                 "kind": "guestbook",
                 "label": "Dream Historiography Ledger",
                 "icon": "✦",
@@ -1350,7 +1677,7 @@ def build_interiors() -> list[dict]:
             {
                 "id": "phantasm_danmaku",
                 "x": 4,
-                "y": 5,
+                "y": 6,
                 "kind": "tetris",
                 "label": "Phantasm Extra Stage Practicum",
                 "icon": "☯",
@@ -1364,13 +1691,27 @@ def build_interiors() -> list[dict]:
                 "sprite": "characters/koishi.png",
                 "dialogue": "koishi.json",
                 "x": 10,
-                "y": 4,
+                "y": 5,
                 "dir": 0,
+                "patrol": [{"x": 7, "y": 5}, {"x": 11, "y": 5}, {"x": 11, "y": 4}, {"x": 7, "y": 4}],
                 "lines": [
                     "You found the Ninth Period room! Fourth floor, downstairs from the north stair~",
                     "Check the Six Phantasm Seals Altar — every campus adventure lights up another seal!"
                 ],
-            }
+            },
+            {
+                "id": "in_flandre_dream",
+                "name": "Flandre",
+                "sprite": "characters/flandre.png",
+                "dialogue": "flandre.json",
+                "x": 6,
+                "y": 6,
+                "dir": 2,
+                "lines": [
+                    "Ooh, a secret Extra-Stage classroom! Can I play the Phantasm Danmaku Practicum next?",
+                    "Don't tell Remi I snuck out of Scarlet Annex for Ninth Period!"
+                ],
+            },
         ],
         initial_notes=[
             {"author": "Doremy Sweet", "text": "Grading rubric: Absence 40% · Non-submission 30% · Punctual arrival at the wrong room 30%."},
