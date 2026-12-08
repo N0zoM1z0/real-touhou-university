@@ -58,6 +58,22 @@
   - *Misty Lake Floating Torii*, *Scarlet Clock Tower*, *Myouren Temple Bronze Bell Pavilion*, *Hisoutensoku Monument*, *Festival Yagura*, *13 Full-Height Kappa Cable Towers* (physically meeting the 4.35-tile steel cables), *Hakurei Shrine*, and *Boundary Hall* (with central octagonal cupola spire).
 - [x] **Automated Tests & Final Subagent QA Gate #3:** Added 3D coordinate & camera-relative facing unit tests (**84/84 tests passing**, 138,495+ assertions), resolved Boundary Hall / Hakurei Shrine roof Z-clamping, `Landmarks3DBuilder.clearGeometries()` rebuild hygiene, Koi heading orientation, and clean viewfinder photo state.
 
+### Phase 4 — Polish, Anti-Flicker Audit & GPU/CPU Performance Sprint
+- [x] **Refined 3D Vehicle, Ride & Transit Craft (`transit3d.ts`, `characters3d.ts`, `landmarks3d.ts`):**
+  - **Campus Loop Buses:** Procedural 128×64 16-bit side liveries + 64×64 front/rear textures with **window-only `emissiveMap`** (warm glowing cabins at night without washing out the chassis), visible chibi commuter silhouettes inside windows, 2-tier roof, Hakurei golden Yin-Yang crest, Kappa drifting 3-stage steam puffs, side mirrors, chrome bumpers, blinking amber boarding flashers, spoked brass-hub wheels, and contact shadow oval.
+  - **Kappa Aerial Gondolas:** Merged 1-mesh steel cable network, split multi-material cedar cabins with **window-only `emissiveMap`**, twin-sheave trolley + forked A-frame suspension yoke, flared roof + copper chimney + steam puff, brass waist trim, hanging under-lantern, and gliding ground shadow disc.
+  - **Misty Lake Rowboat:** Sculpted cedar-plank *Wasen* skiff hull, twin benches + vermilion *zabuton* cushion, curved prow pole + *chōchin* paper lantern, 2-piece hinged feathering oars at brass oarlocks, and layered V-wake fins.
+  - **Personal Rides & Catapult:** Layered *Marisa Magic Broom* (crimson bow + golden star charm), vintage Vespa-steampunk *Kappa Steam Scooter* (teal fairing, leather saddle, copper boiler, glowing headlamp), procedural 64×64 *Hakurei Yin-Yang Hover-Orb* + 3 orbiting pearls, bespoke wheeled torsion *Kappa Catapult*, and 128×128 procedural *Yukari Gap* tear with crimson bows & blinking golden eyes.
+- [x] **Anti-Flicker & Z-Fighting Audit Fixes (`entities3d.ts`, `characters3d.ts`, `terrain3d.ts`, `landmarks3d.ts`, `camera3d.ts`):**
+  - Upgraded all 15 `wooden_bench.png` props to true miniature 3D cedar-and-iron `InstancedMesh` benches (2 draw calls; eliminates bench coplanar flicker and seated-character clipping).
+  - Eliminated all remaining Z-fighting: deterministic Z micro-jitter on coplanar props, seated open-air facades (`hakurei_onsen`, `sunflower_arbor`), seated `+0.14` Z offset & per-entity camera-axis depth micro-offset, strict ground Y / `renderOrder` / `polygonOffset` decal ladder, `camera.near = 1.2`, `normalBias = 0.035`, disabled upright sprite self-shadowing, fixed bridge rail overlap (`1.00`) & flat water prop bob clearance, and fixed `rotateY`-before-`scale` transform order on bespoke landmark hipped roofs (`Boundary Hall`, `Hakurei Shrine`, `Bell Pavilion`).
+- [x] **GPU/CPU Performance Optimization (`geom_utils.ts`, `entities3d.ts`, `terrain3d.ts`, `weather3d.ts`, `textures3d.ts`, `fx3d.ts`, `index.ts`):**
+  - **Draw calls reduced by ~85%:** from ~500–1,050/frame down to **82 calls (Day Diorama, 2.88 ms)** and **93 calls (Night Scenic, 3.45 ms)** even under CPU SwiftShader, with **0 console/WebGL errors**.
+  - Added `geom_utils.ts` static merging (generic buildings, 23 horizon mountains, cable network) and `InstancedMesh` batching (benches, 13 cable towers, ~237 shadow discs, 22 doorway pads/chevrons).
+  - Moved ~160 upright billboard props to GPU-instanced `onBeforeCompile` shaders (lit + unlit Yukari Gap split, 0 JS per-frame loop), 64 night lantern halos to 1 `THREE.Points` draw call (0 daytime calls), and 320 weather particles to 100% GPU vertex animation (0 CPU uploads).
+  - Switched matte meshes to `MeshLambertMaterial`, enabled Early-Z sky dome (`clip.xyww`), throttled `PCFShadowMap` updates to 30Hz, reduced dynamic `POINT_LIGHT_POOL` to 3, disabled `preserveDrawingBuffer` (synchronous render-before-capture for Bunbunmaru newspaper), added ±32-tile critter distance culling, and eliminated per-frame HUD label allocations.
+- [x] **Subagent QA Gate #4 (Polish Sprint):** Verified all 10 live screenshots & full `renderer3d/*` audit; caught and fixed catapult reticle spin axis (`rotation.y`), Misty Lake shimmer hash phase decorrelation (`fract(dashHash * 73.13)`), unlit Yukari Gap night billboards, door `InstancedMesh` disposal, and flat ground decal `renderOrder`.
+
 ---
 
 ## 3. Progress Log
@@ -67,3 +83,4 @@
 - **2026-12-08:** Phase 1 completed & verified by Subagent QA Gate #1 (all critical & polish items resolved).
 - **2026-12-08:** Phase 2 completed & verified by Subagent QA Gate #2 (all critical & polish items resolved).
 - **2026-12-08:** Phase 3 completed & verified by Final Subagent QA Gate #3 (all must-fix polish items resolved, 84/84 tests passing, clean production bundle built).
+- **2026-12-08:** Phase 4 Polish, Anti-Flicker & Performance Sprint completed & verified by Subagent QA Gate #4 (~85% draw-call reduction to 82–93 calls, 3D cedar benches, upgraded vehicles/rides, zero console/WebGL errors, 84/84 tests passing).

@@ -3,6 +3,7 @@ import type { TileMapData } from "../../shared/tiles";
 import type { TileMapRenderer } from "../tilemap";
 import type { IncidentWeather } from "../weather";
 import { BRIDGE_Y, GROUND_Y, tileToWorldX, tileToWorldZ, WATER_Y } from "./coords";
+import { fillGeometryColor, freezeStaticTransforms, mergeBufferGeometries } from "./geom_utils";
 
 const WATER_VERT = /* glsl */ `
   varying vec3 vWorldPos;
@@ -43,7 +44,7 @@ const WATER_FRAG = /* glsl */ `
     float dist = length(cameraPosition - vWorldPos);
     float shimmerFade = smoothstep(38.0, 12.0, dist);
     float dashHash = hash21(p * 1.37);
-    float dashPulse = sin(uTime * 1.7 + dashHash * 6.2831);
+    float dashPulse = sin(uTime * 1.7 + fract(dashHash * 73.13) * 6.2831);
     float shimmer = step(0.86, dashHash) * smoothstep(0.35, 0.85, dashPulse) * shimmerFade;
     col = mix(col, uGlintColor, shimmer * 0.42);
 
@@ -149,24 +150,7 @@ export class Terrain3DLayer {
   }
 
   private buildHorizonMountains(): void {
-    // Distant Gensokyo mountain peaks framing the horizon beyond the 88x56 campus island
-    const mtnMat = new THREE.MeshStandardMaterial({
-      color: 0x4b745d,
-      roughness: 0.95,
-      flatShading: true,
-    });
-    const farMtnMat = new THREE.MeshStandardMaterial({
-      color: 0x5c7c92,
-      roughness: 0.98,
-      flatShading: true,
-    });
-    const snowCapMat = new THREE.MeshStandardMaterial({
-      color: 0xe6eff5,
-      roughness: 0.85,
-      flatShading: true,
-    });
-    this.ownedMats.push(mtnMat, farMtnMat, snowCapMat);
-
+    // Merge all 23 distant Gensokyo mountain peaks & snow caps into ONE single vertex-colored mesh (-22 draw calls!)
     const peaks: Array<[number, number, number, number, boolean]> = [
       // North-East: Youkai Mountain range
       [48, -54, 28, 22, true],
@@ -195,24 +179,37 @@ export class Terrain3DLayer {
       [38, 58, 25, 11, false],
     ];
 
+    const parts: THREE.BufferGeometry[] = [];
     for (const [px, pz, radius, height, snowCap] of peaks) {
-      const geo = new THREE.ConeGeometry(radius, height, 6);
-      this.ownedGeos.push(geo);
-      const mesh = new THREE.Mesh(geo, snowCap ? farMtnMat : mtnMat);
-      mesh.position.set(px, WATER_Y + height * 0.48, pz);
-      mesh.rotation.y = (px * 0.13 + pz * 0.07) % Math.PI;
-      this.horizonGroup.add(mesh);
+      const rotY = (px * 0.13 + pz * 0.07) % Math.PI;
+      const geo = new THREE.ConeGeometry(radius, height, 6).toNonIndexed();
+      geo.rotateY(rotY);
+      geo.translate(px, WATER_Y + height * 0.48, pz);
+      geo.computeVertexNormals();
+      fillGeometryColor(geo, snowCap ? 0x5c7c92 : 0x4b745d);
+      parts.push(geo);
 
       if (snowCap) {
         const capH = height * 0.34;
         const capR = radius * 0.35;
-        const capGeo = new THREE.ConeGeometry(capR, capH, 6);
-        this.ownedGeos.push(capGeo);
-        const cap = new THREE.Mesh(capGeo, snowCapMat);
-        cap.position.set(px, WATER_Y + height * 0.82, pz);
-        cap.rotation.y = mesh.rotation.y;
-        this.horizonGroup.add(cap);
+        const capGeo = new THREE.ConeGeometry(capR, capH, 6).toNonIndexed();
+        capGeo.rotateY(rotY);
+        capGeo.translate(px, WATER_Y + height * 0.82, pz);
+        capGeo.computeVertexNormals();
+        fillGeometryColor(capGeo, 0xe6eff5);
+        parts.push(capGeo);
       }
+    }
+
+    const merged = mergeBufferGeometries(parts, true, false);
+    for (const p of parts) p.dispose();
+    if (merged) {
+      const mtnMat = new THREE.MeshLambertMaterial({ vertexColors: true });
+      this.ownedGeos.push(merged);
+      this.ownedMats.push(mtnMat);
+      const mesh = new THREE.Mesh(merged, mtnMat);
+      freezeStaticTransforms(mesh);
+      this.horizonGroup.add(mesh);
     }
   }
 
@@ -459,19 +456,16 @@ export class Terrain3DLayer {
       }
     }
 
-    // Create Land Mesh
+    // Create Land Mesh (fast Lambert for crisp matte 16-bit pixel terrain)
     const landGeo = new THREE.BufferGeometry();
     landGeo.setAttribute("position", new THREE.Float32BufferAttribute(landPos, 3));
     landGeo.setAttribute("normal", new THREE.Float32BufferAttribute(landNorm, 3));
     landGeo.setAttribute("uv", new THREE.Float32BufferAttribute(landUv, 2));
     landGeo.setIndex(landIdx);
-    const landMat = new THREE.MeshStandardMaterial({
-      map: this.terrainTex,
-      roughness: 0.92,
-      metalness: 0.0,
-    });
+    const landMat = new THREE.MeshLambertMaterial({ map: this.terrainTex });
     this.landMesh = new THREE.Mesh(landGeo, landMat);
     this.landMesh.receiveShadow = true;
+    freezeStaticTransforms(this.landMesh);
     this.group.add(this.landMesh);
 
     // Create Bridge Deck Mesh
@@ -481,14 +475,11 @@ export class Terrain3DLayer {
       bridgeGeo.setAttribute("normal", new THREE.Float32BufferAttribute(bridgeNorm, 3));
       bridgeGeo.setAttribute("uv", new THREE.Float32BufferAttribute(bridgeUv, 2));
       bridgeGeo.setIndex(bridgeIdx);
-      const bridgeMat = new THREE.MeshStandardMaterial({
-        map: this.terrainTex,
-        roughness: 0.85,
-        metalness: 0.04,
-      });
+      const bridgeMat = new THREE.MeshLambertMaterial({ map: this.terrainTex });
       this.bridgeMesh = new THREE.Mesh(bridgeGeo, bridgeMat);
       this.bridgeMesh.receiveShadow = true;
       this.bridgeMesh.castShadow = true;
+      freezeStaticTransforms(this.bridgeMesh);
       this.group.add(this.bridgeMesh);
     }
 
@@ -499,26 +490,24 @@ export class Terrain3DLayer {
       wallGeo.setAttribute("normal", new THREE.Float32BufferAttribute(wallNorm, 3));
       wallGeo.setAttribute("color", new THREE.Float32BufferAttribute(wallCol, 3));
       wallGeo.setIndex(wallIdx);
-      const wallMat = new THREE.MeshStandardMaterial({
-        vertexColors: true,
-        roughness: 0.94,
-        metalness: 0.02,
-      });
+      const wallMat = new THREE.MeshLambertMaterial({ vertexColors: true });
       this.wallMesh = new THREE.Mesh(wallGeo, wallMat);
       this.wallMesh.receiveShadow = true;
+      freezeStaticTransforms(this.wallMesh);
       this.group.add(this.wallMesh);
     }
 
     // Create 3D Vermilion Bridge Balustrades + Golden Giboshi Finials + Support Pilings
+    // Exact 1.00-tile bar length eliminates coplanar Z-fighting at every rail tile boundary!
     if (railTiles.length > 0) {
-      const vermilionMat = new THREE.MeshStandardMaterial({ color: 0xc9352b, roughness: 0.65, metalness: 0.08 });
+      const vermilionMat = new THREE.MeshLambertMaterial({ color: 0xc9352b });
       const goldMat = new THREE.MeshStandardMaterial({ color: 0xf6c945, roughness: 0.35, metalness: 0.6 });
-      const pilingMat = new THREE.MeshStandardMaterial({ color: 0x5c3c28, roughness: 0.9 });
+      const pilingMat = new THREE.MeshLambertMaterial({ color: 0x5c3c28 });
       this.railMats.push(vermilionMat, goldMat, pilingMat);
 
       const postGeo = new THREE.BoxGeometry(0.18, 0.72, 0.18);
       const capGeo = new THREE.SphereGeometry(0.12, 8, 6);
-      const railBarGeo = new THREE.BoxGeometry(1.02, 0.11, 0.12);
+      const railBarGeo = new THREE.BoxGeometry(1.0, 0.11, 0.12);
       const pilingGeo = new THREE.CylinderGeometry(0.11, 0.13, 0.72, 6);
       this.railGeos.push(postGeo, capGeo, railBarGeo, pilingGeo);
 
@@ -566,6 +555,11 @@ export class Terrain3DLayer {
 
       postInst.castShadow = true;
       topBarInst.castShadow = true;
+      freezeStaticTransforms(postInst);
+      freezeStaticTransforms(capInst);
+      freezeStaticTransforms(topBarInst);
+      freezeStaticTransforms(midBarInst);
+      freezeStaticTransforms(pilingInst);
       this.railGroup.add(postInst, capInst, topBarInst, midBarInst, pilingInst);
     }
   }

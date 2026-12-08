@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import type { SortedPlacement } from "../renderer";
 import type { SpriteRef } from "../sprites";
-import { CABLE_TOWER_H, TILE_PX } from "./coords";
+import { TILE_PX } from "./coords";
 import type { TextureBridge3D } from "./textures3d";
 
 /**
@@ -117,7 +117,7 @@ export class Landmarks3DBuilder {
     if (sp.endsWith("myouren_bell_pavilion.png")) return this.buildBellPavilion(wx, baseY, wzSouthTile);
     if (sp.endsWith("hisoutensoku_statue.png")) return this.buildHisoutensoku(wx, baseY, wzSouthTile);
     if (sp.endsWith("festival_yagura.png")) return this.buildFestivalYagura(wx, baseY, wzSouthTile);
-    if (sp.endsWith("kappa_cable_tower.png")) return this.buildCableTower(wx, baseY, wzSouthTile);
+    if (sp.endsWith("kappa_catapult.png")) return this.buildKappaCatapult(wx, baseY, wzSouthTile);
     if (sp.endsWith("hakurei_shrine.png") && ref) return this.buildHakureiShrine(wx, baseY, wzSouthTile, ref, textures);
     if (sp.endsWith("boundary_hall.png") && ref) return this.buildBoundaryHall(wx, baseY, wzSouthTile, ref, textures);
     return null;
@@ -133,7 +133,19 @@ export class Landmarks3DBuilder {
     const gold = this.mat("gold", () => new THREE.MeshStandardMaterial({ color: 0xf5c542, roughness: 0.35, metalness: 0.65 }));
     const rope = this.mat("rope", () => new THREE.MeshStandardMaterial({ color: 0xd6b06b, roughness: 0.9 }));
     const white = this.mat("paper", () => new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.85 }));
-    const foamMat = this.mat("foam", () => new THREE.MeshBasicMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.58, depthWrite: false }));
+    const foamMat = this.mat(
+      "foam",
+      () =>
+        new THREE.MeshBasicMaterial({
+          color: 0xe0f2fe,
+          transparent: true,
+          opacity: 0.58,
+          depthWrite: false,
+          polygonOffset: true,
+          polygonOffsetFactor: -2,
+          polygonOffsetUnits: -2,
+        })
+    );
 
     const pillarGeo = this.trackGeo(new THREE.CylinderGeometry(0.19, 0.23, 3.35, 10));
     const baseGeo = this.trackGeo(new THREE.CylinderGeometry(0.32, 0.38, 0.65, 8));
@@ -147,7 +159,8 @@ export class Landmarks3DBuilder {
       pil.position.set(sx, 1.95, 0);
       pil.castShadow = true;
       const foam = new THREE.Mesh(foamGeo, foamMat);
-      foam.position.set(sx, 0.03, 0);
+      foam.position.set(sx, 0.04, 0);
+      foam.renderOrder = 2;
       g.add(ped, pil, foam);
     }
 
@@ -278,8 +291,9 @@ export class Landmarks3DBuilder {
       g.add(col);
     }
 
-    const roof = new THREE.Mesh(this.trackGeo(new THREE.CylinderGeometry(0.45, 2.2, 1.15, 4)), slate);
-    roof.rotation.y = Math.PI / 4;
+    const roofGeo = this.trackGeo(new THREE.CylinderGeometry(0.45, 2.2, 1.15, 4));
+    roofGeo.rotateY(Math.PI / 4);
+    const roof = new THREE.Mesh(roofGeo, slate);
     roof.scale.set(1.08, 1, 0.92);
     roof.position.set(0, 2.98, 0);
     roof.castShadow = true;
@@ -407,66 +421,74 @@ export class Landmarks3DBuilder {
   }
 
   /**
-   * Full-height 3D Kappa Aerial Steam Cable Tower rising seamlessly to `Y = CABLE_TOWER_H (4.35)`
-   * so the 4 elevated aerial steel cable lines physically connect into the summit brass pulley!
+   * Bespoke miniature 3D Kappa Human-Launcher Torsion Catapult:
+   * wheeled cedar timber carriage, coiled brass torsion spring, tilted throwing arm & cushioned crimson launch cup!
    */
-  private buildCableTower(wx: number, baseY: number, wz: number): THREE.Group {
+  private buildKappaCatapult(wx: number, baseY: number, wz: number): THREE.Group {
     const g = new THREE.Group();
     g.position.set(wx, baseY, wz);
 
-    const timber = this.mat("towerWood", () => new THREE.MeshStandardMaterial({ color: 0x5c3a1e, roughness: 0.86 }));
-    const deckWood = this.mat("towerDeck", () => new THREE.MeshStandardMaterial({ color: 0x85532c, roughness: 0.84 }));
-    const brass = this.mat("towerBrass", () => new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.35, metalness: 0.65 }));
-    const emerald = this.mat("towerLantern", () => new THREE.MeshBasicMaterial({ color: 0x34d399 }));
+    const cedar = this.mat("catWood", () => new THREE.MeshLambertMaterial({ color: 0x7c4a24 }));
+    const teal = this.mat("catTeal", () => new THREE.MeshLambertMaterial({ color: 0x0f766e }));
+    const brass = this.mat("catBrass", () => new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.35, metalness: 0.65 }));
+    const crimson = this.mat("catCushion", () => new THREE.MeshLambertMaterial({ color: 0xc8282b }));
+    const wheelMat = this.mat("catWheel", () => new THREE.MeshLambertMaterial({ color: 0x3b2616 }));
 
-    // Wooden boarding deck base
-    const deck = new THREE.Mesh(this.trackGeo(new THREE.BoxGeometry(1.25, 0.22, 1.15)), deckWood);
-    deck.position.set(0, 0.11, 0);
-    deck.receiveShadow = true;
+    // Wheeled cedar timber chassis
+    const frameL = new THREE.Mesh(this.trackGeo(new THREE.BoxGeometry(1.38, 0.14, 0.14)), cedar);
+    frameL.position.set(0, 0.24, -0.34);
+    const frameR = new THREE.Mesh(this.trackGeo(new THREE.BoxGeometry(1.38, 0.14, 0.14)), cedar);
+    frameR.position.set(0, 0.24, 0.34);
+    const deck = new THREE.Mesh(this.trackGeo(new THREE.BoxGeometry(1.15, 0.08, 0.62)), teal);
+    deck.position.set(0, 0.24, 0);
     deck.castShadow = true;
 
-    // 4 tapered pylon legs rising from deck to summit Y = CABLE_TOWER_H
-    const topY = CABLE_TOWER_H - baseY;
-    const legH = topY - 0.25;
-    const legGeo = this.trackGeo(new THREE.BoxGeometry(0.11, legH, 0.11));
-    for (const [sx, sz] of [
-      [-1, -1],
-      [1, -1],
-      [-1, 1],
-      [1, 1],
+    // 4 wooden spoke wheels with brass hubs
+    const wGeo = this.trackGeo(new THREE.CylinderGeometry(0.2, 0.2, 0.1, 10));
+    wGeo.rotateX(Math.PI / 2);
+    const hubGeo = this.trackGeo(new THREE.CylinderGeometry(0.07, 0.07, 0.12, 8));
+    hubGeo.rotateX(Math.PI / 2);
+    for (const [cx, cz] of [
+      [-0.45, -0.42],
+      [-0.45, 0.42],
+      [0.45, -0.42],
+      [0.45, 0.42],
     ]) {
-      const leg = new THREE.Mesh(legGeo, timber);
-      leg.position.set(sx * 0.3, 0.18 + legH * 0.5, sz * 0.3);
-      leg.rotation.z = sx * 0.055;
-      leg.rotation.x = -sz * 0.055;
-      leg.castShadow = true;
-      g.add(leg);
+      const w = new THREE.Mesh(wGeo, wheelMat);
+      w.position.set(cx, 0.2, cz);
+      const hub = new THREE.Mesh(hubGeo, brass);
+      hub.position.set(cx, 0.2, cz);
+      g.add(w, hub);
     }
 
-    // Horizontal cross-bracing rings
-    const braceGeo = this.trackGeo(new THREE.BoxGeometry(0.76, 0.09, 0.76));
-    for (const frac of [0.3, 0.62, 0.9]) {
-      const b = new THREE.Mesh(braceGeo, timber);
-      b.scale.set(1.08 - frac * 0.34, 1, 1.08 - frac * 0.34);
-      b.position.set(0, 0.2 + legH * frac, 0);
-      g.add(b);
-    }
+    // Upright A-frame stop bar + coiled brass torsion drum
+    const postGeo = this.trackGeo(new THREE.BoxGeometry(0.11, 0.85, 0.11));
+    const pL = new THREE.Mesh(postGeo, cedar);
+    pL.position.set(0.28, 0.65, -0.32);
+    const pR = new THREE.Mesh(postGeo, cedar);
+    pR.position.set(0.28, 0.65, 0.32);
+    const stopBar = new THREE.Mesh(this.trackGeo(new THREE.BoxGeometry(0.14, 0.12, 0.78)), brass);
+    stopBar.position.set(0.28, 1.02, 0);
 
-    // Brass summit gantry crossbar + twin pulley wheels right at cable elevation!
-    const crossbar = new THREE.Mesh(this.trackGeo(new THREE.BoxGeometry(0.95, 0.14, 0.22)), brass);
-    crossbar.position.set(0, topY, 0);
-    const wheelGeo = this.trackGeo(new THREE.CylinderGeometry(0.24, 0.24, 0.09, 12));
-    wheelGeo.rotateX(Math.PI / 2);
-    const w1 = new THREE.Mesh(wheelGeo, brass);
-    w1.position.set(-0.34, topY + 0.06, 0);
-    const w2 = new THREE.Mesh(wheelGeo, brass);
-    w2.position.set(0.34, topY + 0.06, 0);
+    const drum = new THREE.Mesh(this.trackGeo(new THREE.CylinderGeometry(0.16, 0.16, 0.66, 10)), brass);
+    drum.rotation.x = Math.PI / 2;
+    drum.position.set(-0.18, 0.38, 0);
 
-    // Iconic glowing emerald Kappa station lantern
-    const lantern = new THREE.Mesh(this.trackGeo(new THREE.SphereGeometry(0.15, 8, 6)), emerald);
-    lantern.position.set(-0.46, 1.65, 0.32);
+    // Tilted throwing arm & crimson cushioned launch spoon!
+    const armGroup = new THREE.Group();
+    armGroup.position.set(-0.18, 0.38, 0);
+    armGroup.rotation.z = 0.62;
+    const arm = new THREE.Mesh(this.trackGeo(new THREE.BoxGeometry(1.18, 0.1, 0.12)), cedar);
+    arm.position.set(-0.48, 0.08, 0);
+    arm.castShadow = true;
+    const cupOuter = new THREE.Mesh(this.trackGeo(new THREE.CylinderGeometry(0.28, 0.2, 0.18, 10)), brass);
+    cupOuter.position.set(-0.98, 0.16, 0);
+    const cupCushion = new THREE.Mesh(this.trackGeo(new THREE.SphereGeometry(0.22, 10, 8)), crimson);
+    cupCushion.scale.set(1, 0.55, 1);
+    cupCushion.position.set(-0.98, 0.22, 0);
+    armGroup.add(arm, cupOuter, cupCushion);
 
-    g.add(deck, crossbar, w1, w2, lantern);
+    g.add(frameL, frameR, deck, pL, pR, stopBar, drum, armGroup);
     return g;
   }
 
@@ -488,7 +510,8 @@ export class Landmarks3DBuilder {
     textures.applySpriteRefUV(facadeGeo, ref, false);
     const facade = new THREE.Mesh(facadeGeo, textures.getLitAtlasMaterial(ref.img, "bldg"));
     facade.position.set(wx, baseY + spriteH * 0.5, frontZ + 0.04);
-    facade.castShadow = true;
+    facade.castShadow = false;
+    facade.receiveShadow = false;
     g.add(facade);
 
     // 2. Bespoke 3D Shinto Sanctuary behind the facade (vermilion hall + sweeping layered cedar irimoya roof + gold ridge)
@@ -505,9 +528,11 @@ export class Landmarks3DBuilder {
     hall.position.set(wx, baseY + 1.45, frontZ - 1.02);
     hall.castShadow = true;
 
-    // Keep 3D hip roof strictly behind facade (`frontZ + 0.04`): halfZ = 3.6 * SQRT1_2 * 0.38 = 0.967 -> front edge at frontZ - 0.12
-    const roof = new THREE.Mesh(this.trackGeo(new THREE.CylinderGeometry(1.1, 3.6, 1.45, 4)), barkRoof);
-    roof.rotation.y = Math.PI / 4;
+    // Keep 3D hip roof strictly behind facade (`frontZ + 0.04`): rotate geometry before non-uniform scale so front edge stays flat!
+    // halfZ = 3.6 * SQRT1_2 * 0.38 = 0.967 -> front edge at frontZ - 0.133
+    const roofGeo = this.trackGeo(new THREE.CylinderGeometry(1.1, 3.6, 1.45, 4));
+    roofGeo.rotateY(Math.PI / 4);
+    const roof = new THREE.Mesh(roofGeo, barkRoof);
     roof.scale.set(1.08, 1, 0.38);
     roof.position.set(wx, baseY + 3.22, frontZ - 1.1);
     roof.castShadow = true;
@@ -537,7 +562,8 @@ export class Landmarks3DBuilder {
     textures.applySpriteRefUV(facadeGeo, ref, false);
     const facade = new THREE.Mesh(facadeGeo, textures.getLitAtlasMaterial(ref.img, "bldg"));
     facade.position.set(wx, baseY + spriteH * 0.5, frontZ + 0.04);
-    facade.castShadow = true;
+    facade.castShadow = false;
+    facade.receiveShadow = false;
     g.add(facade);
 
     // 2. Monumental 2-tier 3D University Hall + Octagonal Central Cupola Spire (strictly behind facade!)
@@ -554,9 +580,11 @@ export class Landmarks3DBuilder {
     lowerHall.position.set(wx, baseY + 1.45, frontZ - 1.06);
     lowerHall.castShadow = true;
 
-    // halfZ = 4.1 * SQRT1_2 * 0.36 = 1.044 -> positioned at frontZ - 1.15 -> front edge at frontZ - 0.106 (zero facade poke-through!)
-    const lowerRoof = new THREE.Mesh(this.trackGeo(new THREE.CylinderGeometry(1.8, 4.1, 1.05, 4)), navyRoof);
-    lowerRoof.rotation.y = Math.PI / 4;
+    // Rotate geometry BEFORE non-uniform scale so the hip roof stays axis-aligned and strictly behind the facade!
+    // halfZ = 4.1 * SQRT1_2 * 0.36 = 1.044 -> positioned at frontZ - 1.15 -> front edge at frontZ - 0.106
+    const lowerRoofGeo = this.trackGeo(new THREE.CylinderGeometry(1.8, 4.1, 1.05, 4));
+    lowerRoofGeo.rotateY(Math.PI / 4);
+    const lowerRoof = new THREE.Mesh(lowerRoofGeo, navyRoof);
     lowerRoof.scale.set(1.04, 1, 0.36);
     lowerRoof.position.set(wx, baseY + 3.05, frontZ - 1.15);
     lowerRoof.castShadow = true;

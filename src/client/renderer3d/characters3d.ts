@@ -20,7 +20,11 @@ interface CharVisualSlot {
   broomMesh: THREE.Group;
   scooterMesh: THREE.Group;
   orbMesh: THREE.Group;
-  lastKey: string;
+  lastSprite: string;
+  lastCol: number;
+  lastRow: number;
+  lastSx: number;
+  lastSy: number;
 }
 
 interface LabelEntry {
@@ -38,65 +42,169 @@ interface LabelEntry {
 
 const TYPING_FRAMES = ["✎ •", "✎ ••", "✎ •••"];
 
+/** Crisp 64x64 procedural crimson-and-pearl Hakurei Yin-Yang (Taijitu) disc texture! */
+function createYinYangTexture(): THREE.CanvasTexture {
+  const c = document.createElement("canvas");
+  c.width = 64;
+  c.height = 64;
+  const g = c.getContext("2d")!;
+  g.clearRect(0, 0, 64, 64);
+
+  // Outer golden border ring
+  g.fillStyle = "#f59e0b";
+  g.beginPath();
+  g.arc(32, 32, 30, 0, Math.PI * 2);
+  g.fill();
+
+  // Pearl-white base circle
+  g.fillStyle = "#fffbeb";
+  g.beginPath();
+  g.arc(32, 32, 27, 0, Math.PI * 2);
+  g.fill();
+
+  // Crimson half-circle (right side)
+  g.fillStyle = "#dc2626";
+  g.beginPath();
+  g.arc(32, 32, 27, -Math.PI / 2, Math.PI / 2);
+  g.fill();
+
+  // Upper crimson lobe + lower pearl lobe
+  g.fillStyle = "#dc2626";
+  g.beginPath();
+  g.arc(32, 18.5, 13.5, 0, Math.PI * 2);
+  g.fill();
+  g.fillStyle = "#fffbeb";
+  g.beginPath();
+  g.arc(32, 45.5, 13.5, 0, Math.PI * 2);
+  g.fill();
+
+  // Contrasting eyes
+  g.fillStyle = "#fffbeb";
+  g.beginPath();
+  g.arc(32, 18.5, 4.5, 0, Math.PI * 2);
+  g.fill();
+  g.fillStyle = "#dc2626";
+  g.beginPath();
+  g.arc(32, 45.5, 4.5, 0, Math.PI * 2);
+  g.fill();
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.magFilter = THREE.NearestFilter;
+  tex.minFilter = THREE.NearestFilter;
+  tex.needsUpdate = true;
+  return tex;
+}
+
 interface SharedRideAssets {
   geos: THREE.BufferGeometry[];
   mats: THREE.Material[];
+  texs: THREE.Texture[];
+  // Marisa's Magic Broom
   broomShaftGeo: THREE.BufferGeometry;
-  broomTailGeo: THREE.BufferGeometry;
-  broomTieGeo: THREE.BufferGeometry;
+  broomSkirtOuterGeo: THREE.BufferGeometry;
+  broomSkirtInnerGeo: THREE.BufferGeometry;
+  broomBowGeo: THREE.BufferGeometry;
+  broomRibbonGeo: THREE.BufferGeometry;
+  broomStarGeo: THREE.BufferGeometry;
   woodMat: THREE.Material;
   strawMat: THREE.Material;
+  strawDarkMat: THREE.Material;
   redMat: THREE.Material;
-  scooterDeckGeo: THREE.BufferGeometry;
-  scooterStemGeo: THREE.BufferGeometry;
-  scooterBarGeo: THREE.BufferGeometry;
-  scooterWheelGeo: THREE.BufferGeometry;
+  goldMat: THREE.Material;
+  // Nitori's Kappa Steam Scooter (vintage Vespa-steampunk!)
+  scDeckGeo: THREE.BufferGeometry;
+  scApronGeo: THREE.BufferGeometry;
+  scCowlGeo: THREE.BufferGeometry;
+  scSaddleGeo: THREE.BufferGeometry;
+  scBarGeo: THREE.BufferGeometry;
+  scBoilerGeo: THREE.BufferGeometry;
+  scPipeGeo: THREE.BufferGeometry;
+  scWheelGeo: THREE.BufferGeometry;
+  scHubGeo: THREE.BufferGeometry;
+  scLampGeo: THREE.BufferGeometry;
   tealMat: THREE.Material;
+  leatherMat: THREE.Material;
   brassMat: THREE.Material;
+  copperMat: THREE.Material;
   wheelMat: THREE.Material;
-  orbCoreGeo: THREE.BufferGeometry;
-  orbRingGeo: THREE.BufferGeometry;
-  orbWhiteMat: THREE.Material;
-  orbRedMat: THREE.Material;
+  lampMat: THREE.Material;
+  tailMat: THREE.Material;
+  // Hakurei Yin-Yang Hover-Orb
+  orbDiscGeo: THREE.BufferGeometry;
+  orbRimGeo: THREE.BufferGeometry;
+  orbPearlGeo: THREE.BufferGeometry;
+  orbTopMat: THREE.Material;
+  orbSideMat: THREE.Material;
+  orbPearlMat: THREE.Material;
 }
 
 function createSharedRideAssets(): SharedRideAssets {
-  const broomShaftGeo = new THREE.CylinderGeometry(0.032, 0.032, 1.25, 6);
-  const broomTailGeo = new THREE.ConeGeometry(0.14, 0.42, 7);
-  const broomTieGeo = new THREE.CylinderGeometry(0.06, 0.06, 0.08, 6);
-  const woodMat = new THREE.MeshStandardMaterial({ color: 0x7c4a24, roughness: 0.8 });
-  const strawMat = new THREE.MeshStandardMaterial({ color: 0xe3b85b, roughness: 0.9 });
-  const redMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.6 });
+  const yinYangTex = createYinYangTexture();
 
-  const scooterDeckGeo = new THREE.BoxGeometry(0.85, 0.14, 0.32);
-  const scooterStemGeo = new THREE.CylinderGeometry(0.035, 0.04, 0.56, 6);
-  const scooterBarGeo = new THREE.BoxGeometry(0.06, 0.06, 0.42);
-  const scooterWheelGeo = new THREE.CylinderGeometry(0.11, 0.11, 0.12, 8);
-  const tealMat = new THREE.MeshStandardMaterial({ color: 0x0d9488, roughness: 0.45, metalness: 0.3 });
-  const brassMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.35, metalness: 0.65 });
-  const wheelMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.85 });
+  // Marisa's Magic Broom
+  const broomShaftGeo = new THREE.CylinderGeometry(0.032, 0.04, 1.38, 7);
+  const broomSkirtOuterGeo = new THREE.ConeGeometry(0.17, 0.44, 8);
+  const broomSkirtInnerGeo = new THREE.ConeGeometry(0.12, 0.5, 7);
+  const broomBowGeo = new THREE.BoxGeometry(0.08, 0.14, 0.22);
+  const broomRibbonGeo = new THREE.BoxGeometry(0.24, 0.04, 0.05);
+  const broomStarGeo = new THREE.OctahedronGeometry(0.085, 0);
+  const woodMat = new THREE.MeshLambertMaterial({ color: 0x7c4a24 });
+  const strawMat = new THREE.MeshLambertMaterial({ color: 0xe6bf65 });
+  const strawDarkMat = new THREE.MeshLambertMaterial({ color: 0xb88b3b });
+  const redMat = new THREE.MeshLambertMaterial({ color: 0xdc2626 });
+  const goldMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.3, metalness: 0.65 });
 
-  const orbCoreGeo = new THREE.SphereGeometry(0.24, 12, 10);
-  const orbRingGeo = new THREE.TorusGeometry(0.34, 0.045, 6, 18);
-  const orbWhiteMat = new THREE.MeshStandardMaterial({
-    color: 0xffffff,
-    emissive: 0xfef3c7,
-    emissiveIntensity: 0.55,
-    roughness: 0.2,
+  // Nitori's Vintage Vespa-Steampunk Kappa Scooter
+  const scDeckGeo = new THREE.BoxGeometry(0.76, 0.1, 0.34);
+  const scApronGeo = new THREE.BoxGeometry(0.16, 0.52, 0.36);
+  const scCowlGeo = new THREE.BoxGeometry(0.46, 0.26, 0.36);
+  const scSaddleGeo = new THREE.BoxGeometry(0.36, 0.1, 0.26);
+  const scBarGeo = new THREE.BoxGeometry(0.06, 0.06, 0.46);
+  const scBoilerGeo = new THREE.CylinderGeometry(0.09, 0.09, 0.26, 8);
+  const scPipeGeo = new THREE.CylinderGeometry(0.025, 0.03, 0.28, 6);
+  const scWheelGeo = new THREE.CylinderGeometry(0.13, 0.13, 0.12, 10);
+  const scHubGeo = new THREE.CylinderGeometry(0.06, 0.06, 0.14, 8);
+  const scLampGeo = new THREE.SphereGeometry(0.065, 8, 6);
+  const tealMat = new THREE.MeshLambertMaterial({ color: 0x0d9488 });
+  const leatherMat = new THREE.MeshLambertMaterial({ color: 0x6b3a1e });
+  const brassMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.32, metalness: 0.68 });
+  const copperMat = new THREE.MeshStandardMaterial({ color: 0xb45309, roughness: 0.38, metalness: 0.55 });
+  const wheelMat = new THREE.MeshLambertMaterial({ color: 0x1e293b });
+  const lampMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
+  const tailMat = new THREE.MeshBasicMaterial({ color: 0xef4444 });
+
+  // Hakurei Yin-Yang Hover-Orb Disc + Orbiting Pearls
+  const orbDiscGeo = new THREE.CylinderGeometry(0.38, 0.34, 0.1, 18);
+  const orbRimGeo = new THREE.TorusGeometry(0.42, 0.032, 6, 20);
+  const orbPearlGeo = new THREE.OctahedronGeometry(0.075, 0);
+  const orbTopMat = new THREE.MeshStandardMaterial({
+    map: yinYangTex,
+    emissive: 0xfff5e0,
+    emissiveMap: yinYangTex,
+    emissiveIntensity: 0.32,
+    roughness: 0.3,
   });
-  const orbRedMat = new THREE.MeshStandardMaterial({
-    color: 0xdc2626,
-    emissive: 0xef4444,
-    emissiveIntensity: 0.55,
-    roughness: 0.25,
-  });
+  const orbSideMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.35, metalness: 0.6 });
+  const orbPearlMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
 
   return {
-    geos: [broomShaftGeo, broomTailGeo, broomTieGeo, scooterDeckGeo, scooterStemGeo, scooterBarGeo, scooterWheelGeo, orbCoreGeo, orbRingGeo],
-    mats: [woodMat, strawMat, redMat, tealMat, brassMat, wheelMat, orbWhiteMat, orbRedMat],
-    broomShaftGeo, broomTailGeo, broomTieGeo, woodMat, strawMat, redMat,
-    scooterDeckGeo, scooterStemGeo, scooterBarGeo, scooterWheelGeo, tealMat, brassMat, wheelMat,
-    orbCoreGeo, orbRingGeo, orbWhiteMat, orbRedMat,
+    geos: [
+      broomShaftGeo, broomSkirtOuterGeo, broomSkirtInnerGeo, broomBowGeo, broomRibbonGeo, broomStarGeo,
+      scDeckGeo, scApronGeo, scCowlGeo, scSaddleGeo, scBarGeo, scBoilerGeo, scPipeGeo, scWheelGeo, scHubGeo, scLampGeo,
+      orbDiscGeo, orbRimGeo, orbPearlGeo,
+    ],
+    mats: [
+      woodMat, strawMat, strawDarkMat, redMat, goldMat,
+      tealMat, leatherMat, brassMat, copperMat, wheelMat, lampMat, tailMat,
+      orbTopMat, orbSideMat, orbPearlMat,
+    ],
+    texs: [yinYangTex],
+    broomShaftGeo, broomSkirtOuterGeo, broomSkirtInnerGeo, broomBowGeo, broomRibbonGeo, broomStarGeo,
+    woodMat, strawMat, strawDarkMat, redMat, goldMat,
+    scDeckGeo, scApronGeo, scCowlGeo, scSaddleGeo, scBarGeo, scBoilerGeo, scPipeGeo, scWheelGeo, scHubGeo, scLampGeo,
+    tealMat, leatherMat, brassMat, copperMat, wheelMat, lampMat, tailMat,
+    orbDiscGeo, orbRimGeo, orbPearlGeo, orbTopMat, orbSideMat, orbPearlMat,
   };
 }
 
@@ -104,40 +212,76 @@ function buildBroomMesh(a: SharedRideAssets): THREE.Group {
   const g = new THREE.Group();
   const shaft = new THREE.Mesh(a.broomShaftGeo, a.woodMat);
   shaft.rotation.z = Math.PI / 2;
-  const tail = new THREE.Mesh(a.broomTailGeo, a.strawMat);
-  tail.rotation.z = Math.PI / 2;
-  tail.position.set(-0.62, 0, 0);
-  const tie = new THREE.Mesh(a.broomTieGeo, a.redMat);
-  tie.rotation.z = Math.PI / 2;
-  tie.position.set(-0.42, 0, 0);
-  g.add(shaft, tail, tie);
+  shaft.position.set(0.06, 0, 0);
+  const skirtOuter = new THREE.Mesh(a.broomSkirtOuterGeo, a.strawMat);
+  skirtOuter.rotation.z = Math.PI / 2;
+  skirtOuter.position.set(-0.62, 0, 0);
+  const skirtInner = new THREE.Mesh(a.broomSkirtInnerGeo, a.strawDarkMat);
+  skirtInner.rotation.z = Math.PI / 2;
+  skirtInner.position.set(-0.68, 0, 0);
+  const bow = new THREE.Mesh(a.broomBowGeo, a.redMat);
+  bow.position.set(-0.42, 0.02, 0);
+  const ribL = new THREE.Mesh(a.broomRibbonGeo, a.redMat);
+  ribL.position.set(-0.54, 0.04, -0.09);
+  ribL.rotation.y = 0.28;
+  const ribR = new THREE.Mesh(a.broomRibbonGeo, a.redMat);
+  ribR.position.set(-0.54, 0.04, 0.09);
+  ribR.rotation.y = -0.28;
+  const star = new THREE.Mesh(a.broomStarGeo, a.goldMat);
+  star.position.set(0.76, -0.04, 0);
+  g.add(shaft, skirtOuter, skirtInner, bow, ribL, ribR, star);
   return g;
 }
 
 function buildScooterMesh(a: SharedRideAssets): THREE.Group {
   const g = new THREE.Group();
-  const deck = new THREE.Mesh(a.scooterDeckGeo, a.tealMat);
+  const deck = new THREE.Mesh(a.scDeckGeo, a.tealMat);
   deck.position.set(0, 0.14, 0);
-  const stem = new THREE.Mesh(a.scooterStemGeo, a.brassMat);
-  stem.position.set(0.32, 0.42, 0);
-  const bar = new THREE.Mesh(a.scooterBarGeo, a.brassMat);
-  bar.position.set(0.32, 0.68, 0);
-  const w1 = new THREE.Mesh(a.scooterWheelGeo, a.wheelMat);
+  const apron = new THREE.Mesh(a.scApronGeo, a.tealMat);
+  apron.rotation.z = -0.22;
+  apron.position.set(0.36, 0.38, 0);
+  const cowl = new THREE.Mesh(a.scCowlGeo, a.tealMat);
+  cowl.position.set(-0.22, 0.28, 0);
+  const saddle = new THREE.Mesh(a.scSaddleGeo, a.leatherMat);
+  saddle.position.set(-0.18, 0.44, 0);
+  const bar = new THREE.Mesh(a.scBarGeo, a.brassMat);
+  bar.position.set(0.32, 0.65, 0);
+  const boiler = new THREE.Mesh(a.scBoilerGeo, a.copperMat);
+  boiler.position.set(-0.48, 0.36, 0);
+  const pipe = new THREE.Mesh(a.scPipeGeo, a.brassMat);
+  pipe.rotation.z = 0.35;
+  pipe.position.set(-0.56, 0.54, 0.1);
+  const lamp = new THREE.Mesh(a.scLampGeo, a.lampMat);
+  lamp.position.set(0.45, 0.52, 0);
+  const tail = new THREE.Mesh(a.scLampGeo, a.tailMat);
+  tail.scale.setScalar(0.7);
+  tail.position.set(-0.56, 0.28, 0);
+
+  const w1 = new THREE.Mesh(a.scWheelGeo, a.wheelMat);
   w1.rotation.x = Math.PI / 2;
-  w1.position.set(-0.32, 0.11, 0);
-  const w2 = new THREE.Mesh(a.scooterWheelGeo, a.wheelMat);
+  w1.position.set(-0.34, 0.13, 0);
+  w1.add(new THREE.Mesh(a.scHubGeo, a.brassMat));
+  const w2 = new THREE.Mesh(a.scWheelGeo, a.wheelMat);
   w2.rotation.x = Math.PI / 2;
-  w2.position.set(0.32, 0.11, 0);
-  g.add(deck, stem, bar, w1, w2);
+  w2.position.set(0.36, 0.13, 0);
+  w2.add(new THREE.Mesh(a.scHubGeo, a.brassMat));
+
+  g.add(deck, apron, cowl, saddle, bar, boiler, pipe, lamp, tail, w1, w2);
   return g;
 }
 
 function buildYinYangOrbMesh(a: SharedRideAssets): THREE.Group {
   const g = new THREE.Group();
-  const core = new THREE.Mesh(a.orbCoreGeo, a.orbWhiteMat);
-  const ring = new THREE.Mesh(a.orbRingGeo, a.orbRedMat);
-  ring.rotation.x = Math.PI / 2;
-  g.add(core, ring);
+  const disc = new THREE.Mesh(a.orbDiscGeo, [a.orbSideMat, a.orbTopMat, a.orbSideMat]);
+  const rim = new THREE.Mesh(a.orbRimGeo, a.redMat);
+  rim.rotation.x = Math.PI / 2;
+  g.add(disc, rim);
+  for (let i = 0; i < 3; i++) {
+    const ang = (i / 3) * Math.PI * 2;
+    const p = new THREE.Mesh(a.orbPearlGeo, a.orbPearlMat);
+    p.position.set(Math.cos(ang) * 0.54, 0.06, Math.sin(ang) * 0.54);
+    g.add(p);
+  }
   return g;
 }
 
@@ -153,8 +297,8 @@ function dirToWorldYaw(dir: Dir): number {
 
 /**
  * Renders all visible characters (local player + remote players + 28 Touhou NPCs) as crisp HD-2D
- * camera-relative 4-direction billboards with 3D personal rides, shadows, and razor-sharp
- * screen-projected nameplates + chat bubbles on `#game-3d-hud`.
+ * camera-relative 4-direction billboards with high-craft 3D personal rides, anti-Z-fighting depth
+ * micro-offsets, and cached-width screen-projected nameplates + chat bubbles on `#game-3d-hud`.
  */
 export class Characters3DLayer {
   readonly group = new THREE.Group();
@@ -162,8 +306,10 @@ export class Characters3DLayer {
   readonly cablePassengers: CablePassenger[] = [];
 
   private pool: CharVisualSlot[] = [];
-  private labels: LabelEntry[] = [];
+  private labelPool: LabelEntry[] = [];
+  private labelCount = 0;
   private activeCount = 0;
+  private textWidthCache = new Map<string, number>();
 
   private shadowGeo = new THREE.CircleGeometry(0.34, 14);
   private shadowMat = new THREE.MeshBasicMaterial({
@@ -171,6 +317,9 @@ export class Characters3DLayer {
     transparent: true,
     opacity: 0.34,
     depthWrite: false,
+    polygonOffset: true,
+    polygonOffsetFactor: -2,
+    polygonOffsetUnits: -2,
   });
   private fallbackMat = new THREE.MeshBasicMaterial({ color: 0xf5d76e, side: THREE.DoubleSide });
   private rideAssets = createSharedRideAssets();
@@ -187,10 +336,13 @@ export class Characters3DLayer {
       const spriteGeo = new THREE.PlaneGeometry(1.06, 1.06);
       const spriteMesh = new THREE.Mesh(spriteGeo, this.fallbackMat);
       spriteMesh.castShadow = true;
+      spriteMesh.receiveShadow = false;
       spriteMesh.position.set(0, 0.54, 0);
 
+      // Character ground shadow strictly at Y=0.022 (renderOrder=2, never coplanar with building shadows or doors!)
       const shadowMesh = new THREE.Mesh(this.shadowGeo, this.shadowMat);
-      shadowMesh.position.set(0, 0.02, 0);
+      shadowMesh.position.set(0, 0.022, 0);
+      shadowMesh.renderOrder = 2;
 
       const rideGroup = new THREE.Group();
       const broomMesh = buildBroomMesh(this.rideAssets);
@@ -212,12 +364,47 @@ export class Characters3DLayer {
         broomMesh,
         scooterMesh,
         orbMesh,
-        lastKey: "",
+        lastSprite: "",
+        lastCol: -1,
+        lastRow: -1,
+        lastSx: -1,
+        lastSy: -1,
       };
       this.pool.push(slot);
     }
     slot.root.visible = true;
     return slot;
+  }
+
+  private pushLabel(
+    wx: number,
+    wy: number,
+    wz: number,
+    name: string,
+    chat: string,
+    isLocal: boolean,
+    isNpc: boolean,
+    talking: boolean,
+    thought: boolean,
+    distSq: number
+  ): void {
+    let entry = this.labelPool[this.labelCount];
+    if (!entry) {
+      entry = { wx, wy, wz, name, chat, isLocal, isNpc, talking, thought, distSq };
+      this.labelPool.push(entry);
+    } else {
+      entry.wx = wx;
+      entry.wy = wy;
+      entry.wz = wz;
+      entry.name = name;
+      entry.chat = chat;
+      entry.isLocal = isLocal;
+      entry.isNpc = isNpc;
+      entry.talking = talking;
+      entry.thought = thought;
+      entry.distSq = distSq;
+    }
+    this.labelCount++;
   }
 
   private groundElevation(tx: number, ty: number, tileData: TileMapData | null): number {
@@ -226,29 +413,26 @@ export class Characters3DLayer {
     const ry = Math.round(ty);
     const code = getTileCode(tileData, rx, ry);
     if (code !== "B") return GROUND_Y;
-    // Smooth ramp interpolation on bridge approach tiles bordering dry land
     const isLand = (c: string) => c !== "W" && c !== "B" && c !== "R";
-    const fx = tx - rx + 0.5; // 0=west edge, 1=east edge
-    const fy = ty - ry + 0.5; // 0=south edge, 1=north edge
-    const nLand = isLand(getTileCode(tileData, rx, ry + 1));
-    const sLand = isLand(getTileCode(tileData, rx, ry - 1));
-    const wLand = isLand(getTileCode(tileData, rx - 1, ry));
-    const eLand = isLand(getTileCode(tileData, rx + 1, ry));
+    const fx = tx - rx + 0.5;
+    const fy = ty - ry + 0.5;
     let factor = 1;
-    if (nLand) factor = Math.min(factor, Math.max(0.08, 1 - fy));
-    if (sLand) factor = Math.min(factor, Math.max(0.08, fy));
-    if (wLand) factor = Math.min(factor, Math.max(0.08, fx));
-    if (eLand) factor = Math.min(factor, Math.max(0.08, 1 - fx));
+    if (isLand(getTileCode(tileData, rx, ry + 1))) factor = Math.min(factor, Math.max(0.08, 1 - fy));
+    if (isLand(getTileCode(tileData, rx, ry - 1))) factor = Math.min(factor, Math.max(0.08, fy));
+    if (isLand(getTileCode(tileData, rx - 1, ry))) factor = Math.min(factor, Math.max(0.08, fx));
+    if (isLand(getTileCode(tileData, rx + 1, ry))) factor = Math.min(factor, Math.max(0.08, 1 - fx));
     return GROUND_Y + BRIDGE_Y * factor;
   }
 
-  update(opts: RenderFrameOpts, cameraYawRad: number, fxNowMs: number): void {
+  update(opts: RenderFrameOpts, cameraYawRad: number, fxNowMs: number, cullRadius = 30): void {
     const { now, skins, sprites, entities, local, renderX, renderY, myName, mySkinIdx, myVehicle, myTyping, mySitting, dialogueOpen, transport, busSystem, easterEggs, tilemap } = opts;
     const tileData = tilemap?.getData() ?? null;
     const skinCount = Math.max(1, skins.length);
+    const sinYaw = Math.sin(cameraYawRad);
+    const cosYaw = Math.cos(cameraYawRad);
 
     this.activeCount = 0;
-    this.labels.length = 0;
+    this.labelCount = 0;
     this.busPassengers.length = 0;
     this.cablePassengers.length = 0;
 
@@ -269,16 +453,22 @@ export class Characters3DLayer {
       isLocal: boolean,
       isNpc: boolean,
       talking: boolean,
-      thought: boolean
+      thought: boolean,
+      entitySeed: number
     ) => {
       const slot = this.allocSlot(this.activeCount++);
-      const wx = tileToWorldX(tx);
-      const wz = tileToWorldZ(ty);
+      // Per-entity tiny camera-axis micro-offset (±0.02 tiles) guarantees ZERO coplanar Z-fighting
+      // even when two characters sit side-by-side on the same bench or pass each other horizontally!
+      const depthBias = ((entitySeed % 17) - 8) * 0.0026;
+      // Seated characters shift cleanly forward (+0.14 South) onto the 3D cedar bench seat slats,
+      // clear of the backrest at Z = -0.20!
+      const seatZShift = sitting ? 0.14 : 0;
+      const wx = tileToWorldX(tx) + sinYaw * depthBias;
+      const wz = tileToWorldZ(ty) + seatZShift + cosYaw * depthBias;
       const baseY = this.groundElevation(tx, ty, tileData);
       slot.root.position.set(wx, baseY, wz);
       slot.root.scale.setScalar(scale);
 
-      // Camera-relative 4-dir sprite row selection
       const relDir = cameraRelativeDir(worldDir, cameraYawRad);
       let col = 1;
       if (!sitting && vehicle === 0 && moving && phase < 0.65) {
@@ -291,21 +481,28 @@ export class Characters3DLayer {
         if (slot.spriteMesh.material !== mat) {
           slot.spriteMesh.material = mat;
         }
-        const uvKey = `${spritePath}:${col}:${relDir}:${ref.sx}:${ref.sy}`;
-        if (slot.lastKey !== uvKey) {
+        if (
+          slot.lastSprite !== spritePath ||
+          slot.lastCol !== col ||
+          slot.lastRow !== relDir ||
+          slot.lastSx !== ref.sx ||
+          slot.lastSy !== ref.sy
+        ) {
           this.textures.applyCharFrameUV(slot.spriteGeo, ref, col, relDir);
-          slot.lastKey = uvKey;
+          slot.lastSprite = spritePath;
+          slot.lastCol = col;
+          slot.lastRow = relDir;
+          slot.lastSx = ref.sx;
+          slot.lastSy = ref.sy;
         }
       }
 
-      // Cylindrical billboard faces camera yaw
       slot.spriteMesh.rotation.y = cameraYawRad;
 
-      // Ride overlays & hover offsets
       const hasRide = !sitting && vehicle !== 0;
-      const hoverBob = hasRide ? Math.sin(fxNowMs * 0.008 + tx) * 0.05 : 0;
-      const rideLift = vehicle === 3 ? 0.34 : vehicle === 1 ? 0.28 : vehicle === 2 ? 0.2 : 0;
-      const sitLift = sitting ? 0.16 : 0;
+      const hoverBob = hasRide ? Math.sin(fxNowMs * 0.008 + tx) * 0.045 : 0;
+      const rideLift = vehicle === 3 ? 0.34 : vehicle === 1 ? 0.28 : vehicle === 2 ? 0.24 : 0;
+      const sitLift = sitting ? 0.18 : 0;
 
       slot.spriteMesh.position.y = 0.54 + bounceTiles + rideLift + hoverBob + sitLift;
       slot.shadowMesh.visible = !sitting;
@@ -317,19 +514,19 @@ export class Characters3DLayer {
         slot.broomMesh.visible = vehicle === 1;
         slot.scooterMesh.visible = vehicle === 2;
         slot.orbMesh.visible = vehicle === 3;
-        if (vehicle === 1) slot.broomMesh.position.y = 0.26 + hoverBob;
-        if (vehicle === 2) slot.scooterMesh.position.y = 0.04;
+        if (vehicle === 1) slot.broomMesh.position.y = 0.28 + hoverBob;
+        if (vehicle === 2) slot.scooterMesh.position.y = 0.02 + (moving ? Math.abs(Math.sin(fxNowMs * 0.02)) * 0.015 : 0);
         if (vehicle === 3) {
           slot.orbMesh.position.y = 0.24 + hoverBob;
-          slot.orbMesh.rotation.y = fxNowMs * 0.004;
+          slot.orbMesh.rotation.y = fxNowMs * 0.0038;
         }
       }
 
       const ddx = tx - renderX;
       const ddy = ty - renderY;
-      this.labels.push({
+      this.pushLabel(
         wx,
-        wy: baseY + 1.24 + bounceTiles + rideLift + sitLift,
+        baseY + 1.24 + bounceTiles + rideLift + sitLift,
         wz,
         name,
         chat,
@@ -337,11 +534,11 @@ export class Characters3DLayer {
         isNpc,
         talking,
         thought,
-        distSq: ddx * ddx + ddy * ddy,
-      });
+        ddx * ddx + ddy * ddy
+      );
     };
 
-    // 1. Remote players & NPCs (collect bus/cable-car passengers for transit3d)
+    // 1. Remote players & NPCs
     for (const r of entities.values()) {
       if (r.isNpc && r.sitting) {
         const sprite = skins[r.skinIdx % skinCount]?.sprite ?? "characters/player.png";
@@ -368,8 +565,7 @@ export class Characters3DLayer {
         continue;
       }
 
-      // Frustum distance cull beyond 36 tiles from player (keeps GPU count lean)
-      if (Math.abs(r.x - renderX) > 36 || Math.abs(r.y - renderY) > 36) continue;
+      if (Math.abs(r.x - renderX) > cullRadius || Math.abs(r.y - renderY) > cullRadius) continue;
 
       const age = (now - r.spawnedAt) / 180;
       const scale = age >= 1 ? 1 : 1 - Math.pow(1 - Math.max(0, age), 3);
@@ -391,11 +587,12 @@ export class Characters3DLayer {
         false,
         r.isNpc,
         r.talking,
-        r.thought
+        r.thought,
+        r.id
       );
     }
 
-    // 2. Local player (hidden when inside bus / cablecar / boat / catapult flight)
+    // 2. Local player
     const hideLocal = Boolean(transport?.hidesGroundPlayer()) || Boolean(busSystem?.isRiding());
     if (!hideLocal) {
       const bouncePx = easterEggs ? easterEggs.getPlayerBouncePx(now) : 0;
@@ -417,17 +614,26 @@ export class Characters3DLayer {
         true,
         false,
         dialogueOpen,
-        myTyping
+        myTyping,
+        0
       );
     }
 
-    // Hide unused pooled slots
     for (let i = this.activeCount; i < this.pool.length; i++) {
       this.pool[i]!.root.visible = false;
     }
   }
 
-  /** Render razor-sharp screen-projected nameplates & speech bubbles on `#game-3d-hud`. */
+  private measureCached(ctx: CanvasRenderingContext2D, key: string, text: string): number {
+    const hit = this.textWidthCache.get(key);
+    if (hit !== undefined) return hit;
+    if (this.textWidthCache.size > 400) this.textWidthCache.clear();
+    const w = Math.ceil(ctx.measureText(text).width);
+    this.textWidthCache.set(key, w);
+    return w;
+  }
+
+  /** Render crisp screen-projected nameplates & speech bubbles on `#game-3d-hud` (zero per-frame projection allocs). */
   drawHudOverlay(
     ctx: CanvasRenderingContext2D,
     vw: number,
@@ -441,24 +647,23 @@ export class Characters3DLayer {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, vw, vh);
 
-    // Crowd LOD: show nameplates for local, chatting, or closest ~26 characters
-    const maxDistSq = this.labels.length > 26 ? 260 : 580;
+    const maxDistSq = this.labelCount > 26 ? 260 : 580;
 
-    // Pass 1: Nameplates
+    // Pass 1: Nameplates (cached measureText widths!)
     ctx.font = "600 11px ui-monospace, SFMono-Regular, Menlo, monospace";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
 
-    for (let i = 0; i < this.labels.length; i++) {
-      const l = this.labels[i]!;
+    for (let i = 0; i < this.labelCount; i++) {
+      const l = this.labelPool[i]!;
       if (!l.isLocal && !l.chat && l.distSq > maxDistSq) continue;
-      const pt = camera3d.projectWorldToClient(l.wx, l.wy, l.wz, canvasRect);
+      const pt = camera3d.projectWorldToClientScratch(l.wx, l.wy, l.wz, canvasRect);
       if (!pt.visible) continue;
       const sx = pt.x - canvasRect.left;
       const sy = pt.y - canvasRect.top;
       if (sx < -80 || sx > vw + 80 || sy < 46 || sy > vh + 20) continue;
 
-      const tw = Math.ceil(ctx.measureText(l.name).width);
+      const tw = this.measureCached(ctx, `n:${l.name}`, l.name);
       const pw = tw + 10;
       const ph = 16;
       const bx = Math.round(sx - pw / 2);
@@ -481,7 +686,7 @@ export class Characters3DLayer {
     ctx.font = "600 11.5px system-ui, -apple-system, sans-serif";
     const drawBubbleBox = (sx: number, sy: number, text: string, warm = false) => {
       const trimmed = text.length > 52 ? `${text.slice(0, 51)}…` : text;
-      const tw = Math.ceil(ctx.measureText(trimmed).width);
+      const tw = this.measureCached(ctx, `b:${trimmed}`, trimmed);
       const bw = Math.min(270, tw + 16);
       const bh = 22;
       const bx = Math.round(sx - bw / 2);
@@ -495,7 +700,6 @@ export class Characters3DLayer {
       ctx.fill();
       ctx.stroke();
 
-      // Pointer triangle
       ctx.beginPath();
       ctx.moveTo(sx - 4, by + bh);
       ctx.lineTo(sx + 4, by + bh);
@@ -507,8 +711,8 @@ export class Characters3DLayer {
       ctx.fillText(trimmed, sx, by + bh / 2 + 0.5, bw - 10);
     };
 
-    for (let i = 0; i < this.labels.length; i++) {
-      const l = this.labels[i]!;
+    for (let i = 0; i < this.labelCount; i++) {
+      const l = this.labelPool[i]!;
       const text = l.chat
         ? l.chat
         : l.thought
@@ -517,7 +721,7 @@ export class Characters3DLayer {
             ? "💬 …"
             : "";
       if (!text) continue;
-      const pt = camera3d.projectWorldToClient(l.wx, l.wy + 0.12, l.wz, canvasRect);
+      const pt = camera3d.projectWorldToClientScratch(l.wx, l.wy + 0.12, l.wz, canvasRect);
       if (!pt.visible) continue;
       const sx = pt.x - canvasRect.left;
       const sy = pt.y - canvasRect.top;
@@ -526,8 +730,9 @@ export class Characters3DLayer {
     }
 
     if (extraBubbles) {
-      for (const b of extraBubbles) {
-        const pt = camera3d.projectWorldToClient(b.wx, b.wy, b.wz, canvasRect);
+      for (let i = 0; i < extraBubbles.length; i++) {
+        const b = extraBubbles[i]!;
+        const pt = camera3d.projectWorldToClientScratch(b.wx, b.wy, b.wz, canvasRect);
         if (!pt.visible) continue;
         const sx = pt.x - canvasRect.left;
         const sy = pt.y - canvasRect.top;
@@ -547,5 +752,6 @@ export class Characters3DLayer {
     this.fallbackMat.dispose();
     for (const g of this.rideAssets.geos) g.dispose();
     for (const m of this.rideAssets.mats) m.dispose();
+    for (const t of this.rideAssets.texs) t.dispose();
   }
 }

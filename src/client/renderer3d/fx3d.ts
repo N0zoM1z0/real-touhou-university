@@ -16,7 +16,7 @@ interface RabbitVisual {
 
 interface KoiVisual {
   root: THREE.Group;
-  bodyMat: THREE.MeshStandardMaterial;
+  bodyMat: THREE.MeshLambertMaterial;
 }
 
 interface DollVisual {
@@ -151,19 +151,23 @@ export class Fx3DLayer {
     this.periscopeGroup.visible = false;
     this.group.add(this.periscopeGroup);
 
-    const wakaGeo = this.trackGeo(new THREE.RingGeometry(0.35, 0.62, 22));
+    const wakaGeo = this.trackGeo(new THREE.RingGeometry(0.46, 0.58, 22));
     wakaGeo.rotateX(-Math.PI / 2);
     const wakaMat = this.trackMat(
       new THREE.MeshBasicMaterial({
         color: 0x67e8f9,
         transparent: true,
-        opacity: 0.78,
+        opacity: 0.62,
         blending: THREE.AdditiveBlending,
         depthWrite: false,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+        polygonOffsetUnits: -2,
       })
     );
     this.wakasagiRing = new THREE.Mesh(wakaGeo, wakaMat);
     this.wakasagiRing.visible = false;
+    this.wakasagiRing.renderOrder = 2;
     this.group.add(this.wakasagiRing);
   }
 
@@ -179,8 +183,8 @@ export class Fx3DLayer {
 
   private ensureRabbitPool(count: number): void {
     if (this.rabbits.length >= count) return;
-    const whiteMat = this.trackMat(new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.85 }));
-    const pinkMat = this.trackMat(new THREE.MeshStandardMaterial({ color: 0xf9a8d4, roughness: 0.8 }));
+    const whiteMat = this.trackMat(new THREE.MeshLambertMaterial({ color: 0xf8fafc }));
+    const pinkMat = this.trackMat(new THREE.MeshLambertMaterial({ color: 0xf9a8d4 }));
     const bodyGeo = this.trackGeo(new THREE.SphereGeometry(0.18, 8, 6));
     const headGeo = this.trackGeo(new THREE.SphereGeometry(0.13, 8, 6));
     const earGeo = this.trackGeo(new THREE.BoxGeometry(0.05, 0.22, 0.05));
@@ -191,7 +195,6 @@ export class Fx3DLayer {
       const body = new THREE.Mesh(bodyGeo, whiteMat);
       body.scale.set(1.15, 0.9, 0.95);
       body.position.set(0, 0.16, 0);
-      body.castShadow = true;
       const head = new THREE.Mesh(headGeo, whiteMat);
       head.position.set(0.14, 0.28, 0);
       const earL = new THREE.Mesh(earGeo, pinkMat);
@@ -206,7 +209,7 @@ export class Fx3DLayer {
     }
   }
 
-  private ensureKoiPool(count: number): void {
+  private ensureKoiPool(count: number, colors?: ReadonlyArray<{ color: string }>): void {
     if (this.kois.length >= count) return;
     const bodyGeo = this.trackGeo(new THREE.ConeGeometry(0.11, 0.42, 6));
     bodyGeo.rotateZ(-Math.PI / 2);
@@ -214,8 +217,11 @@ export class Fx3DLayer {
     tailGeo.rotateZ(Math.PI / 2);
 
     while (this.kois.length < count) {
+      const idx = this.kois.length;
       const root = new THREE.Group();
-      const bodyMat = this.trackMat(new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.4 }));
+      const bodyMat = this.trackMat(
+        new THREE.MeshLambertMaterial({ color: colors?.[idx]?.color ?? 0xf97316 })
+      );
       const body = new THREE.Mesh(bodyGeo, bodyMat);
       const tail = new THREE.Mesh(tailGeo, bodyMat);
       tail.position.set(-0.24, 0, 0);
@@ -227,14 +233,14 @@ export class Fx3DLayer {
 
   private ensureDollPool(count: number): void {
     if (this.dolls.length >= count) return;
-    const hairMat = this.trackMat(new THREE.MeshStandardMaterial({ color: 0xfde047, roughness: 0.7 }));
+    const hairMat = this.trackMat(new THREE.MeshLambertMaterial({ color: 0xfde047 }));
     const dressGeo = this.trackGeo(new THREE.ConeGeometry(0.16, 0.34, 8));
     const headGeo = this.trackGeo(new THREE.SphereGeometry(0.11, 8, 6));
 
     while (this.dolls.length < count) {
       const root = new THREE.Group();
       const dressMat = this.trackMat(
-        new THREE.MeshStandardMaterial({ color: this.dolls.length % 2 === 0 ? 0x3b82f6 : 0xec4899, roughness: 0.7 })
+        new THREE.MeshLambertMaterial({ color: this.dolls.length % 2 === 0 ? 0x3b82f6 : 0xec4899 })
       );
       const dress = new THREE.Mesh(dressGeo, dressMat);
       dress.position.set(0, 0.17, 0);
@@ -267,7 +273,7 @@ export class Fx3DLayer {
 
   private ensureCrowPool(count: number): void {
     if (this.crows.length >= count) return;
-    const crowMat = this.trackMat(new THREE.MeshStandardMaterial({ color: 0x18181b, roughness: 0.9 }));
+    const crowMat = this.trackMat(new THREE.MeshLambertMaterial({ color: 0x18181b }));
     const bodyGeo = this.trackGeo(new THREE.BoxGeometry(0.42, 0.12, 0.18));
     const wingGeo = this.trackGeo(new THREE.BoxGeometry(0.22, 0.04, 0.46));
 
@@ -383,30 +389,39 @@ export class Fx3DLayer {
       this.flandreWings.visible = false;
     }
 
-    // 3. 3D Living Micro-Life Critters
+    // 3. 3D Living Micro-Life Critters (distance-culled ±32 tiles around player!)
     if (critters) {
       const c = critters.get3DState();
+      const cullR = 32;
 
       // Bamboo Forest Lunar Rabbits
       this.ensureRabbitPool(c.rabbits.length);
       for (let i = 0; i < c.rabbits.length; i++) {
         const rb = c.rabbits[i]!;
         const vis = this.rabbits[i]!;
+        if (Math.abs(rb.x - renderX) > cullR || Math.abs(rb.y - renderY) > cullR) {
+          vis.root.visible = false;
+          continue;
+        }
+        vis.root.visible = true;
         const hopFrac = rb.hopping ? Math.min(1, rb.hopAge / Math.max(0.05, rb.hopDur)) : 0;
         const hopY = rb.hopping ? Math.sin(hopFrac * Math.PI) * 0.42 : 0;
         vis.root.position.set(tileToWorldX(rb.x), GROUND_Y + hopY, tileToWorldZ(rb.y));
         vis.root.rotation.y = rb.facingX >= 0 ? 0 : Math.PI;
       }
 
-      // Misty Lake Tricolor Koi
-      this.ensureKoiPool(c.kois.length);
+      // Misty Lake Tricolor Koi (static color set once at pool creation!)
+      this.ensureKoiPool(c.kois.length, c.kois);
       for (let i = 0; i < c.kois.length; i++) {
         const k = c.kois[i]!;
         const vis = this.kois[i]!;
-        vis.root.position.set(tileToWorldX(k.x), WATER_Y + 0.03, tileToWorldZ(k.y));
-        // critters.ts pre-negates dy for 2D downward-Y canvas -> negate back for right-handed Three.js Y-rotation
+        if (Math.abs(k.x - renderX) > cullR || Math.abs(k.y - renderY) > cullR) {
+          vis.root.visible = false;
+          continue;
+        }
+        vis.root.visible = true;
+        vis.root.position.set(tileToWorldX(k.x), WATER_Y + 0.035, tileToWorldZ(k.y));
         vis.root.rotation.y = -k.heading;
-        vis.bodyMat.color.set(k.color);
       }
 
       // Rare Lake Cameos (Kappa Submarine Periscope & Wakasagihime Mermaid Ripple)
@@ -427,7 +442,7 @@ export class Fx3DLayer {
         const p = Math.min(1, c.wakasagi.age / Math.max(0.1, c.wakasagi.dur));
         const emerge = Math.sin(p * Math.PI);
         this.wakasagiRing.visible = true;
-        this.wakasagiRing.position.set(cx, WATER_Y + 0.04, cz);
+        this.wakasagiRing.position.set(cx, WATER_Y + 0.045, cz);
         this.wakasagiRing.scale.setScalar(0.65 + emerge * 1.45);
       } else {
         this.wakasagiRing.visible = false;
@@ -438,6 +453,11 @@ export class Fx3DLayer {
       for (let i = 0; i < c.dolls.length; i++) {
         const d = c.dolls[i]!;
         const vis = this.dolls[i]!;
+        if (Math.abs(d.x - renderX) > cullR || Math.abs(d.y - renderY) > cullR) {
+          vis.root.visible = false;
+          continue;
+        }
+        vis.root.visible = true;
         vis.root.position.set(tileToWorldX(d.x), 0.72 + Math.sin(fxNowMs * 0.004 + d.phase) * 0.16, tileToWorldZ(d.y));
         vis.root.rotation.y = fxNowMs * 0.0025 + i;
       }
@@ -447,6 +467,11 @@ export class Fx3DLayer {
       for (let i = 0; i < c.myons.length; i++) {
         const m = c.myons[i]!;
         const vis = this.myons[i]!;
+        if (Math.abs(m.x - renderX) > cullR || Math.abs(m.y - renderY) > cullR) {
+          vis.visible = false;
+          continue;
+        }
+        vis.visible = true;
         vis.position.set(
           tileToWorldX(m.x),
           0.95 + Math.sin(fxNowMs * 0.003 + m.phase) * 0.32,
@@ -460,6 +485,11 @@ export class Fx3DLayer {
       for (let i = 0; i < c.crows.length; i++) {
         const cr = c.crows[i]!;
         const vis = this.crows[i]!;
+        if (Math.abs(cr.x - renderX) > cullR + 10 || Math.abs(cr.y - renderY) > cullR + 10) {
+          vis.root.visible = false;
+          continue;
+        }
+        vis.root.visible = true;
         vis.root.position.set(tileToWorldX(cr.x), 6.2 + Math.sin(fxNowMs * 0.002 + i) * 0.45, tileToWorldZ(cr.y));
         vis.root.rotation.y = Math.atan2(cr.vy, cr.vx);
         const flap = Math.sin(cr.flapPhase * 2.2) * 0.55;

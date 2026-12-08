@@ -44,13 +44,16 @@ export function createCampus3DRenderer(options: CreateCampus3DOptions): Renderer
     antialias: true,
     alpha: false,
     powerPreference: "high-performance",
-    preserveDrawingBuffer: true,
+    // Disabled for fast GPU swap-chain flip (captureFrameToCanvas renders synchronously right before drawImage!)
+    preserveDrawingBuffer: false,
   });
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.08;
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
+  renderer.shadowMap.autoUpdate = false;
+  renderer.shadowMap.needsUpdate = true;
 
   const onLost = (e: Event) => {
     e.preventDefault();
@@ -73,13 +76,14 @@ export function createCampus3DRenderer(options: CreateCampus3DOptions): Renderer
   sunLight.castShadow = true;
   sunLight.shadow.mapSize.width = 1024;
   sunLight.shadow.mapSize.height = 1024;
-  sunLight.shadow.camera.near = 2;
-  sunLight.shadow.camera.far = 90;
-  sunLight.shadow.camera.left = -26;
-  sunLight.shadow.camera.right = 26;
-  sunLight.shadow.camera.top = 26;
-  sunLight.shadow.camera.bottom = -26;
-  sunLight.shadow.bias = -0.0008;
+  sunLight.shadow.camera.near = 4;
+  sunLight.shadow.camera.far = 84;
+  sunLight.shadow.camera.left = -20;
+  sunLight.shadow.camera.right = 20;
+  sunLight.shadow.camera.top = 20;
+  sunLight.shadow.camera.bottom = -20;
+  sunLight.shadow.bias = -0.0005;
+  sunLight.shadow.normalBias = 0.035;
   scene.add(sunLight);
   scene.add(sunLight.target);
 
@@ -109,6 +113,11 @@ export function createCampus3DRenderer(options: CreateCampus3DOptions): Renderer
   let vh = window.innerHeight || 1;
   let dpr = 1;
   let dprScale = 1;
+  let qualityTier = 0; // 0=High, 1=Balanced (30Hz shadow / 0.75 DPR), 2=Performance (shadows off / 0.6 DPR)
+  let shadowTick = 0;
+  let lastSunX = NaN;
+  let lastSunZ = NaN;
+  let lastEntVer = -1;
   let canvasRect = canvas.getBoundingClientRect();
   let lastGrid: TownGrid | null = null;
   let fadeAlpha = 0;
@@ -123,7 +132,7 @@ export function createCampus3DRenderer(options: CreateCampus3DOptions): Renderer
     if (canvas.style.display === "none") return;
     vw = window.innerWidth || 1;
     vh = window.innerHeight || 1;
-    const nativeDpr = Math.min(window.devicePixelRatio || 1, 2);
+    const nativeDpr = Math.min(window.devicePixelRatio || 1, 1.75);
     const maxPx = 1920 * 1080;
     const fitDpr = Math.sqrt(maxPx / Math.max(1, vw * vh));
     let rawDpr = nativeDpr * dprScale;
@@ -140,7 +149,10 @@ export function createCampus3DRenderer(options: CreateCampus3DOptions): Renderer
 
     camera3d.setAspect(vw / vh);
     const r = canvas.getBoundingClientRect();
-    if (r.width > 1 && r.height > 1) canvasRect = r;
+    if (r.width > 1 && r.height > 1) {
+      canvasRect = r;
+      camera3d.setCachedRect(r);
+    }
   };
   resize();
   window.addEventListener("resize", resize);
@@ -181,11 +193,24 @@ export function createCampus3DRenderer(options: CreateCampus3DOptions): Renderer
     camera3d.update(dt, camTileX, camTileY, camElev, Boolean(tCam), shakeX, shakeY, grid);
     const camYaw = camera3d.getYawRad();
 
-    // Keep shadow frustum anchored around the active camera target (snapped to 1-tile steps to prevent shimmer)
+    // Anchor shadow frustum cleanly around active camera target + throttle shadow pass to 30Hz (or immediate on snap/rebuild)
     const sx = Math.round(camera3d.target.x);
     const sz = Math.round(camera3d.target.z);
-    sunLight.target.position.set(sx, 0, sz);
-    sunLight.position.set(sx + 18, 28, sz + 16);
+    const sunMoved = sx !== lastSunX || sz !== lastSunZ;
+    if (sunMoved) {
+      lastSunX = sx;
+      lastSunZ = sz;
+      sunLight.target.position.set(sx, 0, sz);
+      sunLight.position.set(sx + 18, 28, sz + 16);
+    }
+    if (renderer.shadowMap.enabled) {
+      const interval = qualityTier >= 1 ? 3 : 2;
+      if (sunMoved || entities3d.buildVersion !== lastEntVer || ++shadowTick >= interval) {
+        lastEntVer = entities3d.buildVersion;
+        shadowTick = 0;
+        renderer.shadowMap.needsUpdate = true;
+      }
+    }
 
     // 3. Update weather, sky dome, lighting, lantern lights, animated terrain, entities, characters, 3D transit & 3D FX
     weather3d.update(
@@ -199,11 +224,13 @@ export function createCampus3DRenderer(options: CreateCampus3DOptions): Renderer
       sunLight,
       hemiLight,
       entities3d.lightAnchors,
-      entities3d.buildVersion
+      entities3d.buildVersion,
+      dpr
     );
     terrain.update(dt, fxNow, activeWeather, fog.color, fog.density);
     entities3d.update(now, fxNow, camYaw, local.clickRing, tileData);
-    characters3d.update(opts, camYaw, fxNow);
+    const charCullR = camera3d.getPreset() === "overview" ? 36 : 26;
+    characters3d.update(opts, camYaw, fxNow, charCullR);
 
     const hideLocal = Boolean(transport?.hidesGroundPlayer()) || Boolean(busSystem?.isRiding());
     fx3d.update(
@@ -327,8 +354,17 @@ export function createCampus3DRenderer(options: CreateCampus3DOptions): Renderer
     zoomBy: (delta: number) => camera3d.zoomBy(delta),
     resetCamera: () => camera3d.reset(),
     stepDownQuality() {
-      if (dprScale <= 0.5) return false;
-      dprScale = dprScale <= 0.75 ? 0.5 : 0.75;
+      if (qualityTier >= 2) return false;
+      qualityTier++;
+      if (qualityTier === 1) {
+        dprScale = 0.75;
+        weather3d.setParticleBudgetRatio(0.6);
+      } else {
+        dprScale = 0.6;
+        renderer.shadowMap.enabled = false;
+        weather3d.setPointLightsEnabled(false);
+        weather3d.setParticleBudgetRatio(0.4);
+      }
       resize();
       return true;
     },

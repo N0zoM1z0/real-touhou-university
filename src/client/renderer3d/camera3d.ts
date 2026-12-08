@@ -17,9 +17,18 @@ const PRESETS: Record<Camera3DPreset, PresetSpec> = {
 
 const PRESET_ORDER: Camera3DPreset[] = ["diorama", "scenic", "overview"];
 
+export interface ProjectedPoint {
+  x: number;
+  y: number;
+  visible: boolean;
+}
+
 /**
  * Smooth HD-2D miniature perspective camera with damped follow, yaw orbit,
  * pitch tilt, scroll zoom, 3 camera presets, shake offset, and exact Ray-Plane picking.
+ *
+ * Uses `near = 1.2, far = 260` (~3x higher depth-buffer precision than near=0.4,
+ * eliminating grazing-angle Z-fighting across the entire 88x56 campus).
  */
 export class Camera3DController {
   readonly camera: THREE.PerspectiveCamera;
@@ -40,10 +49,16 @@ export class Camera3DController {
   private groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
   private hitPt = new THREE.Vector3();
   private projScratch = new THREE.Vector3();
+  private projOut: ProjectedPoint = { x: 0, y: 0, visible: false };
+  private cachedRect: DOMRect | null = null;
 
   constructor() {
-    this.camera = new THREE.PerspectiveCamera(PRESETS.diorama.fov, 1, 0.4, 320);
+    this.camera = new THREE.PerspectiveCamera(PRESETS.diorama.fov, 1, 1.2, 260);
     this.applyCameraPose(0, 0);
+  }
+
+  setCachedRect(rect: DOMRect): void {
+    this.cachedRect = rect;
   }
 
   getYawRad(): number {
@@ -122,7 +137,6 @@ export class Camera3DController {
     shakePxY: number,
     grid: TownGrid
   ): void {
-    // Clamp gently inside world bounds so camera stays focused on campus
     const minX = grid.originX + 2;
     const maxX = grid.originX + grid.width - 2;
     const minY = grid.originY + 2;
@@ -166,7 +180,7 @@ export class Camera3DController {
   }
 
   screenToGround(clientX: number, clientY: number, canvas: HTMLCanvasElement): THREE.Vector3 {
-    const rect = canvas.getBoundingClientRect();
+    const rect = this.cachedRect && this.cachedRect.width > 1 ? this.cachedRect : canvas.getBoundingClientRect();
     this.ndc.x = ((clientX - rect.left) / Math.max(1, rect.width)) * 2 - 1;
     this.ndc.y = -((clientY - rect.top) / Math.max(1, rect.height)) * 2 + 1;
     this.raycaster.setFromCamera(this.ndc, this.camera);
@@ -189,17 +203,17 @@ export class Camera3DController {
     return world3DTo2DPx(pt.x, pt.z, grid);
   }
 
-  projectWorldToClient(
-    wx: number,
-    wy: number,
-    wz: number,
-    rect: DOMRect
-  ): { x: number; y: number; visible: boolean } {
+  /** Zero-allocation projection returning a shared scratch object (read immediately!). */
+  projectWorldToClientScratch(wx: number, wy: number, wz: number, rect: DOMRect): ProjectedPoint {
     this.projScratch.set(wx, wy, wz).project(this.camera);
-    return {
-      x: rect.left + (this.projScratch.x * 0.5 + 0.5) * rect.width,
-      y: rect.top + (-this.projScratch.y * 0.5 + 0.5) * rect.height,
-      visible: this.projScratch.z >= -1 && this.projScratch.z <= 1,
-    };
+    this.projOut.x = rect.left + (this.projScratch.x * 0.5 + 0.5) * rect.width;
+    this.projOut.y = rect.top + (-this.projScratch.y * 0.5 + 0.5) * rect.height;
+    this.projOut.visible = this.projScratch.z >= -1 && this.projScratch.z <= 1;
+    return this.projOut;
+  }
+
+  projectWorldToClient(wx: number, wy: number, wz: number, rect: DOMRect): ProjectedPoint {
+    const p = this.projectWorldToClientScratch(wx, wy, wz, rect);
+    return { x: p.x, y: p.y, visible: p.visible };
   }
 }
