@@ -3,23 +3,23 @@
 A playable, zero-dependency TypeScript + HTML5 Canvas 2D pixel-art pocket-world of **Gensokyo National Touhou University** — built on a high-concurrency authoritative tick engine and grounded in the lore of [touhou-university](https://github.com/N0zoM1z0/touhou-university) and the `N0zoM1z0/th01..th20` source-reconstruction ecosystem.
 
 > **Play live on GitHub Pages:** https://n0zom1z0.github.io/real-touhou-university/  
-> Runs directly in any modern browser in **Solo Campus Mode** (powered by an in-browser loopback `TownRoomEngine` with all 28 Touhou characters, autonomous bus-commuting NPCs, 11 enterable buildings / 13 bespoke interior zones, full sea-land-air transport, and playable mini-games), and scales seamlessly to **Live Multiplayer** when hosted on Bun or Cloudflare Workers + Durable Objects.
+> Runs directly in any modern browser in **Solo Campus Mode** (powered by an in-browser loopback `TownRoomEngine` with all 28 Touhou characters, autonomous bus & aerial cable car NPC commuters, 11 enterable buildings / 13 bespoke interior zones, full sea-land-air transport, dynamic Gensokyo incident weather, Bunbunmaru snapshot press mode, fishing Catchdex, stamp passport, living micro-life, and playable mini-games), and scales seamlessly to **Live Multiplayer** when hosted on Bun or Cloudflare Workers + Durable Objects.
 
 ---
 
 ## Campus Highlights
 
-### 88×56 Gensokyo University Pocket-World (227 Entities · 22 POIs)
-Six themed districts radiating from **Vermilion Shrine Bridge `(0, 0)`** across **Misty Lake** and **Genbu Stream**, enriched with viewport-culled 60fps biome particles (sakura petals, Bamboo Forest fireflies, Youkai Mountain maple leaves, Magic Forest spores, Misty Lake sunlit glints & fairy frost):
+### 88×56 Gensokyo University Pocket-World (267 Entities · 29 POIs · 61 Atlas Sprites)
+Six themed districts radiating from **Vermilion Shrine Bridge `(0, 0)`** across **Misty Lake** and **Genbu Stream**, enriched with viewport-culled 60fps biome particles (sakura petals, Bamboo Forest fireflies, Youkai Mountain maple leaves, Forest of Magic spores, Misty Lake sunlit glints & fairy frost):
 
-| Region | District | Key Landmarks & Enterable Halls |
+| Region | District | Key Landmarks, Scenic Spots & Enterable Halls |
 | :--- | :--- | :--- |
-| **North-West** | **Misty Lake & Forest of Magic** | **Misty Lake Library** *(enterable)*, **Seven-Day Elemental Lab** *(enterable)*, Scarlet Clock Tower, Scarlet Academic Gatehouse, Alice's Dollhouse, Cirno's Ice Study Islet, **Phantasm Dream Gate** *(enterable)* |
-| **North-Center** | **Boundary Quad & Sanctuary** | **Boundary Hall** *(3-zone enterable complex: Atrium → Sage's Gap Mezzanine → Spire Overlook)*, Myouren Bell Pavilion, Yakumo Gap Station |
-| **North-East** | **Youkai Mountain Foothills** | **Kappa Joint Engineering Workshop** *(enterable)*, **Bunbunmaru Tengu Press** *(enterable)*, Moriya Shrine Sanctuary, Hisoutensoku Monument, Kappa Waterwheel |
-| **South-West** | **Hakurei Shrine & Sakura Terrace** | **Hakurei Shrine** *(enterable)*, Saigyou Sakura Gazebo, Hakurei Donation Box, Torii Sandō, Yakumo Gap Station |
-| **South-Center** | **Human Village & Academy Quarter** | **Mystia's Night Sparrow Dining Hall** *(enterable)*, **Hieda History Hall & Terakoya** *(enterable)*, **Kourindou Appraisal** *(enterable)*, Suzunaan Bookshop, Dragon God Square |
-| **South-East** | **Bamboo Forest of the Lost & Eientei** | **Eientei Lunar Clinic & Pharmacy** *(enterable)*, Bamboo Dormitory & False Clearing, Eientei Mortar Courtyard, Rabbit Stop & Yakumo Gap Station |
+| **North-West** | **Misty Lake & Forest of Magic** | **Misty Lake Library** *(enterable)*, **Seven-Day Elemental Lab** *(enterable)*, **Phantasm Dream Gate** *(enterable)*, Scarlet Clock Tower *(Time Stop!)*, Misty Lake Floating Torii & Angling Pier, Cirno's Ice Study Islet, Alice's Dollhouse, Witch's Bubbling Cauldron & Drifted Outside-World Vending Machine |
+| **North-Center** | **Boundary Hall & Phantasm Mist** | **Boundary Hall** *(3-zone enterable complex: Atrium → Sage's Gap Mezzanine → Spire Overlook)*, Myouren Temple Bronze Bell Pavilion *(ringable!)*, Palanquin Ship Anchor Monument, Yakumo Gap Station |
+| **North-East** | **Youkai Mountain & Genbu Ravine** | **Kappa Joint Engineering Workshop** *(enterable)*, **Bunbunmaru Tengu Press** *(enterable)*, Moriya Shrine Sanctuary, Hisoutensoku Monument *(interactive salute!)*, Aki Sisters' Autumn Bonfire, Kappa Waterwheel |
+| **South-West** | **Hakurei Gate & Shrine Sanctuary** | **Hakurei Shrine** *(enterable)*, Hakurei Rear Hot Spring & Former Hell Geyser Shaft, Hakurei Donation Box & Omikuji, Saigyou Sakura Gazebo, Torii Sandō, Yakumo Gap Station |
+| **South-Center** | **Human Village & History Quarter** | **Mystia's Night Sparrow Dining Hall** *(enterable)*, **Hieda History Hall & Terakoya** *(enterable)*, **Kourindou Appraisal** *(enterable)*, Village Festival Yagura Drum Stage, Kingyo-Sukui Goldfish Stall, Suzunaan Bookstall, Terakoya Desk, Dragon God Square |
+| **South-East** | **Bamboo Forest of the Lost & Eientei** | **Eientei Lunar Clinic & Pharmacy** *(enterable)*, Yuuka Kazami's Garden of the Sun, Eientei Lunar Mochi Mortars *(rhythm game!)*, Tewi's Secret Bamboo Pitfalls, Bamboo Dormitory, Rabbit Stop & Yakumo Gap Station |
 
 ### 11 Enterable Buildings · 13 Bespoke 16-Bit Interior Zones
 Every interior features hand-crafted 16-bit Touhou pixel-art packs (`src/client/interiorart/`):
@@ -34,23 +34,38 @@ Every interior features hand-crafted 16-bit Touhou pixel-art packs (`src/client/
 ### Sea-Land-Air Gensokyo Transport Network
 - **Grand Campus Loop Bus (`Hakurei #1 · はくれい号` & `Kappa #2 · かっぱ号`):**
   - Two vintage Japanese commuter buses spaced 180° apart on a widened 216-tile, 3-tile-wide stone boulevard & bridge loop serving **9 named campus stops**.
-  - **Autonomous Touhou NPC Commuters:** Wandering characters evaluate walk vs. bus travel cost, walk to stops, queue politely, board open doors, ride visibly inside illuminated panoramic bus windows, drop English/Japanese onboard banter, and disembark at their destination district.
-  - Wave down any passing bus on the street (`E`), board from any Bus Stop Sign with live ETAs and auto-exit selection, ring the Japanese next-stop bell (`SPACE`), or hop off anywhere (`E` / `ESC`).
+  - **Autonomous Touhou NPC Commuters:** Wandering characters evaluate walk vs. bus travel cost, queue at stops, board open doors, ride visibly inside panoramic bus windows, chat in English/Japanese, and disembark at their destination district.
+  - Wave down any passing bus on the street (`E`), board from any Bus Stop Sign with live ETAs and auto-exit selection, ring the next-stop bell (`SPACE`), or hop off anywhere (`E` / `ESC`).
+- **4-Line Kappa Aerial Steam Cable Car Network** *(13 physical towers · 4 multi-line interchange hubs · 8 live gondolas)*:
+  - Four synchronized aerial lines covering all six districts with swaying brass-and-cedar cabins, live minimap tracking, multi-line interchange transfer menus, and **autonomous Touhou NPC sky riders** gliding overhead.
 - **Aimable Kappa Human-Catapult** *(3 launch pads)*: 360° mouse/WASD aiming, glowing parabolic trajectory preview with green/red landing reticle, spring-recoil launch, spinning high-altitude flight, and shockwave landing.
-- **2 Live Aerial Kappa Steam Cable Car Lines** *(6 towers)*: Continuous swaying aerial gondolas spanning Misty Lake and Hakurei–Bamboo ridges with rideable panoramic cabins.
-- **Free-Roaming Misty Lake Lotus Rowboat** *(4 lakeside piers)*: WASD/click steering across Misty Lake and Genbu Stream — glides smoothly underneath all 4 bridges, with animated oars, V-wake foam, and `SPACE` oar dash.
+- **Free-Roaming Misty Lake Lotus Rowboat** *(4 lakeside piers)*: WASD/click steering across Misty Lake and Genbu Stream — glides smoothly underneath all 4 bridges, with animated oars, V-wake foam, `SPACE` oar dash, and **`F` (or Boat HUD button) to fish directly from the boat**.
 - **4 Personal Ride Modes (`B` key):** Foot → Marisa's Magic Broom (+65%) → Kappa Steam Scooter (+80%) → Hakurei Yin-Yang Hover-Orb (+95%).
 - **Yukari Gap Rift Swirl-Warp** *(3 secret blinking rifts)* + **4 Yakumo Gap Express Stations**.
 
+### Signature Touhou Gameplay Systems
+- **Dynamic Gensokyo Incident Weather & Day/Night Cycle (`I`):** Smoothly cross-fade between **Clear Day**, **Scarlet Mist Incident (紅霧異変)**, **Imperishable Full Moon Night (永夜異変)** (with Misty Lake Full Moon reflection, boosted fireflies, and additive halos on lanterns, stalls, bonfires, vending machine, and bus headlights), and **Perfect Cherry Blossom Snow (春雪異変)** — persisted locally.
+- **Outdoor Spell-Card Fireworks (`G` / `Shift+G` / `↻`):** Declare celebratory mini-danmaku rings across 4 canonical patterns (*Hakurei Ofuda Ring*, *Mini Master Spark Stars*, *Cirno's ⑨ Frost Ring*, *Yukari Gap Petals*) while nearby outdoor NPCs react with local cheer bubbles.
+- **Aya's *Bunbunmaru Newspaper* Snapshot Mode (`P` — Shoot the Bullet):** Frame any campus moment (even mid-flight on a cable car, bus, or rowboat!) with a draggable live viewfinder and export a downloadable `640×820` vintage ***Bunbunmaru Shimbun (文々。新聞)*** front-page PNG featuring dynamically generated Aya headlines, reporter columns, captured NPCs/landmarks/rare critters, and a crimson Tengu Press hanko seal.
+- **Misty Lake Fishing Mini-Game & 12-Catch Gensokyo Catchdex:** Interactive Cast → Bite → Precision Reel Bar triggered from the Misty Lake Angling Pier or aboard the Lotus Rowboat (`F`), persisting 12 whimsical catches across 4 rarity tiers (*Common* to *Legendary*) with speed-boost bonuses on rare catches.
+- **Gensokyo Campus Stamp Rally Passport (`📖 0/12`):** 12 persistent campus hanko stamps tracking districts, transit modes, Easter eggs, fishing, and photo scoops — unlocking 3 toggleable cosmetic player aura trails:
+  - **4 Stamps:** 🌸 *Yuyuko's Phantom Butterflies*
+  - **8 Stamps:** ⏱ *Sakuya's Silver Sparkles*
+  - **12 Stamps:** 💎 *Flandre's Seven-Color Crystal Wings*
+
+### Playable Outdoor Easter Eggs & Living Micro-Life
+- **Outdoor Landmark Spectacles:** Trigger Sakuya's 3.5s **Time Stop** at Scarlet Clock Tower (freezing particles, water, critters & transit while you move freely), ring **Myouren Temple's Bronze Bell** (Case TU-IR-142 shockwave & gong), salute **Hisoutensoku**, toss a 5-yen coin for **Hakurei Omikuji** fortunes & 45s auras, play the 8-beat **Eientei Lunar Mochi Rhythm Game**, or stumble into **Tewi's hidden Bamboo Forest pitfalls**.
+- **Living Gensokyo Ambient Critters:** 4-frame 16-bit hopping **Bamboo Forest Lunar Rabbits** (with playful 3-hop flee chains), swimming **Misty Lake tricolor Koi** + periodic **Wakasagihime mermaid ripples** & **Nitori's Kappa Submarine Periscope**, hovering **Shanghai & Hourai mini dolls** patrolling Alice's Dollhouse, luminous **Myon half-phantom spirits** orbiting Saigyou Sakura Gazebo, and high-altitude **Tengu crow shadows** gliding across Youkai Mountain.
+
 ### 28 Playable Touhou Characters & Campus NPCs
-All 28 characters feature custom 16-bit 3×4 (`96×128`) sprite sheets, distinct Touhou silhouettes, and campus dialogues (14 fixed faculty/staff + 14 wandering & bus-commuting characters):
+All 28 characters feature custom 16-bit 3×4 (`96×128`) sprite sheets, distinct Touhou silhouettes, and campus dialogues (14 fixed faculty/staff + 14 wandering, bus-commuting & cable-car-riding characters):
 - **8 Core Faculty:** Reimu Hakurei, Yukari Yakumo, Keine Kamishirasawa, Patchouli Knowledge, Marisa Kirisame, Eirin Yagokoro, Nitori Kawashiro, Aya Shameimaru
 - **20 Staff, Scholars & Students:** Sakuya Izayoi, Remilia Scarlet, Flandre Scarlet, Cirno, Alice Margatroid, Youmu Konpaku, Yuyuko Saigyouji, Reisen U. Inaba, Kaguya Houraisan, Fujiwara no Mokou, Sanae Kochiya, Suwako Moriya, Hieda no Akyuu, Kosuzu Motoori, Rinnosuke Morichika, Mystia Lorelei, Hong Meiling, Ran Yakumo, Chen, Koishi Komeiji
 
-### Playable Mini-Games & Clean-Room Audio
+### Indoor Mini-Games & Clean-Room Audio
 - **60fps Spell-Card Danmaku Practicum** (inside *Boundary Hall*, *Seven-Day Lab*, *Kappa Workshop*, and *Hakurei Shrine*): `Shift` Focus Mode (slow precision + visible central hitbox), `Space` / `X` Spirit Bomb, Graze scoring across 4 Spell Cards (*Icicle Fall*, *Master Spark*, *Fantasy Seal*, *Wave & Particle*).
 - **Kappa Engineering `thXX` & BYO Legal `thbgm.dat` Terminal** (inside *Kappa Workshop*): Links to **[TH08 Web (C++ → WASM)](https://th08-web.pages.dev/)** and `N0zoM1z0/th01..th20`, plus a clean-room browser-local audio loader for user-supplied `thbgm.dat` / `.wav` / `.mp3` / `.ogg` files (zero retail assets bundled or uploaded).
-- **Synthesized Gensokyo BGM** (Web Audio Yo-Pentatonic & ZUNpet FM jukebox), **Keine's Entrance Exam**, **Hieda Chronicle Markdown Guestbook**, and **Hourai Herbal Tea / Mystia's Lamprey speed boosts**.
+- **Synthesized Gensokyo BGM** (Web Audio Yo-Pentatonic & ZUNpet FM jukebox), **Keine's Entrance Exam**, **Hieda Chronicle Markdown Guestbook**, and **Hourai Herbal Tea / Mystia's Lamprey / Vending / Onsen speed boosts**.
 
 ---
 
@@ -59,13 +74,17 @@ All 28 characters feature custom 16-bit 3×4 (`96×128`) sprite sheets, distinct
 | Input | Action |
 | :--- | :--- |
 | `WASD` / Arrows / Click ground | Move / A* click-to-walk (or steer Lotus Rowboat / aim Catapult) |
-| `E` / Click NPC, door, bench, stop, or vehicle | Talk, enter hall, sit, wave down bus, board pier/cable car/catapult, or open station |
+| `E` / Click NPC, door, bench, stop, or vehicle | Talk, enter hall, sit, wave down bus, board pier/cable car/catapult, or open landmark/station |
 | `B` / HUD Ride button | Cycle **Foot** → **Magic Broom** → **Kappa Scooter** → **Yin-Yang Hover-Orb** |
 | `R` | Dismount personal ride or exit active transport |
-| `Space` | Ring **Next-Stop Bell** (bus), **Oar Dash** (boat), **Launch** (catapult), or **Bomb** (Danmaku) |
-| `M` | Toggle minimap (click to expand interactive click-to-walk campus map with live bus loop) |
+| `I` / HUD Weather button | Cycle **Clear Day** → **Scarlet Mist** → **Full Moon Night** → **Cherry Snow** |
+| `G` / `Shift+G` (or `↻` / touch long-press) | Cast **Spell-Card Firework** / Cycle between 4 Touhou patterns |
+| `P` / HUD Photo button | Open/close **Aya's Bunbunmaru Newspaper** live viewfinder (`SPACE` to snap!) |
+| `F` *(while boating)* | Cast fishing line from the **Lotus Rowboat** into Misty Lake |
+| `Space` | Ring **Next-Stop Bell** (bus), **Oar Dash** (boat), **Launch** (catapult), **Snap** (camera), **Reel** (fishing), **Pound** (mochi), or **Bomb** (Danmaku) |
+| `M` | Toggle minimap (click to expand interactive click-to-walk map with live buses, 4 cable lines & scenic pins) |
 | `Enter` | Focus chat box (`Shift+Enter` newline, supports Markdown) |
-| `Esc` | Stand up, disembark, close modals, or exit interior hall |
+| `Esc` | Stand up, disembark, close modals/viewfinder, or exit interior hall |
 | `F2` / `F3` | Toggle live Map Editor (outdoor) / Performance HUD |
 
 ---
@@ -76,7 +95,7 @@ Requires [Bun](https://bun.sh/) (zero npm runtime dependencies) and Python 3 + P
 
 ```bash
 bun run check   # TypeScript strict check (0 errors)
-bun test        # 74 property & regression tests (~136,896 assertions)
+bun test        # 83 property, gameplay & regression tests (~138,494 assertions)
 bun run build   # Code-split browser bundle -> public/dist/
 bun run dev     # Build and start live multiplayer Bun server (http://localhost:3000)
 ```
@@ -85,6 +104,7 @@ bun run dev     # Build and start live multiplayer Bun server (http://localhost:
 
 ```bash
 python3 scripts/generate_tileset.py            # 16-tile 512x32 Gensokyo terrain atlas
+python3 scripts/generate_batch1_sprites.py     # 14 bespoke 16-bit Touhou scenic landmark sprites
 python3 scripts/generate_touhou_characters.py  # 28 Touhou 3x4 character sprite sheets
 python3 scripts/generate_touhou_dialogues.py   # 28 character dialogue JSON trees
 python3 scripts/generate_touhou_world.py       # 88x56 campus map, walkability, entities & config

@@ -2,7 +2,7 @@
  * Outdoor Touhou Spell-Card Fireworks & Danmaku Emote Wheel (`spell_fx.ts`).
  *
  * Press `G` (or tap HUD `🎇 Spell (G)`) to declare a sparkling outdoor Spell-Card Emote,
- * and press `Shift+G` (or right-click / long-press the HUD button) to cycle between 4
+ * and press `Shift+G` (or tap `↻` / right-click / touch long-press the HUD button) to cycle between 4
  * iconic Touhou danmaku patterns:
  *   1. Hakurei Ofuda Ring   — Spirit Sign "Fantasy Seal"
  *   2. Marisa Star Spark    — Love Sign "Mini Master Spark"

@@ -7,9 +7,9 @@ This document summarizes the architecture, invariants, asset pipelines, and depl
 ## 1. Project Constraints & Conventions
 
 - **Zero npm runtime dependencies:** Everything runs on Bun + browser native Canvas 2D / Web Audio / WebSocket APIs. Only `typescript` is invoked via `bunx -p typescript tsc --noEmit`.
-- **In-game language rule:** All in-game UI, signs, HUD badges, dialogues, NPC chatter, comments, commits, and documentation must be **English and/or authentic Japanese only** (no Simplified/Traditional Chinese text in-game).
+- **In-game language rule:** All in-game UI, signs, HUD badges, dialogues, newspaper prints, NPC chatter, comments, commits, and documentation must be **English and/or authentic Japanese only** (no Simplified/Traditional Chinese text in-game).
 - **Clean-room IP compliance:** Never commit `assets_raw/` (ignored in `.gitignore`) or any copyrighted retail Touhou `.dat` / `.exe` files.
-- **GitHub Pages static deployment:** `.github/workflows/pages.yml` runs `bun run check`, `bun test`, `bun run build`, and publishes `public/` to `https://n0zom1z0.github.io/real-touhou-university/`.
+- **GitHub Pages static deployment:** `.github/workflows/pages.yml` uses a two-job `build` → `deploy` pipeline (`bun run check`, `bun test`, `rm -rf public/dist/* && bun run build`, upload artifact, then separate `actions/deploy-pages@v4` job) publishing `public/` to `https://n0zom1z0.github.io/real-touhou-university/`. *(If a deploy ever needs a manual re-trigger, use `gh workflow run pages.yml` rather than `gh run rerun --failed` to avoid duplicate `github-pages` artifacts.)*
 
 ---
 
@@ -20,8 +20,9 @@ src/
 ├── shared/                     # Authoritative simulation shared by Server, Solo Loopback & Client
 │   ├── protocol.ts             # Compact binary WebSocket framing (7B Pos, 9B Snapshot entry) + JSON msgs
 │   ├── room.ts                 # TownRoomEngine: authoritative 15Hz world, AOI, interiors, seats, transport
-│   ├── npc.ts                  # NpcSystem: fixed & wandering NPCs + Multi-Modal Bus Commuter FSM
-│   ├── bus_schedule.ts         # Deterministic periodic Campus Loop Bus timetable (C1 ease-in/out)
+│   ├── npc.ts                  # NpcSystem: fixed & wandering NPCs + Multi-Modal Bus & Cable Car Commuter FSM
+│   ├── bus_schedule.ts         # Deterministic periodic Campus Loop Bus timetable (C1 ease-in/out, 9 stops)
+│   ├── cable_schedule.ts       # Deterministic 4-line, 13-tower, 4-interchange-hub Aerial Cable Car schedule
 │   ├── indoorNpc.ts            # Indoor NPC patrol & ambient chat simulation
 │   ├── grid.ts                 # TownGrid walkability, occupancy claims & bounded A* pathfinding
 │   ├── interiors.ts            # 13 interior zone schemas + runtime loader (`registerInteriors`)
@@ -29,18 +30,26 @@ src/
 │   ├── spatial.ts              # O(1) spatial hash for AOI & seat cap queries
 │   ├── ecs.ts                  # Typed-array entity pose store & dirty epoch tracking
 │   ├── tiles.ts                # 16 terrain tile definitions (Misty Lake, avenues, bridges, etc.)
-│   ├── channels.ts / clock.ts / elder.ts / journal.ts / url.ts / verify.ts
+│   └── channels.ts / clock.ts / elder.ts / journal.ts / url.ts / verify.ts
 │
 ├── client/                     # Browser runtime (entry: main.ts -> code-split public/dist/)
-│   ├── main.ts                 # Bootstrap, input loop, dialogue/interact routing, bus/transport wiring
+│   ├── main.ts                 # Bootstrap, input loop, dialogue/interact routing, Batch 1–4 wiring
 │   ├── localroom.ts            # LoopbackWebSocket: runs TownRoomEngine in-tab for Solo/GitHub Pages mode
 │   ├── net.ts                  # NetClient: binary snapshot interpolation, clock sync, getBusClockSec()
-│   ├── renderer.ts             # Y-sorted 3/4 Canvas 2D renderer, chunk culling, label atlas, bus rider pass
+│   ├── renderer.ts             # Strictly Y-sorted 3/4 Canvas 2D renderer, chunk culling, label atlas, transit passes
 │   ├── bus.ts                  # CampusBusSystem: 2 live vintage buses, panoramic passenger windows, HUD
-│   ├── transport.ts            # Kappa Catapult, 2 Aerial Cable Car lines, Misty Lake Rowboat, Yukari Gaps
+│   ├── transport.ts            # Kappa Catapult, 4 Aerial Cable Car lines (8 cabins), Misty Lake Rowboat, Yukari Gaps
 │   ├── vehicles.ts             # Personal ride overlays (Magic Broom, Kappa Scooter, Yin-Yang Hover-Orb)
+│   ├── glow_cache.ts           # Pre-baked 64x64 offscreen radial glow texture cache (zero per-frame gradient allocs)
 │   ├── outdoor_fx.ts           # Viewport-culled 60fps biome particles & landmark atmospheric FX
-│   ├── minimap.ts              # Expandable click-to-walk campus map + live dashed bus loop & moving buses
+│   ├── easter_eggs.ts          # Time Stop, Myouren Bell, Hisoutensoku Salute, Hakurei Omikuji, Mochi Rhythm, Tewi traps
+│   ├── weather.ts              # 4 Gensokyo Incident Weather modes, Misty Lake Full Moon reflection & night light blooms
+│   ├── spell_fx.ts             # 4 switchable Spell-Card Fireworks patterns (zero-alloc pool) + local NPC cheers
+│   ├── camera_mode.ts          # Aya's Bunbunmaru Newspaper draggable viewfinder & 640x820 front-page PNG generator
+│   ├── fishing.ts              # Misty Lake interactive fishing mini-game & persistent 12-catch Gensokyo Catchdex
+│   ├── passport.ts             # 12-stamp Campus Stamp Rally Passport + 3 unlockable cosmetic player aura trails
+│   ├── critters.ts             # Living micro-life: 4-frame Lunar Rabbits, Koi/Wakasagihime/Periscope, Dolls, Myon, Crows
+│   ├── minimap.ts              # Expandable click-to-walk map + live buses, 4 aerial cable car lines & scenic pins
 │   ├── activities.ts           # Danmaku Practicum, Entrance Exam, Guestbook, BYO thbgm.dat player
 │   ├── interiorart/            # 7 bespoke 16-bit Touhou interior art packs + registry (`loader.ts`)
 │   │   ├── boundaryhall.ts     # Boundary Hall (3 zones: Atrium, Mezzanine, Spire Roof)
@@ -50,14 +59,15 @@ src/
 │   │   ├── sanctuary.ts        # Hakurei Shrine
 │   │   ├── workshops.ts        # Seven-Day Lab, Kappa Workshop, Bunbunmaru Tengu Press
 │   │   └── phantasm.ts         # Phantasm Hall
-│   └── sprites.ts / tilemap.ts / player.ts / hud.ts / dialogue.ts / editor.ts / sfx.ts / ambient.ts
+│   └── sprites.ts / tilemap.ts / player.ts / hud.ts / dialogue.ts / editor.ts / sfx.ts / ambient.ts / stored.ts
 │
 ├── server/
 │   ├── server.ts               # Local/VPS Bun HTTP + WebSocket multiplayer server
 │   └── worker.ts               # Cloudflare Workers + Durable Objects multi-channel edge deployment
 │
 scripts/                        # Offline Python 3 + Pillow generators & QA tools
-├── generate_touhou_world.py    # Canonical 88x56 Gensokyo map, 3-tile bus boulevards, bridges, 227 entities
+├── generate_touhou_world.py    # Canonical 88x56 Gensokyo map, 3-tile bus boulevards, bridges & entities
+├── generate_batch1_sprites.py  # Generates 14 bespoke 16-bit Touhou scenic landmark sprites
 ├── generate_touhou_interiors.py# Generates public/content/world/interiors.json (13 zones / 11 buildings)
 ├── generate_tileset.py         # Generates public/content/world/tileset.png (512x32, 16 tiles)
 ├── generate_touhou_characters.py / process_touhou_characters.py / regame_char_pipeline.py
@@ -66,7 +76,7 @@ scripts/                        # Offline Python 3 + Pillow generators & QA tool
 └── render_map_qa.py            # Offline map composite & building-facade overlap checker -> assets_raw/qa/
 
 tests/
-└── engine.test.ts              # 74 comprehensive unit, property, crowd-scale & bus-commuter tests
+└── engine.test.ts              # 83 comprehensive unit, property, crowd-scale & Batch 1–4 gameplay tests
 ```
 
 ---
@@ -77,27 +87,33 @@ tests/
 - On static hosts (`*.github.io`, `*.pages.dev`, `*.netlify.app`, `file://`, or `?solo=1`), `NetClient` instantiates `LoopbackWebSocket` (`src/client/localroom.ts`), which ticks the **exact same `TownRoomEngine`** at 15 Hz inside the browser tab.
 - Force live WebSocket mode with `?ws=1` or run `bun run dev` on `http://localhost:3000`.
 
-### Deterministic Campus Bus Timetable & Zero-Overhead NPC Sync
-- `src/shared/bus_schedule.ts` computes both buses' positions (`sampleBusAt(clockSec, busIdx)`) analytically from a periodic $C^1$ trapezoidal speed curve + 3.6s stop dwells (`LAP_PERIOD_SEC` ≈ 68s; Bus #1 and Bus #2 stay strictly 180° apart).
-- Both `NpcSystem` (`serverMs = now - startTime`) and `CampusBusSystem` (`net.getBusClockSec(now)`) sample the same clock, guaranteeing pixel-exact synchronization with zero extra network packets.
+### Deterministic Bus & Cable Car Timetables + Zero-Overhead NPC Sync
+- **`src/shared/bus_schedule.ts`:** Computes both buses' positions (`sampleBusAt(clockSec, busIdx)`) analytically from a periodic $C^1$ trapezoidal speed curve + 3.6s stop dwells (`LAP_PERIOD_SEC` ≈ 68s; Bus #1 and Bus #2 stay strictly 180° apart across 9 stops).
+- **`src/shared/cable_schedule.ts`:** Computes all 8 overhead Kappa Steam Gondolas across 4 aerial lines (13 physical towers, 4 shared interchange hubs) from the same synchronized `serverMs` clock with 2.6s station dwells.
 - **8-bit Pose Flag Encoding (`src/shared/protocol.ts`):**
   - Human players use `FLAG_RIDE_BIKE (32)` / `FLAG_RIDE_MOTO (64)` (combined `96` = Yin-Yang Hover-Orb) and `FLAG_SITTING (128)` for benches.
-  - Outdoor NPCs riding a Campus Bus set `FLAG_IS_NPC | FLAG_SITTING`, using `FLAG_RIDE_MOTO` for `busIdx` (`0 | 1`) and `(FLAG_RIDE_BIKE, FLAG_STEP_PARITY)` for `seatIdx` (`0 | 1 | 2`).
-  - `renderer.ts` routes `isNpc && sitting` outdoor entities into `CampusBusSystem.drawBuses(...)` so they render cleanly inside the panoramic bus windows instead of on the road, and `player.ts` excludes them from ground click/talk targeting.
-  - While the local player rides a bus, `main.ts` periodically sends `transport("bus", ...)` so the server AOI glides smoothly around the entire 216-tile loop.
+  - **Outdoor NPC riding a Campus Bus:** sets `FLAG_IS_NPC | FLAG_SITTING` (`moving = false`), using `FLAG_RIDE_MOTO` for `busIdx` (`0 | 1`) and `(FLAG_RIDE_BIKE, FLAG_STEP_PARITY)` for `seatIdx` (`0 | 1 | 2`).
+  - **Outdoor NPC riding an Aerial Cable Car:** sets `FLAG_IS_NPC | FLAG_SITTING | FLAG_MOVING` (`moving = true`), using `(FLAG_RIDE_BIKE, FLAG_RIDE_MOTO)` for `lineIdx` (`0..3`) and `FLAG_STEP_PARITY` for `cabinIdx` (`0 | 1`).
+  - `renderer.ts` routes bus and cable-car NPC riders cleanly into `CampusBusSystem.drawBuses(...)` and `TransportController.drawOverWorld(...)` respectively, and `player.ts` excludes them from ground click/talk targeting.
+  - While the local player rides a bus or cable car, `main.ts` periodically sends `transport("bus" | "cablecar", ...)` so server AOI glides smoothly across the map.
 
 ### Transport Mode Server Handshake
 - `ClientJsonMsg` includes `{ t: "transport", mode: "catapult" | "cablecar" | "gap" | "boat" | "bus", toX, toY }` handled authoritatively in `TownRoomEngine.onMessage()` (`src/shared/room.ts`) with walkability validation and 600ms rate limiting.
 
+### Rendering, Z-Sort Stability & 60fps Performance Invariants
+- **Strict Total-Order Y-Sort (`src/client/renderer.ts`):** `sortDrawPool` sorts every character, building, prop, and Bamboo Forest Lunar Rabbit by `(bottomY, layer, tieKey)` using immutable `entityId` (`0` = local, `r.id` = remote/NPC) and static placement indices, preventing Shell-sort Z-fighting flicker on equal-Y overlaps or horizontal character crossings.
+- **Cached Radial Glows (`src/client/glow_cache.ts`):** `outdoor_fx.ts` and `weather.ts` blit pre-baked `64×64` offscreen radial glow canvases (temporarily enabling `ctx.imageSmoothingEnabled = true` and restoring `false`) instead of calling `ctx.createRadialGradient()` or allocating `rgba(...)` strings per frame.
+- **Frame Pacing & Watchdog (`src/client/main.ts`):** Focused frame gate is `10.0ms` (smoothly supporting 60/75/90Hz without vsync drops while halving 120Hz → 60fps, 144Hz → 72fps, 240Hz → 80fps); unfocused tabs throttle to `66ms` (~15fps) and pause `SlowFrameWatchdog` (`windowFocused && !document.hidden`) so background windows never falsely trigger DPR step-downs.
+- **Sakuya Time Stop Parity:** Outdoor FX (`tilemap`, `outdoor_fx`, `weather`, `transport`, `busSystem`, `critters`, `spellFx`) consume `fxNow` / `dt = 0` during active Time Stop while the local player moves freely.
+
+### Client `localStorage` Keys (`src/client/stored.ts`)
+- Core session: `regame.name`, `regame.skin`, `regame.tok`, `regame.state` (plus `sessionStorage`: `regame.sid`, `regame.ch`)
+- Batch 3 persistence: `rtu.weather`, `rtu.spellStyle`, `rtu.catchdex`, `rtu.passport`
+
 ### World & Road Invariants
 - Every tile across the 3-tile-wide 216-tile Grand Campus Bus Loop must remain dry/paved (`K | H | V | A | B`) and walkable (`#` in `walkable.json`).
 - `Boat` navigation (`isBoatWater` in `src/client/transport.ts`) permits water (`W`), bridge deck (`B`), and bridge rail (`R`) so rowboats pass cleanly under all four campus bridges.
-- After editing `scripts/generate_touhou_world.py`, always regenerate and inspect:
-  ```bash
-  python3 scripts/generate_touhou_world.py
-  python3 scripts/render_map_qa.py   # verify 0 facade overlaps + inspect assets_raw/qa/qa_overview.png
-  bun run check && bun test
-  ```
+- **Layout Polish Note:** `public/content/world/entities.json` and `public/content/world/walkable.json` include post-generation zero-overlap refinements (relocating benches, lanterns, and trees off bus lanes and neighbor bounding boxes). If you ever re-run `python3 scripts/generate_touhou_world.py`, re-verify zero bench/bus/facade overlaps and run `bun test` before committing.
 
 ---
 
@@ -107,7 +123,7 @@ Before pushing to `main`:
 
 ```bash
 bun run check             # 0 TypeScript errors
-bun test                  # 74 pass, 0 fail (~136,896 assertions)
+bun test                  # 83 pass, 0 fail (~138,494 assertions)
 rm -rf public/dist/* && bun run build
 ```
 

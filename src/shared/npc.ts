@@ -1,5 +1,5 @@
 /**
- * Server-authoritative NPC simulation (spawning, wandering, POI commuting, peer chat, player talk state).
+ * Server-authoritative NPC simulation (spawning, wandering, POI & multi-modal Bus / Aerial Cable Car commuting, peer chat, player talk state).
  * Runs under cooperative gas metering with O(1) grid-based peer lookup and bounded per-tick A*.
  */
 import {
