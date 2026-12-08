@@ -36,6 +36,8 @@ export class LocalPlayer {
   chatUntil = 0;
   clickRing: { x: number; y: number; ok: boolean; until: number } | null = null;
   nearbyTarget: PendingInteract | null = null;
+  /** Optional 3D camera orbit yaw (radians) so WASD/Arrows follow screen-relative directions. */
+  cameraYawRad = 0;
 
   private keys = new Set<string>();
   private lastHoriz = 0;
@@ -445,17 +447,36 @@ export class LocalPlayer {
       out.y = 0;
       return out;
     }
+    let ix: number;
+    let iy: number;
     if (this.dpadDir.x !== 0 || this.dpadDir.y !== 0) {
-      out.x = this.dpadDir.x;
-      out.y = this.dpadDir.y;
+      ix = this.dpadDir.x;
+      iy = this.dpadDir.y;
+    } else {
+      const left = this.keys.has("arrowleft") || this.keys.has("a");
+      const right = this.keys.has("arrowright") || this.keys.has("d");
+      const up = this.keys.has("arrowup") || this.keys.has("w");
+      const down = this.keys.has("arrowdown") || this.keys.has("s");
+      ix = left && right ? this.lastHoriz : right ? 1 : left ? -1 : 0;
+      iy = up && down ? this.lastVert : up ? 1 : down ? -1 : 0;
+    }
+    if ((ix !== 0 || iy !== 0) && Math.abs(this.cameraYawRad) > 0.05) {
+      // Rotate screen-space input by 3D camera yaw into world tile (x=East, y=North) coordinates.
+      // Camera sits at offset (+sin(yaw), +cos(yaw)) in (X=East, Z=South), looking toward (-sin(yaw), -cos(yaw)).
+      // Therefore in tile (East, North) space: screenRight = (cos(yaw), sin(yaw)), screenUp = (-sin(yaw), cos(yaw)).
+      const c = Math.cos(this.cameraYawRad);
+      const s = Math.sin(this.cameraYawRad);
+      const wx = ix * c - iy * s;
+      const wy = ix * s + iy * c;
+      const len = Math.hypot(wx, wy) || 1;
+      const nx = wx / len;
+      const ny = wy / len;
+      out.x = Math.abs(nx) >= 0.38 ? (nx > 0 ? 1 : -1) : 0;
+      out.y = Math.abs(ny) >= 0.38 ? (ny > 0 ? 1 : -1) : 0;
       return out;
     }
-    const left = this.keys.has("arrowleft") || this.keys.has("a");
-    const right = this.keys.has("arrowright") || this.keys.has("d");
-    const up = this.keys.has("arrowup") || this.keys.has("w");
-    const down = this.keys.has("arrowdown") || this.keys.has("s");
-    out.x = left && right ? this.lastHoriz : right ? 1 : left ? -1 : 0;
-    out.y = up && down ? this.lastVert : up ? 1 : down ? -1 : 0;
+    out.x = ix;
+    out.y = iy;
     return out;
   }
 

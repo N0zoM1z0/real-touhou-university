@@ -172,6 +172,14 @@ export class SpellFireworksController {
     return SPELL_STYLES[this.styleIdx] ?? SPELL_STYLES[0]!;
   }
 
+  /** Read-only access to pooled rings & particles for the 3D HD-2D renderer (`fx3d.ts`). */
+  get3DState(): {
+    rings: ReadonlyArray<{ active: boolean; px: number; py: number; age: number; maxAge: number; styleIdx: number }>;
+    particles: ReadonlyArray<{ active: boolean; px: number; py: number; age: number; maxAge: number; size: number; color: string; styleIdx: number }>;
+  } {
+    return { rings: this.rings, particles: this.particles };
+  }
+
   setStyle(id: SpellStyleId): SpellStyleMeta {
     const idx = SPELL_STYLES.findIndex((s) => s.id === id);
     if (idx >= 0) {

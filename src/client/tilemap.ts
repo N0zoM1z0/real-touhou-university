@@ -31,6 +31,11 @@ export class TileMapRenderer {
   private visibleWaterChunks: ChunkEntry[] = [];
   private tileset: HTMLImageElement;
   private data: TileMapData;
+  private rev = 0;
+
+  get revision(): number {
+    return this.rev;
+  }
 
   constructor(data: TileMapData, tileset: HTMLImageElement) {
     this.data = data;
@@ -60,10 +65,12 @@ export class TileMapRenderer {
   }
 
   invalidateAll(): void {
+    this.rev++;
     for (const c of this.chunks.values()) c.dirty = true;
   }
 
   invalidateTile(gx: number, gy: number): void {
+    this.rev++;
     const cx0 = Math.round(gx);
     const cy0 = Math.round(gy);
     // Also invalidate cardinal neighbors so 4-neighbor auto-tile borders update across 16x16 chunk edges
@@ -233,7 +240,8 @@ export class TileMapRenderer {
     minPxY: number,
     maxPxX: number,
     maxPxY: number,
-    now = 0
+    now = 0,
+    forceRebuildAll = false
   ): void {
     const ts = this.data.tileSize;
     const chunkPx = CHUNK_TILES * ts;
@@ -276,8 +284,8 @@ export class TileMapRenderer {
           this.chunks.delete(key);
           this.chunks.set(key, entry);
         }
-        // Always paint brand-new visible chunks; budget dirty re-renders (e.g. tileset swap) to <= 3/frame
-        if (entry.dirty && (!entry.rendered || rebuilt < MAX_REBUILDS_PER_FRAME)) {
+        // Always paint brand-new visible chunks (or all chunks when forceRebuildAll=true for 3D terrain baking)
+        if (entry.dirty && (forceRebuildAll || !entry.rendered || rebuilt < MAX_REBUILDS_PER_FRAME)) {
           this.renderChunk(cx, cy, entry);
           rebuilt++;
         }

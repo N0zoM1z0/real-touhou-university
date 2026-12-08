@@ -26,6 +26,9 @@ jobs:
         with:
           bun-version: latest
 
+      - name: Install Dependencies
+        run: bun install --frozen-lockfile
+
       - name: Typecheck & Test
         run: |
           bun run check

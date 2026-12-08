@@ -30,7 +30,8 @@ import type { MinimapController } from "./minimap";
 import { NetClient } from "./net";
 import { FramePhase, FrameTimeProfiler, SlowFrameWatchdog } from "./perf";
 import { LocalPlayer, PendingInteract } from "./player";
-import { SortedPlacement, TownRenderer } from "./renderer";
+import type { SortedPlacement } from "./renderer";
+import { CampusRendererHost } from "./renderer_host";
 import { playSfx } from "./sfx";
 import { SpriteBank, TownConfig, WorldEntityDef } from "./sprites";
 import { cleanStored, safeLocalGet, safeLocalSet, safeSessionGet, safeSessionSet } from "./stored";
@@ -377,7 +378,7 @@ async function boot(): Promise<void> {
   player.dir = initialDir;
 
   const canvas = document.getElementById("game") as HTMLCanvasElement;
-  const renderer = new TownRenderer(canvas, (activeInteriorGrid ?? grid).tileToPixel(player.x, player.y));
+  const renderer = new CampusRendererHost(canvas, (activeInteriorGrid ?? grid).tileToPixel(player.x, player.y));
   renderer.setInteriorHashes(contentHashes);
 
   // Building interior & vehicle runtime state (synced with server rooms)
@@ -617,6 +618,7 @@ async function boot(): Promise<void> {
     districtEl.classList.add("show");
     districtHideAt = performance.now() + durationMs;
   };
+  renderer.setCallbacks({ onToast: showSysToast });
   const weather = new WeatherController();
   const spellFx = new SpellFireworksController();
   const critters = new AmbientCrittersController();
@@ -667,18 +669,37 @@ async function boot(): Promise<void> {
   }
 
   const cameraMode = new BunbunmaruCameraController({
-    getCanvas: () => canvas,
+    getCanvas: () => renderer.getActiveCanvas(),
+    captureRegion: (ctx, sx, sy, sw, sh, dx, dy, dw, dh) =>
+      renderer.captureActiveFrame(ctx, sx, sy, sw, sh, dx, dy, dw, dh),
     scanFrame: (vfRect) => {
       const curG = activeGrid();
+      const use3DProj = !activeInterior && renderer.is3DActive();
       const tl = renderer.screenToTile(vfRect.left, vfRect.top, curG);
       const br = renderer.screenToTile(vfRect.right, vfRect.bottom, curG);
-      const minX = Math.min(tl.x, br.x) - 1.5;
-      const maxX = Math.max(tl.x, br.x) + 1.5;
-      const minY = Math.min(tl.y, br.y) - 1.5;
-      const maxY = Math.max(tl.y, br.y) + 1.5;
+      const tr = use3DProj ? renderer.screenToTile(vfRect.right, vfRect.top, curG) : br;
+      const bl = use3DProj ? renderer.screenToTile(vfRect.left, vfRect.bottom, curG) : tl;
+      const minX = Math.min(tl.x, br.x, tr.x, bl.x) - 1.5;
+      const maxX = Math.max(tl.x, br.x, tr.x, bl.x) + 1.5;
+      const minY = Math.min(tl.y, br.y, tr.y, bl.y) - 1.5;
+      const maxY = Math.max(tl.y, br.y, tr.y, bl.y) + 1.5;
+      const inViewfinder = (tx: number, ty: number, elev = 0.4): boolean => {
+        if (use3DProj) {
+          const pt = renderer.projectTileToClient(tx, ty, elev);
+          return Boolean(
+            pt &&
+            pt.visible &&
+            pt.x >= vfRect.left - 18 &&
+            pt.x <= vfRect.right + 18 &&
+            pt.y >= vfRect.top - 18 &&
+            pt.y <= vfRect.bottom + 18
+          );
+        }
+        return tx >= minX && tx <= maxX && ty >= minY && ty <= maxY;
+      };
       const visibleNpcs: string[] = [];
       for (const e of net.entities.values()) {
-        if (e.tx >= minX && e.tx <= maxX && e.ty >= minY && e.ty <= maxY) {
+        if (inViewfinder(e.tx, e.ty, 0.6)) {
           if (e.name && !visibleNpcs.includes(e.name)) visibleNpcs.push(e.name);
         }
       }
@@ -706,7 +727,7 @@ async function boot(): Promise<void> {
         ];
         for (const ent of worldEntities) {
           if (!ent.sprite) continue;
-          if (ent.x < minX - 1 || ent.x > maxX + 1 || ent.y < minY - 1 || ent.y > maxY + 1) continue;
+          if (!inViewfinder(ent.x, ent.y, 1.0)) continue;
           for (const [key, label] of landmarkLabels) {
             if (ent.sprite.includes(key) && !landmarks.includes(label)) {
               landmarks.push(label);
@@ -2408,6 +2429,34 @@ async function boot(): Promise<void> {
         e.preventDefault();
         return;
       }
+      if (e.key === "v" || e.key === "V") {
+        if (!e.repeat) {
+          if (e.shiftKey && renderer.is3DActive()) {
+            renderer.cycleCameraPreset();
+          } else {
+            renderer.toggleMode();
+          }
+        }
+        e.preventDefault();
+        return;
+      }
+      if (!activeInterior && renderer.is3DActive()) {
+        if (e.key === "q" || e.key === "Q") {
+          renderer.rotateCamera(-Math.PI / 10);
+          e.preventDefault();
+          return;
+        }
+        if (e.key === "c" || e.key === "C") {
+          renderer.rotateCamera(Math.PI / 10);
+          e.preventDefault();
+          return;
+        }
+        if (e.key === "0") {
+          renderer.resetCamera();
+          e.preventDefault();
+          return;
+        }
+      }
     }
     if (!activeInterior && busSystem.isRiding()) {
       if (busSystem.onKeyDown(e.key, grid)) {
@@ -2506,22 +2555,46 @@ async function boot(): Promise<void> {
 
   let pointerDownPos: Vec2 | null = null;
   let editorConsumedDown = false;
-  canvas.addEventListener("pointerdown", (e) => {
+  let orbitPointerId: number | null = null;
+  let orbitLastX = 0;
+  let orbitLastY = 0;
+  let orbitMoved = false;
+
+  const onCanvasPointerDown = (e: PointerEvent) => {
+    if (renderer.is3DActive() && (e.button === 2 || e.button === 1 || (e.button === 0 && e.shiftKey))) {
+      orbitPointerId = e.pointerId;
+      orbitLastX = e.clientX;
+      orbitLastY = e.clientY;
+      orbitMoved = false;
+      pointerDownPos = null;
+      try { (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId); } catch {}
+      return;
+    }
     pointerDownPos = { x: e.clientX, y: e.clientY };
     if (document.activeElement === hud.chatInput) hud.chatInput.blur();
     // Capture keyboard focus inside cross-origin X.com Player Card iframes so WASD/Arrows don't scroll the host timeline
     try {
       window.focus();
-      canvas.focus({ preventScroll: true });
+      (e.currentTarget as HTMLElement).focus({ preventScroll: true });
     } catch {}
-    if (!activeInterior && editor) {
+    if (!activeInterior && editor && !renderer.is3DActive()) {
       const wpx = renderer.screenToWorldPx(e.clientX, e.clientY);
       editorConsumedDown = editor.onPointerDown(wpx, grid.pixelToTile(wpx.x, wpx.y), e.shiftKey);
     } else {
       editorConsumedDown = false;
     }
-  });
-  canvas.addEventListener("pointermove", (e) => {
+  };
+  const onCanvasPointerMove = (e: PointerEvent) => {
+    if (orbitPointerId !== null && e.pointerId === orbitPointerId) {
+      const dx = e.clientX - orbitLastX;
+      const dy = e.clientY - orbitLastY;
+      orbitLastX = e.clientX;
+      orbitLastY = e.clientY;
+      if (Math.abs(dx) + Math.abs(dy) > 1) orbitMoved = true;
+      renderer.rotateCamera(-dx * 0.0075);
+      renderer.tiltCamera(dy * 0.0055);
+      return;
+    }
     if (!activeInterior && transport.mode === "catapult_aim") {
       const wpx = renderer.screenToWorldPx(e.clientX, e.clientY);
       const t = grid.pixelToTile(wpx.x, wpx.y);
@@ -2532,8 +2605,15 @@ async function boot(): Promise<void> {
       const wpx = renderer.screenToWorldPx(e.clientX, e.clientY);
       editor.onPointerMove(wpx, grid.pixelToTile(wpx.x, wpx.y));
     }
-  });
+  };
+  canvas.addEventListener("pointerdown", onCanvasPointerDown);
+  canvas.addEventListener("pointermove", onCanvasPointerMove);
   const finishEditorOrClick = (e: PointerEvent) => {
+    if (orbitPointerId !== null && e.pointerId === orbitPointerId) {
+      orbitPointerId = null;
+      if (!orbitMoved && e.button === 1) renderer.resetCamera();
+      return;
+    }
     if (!activeInterior && transport.mode === "catapult_aim") {
       pointerDownPos = null;
       const wpx = renderer.screenToWorldPx(e.clientX, e.clientY);
@@ -2632,11 +2712,30 @@ async function boot(): Promise<void> {
     player.handleTileClick(clickedTile, grid, net.myId, net.npcs, interactables, interactWith);
   };
   canvas.addEventListener("pointerup", finishEditorOrClick);
-  canvas.addEventListener("pointercancel", () => {
+  const onCanvasPointerCancel = () => {
+    orbitPointerId = null;
     editor?.onPointerUp();
     editorConsumedDown = false;
     pointerDownPos = null;
-  });
+  };
+  canvas.addEventListener("pointercancel", onCanvasPointerCancel);
+  if (renderer.canvas3D) {
+    const c3d = renderer.canvas3D;
+    c3d.addEventListener("pointerdown", onCanvasPointerDown);
+    c3d.addEventListener("pointermove", onCanvasPointerMove);
+    c3d.addEventListener("pointerup", finishEditorOrClick);
+    c3d.addEventListener("pointercancel", onCanvasPointerCancel);
+    c3d.addEventListener("contextmenu", (e) => e.preventDefault());
+    c3d.addEventListener(
+      "wheel",
+      (e) => {
+        if (!renderer.is3DActive()) return;
+        e.preventDefault();
+        renderer.zoomCamera(e.deltaY * 0.012);
+      },
+      { passive: false }
+    );
+  }
 
   // Fixed 60 Hz local sim accumulator decoupled from display refresh (net TX stays independently throttled at 15 Hz)
   const FIXED_DT = 1 / 60;
@@ -2806,6 +2905,7 @@ async function boot(): Promise<void> {
     }
 
     const tSim0 = perfOn ? performance.now() : 0;
+    player.cameraYawRad = activeInterior ? 0 : renderer.getCameraYawRad();
     dialogue.tick(now);
     easterEggs.tick(dt, now);
     spellFx.tick(dt);
@@ -3123,7 +3223,11 @@ async function boot(): Promise<void> {
     renderOpts.myVehicle = activeInterior ? 0 : myVehicle;
     renderOpts.myTyping = myTyping;
     renderOpts.mySitting = mySitting;
-    renderOpts.dialogueOpen = dialogue.isOpen || Boolean(activities?.isOpen) || easterEggs.isModalOpen() || isBatch3ModalOpen();
+    renderOpts.dialogueOpen =
+      dialogue.isOpen ||
+      Boolean(activities?.isOpen) ||
+      easterEggs.isModalOpen() ||
+      (isBatch3ModalOpen() && !cameraMode.isViewfinderActive());
     renderOpts.editMode = !activeInterior && Boolean(editor?.enabled);
     renderOpts.hoverTile = editor?.hoverTile ?? null;
     renderOpts.selectedEntityId = editor?.selectedEntityId ?? null;

@@ -207,6 +207,10 @@ export class PassportController {
     return this.activeTrail;
   }
 
+  get3DTrailParticles(): ReadonlyArray<{ active: boolean; px: number; py: number; age: number; maxAge: number; color: string }> {
+    return this.particles;
+  }
+
   isTrailUnlocked(trail: TrailId): boolean {
     const def = PASSPORT_TRAILS.find((t) => t.id === trail);
     if (!def) return false;

@@ -789,6 +789,19 @@ export class AmbientCrittersController {
   }
 
   /** Report any living critters currently framed inside a world tile rectangle (for Bunbunmaru Camera!). */
+  /** Read-only snapshot of living ambient critters for the 3D HD-2D renderer (`fx3d.ts`). */
+  get3DState() {
+    return {
+      rabbits: this.rabbits,
+      kois: this.koi,
+      wakasagi: this.wakasagi,
+      periscope: this.periscope,
+      dolls: this.dolls,
+      myons: this.myons,
+      crows: this.crows,
+    };
+  }
+
   describeInBounds(minX: number, maxX: number, minY: number, maxY: number): string[] {
     const hits = this.describeRareCameosInBounds(minX, maxX, minY, maxY);
     if (this.dolls.some((d) => d.x >= minX && d.x <= maxX && d.y >= minY && d.y <= maxY)) {

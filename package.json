@@ -9,5 +9,11 @@
     "build": "bun build src/client/main.ts --outdir public/dist --minify --splitting --target browser",
     "start": "bun run src/server/server.ts",
     "dev": "bun run build && bun run src/server/server.ts"
+  },
+  "dependencies": {
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "@types/three": "^0.187.0"
   }
 }

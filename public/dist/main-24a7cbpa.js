@@ -1,2 +1,0 @@
-var x={selection:8,light:12,medium:22,heavy:36,success:[12,35,18],warning:[18,40,18],error:[25,30,25,30,35]},C={selection:1,light:2,medium:3,heavy:4,success:5,warning:6,error:7},q=-60,v=0;function D(f){try{if(typeof navigator>"u"||typeof navigator.vibrate!=="function")return;if("userActivation"in navigator&&!navigator.userActivation?.hasBeenActive)return;let g=typeof performance<"u"?performance.now():Date.now(),j=C[f];if(g-q<60&&j<=v)return;q=g,v=j,navigator.vibrate(x[f])}catch{}}
-export{D as va};

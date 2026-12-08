@@ -166,6 +166,17 @@ function wrapText(ctx: CanvasRenderingContext2D, text: string, maxWidth: number,
 
 export interface CameraScanner {
   getCanvas: () => HTMLCanvasElement;
+  captureRegion?: (
+    ctx: CanvasRenderingContext2D,
+    sx: number,
+    sy: number,
+    sw: number,
+    sh: number,
+    dx: number,
+    dy: number,
+    dw: number,
+    dh: number
+  ) => boolean;
   scanFrame: (viewfinderRect: DOMRect) => BunbunmaruScoopContext;
   onSnapComplete: (story: BunbunmaruStory) => void;
 }
@@ -477,7 +488,9 @@ export class BunbunmaruCameraController {
       cy = sy + Math.round((sh - ch) * 0.5);
     }
     ctx.imageSmoothingEnabled = true;
-    ctx.drawImage(sourceCanvas, cx, cy, cw, ch, photoX, photoY, photoW, photoH);
+    if (!this.scanner.captureRegion?.(ctx, cx, cy, cw, ch, photoX, photoY, photoW, photoH)) {
+      ctx.drawImage(sourceCanvas, cx, cy, cw, ch, photoX, photoY, photoW, photoH);
+    }
 
     // Subtle vintage frame border
     ctx.strokeStyle = "#f4ebd6";

@@ -3435,3 +3435,55 @@ describe("Batch 4 Living Gensokyo Ambient Critters & Micro-Life", () => {
     expect(dollHits).toContain("Shanghai & Hourai Mini Dolls");
   });
 });
+
+describe("HD-2D 3D Campus Mode Coordinate & Camera-Relative Facing Invariants", () => {
+  test("tile <-> 3D world <-> 2D pixel coordinate transforms round-trip accurately", async () => {
+    const {
+      tileToWorldX,
+      tileToWorldZ,
+      worldToTileX,
+      worldToTileY,
+      px2DToWorld3D,
+      world3DTo2DPx,
+      cameraRelativeDir,
+    } = await import("../src/client/renderer3d/coords");
+
+    const grid = new TownGrid(REAL_WORLD);
+    const samples: Array<[number, number]> = [
+      [0, 0],
+      [-25, -10],
+      [36, -8],
+      [-18, 20],
+      [8, 14],
+      [-43, -27],
+      [42, 26],
+    ];
+    for (const [tx, ty] of samples) {
+      const wx = tileToWorldX(tx);
+      const wz = tileToWorldZ(ty);
+      expect(worldToTileX(wx)).toBeCloseTo(tx, 6);
+      expect(worldToTileY(wz)).toBeCloseTo(ty, 6);
+
+      const px = world3DTo2DPx(wx, wz, grid);
+      const back = px2DToWorld3D(px.x, px.y, grid);
+      expect(back.x).toBeCloseTo(wx, 5);
+      expect(back.z).toBeCloseTo(wz, 5);
+    }
+
+    // At yaw = 0 (North-up), cameraRelativeDir is identity
+    expect(cameraRelativeDir(Dir.Down, 0)).toBe(Dir.Down);
+    expect(cameraRelativeDir(Dir.Up, 0)).toBe(Dir.Up);
+    expect(cameraRelativeDir(Dir.Left, 0)).toBe(Dir.Left);
+    expect(cameraRelativeDir(Dir.Right, 0)).toBe(Dir.Right);
+
+    // At yaw = PI (180° flipped), front/back & left/right invert cleanly
+    expect(cameraRelativeDir(Dir.Down, Math.PI)).toBe(Dir.Up);
+    expect(cameraRelativeDir(Dir.Up, Math.PI)).toBe(Dir.Down);
+    expect(cameraRelativeDir(Dir.Left, Math.PI)).toBe(Dir.Right);
+    expect(cameraRelativeDir(Dir.Right, Math.PI)).toBe(Dir.Left);
+
+    // At yaw = +PI/2 (camera East looking West), a South-facing character is seen from their Left
+    expect(cameraRelativeDir(Dir.Down, Math.PI / 2)).toBe(Dir.Left);
+    expect(cameraRelativeDir(Dir.Right, Math.PI / 2)).toBe(Dir.Down);
+  });
+});

@@ -27,6 +27,57 @@
       touch-action: none; overscroll-behavior: none; user-select: none;
     }
     #game { display: block; width: 100%; height: 100%; image-rendering: pixelated; cursor: pointer; outline: none; }
+    #game-3d {
+      display: none; position: fixed; inset: 0; width: 100%; height: 100%;
+      cursor: pointer; outline: none; z-index: 1; touch-action: none;
+    }
+    #game-3d-hud {
+      display: none; position: fixed; inset: 0; width: 100%; height: 100%;
+      pointer-events: none; z-index: 2;
+    }
+    #view3d-btn { border-color: rgba(56, 189, 248, 0.42); color: #bae6fd; }
+    #view3d-btn.active-3d {
+      background: rgba(14, 116, 144, 0.92);
+      border-color: rgba(125, 211, 252, 0.78);
+      color: #f0f9ff;
+      font-weight: 600;
+    }
+    #cam3d-bar {
+      display: none; position: fixed;
+      bottom: calc(54px + env(safe-area-inset-bottom, 0px));
+      left: calc(12px + env(safe-area-inset-left, 0px));
+      z-index: 14; align-items: center; gap: 4px;
+      background: rgba(15, 23, 42, 0.84);
+      border: 1px solid rgba(125, 211, 252, 0.32);
+      border-radius: 999px; padding: 3px 6px;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+      backdrop-filter: blur(6px);
+    }
+    #cam3d-bar.open { display: flex; }
+    #cam3d-bar button {
+      background: rgba(255, 255, 255, 0.08); color: #e0f2fe;
+      border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 999px;
+      padding: 3px 8px; font-size: 11px; font-family: inherit; cursor: pointer;
+      white-space: nowrap;
+    }
+    #cam3d-bar button:hover { background: rgba(56, 189, 248, 0.25); border-color: rgba(125, 211, 252, 0.55); }
+    @media (max-width: 820px) {
+      #cam3d-bar {
+        bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+      }
+    }
+    @media (pointer: coarse) {
+      #cam3d-bar {
+        bottom: calc(184px + env(safe-area-inset-bottom, 0px));
+        gap: 6px;
+        padding: 4px 8px;
+      }
+      #cam3d-bar button {
+        padding: 7px 12px;
+        font-size: 12px;
+        min-height: 36px;
+      }
+    }
     .hud-top {
       position: fixed;
       top: calc(10px + env(safe-area-inset-top, 0px));
@@ -65,9 +116,9 @@
     #district-banner {
       position: fixed; top: calc(50px + env(safe-area-inset-top, 0px)); left: 50%; transform: translateX(-50%) translateY(-4px);
       pointer-events: none; z-index: 14; opacity: 0;
-      max-width: min(92vw, 560px); text-align: center;
+      max-width: min(94vw, 660px); text-align: center;
       background: rgba(24, 24, 27, 0.92); color: #fde68a;
-      border: 1px solid rgba(253, 230, 138, 0.32); border-radius: 999px;
+      border: 1px solid rgba(253, 230, 138, 0.32); border-radius: 14px;
       padding: 4px 14px; font-size: 11px; letter-spacing: 0.04em;
       transition: opacity 0.35s ease, transform 0.35s ease;
     }
@@ -131,7 +182,7 @@
       display: flex; justify-content: center; pointer-events: none; z-index: 10;
     }
     #chat-input {
-      pointer-events: auto; width: min(380px, 88vw);
+      pointer-events: auto; width: min(420px, 88vw);
       background: rgba(24, 24, 27, 0.86); color: #fff;
       border: 1px solid rgba(255,255,255,0.18); border-radius: 6px;
       padding: 6px 10px; font-size: 12px; font-family: inherit; outline: none;
@@ -139,7 +190,7 @@
       min-height: 29px; max-height: 86px;
     }
     #chat-input:focus { border-color: #fde68a; background: rgba(24, 24, 27, 0.96); }
-    #chat-input::placeholder { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    #chat-input::placeholder { color: rgba(228, 228, 231, 0.72); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     #dialogue {
       display: none; position: fixed;
       bottom: calc(52px + env(safe-area-inset-bottom, 0px));
@@ -204,6 +255,11 @@
       left: calc(14px + env(safe-area-inset-left, 0px));
       z-index: 12;
       grid-template-columns: repeat(3, 38px); grid-template-rows: repeat(3, 38px); gap: 4px;
+    }
+    @media (max-width: 820px) {
+      #cam3d-bar {
+        bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+      }
     }
     @media (pointer: coarse) { .dpad { display: grid; } }
     .dpad button {
@@ -297,6 +353,11 @@
     .tetris-stat strong { color: #86efac; }
     .tetris-hint { font-size: 11px; color: #a1a1aa; margin: 8px 0; }
     .tetris-btns { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+    @media (max-width: 820px) {
+      #cam3d-bar {
+        bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+      }
+    }
     @media (pointer: coarse) {
       #chat-input, #verify-url, #name-input, .act-form input, .act-form textarea { font-size: 16px; }
       #edit-btn { display: none; }
@@ -322,11 +383,13 @@
     #spell-cycle-btn { border-color: rgba(244, 114, 182, 0.38); color: #f9a8d4; border-left: none; border-top-left-radius: 0; border-bottom-left-radius: 0; margin-left: -5px; padding: 5px 6px; }
     #photo-btn { border-color: rgba(248, 113, 113, 0.38); color: #fecaca; }
     #passport-btn { border-color: rgba(250, 204, 21, 0.4); color: #fde68a; }
-    body.card-capture .hud-top, body.card-capture .hud-bottom, body.card-capture .dpad, body.card-capture #talk-prompt, body.card-capture #editor-bar, body.card-capture #perf-hud, body.card-capture #district-banner, body.card-capture #minimap-wrap { display: none !important; }
+    body.card-capture .hud-top, body.card-capture .hud-bottom, body.card-capture .dpad, body.card-capture #talk-prompt, body.card-capture #editor-bar, body.card-capture #perf-hud, body.card-capture #district-banner, body.card-capture #minimap-wrap, body.card-capture #cam3d-bar { display: none !important; }
   </style>
 </head>
 <body>
   <canvas id="game" tabindex="0"></canvas>
+  <canvas id="game-3d" tabindex="0"></canvas>
+  <canvas id="game-3d-hud"></canvas>
   <div id="boot-curtain">
     <div class="boot-title">⛩ Real Touhou University</div>
     <div class="boot-sub">Crossing Vermilion Shrine Bridge over Misty Lake…</div>
@@ -342,6 +405,7 @@
     <button id="spell-btn" class="pill" type="button" title="Cast Spell-Card Firework (G) · Shift+G or tap ↻ to switch style">🎇 Spell (G)</button>
     <button id="spell-cycle-btn" class="pill" type="button" title="Switch Spell-Card Pattern (Shift+G)" aria-label="Switch Spell-Card Pattern">↻</button>
     <button id="photo-btn" class="pill" type="button" title="Aya's Bunbunmaru Newspaper Photo Mode (P)">📷 Photo (P)</button>
+    <button id="view3d-btn" class="pill" type="button" aria-pressed="false" title="Active: 2D Pixel Campus — Click or press V for HD-2D 3D mode">🗺 2D (V)</button>
     <button id="passport-btn" class="pill" type="button" title="Gensokyo Campus Stamp Rally Passport">📖 0/12</button>
     <button id="verify-btn" class="pill" type="button" style="display:none">Verify X</button>
     <button id="map-btn" class="pill" type="button">Map (M)</button>
@@ -356,6 +420,12 @@
 
   <div id="perf-hud"></div>
   <div id="district-banner"></div>
+  <div id="cam3d-bar" aria-label="3D Camera Controls">
+    <button id="cam3d-left" type="button" title="Rotate Camera Left (Q)">⟲</button>
+    <button id="cam3d-reset" type="button" title="Reset Camera North (0)">🧭 N</button>
+    <button id="cam3d-right" type="button" title="Rotate Camera Right (C)">⟳</button>
+    <button id="cam3d-preset" type="button" title="Cycle 3D Camera Angle (Shift+V)">◎ Diorama</button>
+  </div>
   <div id="minimap-wrap">
     <div id="minimap-bar">
       <span id="minimap-title">Map • Tap to Expand</span>

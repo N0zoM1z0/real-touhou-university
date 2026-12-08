@@ -19,6 +19,7 @@ import type { WeatherController } from "./weather";
 import type { SpellFireworksController } from "./spell_fx";
 import type { PassportController } from "./passport";
 import type { AmbientCrittersController } from "./critters";
+import type { RenderFrameOpts } from "./render_types";
 
 interface CharSlot {
   px: number;
@@ -427,43 +428,7 @@ export class TownRenderer {
     patchList(objectList, 20);
   }
 
-  render(opts: {
-    now: number;
-    dt: number;
-    simMs: number;
-    rttMs: number;
-    jitterMs?: number;
-    slowLine?: string;
-    grid: TownGrid;
-    groundImg: HTMLImageElement;
-    tilemap: TileMapRenderer | null;
-    interior: InteriorDef | null;
-    sprites: SpriteBank;
-    skins: SkinDef[];
-    worldVersion: number;
-    buildingList: SortedPlacement[];
-    objectList: SortedPlacement[];
-    entities: Map<number, RemoteEntity>;
-    local: LocalPlayer;
-    renderX: number;
-    renderY: number;
-    myName: string;
-    mySkinIdx: number;
-    myVehicle: VehicleKind;
-    myTyping: boolean;
-    mySitting: boolean;
-    dialogueOpen: boolean;
-    editMode: boolean;
-    hoverTile: Vec2 | null;
-    selectedEntityId: string | null;
-    transport?: TransportController | null;
-    busSystem?: CampusBusSystem | null;
-    easterEggs?: EasterEggController | null;
-    weather?: WeatherController | null;
-    spellFx?: SpellFireworksController | null;
-    passport?: PassportController | null;
-    critters?: AmbientCrittersController | null;
-  }): void {
+  render(opts: RenderFrameOpts): void {
     const {
       now, dt, simMs, rttMs, jitterMs, slowLine, grid, groundImg, tilemap, interior, sprites, skins, worldVersion,
       buildingList, objectList, entities, local, renderX, renderY,

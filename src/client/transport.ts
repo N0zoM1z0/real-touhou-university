@@ -564,6 +564,44 @@ export class TransportController {
     return this.mode !== "idle";
   }
 
+  /** Zero-side-effect visual snapshot for the HD-2D 3D renderer (`transit3d.ts`). */
+  get3DSnapshot(nowMs: number) {
+    const gapProgress =
+      this.mode === "gap_warp"
+        ? Math.max(0, Math.min(1, (nowMs - this.gapStartAt) / this.gapDurMs))
+        : 0;
+    return {
+      mode: this.mode,
+      clockSec: this.lastClockSec,
+      catOriginX: this.catOriginX,
+      catOriginY: this.catOriginY,
+      targetX: this.targetX,
+      targetY: this.targetY,
+      targetValid: this.targetValid,
+      flyFromX: this.flyFromX,
+      flyFromY: this.flyFromY,
+      flyToX: this.flyToX,
+      flyToY: this.flyToY,
+      flyCurX: this.flyCurX,
+      flyCurY: this.flyCurY,
+      flyCurZ: this.flyCurZ,
+      flySpin: this.flySpin,
+      rideCurX: this.rideCurX,
+      rideCurY: this.rideCurY,
+      rideLineIdx: this.rideLine ? CABLE_LINES.indexOf(this.rideLine) : -1,
+      boatX: this.boatX,
+      boatY: this.boatY,
+      boatHeading: this.boatHeading,
+      boatOarPhase: this.boatOarPhase,
+      boatBoosted: nowMs < this.boatBoostUntil,
+      gapFromX: this.gapFromX,
+      gapFromY: this.gapFromY,
+      gapToX: this.gapToX,
+      gapToY: this.gapToY,
+      gapProgress,
+    };
+  }
+
   private readonly shakeOut = { sx: 0, sy: 0 };
 
   getShakeOffset(now: number): { sx: number; sy: number } {
