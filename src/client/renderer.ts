@@ -39,6 +39,8 @@ interface CharSlot {
   scale: number;
   /** Vertical pixel hop offset (e.g. Tewi pitfall bounce) so ground shadow & Y-sort stay planted! */
   bouncePx: number;
+  /** Immutable numeric entity ID (0 = local, r.id = remote/NPC) for strict Z-sort stability. */
+  entityId: number;
   /** Squared pixel distance to the local player (crowd label LOD). */
   distSq: number;
 }
@@ -53,6 +55,7 @@ export interface SortedPlacement extends WorldEntityDef {
   _h?: number;
   _bottomY?: number;
   _layer?: number;
+  _tieKey?: number;
   _visStamp?: number;
   _bobs?: boolean;
 }
@@ -60,6 +63,7 @@ export interface SortedPlacement extends WorldEntityDef {
 interface DrawItem {
   bottomY: number;
   layer: number;
+  tieKey: number;
   char: CharSlot | null;
   ent: SortedPlacement | null;
   art: ArtObject | null;
@@ -306,6 +310,7 @@ export class TownRenderer {
       for (let i = 0; i < list.length; i++) {
         const p = list[i];
         p._layer = layer;
+        p._tieKey = layer * 100000 + i;
         p._bobs = isBobbingSprite(p.sprite);
         const img = p.sprite ? sprites.get(p.sprite) : null;
         let minX: number;
@@ -382,6 +387,8 @@ export class TownRenderer {
         const img = sprites.get(p.sprite);
         if (!img) continue;
         p._layer = layer;
+        p._tieKey = layer * 100000 + i;
+        p._bobs = isBobbingSprite(p.sprite);
         const w = img.w;
         const h = img.h;
         const pivX0 = p.pivotX ?? w / 2;
@@ -747,6 +754,7 @@ export class TownRenderer {
       c.vehicle = r.vehicle;
       c.sitting = r.sitting;
       c.bouncePx = 0;
+      c.entityId = r.id;
       if (age >= 1) {
         c.scale = 1;
       } else {
@@ -782,6 +790,7 @@ export class TownRenderer {
       lc.vehicle = myVehicle;
       lc.sitting = mySitting;
       lc.scale = 1;
+      lc.entityId = 0;
       lc.distSq = 0;
     }
 
@@ -791,9 +800,9 @@ export class TownRenderer {
       const c = this.activeChars[i];
       // Seated characters render cleanly IN FRONT of bench backrests / café chairs (layer 20, bottomY = py + 14)
       if (c.sitting) {
-        this.pushDraw(c.py + 18, 25, c, null, null);
+        this.pushDraw(c.py + 18, 25, c, null, null, -1, c.entityId);
       } else {
-        this.pushDraw(c.py + 11, 15, c, null, null);
+        this.pushDraw(c.py + 11, 15, c, null, null, -1, c.entityId);
       }
     }
 
@@ -803,7 +812,7 @@ export class TownRenderer {
       for (let i = 0; i < objs.length; i++) {
         const o = objs[i];
         if (o.x + o.w < viewMinX - 16 || o.x > viewMaxX + 16 || o.y + o.h < viewMinY - 16 || o.y > viewMaxY + 16) continue;
-        this.pushDraw(o.baseY, 10, null, null, o);
+        this.pushDraw(o.baseY, 10, null, null, o, -1, i);
       }
     }
 
@@ -813,7 +822,7 @@ export class TownRenderer {
         const rpx = (r.x + 0.5 - originX) * ts;
         const rpy = (maxY - r.y + 0.5) * ts;
         if (rpx + 18 < viewMinX || rpx - 18 > viewMaxX || rpy + 18 < viewMinY || rpy - 18 > viewMaxY) continue;
-        this.pushDraw(rpy + 5, 14, null, null, null, i);
+        this.pushDraw(rpy + 5, 14, null, null, null, i, i);
       }
     }
 
@@ -842,7 +851,7 @@ export class TownRenderer {
                 continue;
               }
             }
-            this.pushDraw(p._bottomY ?? p.sortY, p._layer ?? 10, null, p, null);
+            this.pushDraw(p._bottomY ?? p.sortY, p._layer ?? 10, null, p, null, -1, p._tieKey ?? 0);
           }
         }
       }
@@ -894,7 +903,7 @@ export class TownRenderer {
       }
       for (let i = 0; i < this.cachedInteriorProps.length; i++) {
         const ent = this.cachedInteriorProps[i];
-        this.pushDraw(ent._bottomY!, ent._layer!, null, ent, null);
+        this.pushDraw(ent._bottomY!, ent._layer!, null, ent, null, -1, i);
       }
     }
     const pool = this.drawPool;
@@ -1037,7 +1046,7 @@ export class TownRenderer {
       slot = {
         px: 0, py: 0, sprite: "", dir: Dir.Down, moving: false, parity: 0, phase: 0,
         name: "", chat: "", isLocal: false, isNpc: false, talking: false, thought: false, vehicle: 0, sitting: false, scale: 1,
-        bouncePx: 0, distSq: 0,
+        bouncePx: 0, entityId: 0, distSq: 0,
       };
       this.charPool.push(slot);
     }
@@ -1051,16 +1060,18 @@ export class TownRenderer {
     char: CharSlot | null,
     ent: SortedPlacement | null,
     art: ArtObject | null,
-    rabbitIdx = -1
+    rabbitIdx = -1,
+    tieKey = 0
   ): void {
     const idx = this.drawCount++;
     let item = this.drawPool[idx];
     if (!item) {
-      item = { bottomY, layer, char, ent, art, rabbitIdx };
+      item = { bottomY, layer, tieKey, char, ent, art, rabbitIdx };
       this.drawPool.push(item);
     } else {
       item.bottomY = bottomY;
       item.layer = layer;
+      item.tieKey = tieKey;
       item.char = char;
       item.ent = ent;
       item.art = art;
@@ -1068,10 +1079,9 @@ export class TownRenderer {
     }
   }
 
-  /** Fast in-place comb/insertion hybrid sort on pool[0..n) with zero allocations. */
+  /** Fast in-place Shell sort with strict (bottomY, layer, tieKey) total order — 100% eliminates Z-fighting flicker! */
   private sortDrawPool(arr: DrawItem[], n: number): void {
     if (n <= 1) return;
-    // Shell sort with Ciura gap sequence (cache-friendly, O(n log n) practical, 0 allocations)
     for (let g = 0; g < CIURA_GAPS.length; g++) {
       const gap = CIURA_GAPS[g];
       if (gap >= n) continue;
@@ -1079,10 +1089,16 @@ export class TownRenderer {
         const temp = arr[i];
         const tb = temp.bottomY;
         const tl = temp.layer;
+        const tk = temp.tieKey;
         let j = i;
         while (j >= gap) {
           const prev = arr[j - gap];
-          if (prev.bottomY < tb || (prev.bottomY === tb && prev.layer <= tl)) break;
+          if (
+            prev.bottomY < tb ||
+            (prev.bottomY === tb && (prev.layer < tl || (prev.layer === tl && prev.tieKey <= tk)))
+          ) {
+            break;
+          }
           arr[j] = prev;
           j -= gap;
         }

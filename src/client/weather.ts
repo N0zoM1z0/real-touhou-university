@@ -14,6 +14,7 @@ import { Dir } from "../shared/protocol";
 import type { LiveBus } from "./bus";
 import type { ViewRect } from "./interiorart/types";
 import type { FxDrawSlot } from "./outdoor_fx";
+import { drawGlow, drawGlowEllipse, type GlowTint } from "./glow_cache";
 import { safeLocalGet, safeLocalSet } from "./stored";
 
 const TS = 32;
@@ -63,26 +64,26 @@ function hash01(n: number, salt: number): number {
 interface WarmLightSpec {
   readonly r: number;
   readonly yFrac: number;
-  readonly col: string;
+  readonly tint: GlowTint;
 }
 
 const WARM_LIGHT_PROPS: Readonly<Record<string, WarmLightSpec>> = {
-  "touhou/props/paper_lantern_post.png": { r: 54, yFrac: 0.34, col: "rgba(255, 204, 108," },
-  "touhou/props/stone_lantern.png": { r: 54, yFrac: 0.34, col: "rgba(255, 204, 108," },
-  "touhou/props/festival_dango_stall.png": { r: 68, yFrac: 0.42, col: "rgba(255, 188, 98," },
-  "touhou/props/kingyo_stall.png": { r: 68, yFrac: 0.42, col: "rgba(255, 188, 98," },
-  "touhou/festival_yagura.png": { r: 86, yFrac: 0.45, col: "rgba(255, 178, 96," },
-  "touhou/props/autumn_bonfire.png": { r: 74, yFrac: 0.54, col: "rgba(255, 148, 62," },
-  "touhou/props/outside_vending.png": { r: 58, yFrac: 0.4, col: "rgba(186, 238, 255," },
-  "touhou/props/witch_cauldron.png": { r: 56, yFrac: 0.44, col: "rgba(96, 250, 186," },
-  "touhou/props/mushroom_grove.png": { r: 44, yFrac: 0.5, col: "rgba(134, 214, 255," },
-  "touhou/props/geyser_vent.png": { r: 48, yFrac: 0.62, col: "rgba(251, 146, 60," },
-  "touhou/props/boat_pier.png": { r: 44, yFrac: 0.3, col: "rgba(255, 214, 124," },
-  "touhou/props/fishing_deck.png": { r: 44, yFrac: 0.3, col: "rgba(255, 214, 124," },
-  "touhou/props/touhou_bus_stop.png": { r: 44, yFrac: 0.3, col: "rgba(255, 214, 124," },
-  "touhou/hakurei_onsen.png": { r: 76, yFrac: 0.46, col: "rgba(154, 244, 238," },
-  "touhou/phantasm_gate.png": { r: 62, yFrac: 0.5, col: "rgba(216, 148, 255," },
-  "touhou/props/yukari_gap_rift.png": { r: 62, yFrac: 0.5, col: "rgba(216, 148, 255," },
+  "touhou/props/paper_lantern_post.png": { r: 54, yFrac: 0.34, tint: "warm_lantern" },
+  "touhou/props/stone_lantern.png": { r: 54, yFrac: 0.34, tint: "warm_lantern" },
+  "touhou/props/festival_dango_stall.png": { r: 68, yFrac: 0.42, tint: "dango_gold" },
+  "touhou/props/kingyo_stall.png": { r: 68, yFrac: 0.42, tint: "dango_gold" },
+  "touhou/festival_yagura.png": { r: 86, yFrac: 0.45, tint: "dango_gold" },
+  "touhou/props/autumn_bonfire.png": { r: 74, yFrac: 0.54, tint: "fire_amber" },
+  "touhou/props/outside_vending.png": { r: 58, yFrac: 0.4, tint: "ice_vending" },
+  "touhou/props/witch_cauldron.png": { r: 56, yFrac: 0.44, tint: "emerald_cauldron" },
+  "touhou/props/mushroom_grove.png": { r: 44, yFrac: 0.5, tint: "cyan_spore" },
+  "touhou/props/geyser_vent.png": { r: 48, yFrac: 0.62, tint: "fire_amber" },
+  "touhou/props/boat_pier.png": { r: 44, yFrac: 0.3, tint: "warm_lantern" },
+  "touhou/props/fishing_deck.png": { r: 44, yFrac: 0.3, tint: "warm_lantern" },
+  "touhou/props/touhou_bus_stop.png": { r: 44, yFrac: 0.3, tint: "warm_lantern" },
+  "touhou/hakurei_onsen.png": { r: 76, yFrac: 0.46, tint: "onsen_teal" },
+  "touhou/phantasm_gate.png": { r: 62, yFrac: 0.5, tint: "violet_gap" },
+  "touhou/props/yukari_gap_rift.png": { r: 62, yFrac: 0.5, tint: "violet_gap" },
 };
 
 export class WeatherController {
@@ -140,15 +141,11 @@ export class WeatherController {
     if (mx + 90 < view.minX || mx - 90 > view.maxX || my + 90 < view.minY || my - 90 > view.maxY) return;
 
     ctx.save();
-    const grad = ctx.createRadialGradient(mx, my, 8, mx, my, 76);
-    grad.addColorStop(0, `rgba(254, 249, 195, ${0.46 * nightW})`);
-    grad.addColorStop(0.45, `rgba(253, 224, 71, ${0.22 * nightW})`);
-    grad.addColorStop(1, "rgba(253, 224, 71, 0)");
-    ctx.fillStyle = grad;
-    ctx.fillRect(mx - 78, my - 78, 156, 156);
+    drawGlow(ctx, mx, my, 76, "moon_gold", 0.48 * nightW);
 
     // Rippling horizontal moonbeam slices on the lake surface
-    ctx.fillStyle = `rgba(254, 249, 195, ${0.58 * nightW})`;
+    ctx.fillStyle = "#fef9c3";
+    ctx.globalAlpha = 0.58 * nightW;
     for (let k = -4; k <= 4; k++) {
       const rw = Math.round(28 - Math.abs(k) * 4.2 + Math.sin(t * 2.4 + k * 1.1) * 4);
       const rx = Math.round(mx - rw * 0.5 + Math.sin(t * 1.7 + k * 0.9) * 3);
@@ -181,29 +178,29 @@ export class WeatherController {
 
     ctx.save();
 
-    // 1. Scarlet Mist Incident (紅霧異変) — warm crimson haze + drifting low mist ribbons!
+    // 1. Scarlet Mist Incident (紅霧異変) — warm crimson haze + drifting low mist ribbons (zero-alloc GPU sprites!)
     if (scarletW > 0.01) {
-      ctx.fillStyle = `rgba(159, 18, 57, ${0.22 * scarletW})`;
+      ctx.fillStyle = "#9f1239";
+      ctx.globalAlpha = 0.22 * scarletW;
       ctx.fillRect(vx, vy, vw, vh);
+      ctx.globalAlpha = 1;
       for (let i = 0; i < 6; i++) {
         const yFrac = (i + 0.5) / 6;
         const speed = 18 + (i % 3) * 9;
         const rx = view.minX + ((((t * speed + i * 190) % (vw + 220)) + vw + 220) % (vw + 220)) - 110;
         const ry = view.minY + yFrac * vh + Math.sin(t * 0.7 + i * 1.4) * 14;
-        const g = ctx.createRadialGradient(rx, ry, 10, rx, ry, 110);
-        g.addColorStop(0, `rgba(244, 63, 94, ${0.18 * scarletW})`);
-        g.addColorStop(1, "rgba(244, 63, 94, 0)");
-        ctx.fillStyle = g;
-        ctx.fillRect(rx - 110, ry - 48, 220, 96);
+        drawGlowEllipse(ctx, rx, ry, 110, 48, "scarlet_mist", 0.18 * scarletW);
       }
     }
 
-    // 2. Imperishable Full Moon Night (永夜異変) — cozy twilight wash + additive lantern & bus headlight blooms!
+    // 2. Imperishable Full Moon Night (永夜異変) — cozy twilight wash + cached additive lantern & bus headlight blooms!
     if (nightW > 0.01) {
-      ctx.fillStyle = `rgba(15, 23, 66, ${0.46 * nightW})`;
+      ctx.fillStyle = "#0f1742";
+      ctx.globalAlpha = 0.46 * nightW;
       ctx.fillRect(vx, vy, vw, vh);
+      ctx.globalAlpha = 1;
 
-      // Additive warm illumination over every visible glowing campus prop & bus headlight!
+      // Additive warm illumination over every visible glowing campus prop & bus headlight (ZERO createRadialGradient!)
       ctx.globalCompositeOperation = "lighter";
       for (let i = 0; i < drawCount; i++) {
         const ent = drawPool[i]?.ent;
@@ -215,13 +212,7 @@ export class WeatherController {
         const cx = ent._drawX + ent._w * 0.5;
         const cy = ent._drawY + ent._h * light.yFrac;
         const flk = 0.38 + 0.06 * Math.sin(t * 3.4 + cx * 0.09);
-        const r = light.r;
-        const g = ctx.createRadialGradient(cx, cy, 3, cx, cy, r);
-        g.addColorStop(0, `${light.col} ${(flk * nightW).toFixed(3)})`);
-        g.addColorStop(0.55, `${light.col} ${(flk * 0.35 * nightW).toFixed(3)})`);
-        g.addColorStop(1, `${light.col} 0)`);
-        ctx.fillStyle = g;
-        ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
+        drawGlow(ctx, cx, cy, light.r, light.tint, flk * nightW);
       }
 
       // Warm Campus Loop Bus headlight cones shining into the Gensokyo night!
@@ -235,13 +226,7 @@ export class WeatherController {
           if (bx + 90 < view.minX || bx - 90 > view.maxX || by + 90 < view.minY || by - 90 > view.maxY) continue;
           const dx = b.dir === Dir.Right ? 34 : b.dir === Dir.Left ? -34 : 0;
           const dy = b.dir === Dir.Down ? 28 : b.dir === Dir.Up ? -28 : 0;
-          const hx = bx + dx;
-          const hy = by + dy;
-          const g = ctx.createRadialGradient(hx, hy, 4, hx, hy, 56);
-          g.addColorStop(0, `rgba(254, 243, 199, ${(0.45 * nightW).toFixed(3)})`);
-          g.addColorStop(1, "rgba(254, 243, 199, 0)");
-          ctx.fillStyle = g;
-          ctx.fillRect(hx - 56, hy - 56, 112, 112);
+          drawGlow(ctx, bx + dx, by + dy, 56, "bus_headlight", 0.45 * nightW);
         }
       }
 

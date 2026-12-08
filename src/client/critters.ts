@@ -61,6 +61,8 @@ interface LunarRabbit {
   hopAge: number;
   hopDur: number;
   idleLeft: number;
+  fleeHopsLeft: number;
+  strollHopsLeft: number;
   scaredUntil: number;
   alertUntil: number;
   earPhase: number;
@@ -143,6 +145,139 @@ interface MicroMote {
 
 const MAX_MOTES = 40;
 
+// Pre-baked 16-bit pixel-art Lunar Rabbit sprite sheet (4 frames x 2 facing rows, 16x18px each!)
+// Frames: 0 = calm idle sit, 1 = ear-perk/sniff idle, 2 = mid-hop leap, 3 = soft landing crouch
+const RABBIT_W = 16;
+const RABBIT_H = 18;
+const RABBIT_PALETTE: Record<string, string> = {
+  ".": "",
+  "o": "#473c54", // soft warm-plum 16-bit outline
+  "w": "#fffdf7", // warm cream-white fur
+  "s": "#dce5f2", // gentle cool-lavender belly shading
+  "p": "#f9a8d4", // sakura-pink inner ear
+  "c": "#fbcfe8", // rosy cheek blush
+  "r": "#be123c", // ruby Touhou rabbit eye
+  "h": "#ffffff", // bright eye highlight / fluffy tail highlight
+};
+
+const RABBIT_FRAMES: ReadonlyArray<ReadonlyArray<string>> = [
+  // Frame 0: Calm plump sitting Lunar Rabbit (facing right)
+  [
+    ".........oo.....",
+    "........owpo....",
+    "........owpooo..",
+    "........owowpo..",
+    ".........oowpo..",
+    "........oowwo...",
+    ".......owwwwwho.",
+    "......owwwwwrwo.",
+    ".....owwwwwwcwo.",
+    "...ooowwwwwwwo..",
+    "..owhwwwwwwwo...",
+    ".owhwwwwwwwso...",
+    ".owwwwwwwwwso...",
+    "..oowwwsssswo...",
+    "...owwsssswwo...",
+    "...oowwooowwo...",
+    "....ooo...oo....",
+    "................",
+  ],
+  // Frame 1: Perked ears + gentle sniff (facing right)
+  [
+    "........oo..oo..",
+    ".......owpoowpo.",
+    ".......owpoowpo.",
+    "........owpowpo.",
+    "........oowwwo..",
+    "........owwwwo..",
+    ".......owwwwwho.",
+    "......owwwwwrwo.",
+    ".....owwwwwwcwo.",
+    "...ooowwwwwwwo..",
+    "..owhwwwwwwwo...",
+    ".owhwwwwwwwso...",
+    ".owwwwwwwwwso...",
+    "..oowwwsssswo...",
+    "...owwsssswwo...",
+    "...oowwooowwo...",
+    "....ooo...oo....",
+    "................",
+  ],
+  // Frame 2: Nimble mid-hop stretched leap (ears swept back, paws tucked!)
+  [
+    "................",
+    "......ooo.......",
+    ".....owppoo.....",
+    "......oowppoo...",
+    "........oowwo...",
+    "........owwwwho.",
+    ".......owwwwrwo.",
+    ".....oowwwwwcwo.",
+    "...oowwwwwwwwo..",
+    "..owhwwwwwwwso..",
+    ".owhwwwwwwwsso..",
+    "..oowwwwwwsswo..",
+    "...owwsssswwo...",
+    "..owwo...owwo...",
+    "..ooo.....oo....",
+    "................",
+    "................",
+    "................",
+  ],
+  // Frame 3: Soft crouched landing / takeoff anticipation (paws planted cleanly on row 16!)
+  [
+    "................",
+    "................",
+    "................",
+    "........oo..oo..",
+    ".......owpoowpo.",
+    "........owpowpo.",
+    "........oowwwo..",
+    ".......owwwwwho.",
+    "......owwwwwrwo.",
+    "....oowwwwwwcwo.",
+    "..oowwwwwwwwwo..",
+    ".owhwwwwwwwwso..",
+    ".owhwwwwwwwsso..",
+    "..oowwwwsssswo..",
+    "..owwsssssswwo..",
+    "..ooowwooowwoo..",
+    "....ooo...ooo...",
+    "................",
+  ],
+];
+
+let rabbitSheetCache: HTMLCanvasElement | null = null;
+
+function getRabbitSheet(): HTMLCanvasElement | null {
+  if (rabbitSheetCache) return rabbitSheetCache;
+  if (typeof document === "undefined") return null;
+  const c = document.createElement("canvas");
+  c.width = RABBIT_W * 4;
+  c.height = RABBIT_H * 2; // Row 0 = right-facing, Row 1 = left-facing
+  const gctx = c.getContext("2d");
+  if (!gctx) return null;
+
+  for (let f = 0; f < RABBIT_FRAMES.length; f++) {
+    const rows = RABBIT_FRAMES[f]!;
+    const fx = f * RABBIT_W;
+    for (let y = 0; y < rows.length; y++) {
+      const line = rows[y]!;
+      for (let x = 0; x < line.length; x++) {
+        const col = RABBIT_PALETTE[line[x]!];
+        if (!col) continue;
+        gctx.fillStyle = col;
+        // Row 0: facing right
+        gctx.fillRect(fx + x, y, 1, 1);
+        // Row 1: mirrored cleanly facing left
+        gctx.fillRect(fx + (RABBIT_W - 1 - x), RABBIT_H + y, 1, 1);
+      }
+    }
+  }
+  rabbitSheetCache = c;
+  return c;
+}
+
 function isOpenLake(tileData: TileMapData | null, gx: number, gy: number): boolean {
   if (!tileData) return true;
   return getTileCode(tileData, Math.round(gx), Math.round(gy)) === "W";
@@ -190,8 +325,10 @@ export class AmbientCrittersController {
         facingX: i % 2 === 0 ? 1 : -1,
         hopping: false,
         hopAge: 0,
-        hopDur: 0.44,
-        idleLeft: 0.6 + (i % 4) * 0.65,
+        hopDur: 0.42,
+        idleLeft: 0.9 + (i % 4) * 0.75,
+        fleeHopsLeft: 0,
+        strollHopsLeft: 0,
         scaredUntil: 0,
         alertUntil: 0,
         earPhase: i * 1.37,
@@ -350,6 +487,81 @@ export class AmbientCrittersController {
     }
   }
 
+  private canRabbitHopTo(r: LunarRabbit, cx: number, cy: number, grid: TownGrid | null): boolean {
+    if (!grid) return true;
+    const rx = Math.round(cx);
+    const ry = Math.round(cy);
+    const sx = Math.round(r.x);
+    const sy = Math.round(r.y);
+    if (!grid.isWalkable(rx, ry)) return false;
+    const mx = Math.round((r.x + cx) * 0.5);
+    const my = Math.round((r.y + cy) * 0.5);
+    if (!grid.isWalkable(mx, my)) return false;
+    // Prevent diagonal corner-cutting between two blocked tiles
+    if (rx !== sx && ry !== sy && (!grid.isWalkable(rx, sy) || !grid.isWalkable(sx, ry))) return false;
+    return true;
+  }
+
+  private launchRabbitShortFleeHop(
+    r: LunarRabbit,
+    dxP: number,
+    dyP: number,
+    playerX: number,
+    playerY: number,
+    grid: TownGrid | null,
+  ): boolean {
+    const awayAngle = Math.atan2(dyP, dxP);
+    let bestX = r.x;
+    let bestY = r.y;
+    let bestScore = -999;
+    // Short, natural 0.65..0.95 tile bunny hop away from player
+    for (let step = 0; step < 9; step++) {
+      const ang = awayAngle + (step - 4) * 0.34;
+      const d = 0.7 + (step % 2) * 0.22;
+      const cx = r.x + Math.cos(ang) * d;
+      const cy = r.y + Math.sin(ang) * d;
+      if (!this.canRabbitHopTo(r, cx, cy, grid)) continue;
+      if (Math.hypot(cx - r.homeX, cy - r.homeY) > 6.5) continue;
+      const sc = Math.hypot(cx - playerX, cy - playerY);
+      if (sc > bestScore) {
+        bestScore = sc;
+        bestX = cx;
+        bestY = cy;
+      }
+    }
+    // 360° corner-escape fallback (respecting home clearing leash so rabbits never get herded out of Bamboo Forest!)
+    if (bestX === r.x && bestY === r.y) {
+      for (let step = 0; step < 12; step++) {
+        const ang = (step / 12) * Math.PI * 2;
+        const cx = r.x + Math.cos(ang) * 0.78;
+        const cy = r.y + Math.sin(ang) * 0.78;
+        if (!this.canRabbitHopTo(r, cx, cy, grid)) continue;
+        if (Math.hypot(cx - r.homeX, cy - r.homeY) > 6.8) continue;
+        const sc = Math.hypot(cx - playerX, cy - playerY);
+        if (sc > bestScore) {
+          bestScore = sc;
+          bestX = cx;
+          bestY = cy;
+        }
+      }
+    }
+    if (bestX === r.x && bestY === r.y) return false;
+    r.fromX = r.x;
+    r.fromY = r.y;
+    r.toX = bestX;
+    r.toY = bestY;
+    r.facingX = bestX >= r.x ? 1 : -1;
+    r.hopping = true;
+    r.hopAge = 0;
+    r.hopDur = 0.3;
+    if (grid) {
+      const px = (r.x + 0.5 - grid.originX) * TS;
+      const py = (grid.originY + grid.height - 1 - r.y + 0.5) * TS;
+      this.spawnMote(px, py + 4, -r.facingX * 10, -8, "#e7e5e4", 0.4, 2);
+    }
+    return true;
+  }
+
   /** Advance all 5 living micro-life layers cleanly. Pass `dt = 0` when Sakuya Time Stop is active! */
   tick(
     dt: number,
@@ -364,7 +576,7 @@ export class AmbientCrittersController {
     this.simTime += dt;
     const t = this.simTime;
 
-    // 1. Bamboo Forest Lunar Rabbits (hop naturally, dart away cleanly when player approaches!)
+    // 1. Bamboo Forest Lunar Rabbits — natural short bouncy hops (zero giant teleports!)
     for (let i = 0; i < this.rabbits.length; i++) {
       const r = this.rabbits[i]!;
       const dxP = r.x - playerX;
@@ -374,88 +586,59 @@ export class AmbientCrittersController {
       if (r.hopping) {
         r.hopAge += dt;
         const u = Math.min(1, r.hopAge / r.hopDur);
-        r.x = r.fromX + (r.toX - r.fromX) * u;
-        r.y = r.fromY + (r.toY - r.fromY) * u;
+        // Smooth ease-in-out curve blended with linear so every hop feels springy and organic
+        const smooth = u * u * (3 - 2 * u);
+        const p = u * 0.35 + smooth * 0.65;
+        r.x = r.fromX + (r.toX - r.fromX) * p;
+        r.y = r.fromY + (r.toY - r.fromY) * p;
         if (u >= 1) {
           r.hopping = false;
           r.x = r.toX;
           r.y = r.toY;
-          r.idleLeft = 1.3 + ((i * 37 + Math.floor(t * 7)) % 22) * 0.11;
+          if (r.fleeHopsLeft > 0) {
+            r.idleLeft = 0.07; // brief springy crouch between chained flee hops
+          } else if (r.strollHopsLeft > 0) {
+            r.idleLeft = 0.16; // gentle pause between cozy stroll hops
+          } else {
+            r.idleLeft = 1.8 + ((i * 37 + Math.floor(t * 7)) % 24) * 0.12;
+          }
         }
       } else {
-        const canHopTo = (cx: number, cy: number) => {
-          if (!grid) return true;
-          const mx = Math.round((r.x + cx) * 0.5);
-          const my = Math.round((r.y + cy) * 0.5);
-          return grid.isWalkable(cx, cy) && grid.isWalkable(mx, my);
-        };
-
-        // Trigger playful flee hop when player walks close!
-        if (distP < 3.2 && t >= r.scaredUntil) {
-          const awayAngle = Math.atan2(dyP, dxP);
-          let bestX = r.x;
-          let bestY = r.y;
-          let bestScore = -999;
-          // Pass 1: preferred away cone (±72°)
-          for (let step = 0; step < 7; step++) {
-            const ang = awayAngle + (step - 3) * 0.42;
-            const d = 2.0 + (step % 2) * 0.8;
-            const cx = Math.round(r.x + Math.cos(ang) * d);
-            const cy = Math.round(r.y + Math.sin(ang) * d);
-            if (!canHopTo(cx, cy)) continue;
-            if (Math.hypot(cx - r.homeX, cy - r.homeY) > 6.5) continue;
-            const sc = Math.hypot(cx - playerX, cy - playerY);
-            if (sc > bestScore) {
-              bestScore = sc;
-              bestX = cx;
-              bestY = cy;
-            }
-          }
-          // Pass 2: 360° corner-escape fallback if preferred cone is blocked
-          if (bestX === r.x && bestY === r.y) {
-            for (let step = 0; step < 12; step++) {
-              const ang = (step / 12) * Math.PI * 2;
-              const cx = Math.round(r.x + Math.cos(ang) * 2.0);
-              const cy = Math.round(r.y + Math.sin(ang) * 2.0);
-              if (!canHopTo(cx, cy)) continue;
-              const sc = Math.hypot(cx - playerX, cy - playerY);
-              if (sc > bestScore) {
-                bestScore = sc;
-                bestX = cx;
-                bestY = cy;
-              }
-            }
-          }
-          if (bestX !== r.x || bestY !== r.y) {
-            r.scaredUntil = t + 1.4;
-            r.alertUntil = t + 1.0;
-            r.fromX = r.x;
-            r.fromY = r.y;
-            r.toX = bestX;
-            r.toY = bestY;
-            r.facingX = bestX >= r.x ? 1 : -1;
-            r.hopping = true;
-            r.hopAge = 0;
-            r.hopDur = 0.34;
-            if (grid) {
-              const px = (r.x + 0.5 - grid.originX) * TS;
-              const py = (grid.originY + grid.height - 1 - r.y + 0.5) * TS;
-              this.spawnMote(px, py + 4, -r.facingX * 14, -10, "#e7e5e4", 0.45, 3);
-              this.spawnMote(px, py + 6, -r.facingX * 9, -6, "#fef3c7", 0.4, 2);
-            }
-            continue;
-          }
+        // Start a playful 3-hop flee chain when player walks close!
+        if (distP < 3.1 && r.fleeHopsLeft === 0 && t >= r.scaredUntil) {
+          r.fleeHopsLeft = 3;
+          r.strollHopsLeft = 0;
+          r.scaredUntil = t + 2.2;
+          r.alertUntil = t + 0.95;
+          r.idleLeft = 0;
         }
 
         r.idleLeft -= dt;
-        if (r.idleLeft <= 0) {
-          // Pick a gentle nearby walkable tile around home clearing (never hopping straight into the player!)
-          const ang = ((i * 2.31 + t * 1.73) % (Math.PI * 2));
-          const rad = 1.2 + ((i + Math.floor(t)) % 3) * 0.85;
-          const cx = Math.round(r.homeX + Math.cos(ang) * rad);
-          const cy = Math.round(r.homeY + Math.sin(ang) * rad);
+        if (r.idleLeft > 0) continue;
+
+        if (r.fleeHopsLeft > 0) {
+          r.fleeHopsLeft--;
+          if (this.launchRabbitShortFleeHop(r, dxP, dyP, playerX, playerY, grid)) continue;
+          r.fleeHopsLeft = 0;
+        }
+
+        // Cozy short idle hop (0.55..0.92 tiles, gently drifting near home clearing)
+        if (r.strollHopsLeft <= 0) {
+          r.strollHopsLeft = ((i + Math.floor(t)) % 3 === 0) ? 2 : 1;
+        }
+        r.strollHopsLeft--;
+        const pullHome = Math.hypot(r.homeX - r.x, r.homeY - r.y) > 2.6;
+        const baseAng = pullHome
+          ? Math.atan2(r.homeY - r.y, r.homeX - r.x)
+          : ((i * 2.31 + t * 1.47) % (Math.PI * 2));
+        let hopped = false;
+        for (let attempt = 0; attempt < 3; attempt++) {
+          const ang = baseAng + (attempt === 0 ? 0 : attempt === 1 ? 0.65 : -0.65);
+          const stepDist = 0.58 + ((i + attempt + Math.floor(t * 2)) % 3) * 0.16;
+          const cx = r.x + Math.cos(ang) * stepDist;
+          const cy = r.y + Math.sin(ang) * stepDist;
           const safeFromPlayer = !playerActive || Math.hypot(cx - playerX, cy - playerY) >= Math.min(distP, 3.2);
-          if (safeFromPlayer && canHopTo(cx, cy) && (cx !== Math.round(r.x) || cy !== Math.round(r.y))) {
+          if (safeFromPlayer && this.canRabbitHopTo(r, cx, cy, grid)) {
             r.fromX = r.x;
             r.fromY = r.y;
             r.toX = cx;
@@ -463,10 +646,14 @@ export class AmbientCrittersController {
             r.facingX = cx >= r.x ? 1 : -1;
             r.hopping = true;
             r.hopAge = 0;
-            r.hopDur = 0.48;
-          } else {
-            r.idleLeft = 0.9;
+            r.hopDur = 0.42;
+            hopped = true;
+            break;
           }
+        }
+        if (!hopped) {
+          r.strollHopsLeft = 0;
+          r.idleLeft = 1.1;
         }
       }
     }
@@ -741,10 +928,11 @@ export class AmbientCrittersController {
     ctx.restore();
   }
 
-  /** Draw a single Y-sorted Bamboo Forest Lunar Rabbit (invoked directly from TownRenderer's unified Y-sort pass!). */
+  /** Draw a single Y-sorted 16-bit pixel-art Bamboo Forest Lunar Rabbit (single cached blit, zero alloc!). */
   drawSingleRabbit(ctx: CanvasRenderingContext2D, idx: number, now: number, grid: TownGrid): void {
     const r = this.rabbits[idx];
     if (!r) return;
+    const sheet = getRabbitSheet();
     const ox = grid.originX;
     const maxY = grid.originY + grid.height - 1;
     const t = now * 0.001;
@@ -752,44 +940,42 @@ export class AmbientCrittersController {
     const py = (maxY - r.y + 0.5) * TS;
 
     const hopU = r.hopping ? Math.min(1, r.hopAge / r.hopDur) : 0;
-    const hopZ = r.hopping ? Math.sin(hopU * Math.PI) * 9.5 : 0;
-    const dir = r.facingX >= 0 ? 1 : -1;
-    const earTwitch = Math.round(Math.sin(t * 5.2 + r.earPhase) * 0.9);
-    const bx = Math.round(px);
-    const by = Math.round(py + 2 - hopZ);
+    const hopZ = r.hopping ? Math.sin(hopU * Math.PI) * 6.2 : 0;
 
-    ctx.save();
-    // Ground shadow (shrinks slightly at apex of hop)
-    ctx.fillStyle = "#09090b";
-    ctx.globalAlpha = 0.26 * (1 - hopZ * 0.03);
+    // Select expressive 4-frame animation (crouch -> mid-hop leap -> crouch -> idle sit/ear-perk)
+    let frame = 0;
+    if (r.hopping) {
+      frame = hopU < 0.16 || hopU > 0.84 ? 3 : 2;
+    } else if (r.fleeHopsLeft > 0 || r.idleLeft < 0.14) {
+      frame = 3;
+    } else {
+      frame = Math.sin(t * 2.4 + r.earPhase) > 0.45 ? 1 : 0;
+    }
+    const row = r.facingX >= 0 ? 0 : 1;
+
+    // Soft ground shadow (shrinks subtly at hop apex)
+    const prevAlpha = ctx.globalAlpha;
+    ctx.fillStyle = "#18181b";
+    ctx.globalAlpha = 0.25 * (1 - hopZ * 0.04);
     ctx.beginPath();
-    ctx.ellipse(px, py + 5, 5.5 - hopZ * 0.14, 2.4, 0, 0, Math.PI * 2);
+    ctx.ellipse(px, py + 4.5, 5.2 - hopZ * 0.18, 2.2, 0, 0, Math.PI * 2);
     ctx.fill();
+    ctx.globalAlpha = prevAlpha;
 
-    // Symmetrical mirrored pixel-crisp Lunar Rabbit (integer offsets, zero detached tail!)
-    ctx.globalAlpha = 1;
-    ctx.translate(bx, by);
-    ctx.scale(dir, 1);
-    ctx.fillStyle = "#f8fafc";
-    ctx.fillRect(-5, -4, 10, 7); // plump body
-    ctx.fillRect(0, -7, 5, 5); // head
-    ctx.fillRect(-6, -2, 3, 3); // fluffy cottontail (attached cleanly on both left/right!)
-    ctx.fillRect(1, -12 + earTwitch, 2, 6); // back ear
-    ctx.fillRect(3, -11 - earTwitch, 2, 5); // front ear
-    ctx.fillStyle = "#fda4af";
-    ctx.fillRect(1, -11 + earTwitch, 1, 4); // pink inner ear
-    ctx.fillStyle = "#dc2626";
-    ctx.fillRect(3, -5, 1, 2); // crisp ruby Touhou eye strictly inside head
-    ctx.restore();
+    const drawX = Math.round(px - RABBIT_W * 0.5);
+    const drawY = Math.round(py + 6 - RABBIT_H - hopZ);
+    if (sheet) {
+      ctx.drawImage(sheet, frame * RABBIT_W, row * RABBIT_H, RABBIT_W, RABBIT_H, drawX, drawY, RABBIT_W, RABBIT_H);
+    }
 
-    // Cute alert `!` pop when darting away from player (un-mirrored!)
+    // Soft alert `!` pill when first startled by the player
     if (this.simTime < r.alertUntil) {
-      ctx.save();
+      const prevAlign = ctx.textAlign;
       ctx.fillStyle = "#fef08a";
-      ctx.font = "bold 10px system-ui, sans-serif";
+      ctx.font = "bold 9px system-ui, sans-serif";
       ctx.textAlign = "center";
-      ctx.fillText("!", bx, by - 14);
-      ctx.restore();
+      ctx.fillText("!", Math.round(px), drawY - 2);
+      ctx.textAlign = prevAlign;
     }
   }
 

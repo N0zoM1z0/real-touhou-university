@@ -2732,12 +2732,12 @@ async function boot(): Promise<void> {
   window.addEventListener("blur", () => { windowFocused = false; });
 
   function frame(now: number): void {
-    // Skip rendering while tab is hidden; cap to 60 FPS on 120 Hz ProMotion displays and 15 FPS when unfocused
+    // Skip rendering while tab is hidden; 10.0ms cap smoothly locks 60/75/90Hz & halves 120Hz->60 / 144Hz->72 / 240Hz->80 with zero judder!
     if (document.hidden) {
       requestAnimationFrame(frame);
       return;
     }
-    const minFrameMs = windowFocused ? 15.5 : 66;
+    const minFrameMs = windowFocused ? 10.0 : 66;
     if (lastRenderAt > 0 && now - lastRenderAt < minFrameMs) {
       requestAnimationFrame(frame);
       return;
@@ -2752,7 +2752,7 @@ async function boot(): Promise<void> {
       const fps = (watchFrames * 1000) / Math.max(1, now - watchAt);
       watchFrames = 0;
       watchAt = now;
-      if (watchdog.sample(fps, !document.hidden && bootStage === "shown", now) === "stepdown") {
+      if (watchdog.sample(fps, windowFocused && !document.hidden && bootStage === "shown", now) === "stepdown") {
         renderer.stepDownQuality();
       }
     }
