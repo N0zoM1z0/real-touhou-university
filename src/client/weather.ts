@@ -15,6 +15,7 @@ import { Dir } from "../shared/protocol";
 import type { LiveBus } from "./bus";
 import type { ViewRect } from "./interiorart/types";
 import type { FxDrawSlot } from "./outdoor_fx";
+import { windowLight } from "./window_light";
 import { drawGlow, drawGlowEllipse, type GlowTint } from "./glow_cache";
 import { safeLocalGet, safeLocalSet } from "./stored";
 
@@ -101,6 +102,11 @@ export class WeatherController {
     this.naturalNight = nightAmount(minute);
     this.naturalGolden = goldenAmount(minute);
     this.lean = sunLean(minute);
+  }
+
+  /** How deep the night is right now, 0..1, from the clock or an incident. */
+  darkness(now: number): number {
+    return this.nightWeight(now);
   }
 
   get natural(): { night: number; golden: number } | null {
@@ -251,9 +257,20 @@ export class WeatherController {
 
     // 2. Imperishable Full Moon Night (永夜異変) — cozy twilight wash + cached additive lantern & bus headlight blooms!
     if (nightW > 0.01) {
-      ctx.fillStyle = "#0f1742";
-      ctx.globalAlpha = 0.46 * nightW;
+      // Multiplying by indigo keeps the colours; a flat veil only greys them
+      ctx.globalCompositeOperation = "multiply";
+      ctx.fillStyle = "#465296";
+      ctx.globalAlpha = 0.94 * nightW;
       ctx.fillRect(vx, vy, vw, vh);
+      ctx.globalCompositeOperation = "source-over";
+      // Then the windows come on, and light spills out over each doorstep
+      ctx.globalAlpha = nightW;
+      for (let i = 0; i < drawCount; i++) {
+        const ent = drawPool[i]?.ent;
+        if (!ent || !ent.sprite || !ent._img || ent._drawX === undefined || ent._drawY === undefined) continue;
+        const lit = windowLight(ent.sprite, ent._img);
+        if (lit) ctx.drawImage(lit, ent._drawX, ent._drawY);
+      }
       ctx.globalAlpha = 1;
 
       // Additive warm illumination over every visible glowing campus prop & bus headlight (ZERO createRadialGradient!)
@@ -261,6 +278,11 @@ export class WeatherController {
       for (let i = 0; i < drawCount; i++) {
         const ent = drawPool[i]?.ent;
         if (!ent || !ent.sprite || ent._drawX === undefined || ent._drawY === undefined || ent._w === undefined || ent._h === undefined) {
+          continue;
+        }
+        if (ent._img && windowLight(ent.sprite, ent._img)) {
+          const moonlit = ent.sprite === "touhou/eientei_clinic.png";
+          drawGlowEllipse(ctx, ent._drawX + ent._w * 0.5, ent._drawY + ent._h + 6, ent._w * 0.42, 34, moonlit ? "moon_gold" : "warm_lantern", 0.3 * nightW);
           continue;
         }
         const light = WARM_LIGHT_PROPS[ent.sprite];

@@ -86,6 +86,8 @@ scripts/                        # Offline Python 3 + Pillow generators & QA tool
 ├── generate_batch1_sprites.py  # Generates 14 bespoke 16-bit Touhou scenic landmark sprites
 ├── generate_touhou_interiors.py# Generates public/content/world/interiors.json (13 zones / 11 buildings)
 ├── generate_tileset.py         # Generates public/content/world/tileset.png (512x32, 16 tiles)
+├── derive_walkable.py          # Recomputes walkable.json from tiles + footprints; run after every layout edit
+├── clean_cutouts.py            # Clears matte colour left inside sprite cut-outs; run before pack_atlases.py
 ├── generate_touhou_characters.py / process_touhou_characters.py / regame_char_pipeline.py
 ├── generate_touhou_dialogues.py# Generates 28 character dialogue JSON trees in public/content/dialogues/
 ├── pack_atlases.py             # Packs sprites into two-tier WebP atlases (`spawn_atlas`, `touhou_atlas`)
@@ -150,6 +152,9 @@ tests/
 ### World & Road Invariants
 - Every tile across the 3-tile-wide 216-tile Grand Campus Bus Loop must remain dry/paved (`K | H | V | A | B`) and walkable (`#` in `walkable.json`).
 - `Boat` navigation (`isBoatWater` in `src/client/transport.ts`) permits water (`W`), bridge deck (`B`), and bridge rail (`R`) so rowboats pass cleanly under all four campus bridges.
+- **Hidden forest (`N`):** the outer two rings of `tiles.json`. Never walkable; everything outside the map counts as `N`. `src/client/ground_art.ts` paints its treetops and mist, `terrain3d.ts` continues it as instanced treetops, and `LocalPlayer.turnAround` walks you back out. Water (`W`) exists only inside the map.
+- **Baked ground (`src/client/ground_art.ts`):** village earth, the borders where one ground creeps over another (`RANK`) and the forest edge are painted once per chunk. Keep per-frame ground work at zero.
+- **Lit windows (`src/client/window_light.ts`):** a new building needs its window boxes listed in `LIT`; both renderers use the same overlay.
 - **Layout Polish Note:** `public/content/world/entities.json` and `public/content/world/walkable.json` include post-generation zero-overlap refinements (relocating benches, lanterns, and trees off bus lanes and neighbor bounding boxes). If you ever re-run `python3 scripts/generate_touhou_world.py`, re-verify zero bench/bus/facade overlaps and run `bun test` before committing.
 
 ---

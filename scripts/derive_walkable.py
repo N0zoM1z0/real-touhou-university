@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 
 WORLD = Path(__file__).resolve().parent.parent / "public" / "content" / "world"
-SOLID = set("WSR")
+SOLID = set("WSRN")
 
 
 def derive(tiles: dict, entities: list) -> list[str]:

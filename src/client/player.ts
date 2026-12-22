@@ -39,6 +39,12 @@ export class LocalPlayer {
   /** Optional 3D camera orbit yaw (radians) so WASD/Arrows follow screen-relative directions. */
   cameraYawRad = 0;
 
+  /** Set by the host: is this tile part of the forest that hides the campus? */
+  isHiddenForest: ((x: number, y: number) => boolean) | null = null;
+  onTurnedAround: (() => void) | null = null;
+  /** While set, the barrier is walking you home and the keys do nothing. */
+  private turnedUntil = 0;
+
   private keys = new Set<string>();
   private lastHoriz = 0;
   private lastVert = 0;
@@ -442,7 +448,7 @@ export class LocalPlayer {
 
   private getMoveInput(locked: boolean): Vec2 {
     const out = this.moveInputVec;
-    if (locked) {
+    if (locked || (this.turnedUntil > 0 && performance.now() < this.turnedUntil)) {
       out.x = 0;
       out.y = 0;
       return out;
@@ -480,6 +486,22 @@ export class LocalPlayer {
     return out;
   }
 
+  /** Nobody leaves by walking: two steps back the way you came, facing the campus. */
+  private turnAround(grid: TownGrid, myId: number, dx: number, dy: number): boolean {
+    this.path.length = 0;
+    this.pathIdx = 0;
+    for (let i = 1; i <= 2; i++) {
+      const x = this.toX - dx * i, y = this.toY - dy * i;
+      if (grid.isBlocked(x, y, myId)) break;
+      this.path.push({ x, y });
+    }
+    this.pending = null;
+    this.dir = vecToDir(-dx, -dy, this.dir);
+    this.turnedUntil = performance.now() + 750;
+    this.onTurnedAround?.();
+    return false;
+  }
+
   private startNextStep(
     grid: TownGrid,
     myId: number,
@@ -495,6 +517,7 @@ export class LocalPlayer {
     if (kd.x !== 0 || kd.y !== 0) {
       const candX = nx + kd.x;
       const candY = ny + kd.y;
+      if (this.isHiddenForest?.(candX, candY)) return this.turnAround(grid, myId, kd.x, kd.y);
       const occId = grid.getOccupant(candX, candY);
       if (occId > 0) {
         const ent = entities.get(occId);

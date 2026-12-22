@@ -232,8 +232,8 @@ export function createCampus3DRenderer(options: CreateCampus3DOptions): Renderer
       dpr,
       weather ? weather.natural : null
     );
-    terrain.update(dt, fxNow, visualWeather, fog.color, fog.density);
-    entities3d.update(now, fxNow, camYaw, local.clickRing, tileData);
+    terrain.update(dt, fxNow, visualWeather, fog.color, fog.density, camYaw);
+    entities3d.update(now, fxNow, camYaw, local.clickRing, tileData, weather ? weather.darkness(fxNow) : 0);
     const charCullR = camera3d.getPreset() === "overview" ? 36 : 26;
     characters3d.update(opts, camYaw, fxNow, charCullR);
 

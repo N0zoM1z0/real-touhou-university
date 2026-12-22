@@ -11,6 +11,7 @@
  */
 import type { TownGrid } from "../shared/grid";
 import type { ViewRect } from "./interiorart/types";
+import type { SpriteRef } from "./sprites";
 import { drawGlow } from "./glow_cache";
 
 const TS = 32;
@@ -19,6 +20,7 @@ const TORII_PILLAR_XS = [0.27, 0.73] as const;
 
 export interface FxPlacement {
   sprite?: string;
+  _img?: SpriteRef;
   x: number;
   y: number;
   _drawX?: number;

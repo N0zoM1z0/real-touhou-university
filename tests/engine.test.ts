@@ -497,8 +497,8 @@ describe("7. LocalPlayer Snap-Back & Footprint Conservation Regression Tests", (
     // Spawn (0, 0) on Harvard Bridge must be bridge deck ('B') and walkable
     expect(getTileCode(tiles, 0, 0)).toBe("B");
     expect(TILE_BY_CODE[getTileCode(tiles, 0, 0)].walkable).toBe(true);
-    // Out of bounds returns water ('W')
-    expect(getTileCode(tiles, 999, 999)).toBe("W");
+    // Beyond the map lies the hidden forest
+    expect(getTileCode(tiles, 999, 999)).toBe("N");
     // Round-trip setTileCode
     expect(setTileCode(tiles, 0, 0, "K")).toBe(true);
     expect(getTileCode(tiles, 0, 0)).toBe("K");

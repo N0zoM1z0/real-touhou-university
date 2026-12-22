@@ -3,6 +3,7 @@ import { allInteriorDoors, INTERIORS, interiorsVersion } from "../../shared/inte
 import { getTileCode, type TileMapData } from "../../shared/tiles";
 import type { SortedPlacement } from "../renderer";
 import type { SpriteBank, SpriteDrawable, SpriteRef } from "../sprites";
+import { windowLight } from "../window_light";
 import { BRIDGE_Y, GROUND_Y, TILE_PX, tileToWorldX, tileToWorldZ, WATER_Y } from "./coords";
 import { fillGeometryColor, freezeStaticTransforms, mergeBufferGeometries, scaleGeometryUV } from "./geom_utils";
 import type { TextureBridge3D } from "./textures3d";
@@ -116,6 +117,10 @@ export class Entities3DLayer {
   private builtDoorsVer = -1;
 
   private shadowGeo = new THREE.CircleGeometry(0.5, 14);
+  /** Lamplight behind the windows, one pane per building, faded in at night */
+  private windowGroup = new THREE.Group();
+  private windowMats: THREE.MeshBasicMaterial[] = [];
+  private windowTextures: THREE.Texture[] = [];
   private shadowMat = new THREE.MeshBasicMaterial({
     color: 0x090b10,
     transparent: true,
@@ -157,7 +162,7 @@ export class Entities3DLayer {
     this.clickRingMesh = new THREE.Mesh(ringGeo, this.clickRingMat);
     this.clickRingMesh.visible = false;
     this.clickRingMesh.renderOrder = 5;
-    this.group.add(this.clickRingMesh);
+    this.group.add(this.clickRingMesh, this.windowGroup);
   }
 
   setBespokeLandmarkBuilder(fn: LandmarkBuilderFn | null, onBeforeRebuild?: () => void): void {
@@ -191,6 +196,23 @@ export class Entities3DLayer {
     return m;
   }
 
+  private addWindowPane(sprite: string, ref: SpriteRef, wx: number, baseY: number, facadeZ: number): void {
+    const lit = windowLight(sprite, ref);
+    if (!lit) return;
+    const tex = new THREE.CanvasTexture(lit);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.magFilter = tex.minFilter = THREE.NearestFilter;
+    tex.generateMipmaps = false;
+    const mat = this.trackMat(new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0, depthWrite: false }));
+    const w = ref.w / TILE_PX, h = ref.h / TILE_PX;
+    const pane = new THREE.Mesh(this.trackGeo(new THREE.PlaneGeometry(w, h)), mat);
+    pane.position.set(wx, baseY + h * 0.5, facadeZ + 0.012);
+    freezeStaticTransforms(pane);
+    this.windowTextures.push(tex);
+    this.windowMats.push(mat);
+    this.windowGroup.add(pane);
+  }
+
   private trackInst(inst: THREE.InstancedMesh): THREE.InstancedMesh {
     this.ownedInstanced.push(inst);
     return inst;
@@ -218,6 +240,10 @@ export class Entities3DLayer {
 
     this.clearGroup(this.buildingsGroup);
     this.clearGroup(this.propsGroup);
+    this.clearGroup(this.windowGroup);
+    for (const tex of this.windowTextures) tex.dispose();
+    this.windowTextures.length = 0;
+    this.windowMats.length = 0;
     this.disposeOwned();
     this.onBeforeRebuild?.();
     this.flatBobbers.length = 0;
@@ -279,6 +305,8 @@ export class Entities3DLayer {
           freezeStaticTransforms(custom);
           this.buildingsGroup.add(custom);
           this.collectLightAnchor(sp, wx, baseY, wzSouthTile);
+          // The clock tower is modelled, with its own glowing face; the halls keep their painted front
+          if (ref && !sp.endsWith("scarlet_clock_tower.png")) this.addWindowPane(sp, ref, wx, baseY, wzSouthTile + 0.46);
           continue;
         }
       }
@@ -310,6 +338,8 @@ export class Entities3DLayer {
         bldgFacadesByImg.set(ref.img, fList);
       }
       fList.push(facadeGeo);
+
+      this.addWindowPane(sp, ref, wx, baseY, facadeZ);
 
       if (!isOpenAirStructure(sp)) {
         const pal = this.textures.sampleBuildingPalette(sp, ref);
@@ -968,8 +998,12 @@ export class Entities3DLayer {
     fxNowMs: number,
     cameraYawRad: number,
     clickRing: { x: number; y: number; ok: boolean; until: number } | null,
-    tileData: TileMapData | null = null
+    tileData: TileMapData | null = null,
+    darkness = 0
   ): void {
+    for (let i = 0; i < this.windowMats.length; i++) this.windowMats[i]!.opacity = darkness;
+    this.windowGroup.visible = darkness > 0.02;
+
     // 1. Update GPU-instanced billboards with just 2 scalar uniform writes (ZERO 160-mesh JS loop!)
     const bobT = fxNowMs * 0.0022;
     for (let i = 0; i < this.billboardUniforms.length; i++) {
@@ -1011,6 +1045,7 @@ export class Entities3DLayer {
   }
 
   dispose(): void {
+    for (const tex of this.windowTextures) tex.dispose();
     for (const c of this.doorsGroup.children) {
       if (c instanceof THREE.InstancedMesh) c.dispose();
     }

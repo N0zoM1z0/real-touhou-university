@@ -16,7 +16,7 @@ import {
   RoomActivityState,
 } from "../shared/interiors";
 import { Dir, vecToDir, VehicleKind } from "../shared/protocol";
-import { TileMapData } from "../shared/tiles";
+import { getTileCode, type TileMapData } from "../shared/tiles";
 import type { ActivityController } from "./activities";
 import type { ThesisOffice } from "./thesis";
 import type { IncidentDesk } from "./incident";
@@ -399,6 +399,14 @@ async function boot(): Promise<void> {
   const basePlayerSpeed = config.tuning?.playerSpeed ?? 4.2;
   const player = new LocalPlayer(initialSpawn, basePlayerSpeed);
   player.dir = initialDir;
+  let turnedToastAt = -Infinity;
+  player.isHiddenForest = (x, y) => !activeInterior && tilemap !== null && getTileCode(tilemap.getData(), x, y) === "N";
+  player.onTurnedAround = () => {
+    const at = performance.now();
+    if (at - turnedToastAt < 6000) return;
+    turnedToastAt = at;
+    showSysToast("🌫 You were sure you were walking away.", 2800);
+  };
 
   const canvas = document.getElementById("game") as HTMLCanvasElement;
   const renderer = new CampusRendererHost(canvas, (activeInteriorGrid ?? grid).tileToPixel(player.x, player.y));
