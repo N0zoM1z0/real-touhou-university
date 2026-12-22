@@ -43,8 +43,15 @@ Every interior features hand-crafted 16-bit Touhou pixel-art packs (`src/client/
 - **4 Personal Ride Modes (`B` key):** Foot → Marisa's Magic Broom (+65%) → Kappa Steam Scooter (+80%) → Hakurei Yin-Yang Hover-Orb (+95%).
 - **Yukari Gap Rift Swirl-Warp** *(3 secret blinking rifts)* + **4 Yakumo Gap Express Stations**.
 
+### The Living Timetable
+- **Campus clock (`T`):** one shared 16-minute campus day with class periods, school bells and a timetable. Everyone on a server sees the same time; solo visitors can start at any hour with `?time=17:30`.
+- **Natural sky:** dawn, noon, golden hour and lantern-lit night follow the clock in 2D and 3D, with shadows that swing as the sun crosses campus.
+- **40 two-sided skits:** characters talk *to each other* according to who they are (Kaguya and Mokou, Sakuya and a sleeping Meiling), and wanderers keep routines: lectures by day, Mystia's by night.
+- **Homeroom:** be near Dean Keine at Hieda Hall for the 08:30 bell. Late arrivals meet her forehead.
+- **Koishi:** she is there until you look. Try the camera.
+
 ### Signature Touhou Gameplay Systems
-- **Dynamic Gensokyo Incident Weather & Day/Night Cycle (`I`):** Smoothly cross-fade between **Clear Day**, **Scarlet Mist Incident (紅霧異変)**, **Imperishable Full Moon Night (永夜異変)** (with Misty Lake Full Moon reflection, boosted fireflies, and additive halos on lanterns, stalls, bonfires, vending machine, and bus headlights), and **Perfect Cherry Blossom Snow (春雪異変)** — persisted locally.
+- **Dynamic Gensokyo Incident Weather & Day/Night Cycle (`I`):** Smoothly cross-fade between the **Natural Sky**, **Scarlet Mist Incident (紅霧異変)**, **Imperishable Full Moon Night (永夜異変)** (with Misty Lake Full Moon reflection, boosted fireflies, and additive halos on lanterns, stalls, bonfires, vending machine, and bus headlights), and **Perfect Cherry Blossom Snow (春雪異変)** — persisted locally.
 - **Outdoor Spell-Card Fireworks (`G` / `Shift+G` / `↻`):** Declare celebratory mini-danmaku rings across 4 canonical patterns (*Hakurei Ofuda Ring*, *Mini Master Spark Stars*, *Cirno's ⑨ Frost Ring*, *Yukari Gap Petals*) while nearby outdoor NPCs react with local cheer bubbles.
 - **Aya's *Bunbunmaru Newspaper* Snapshot Mode (`P` — Shoot the Bullet):** Frame any campus moment (even mid-flight on a cable car, bus, or rowboat!) with a draggable live viewfinder and export a downloadable `640×820` vintage ***Bunbunmaru Shimbun (文々。新聞)*** front-page PNG featuring dynamically generated Aya headlines, reporter columns, captured NPCs/landmarks/rare critters, and a crimson Tengu Press hanko seal.
 - **Misty Lake Fishing Mini-Game & 12-Catch Gensokyo Catchdex:** Interactive Cast → Bite → Precision Reel Bar triggered from the Misty Lake Angling Pier or aboard the Lotus Rowboat (`F`), persisting 12 whimsical catches across 4 rarity tiers (*Common* to *Legendary*) with speed-boost bonuses on rare catches.
@@ -77,8 +84,9 @@ All 28 characters feature custom 16-bit 3×4 (`96×128`) sprite sheets, distinct
 | `E` / Click NPC, door, bench, stop, or vehicle | Talk, enter hall, sit, wave down bus, board pier/cable car/catapult, or open landmark/station |
 | `B` / HUD Ride button | Cycle **Foot** → **Magic Broom** → **Kappa Scooter** → **Yin-Yang Hover-Orb** |
 | `R` | Dismount personal ride or exit active transport |
-| `I` / HUD Weather button | Cycle **Clear Day** → **Scarlet Mist** → **Full Moon Night** → **Cherry Snow** |
+| `I` / HUD Weather button | Cycle **Natural Sky** → **Scarlet Mist** → **Full Moon Night** → **Cherry Snow** |
 | `G` / `Shift+G` (or `↻` / touch long-press) | Cast **Spell-Card Firework** / Cycle between 4 Touhou patterns |
+| `T` / HUD clock | Open the campus timetable |
 | `P` / HUD Photo button | Open/close **Aya's Bunbunmaru Newspaper** live viewfinder (`SPACE` to snap!) |
 | `F` *(while boating)* | Cast fishing line from the **Lotus Rowboat** into Misty Lake |
 | `Space` | Ring **Next-Stop Bell** (bus), **Oar Dash** (boat), **Launch** (catapult), **Snap** (camera), **Reel** (fishing), **Pound** (mochi), or **Bomb** (Danmaku) |
@@ -95,7 +103,7 @@ Requires [Bun](https://bun.sh/) (zero npm runtime dependencies) and Python 3 + P
 
 ```bash
 bun run check   # TypeScript strict check (0 errors)
-bun test        # 83 property, gameplay & regression tests (~138,494 assertions)
+bun test        # Property, gameplay & regression tests
 bun run build   # Code-split browser bundle -> public/dist/
 bun run dev     # Build and start live multiplayer Bun server (http://localhost:3000)
 ```

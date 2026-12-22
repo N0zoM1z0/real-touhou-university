@@ -54,6 +54,8 @@ export interface RenderFrameOpts {
   spellFx?: SpellFireworksController | null;
   passport?: PassportController | null;
   critters?: AmbientCrittersController | null;
+  /** Opacity of the character nobody notices (see `unnoticed.ts`). */
+  unnoticedAlpha?: number;
 }
 
 export interface Renderer3DHandle {

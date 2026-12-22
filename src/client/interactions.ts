@@ -1,3 +1,4 @@
+import { isUnnoticed } from "./unnoticed";
 import { TownGrid } from "../shared/grid";
 import { vecToDir } from "../shared/protocol";
 import { DialogueController, DialogueOption } from "./dialogue";
@@ -26,7 +27,7 @@ export function getNearbyPromptLabel(
   config: TownConfig
 ): string | null {
   if (!nearby) return null;
-  if (nearby.kind === "npc") return nearby.entity.name;
+  if (nearby.kind === "npc") return isUnnoticed(nearby.entity.name, true) ? "…someone?" : nearby.entity.name;
   if (nearby.entity.transitStation) {
     const stop = config.transitStops?.find((s) => s.id === nearby.entity.transitStation);
     return `Gap Express · ${stop?.name ?? "Station"}`;

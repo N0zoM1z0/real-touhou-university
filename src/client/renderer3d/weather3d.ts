@@ -155,6 +155,14 @@ interface WeatherPalette {
   particleSize: number;
 }
 
+type PaletteColorKey = "skyTop" | "skyHorizon" | "skyBottom" | "fogHex" | "sunHex" | "hemiSky" | "hemiGround";
+type PaletteValueKey = "fogDensity" | "sunIntensity" | "hemiIntensity" | "starAmount" | "moonOpacity" | "lanternGlow";
+
+export interface NaturalSky {
+  night: number;
+  golden: number;
+}
+
 const PALETTES: Record<IncidentWeather, WeatherPalette> = {
   clear: {
     skyTop: 0x3b8fd4,
@@ -230,6 +238,22 @@ const PALETTES: Record<IncidentWeather, WeatherPalette> = {
   },
 };
 
+/** Low-sun palette blended over daylight at golden hour. */
+const GOLDEN: WeatherPalette = {
+  ...PALETTES.clear,
+  skyTop: 0x5a6fb8,
+  skyHorizon: 0xffb36b,
+  skyBottom: 0xc98a6a,
+  fogHex: 0xf2b98a,
+  fogDensity: 0.0078,
+  sunHex: 0xffa95c,
+  sunIntensity: 1.5,
+  hemiSky: 0xffd3ad,
+  hemiGround: 0x5a4a55,
+  hemiIntensity: 0.86,
+  lanternGlow: 0.42,
+};
+
 const PARTICLE_COUNT = 320;
 const POINT_LIGHT_POOL = 3;
 
@@ -299,6 +323,26 @@ export class Weather3DLayer {
   private curLanternGlow = PALETTES.clear.lanternGlow;
 
   private tmpColor = new THREE.Color();
+  private tmpColor2 = new THREE.Color();
+
+  /** Target colour for a palette slot, blended through golden hour and night when the sky is natural. */
+  private targetColor(key: PaletteColorKey, pal: WeatherPalette, natural: NaturalSky | null): THREE.Color {
+    const c = this.tmpColor.setHex(pal[key]);
+    if (natural) {
+      if (natural.golden > 0) c.lerp(this.tmpColor2.setHex(GOLDEN[key]), natural.golden);
+      if (natural.night > 0) c.lerp(this.tmpColor2.setHex(PALETTES.night[key]), natural.night);
+    }
+    return c;
+  }
+
+  private targetValue(key: PaletteValueKey, pal: WeatherPalette, natural: NaturalSky | null): number {
+    let v = pal[key];
+    if (natural) {
+      v += (GOLDEN[key] - v) * natural.golden;
+      v += (PALETTES.night[key] - v) * natural.night;
+    }
+    return v;
+  }
 
   constructor() {
     this.group.name = "Weather3D";
@@ -507,25 +551,26 @@ export class Weather3DLayer {
     hemiLight: THREE.HemisphereLight,
     lightAnchors: LanternLightAnchor[],
     entitiesBuildVer = 0,
-    dpr = 1
+    dpr = 1,
+    natural: NaturalSky | null = null
   ): void {
     const pal = PALETTES[weather];
     const alpha = Math.min(1, 1 - Math.exp(-dt * 3.2));
 
-    this.curSkyTop.lerp(this.tmpColor.setHex(pal.skyTop), alpha);
-    this.curSkyHorizon.lerp(this.tmpColor.setHex(pal.skyHorizon), alpha);
-    this.curSkyBottom.lerp(this.tmpColor.setHex(pal.skyBottom), alpha);
-    this.curFog.lerp(this.tmpColor.setHex(pal.fogHex), alpha);
-    this.curSun.lerp(this.tmpColor.setHex(pal.sunHex), alpha);
-    this.curHemiSky.lerp(this.tmpColor.setHex(pal.hemiSky), alpha);
-    this.curHemiGround.lerp(this.tmpColor.setHex(pal.hemiGround), alpha);
+    this.curSkyTop.lerp(this.targetColor("skyTop", pal, natural), alpha);
+    this.curSkyHorizon.lerp(this.targetColor("skyHorizon", pal, natural), alpha);
+    this.curSkyBottom.lerp(this.targetColor("skyBottom", pal, natural), alpha);
+    this.curFog.lerp(this.targetColor("fogHex", pal, natural), alpha);
+    this.curSun.lerp(this.targetColor("sunHex", pal, natural), alpha);
+    this.curHemiSky.lerp(this.targetColor("hemiSky", pal, natural), alpha);
+    this.curHemiGround.lerp(this.targetColor("hemiGround", pal, natural), alpha);
 
-    this.curFogDensity += (pal.fogDensity - this.curFogDensity) * alpha;
-    this.curSunIntensity += (pal.sunIntensity - this.curSunIntensity) * alpha;
-    this.curHemiIntensity += (pal.hemiIntensity - this.curHemiIntensity) * alpha;
-    this.curStar += (pal.starAmount - this.curStar) * alpha;
-    this.curMoon += (pal.moonOpacity - this.curMoon) * alpha;
-    this.curLanternGlow += (pal.lanternGlow - this.curLanternGlow) * alpha;
+    this.curFogDensity += (this.targetValue("fogDensity", pal, natural) - this.curFogDensity) * alpha;
+    this.curSunIntensity += (this.targetValue("sunIntensity", pal, natural) - this.curSunIntensity) * alpha;
+    this.curHemiIntensity += (this.targetValue("hemiIntensity", pal, natural) - this.curHemiIntensity) * alpha;
+    this.curStar += (this.targetValue("starAmount", pal, natural) - this.curStar) * alpha;
+    this.curMoon += (this.targetValue("moonOpacity", pal, natural) - this.curMoon) * alpha;
+    this.curLanternGlow += (this.targetValue("lanternGlow", pal, natural) - this.curLanternGlow) * alpha;
 
     fog.color.copy(this.curFog);
     fog.density = this.curFogDensity;
@@ -607,7 +652,7 @@ export class Weather3DLayer {
     }
 
     // 100% GPU Vertex-Shader 3D Particles (just 3 uniform writes!)
-    this.configureParticles(weather);
+    this.configureParticles(natural && natural.night > 0.55 ? "night" : weather);
     this.partMat.uniforms.uTime!.value = tSec;
     (this.partMat.uniforms.uCamTarget!.value as THREE.Vector3).copy(camTarget);
     this.partMat.uniforms.uPixelRatio!.value = dpr;

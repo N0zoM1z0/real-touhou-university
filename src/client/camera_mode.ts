@@ -35,7 +35,7 @@ export interface BunbunmaruStory {
 }
 
 const WEATHER_DESC: Record<IncidentWeather, string> = {
-  clear: "clear sunlit Gensokyo skies",
+  clear: "calm Gensokyo skies",
   scarlet: "the crimson haze of the Scarlet Mist Incident",
   night: "the glowing lantern light of Imperishable Night",
   snow: "swirling cherry blossoms and spring snow",
@@ -81,6 +81,11 @@ export function generateBunbunmaruStory(ctx: BunbunmaruScoopContext, nowMs = Dat
     headline = `UNIDENTIFIED SCHOLAR LAUNCHED VIA KAPPA CATAPULT!`;
     subhead = `"100% safe parabolic commute," insists Kappa Engineering Dept.`;
     caption = `Mid-air telescopic photograph snapped at record shutter speed by ${ctx.photographer}.`;
+  } else if (ctx.visibleNpcs.includes("Koishi")) {
+    kicker = "DARKROOM MYSTERY";
+    headline = `WHO IS THIS GIRL? EXTRA STUDENT APPEARS IN ${ctx.district.toUpperCase()} PHOTO!`;
+    subhead = `Photographer ${ctx.photographer} swears nobody was standing there. The hat disagrees.`;
+    caption = `Keine's roll book lists thirty names. The negative shows thirty-one.`;
   } else if (leadNpc && secondNpc) {
     kicker = "GENSOKYO CAMPUS SCOOP";
     headline = `EXCLUSIVE: ${leadNpc.toUpperCase()} & ${secondNpc.toUpperCase()} SPOTTED TOGETHER!`;

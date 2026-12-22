@@ -416,6 +416,31 @@ export class EasterEggController {
     return false;
   }
 
+  /** Dean Keine's answer to tardiness. */
+  headbutt(px: number, py: number, now: number, grid: TownGrid): void {
+    this.bounceStart = now;
+    this.shakeUntil = now + 420;
+    this.shakeMag = 6;
+    const c = tileCenterPx(px, py, grid);
+    for (let k = 0; k < 16; k++) {
+      const a = (k / 16) * Math.PI * 2;
+      const spd = 46 + Math.random() * 50;
+      this.sparks.push({
+        px: c.px,
+        py: c.py - 18,
+        vx: Math.cos(a) * spd,
+        vy: Math.sin(a) * spd - 30,
+        age: 0,
+        maxAge: 0.6 + Math.random() * 0.3,
+        color: k % 2 === 0 ? "#fde047" : "#bfdbfe",
+        size: 3,
+        gravity: 90,
+      });
+    }
+    playSfx("headbutt");
+    buzz("warning");
+  }
+
   /** 6. Open Eientei's snappy 8-beat Lunar Mochi-Pounding Rhythm Mini-Game (ぺったん!)! */
   openMochiGame(mortarX: number, mortarY: number, grid: TownGrid): void {
     if (this.mochiOpen) return;

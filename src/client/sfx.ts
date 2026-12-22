@@ -26,7 +26,10 @@ export type SfxKind =
   | "spell"
   | "shutter"
   | "catch"
-  | "stamp";
+  | "stamp"
+  | "schoolbell"
+  | "classbell"
+  | "headbutt";
 
 const FILTER_TAIL_MS = 500; // ~30 frames at 60 Hz for click-free filter ring-down
 
@@ -105,6 +108,46 @@ function releaseVoice(): void {
   }
 }
 
+/** Westminster Quarters, the tune of every Japanese school bell. */
+const BELL_NOTES: Readonly<Record<"schoolbell" | "classbell", ReadonlyArray<number>>> = {
+  schoolbell: [329.63, 261.63, 293.66, 196.0, 0, 196.0, 293.66, 329.63, 261.63],
+  classbell: [329.63, 261.63, 293.66, 196.0],
+};
+
+function playBell(ac: AudioContext, notes: ReadonlyArray<number>): void {
+  if (!masterFilter) return;
+  connectGraph(ac);
+  notes.forEach((f, i) => {
+    if (f === 0) return;
+    const at = ac.currentTime + i * 0.52;
+    const env = ac.createGain();
+    env.gain.setValueAtTime(0.0001, at);
+    env.gain.linearRampToValueAtTime(0.42, at + 0.012);
+    env.gain.exponentialRampToValueAtTime(0.0008, at + 1.5);
+    env.connect(masterFilter!);
+    const osc = ac.createOscillator();
+    const over = ac.createOscillator();
+    const og = ac.createGain();
+    osc.type = "sine";
+    over.type = "sine";
+    osc.frequency.value = f * 2;
+    over.frequency.value = f * 4.02;
+    og.gain.value = 0.28;
+    osc.connect(env);
+    over.connect(og);
+    og.connect(env);
+    activeVoices++;
+    osc.onended = () => {
+      try { osc.disconnect(); over.disconnect(); og.disconnect(); env.disconnect(); } catch {}
+      releaseVoice();
+    };
+    osc.start(at);
+    over.start(at);
+    osc.stop(at + 1.55);
+    over.stop(at + 1.55);
+  });
+}
+
 export function playSfx(kind: SfxKind): void {
   const ac = ensureGraph();
   if (!ac || !masterFilter) return;
@@ -120,6 +163,10 @@ export function playSfx(kind: SfxKind): void {
 
 function playSfxRunning(ac: AudioContext, kind: SfxKind): void {
   if (!masterFilter) return;
+  if (kind === "schoolbell" || kind === "classbell") {
+    playBell(ac, BELL_NOTES[kind]);
+    return;
+  }
   connectGraph(ac);
 
   const now = ac.currentTime;
@@ -345,6 +392,15 @@ function playSfxRunning(ac: AudioContext, kind: SfxKind): void {
     env.gain.linearRampToValueAtTime(0.65, now + 0.008);
     env.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
     dur = 0.3;
+  } else if (kind === "headbutt") {
+    // Dean Keine's forehead: one very solid bonk
+    osc.type = "triangle";
+    osc.frequency.setValueAtTime(240, now);
+    osc.frequency.exponentialRampToValueAtTime(48, now + 0.13);
+    env.gain.setValueAtTime(0.001, now);
+    env.gain.linearRampToValueAtTime(0.95, now + 0.004);
+    env.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
+    dur = 0.28;
   } else {
     // Subtle soft footstep tap
     osc.type = "sine";

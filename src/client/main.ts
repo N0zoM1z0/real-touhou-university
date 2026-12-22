@@ -39,6 +39,8 @@ import { TileMapRenderer } from "./tilemap";
 import { findCableLinesAtTower, getCableEtaToStation, TransportController, YUKARI_GAPS } from "./transport";
 import { BUS_STOPS, CampusBusSystem } from "./bus";
 import { EasterEggController } from "./easter_eggs";
+import { CampusLifeController } from "./campus_life";
+import { UnnoticedPresence } from "./unnoticed";
 import { WeatherController } from "./weather";
 import { SpellFireworksController } from "./spell_fx";
 import { BunbunmaruCameraController } from "./camera_mode";
@@ -622,6 +624,33 @@ async function boot(): Promise<void> {
   const weather = new WeatherController();
   const spellFx = new SpellFireworksController();
   const critters = new AmbientCrittersController();
+  const unnoticed = new UnnoticedPresence();
+  const campusLife = new CampusLifeController({
+    onToast: showSysToast,
+    onPresent: (total) => {
+      playSfx("stamp");
+      buzz("success");
+      const until = performance.now() + 30_000;
+      if (until > boostUntil) {
+        boostUntil = until;
+        boostLabel = "📜 On time!";
+      }
+      showSysToast(`📜 "Present!" — Keine marks you on time. (${total} total)`, 3800);
+    },
+    onHeadbutt: (total) => {
+      easterEggs.headbutt(player.x, player.y, performance.now(), grid);
+      player.path.length = 0;
+      player.chatText = "💫 …I'm late, aren't I.";
+      player.chatUntil = performance.now() + 4200;
+      showSysToast(`💥 Dean Keine's Headbutt! "Tardiness is history repeating itself." (No. ${total})`, 4200);
+    },
+  });
+  const openTimetable = () => {
+    if (isAnyUiBusy() || transport.isActive() || busSystem.isRiding()) return;
+    const t = campusLife.timetable();
+    dialogue.open(t.speaker, t.text, t.options);
+  };
+  document.getElementById("clock-pill")?.addEventListener("click", openTimetable);
   const weatherBtn = document.getElementById("weather-btn");
   const spellBtn = document.getElementById("spell-btn");
   const spellCycleBtn = document.getElementById("spell-cycle-btn");
@@ -2421,6 +2450,11 @@ async function boot(): Promise<void> {
         e.preventDefault();
         return;
       }
+      if (e.key === "t" || e.key === "T") {
+        if (!e.repeat) openTimetable();
+        e.preventDefault();
+        return;
+      }
       if (e.key === "p" || e.key === "P") {
         if (!e.repeat) {
           minimap?.setExpanded(false);
@@ -2788,6 +2822,12 @@ async function boot(): Promise<void> {
     return tx >= 0 ? "Hakurei Shrine & History Quarter" : "Bamboo Forest & Eientei Campus";
   }
 
+  /** Dean Keine at her outdoor post, if she is within sight. */
+  function keineNpc(): { x: number; y: number } | null {
+    for (const e of net.npcs.values()) if (e.name === "Dean Keine") return e;
+    return null;
+  }
+
   const profiler = new FrameTimeProfiler();
   const watchdog = new SlowFrameWatchdog();
   let watchFrames = 0;
@@ -2941,6 +2981,15 @@ async function boot(): Promise<void> {
       }
     } else {
       frozenTransitClockSec = null;
+    }
+
+    const campusClockSec = net.getBusClockSec(now);
+    if (net.myId) campusLife.tick(campusClockSec, bootStage !== "shown");
+    weather.setCampusMinute(campusLife.minute);
+    unnoticed.tick(dt, net.entities.values(), player.x, player.y, player.dir, cameraMode.isOpen());
+    if (net.myId && !activeInterior && !dialogue.isOpen && !transport.isActive() && !busSystem.isRiding()) {
+      const keine = keineNpc();
+      if (keine) campusLife.checkHomeroom(Math.hypot(keine.x - player.x, keine.y - player.y));
     }
 
     const curGrid = activeGrid();
@@ -3211,6 +3260,7 @@ async function boot(): Promise<void> {
       spellFx?: SpellFireworksController;
       passport?: PassportController;
       critters?: AmbientCrittersController;
+      unnoticedAlpha?: number;
     };
     ro.transport = transport;
     ro.busSystem = busSystem;
@@ -3219,6 +3269,7 @@ async function boot(): Promise<void> {
     ro.spellFx = spellFx;
     ro.passport = passport;
     ro.critters = critters;
+    ro.unnoticedAlpha = activeInterior ? 1 : unnoticed.alpha;
     renderOpts.mySkinIdx = mySkinIdx;
     renderOpts.myVehicle = activeInterior ? 0 : myVehicle;
     renderOpts.myTyping = myTyping;

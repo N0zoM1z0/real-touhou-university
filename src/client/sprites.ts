@@ -103,6 +103,7 @@ const EMPTY_DIRTY_SET = new Set<string>();
 export class SpriteBank {
   private cache = new Map<string, SpriteRef>();
   private flippedCache = new Map<string, HTMLCanvasElement>();
+  private silhouettes = new Map<string, HTMLCanvasElement>();
   private loading = new Set<string>();
   private atlasPending = new Set<string>();
   private failedUntil = new Map<string, number>();
@@ -138,6 +139,8 @@ export class SpriteBank {
   }
 
   private dropFlipped(key: string): void {
+    this.silhouettes.delete(key);
+    this.silhouettes.delete(`${key}|f`);
     const c = this.flippedCache.get(key);
     if (c) {
       c.width = 0;
@@ -252,6 +255,56 @@ export class SpriteBank {
     }
     this.flippedCache.set(spritePath, c);
     return c;
+  }
+
+  /** Solid silhouette of a placement sprite, baked once, for cast shadows. */
+  private getSilhouette(spritePath: string, ref: SpriteRef, flipX: boolean): HTMLCanvasElement | null {
+    const key = flipX ? `${spritePath}|f` : spritePath;
+    const hit = this.silhouettes.get(key);
+    if (hit) return hit;
+    if (typeof document === "undefined") return null;
+    const c = document.createElement("canvas");
+    c.width = ref.w;
+    c.height = ref.h;
+    const g = c.getContext("2d");
+    if (g) {
+      g.imageSmoothingEnabled = false;
+      if (flipX) {
+        g.translate(ref.w, 0);
+        g.scale(-1, 1);
+      }
+      g.drawImage(ref.img, ref.sx, ref.sy, ref.w, ref.h, 0, 0, ref.w, ref.h);
+      g.setTransform(1, 0, 0, 1, 0, 0);
+      g.globalCompositeOperation = "source-in";
+      g.fillStyle = "#141830";
+      g.fillRect(0, 0, ref.w, ref.h);
+    }
+    this.silhouettes.set(key, c);
+    return c;
+  }
+
+  /**
+   * Cast shadow of a placement as its sheared silhouette. The caller owns globalAlpha and must restore the
+   * world transform afterwards; `s`, `tx`, `ty` are the world transform.
+   */
+  drawCastShadow(
+    ctx: CanvasRenderingContext2D,
+    spritePath: string,
+    ref: SpriteRef,
+    drawX: number,
+    baseY: number,
+    flipX: boolean,
+    lean: number,
+    length: number,
+    s: number,
+    tx: number,
+    ty: number
+  ): void {
+    const img = this.getSilhouette(spritePath, ref, flipX);
+    if (!img) return;
+    // (u, v) in the silhouette -> x = drawX + u + lean * (h - v), y = baseY - length * (h - v)
+    ctx.setTransform(s, 0, -lean * s, length * s, tx + (drawX + lean * ref.h) * s, ty + (baseY - length * ref.h) * s);
+    ctx.drawImage(img, 0, 0);
   }
 
   /** Pre-baked soft ellipse (rx x ry, fill) so per-character shadows are plain drawImage calls. */

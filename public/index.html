@@ -18,6 +18,11 @@
     (function(){try{var h=(location.hostname||"").toLowerCase();if(/[?&](?:card|solo|local)(?:=|&|$)/.test(location.search)||location.protocol==="file:"||h.endsWith(".github.io")||h.endsWith(".pages.dev")||h.endsWith(".netlify.app"))return;var b=document.querySelector("base"),p=b&&b.getAttribute("href")?new URL(b.getAttribute("href"),location.href).pathname:location.pathname.replace(/\/(?:play|index\.html)?\/?$/,"");p=p.replace(/\/+$/,"");var m=/[?&]ch=(\d{1,4})(?:&|$)/.exec(location.search),c=m?m[1]:"";if(!c){try{c=sessionStorage.getItem("regame.ch")||""}catch(e){}}if(!/^[1-9]\d{0,3}$/.test(c))c="";var u=(location.protocol==="https:"?"wss://":"ws://")+location.host+(p&&p!=="/"?p:"")+"/ws"+(c?"?ch="+c:"");var w=new WebSocket(u);w.binaryType="arraybuffer";window.__earlyWs=w;window.__earlyWsQueue=[];w.onmessage=function(e){window.__earlyWsQueue&&window.__earlyWsQueue.push(e.data);};}catch(e){}})();
   </script>
 
+  <script>
+    /* Static hosts have no inlined #arrival payload: request the world alongside the JS instead of after it. */
+    (function(){try{var h=(location.hostname||"").toLowerCase(),q=location.search;if(/[?&](?:ws|multiplayer)(?:=|&|$)/.test(q)||!(/[?&](?:solo|local)(?:=|&|$)/.test(q)||h.endsWith(".github.io")||h.endsWith(".pages.dev")||h.endsWith(".netlify.app")))return;var add=function(u,as){var l=document.createElement("link");l.rel="preload";l.as=as;if(as==="fetch")l.crossOrigin="anonymous";l.href="content/"+u;document.head.appendChild(l)};["config.json","world/walkable.json","world/entities.json","world/tiles.json","world/spawn_atlas.json","world/touhou_atlas.json"].forEach(function(u){add(u,"fetch")});["world/tileset.png","world/spawn_atlas.webp"].forEach(function(u){add(u,"image")})}catch(e){}})();
+  </script>
+
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html, body {
@@ -378,6 +383,7 @@
     body.embedded .hud-top { gap: 4px; }
     body.embedded .pill { padding: 4px 7px; font-size: 11px; }
     body.embedded #edit-btn, body.embedded #music-btn { display: none; }
+    #clock-pill { border-color: rgba(253, 230, 138, 0.55); color: #fef9c3; font-weight: 600; font-variant-numeric: tabular-nums; }
     #weather-btn { border-color: rgba(251, 191, 36, 0.35); color: #fef3c7; }
     #spell-btn { border-color: rgba(244, 114, 182, 0.38); color: #fbcfe8; border-top-right-radius: 0; border-bottom-right-radius: 0; }
     #spell-cycle-btn { border-color: rgba(244, 114, 182, 0.38); color: #f9a8d4; border-left: none; border-top-left-radius: 0; border-bottom-left-radius: 0; margin-left: -5px; padding: 5px 6px; }
@@ -397,11 +403,12 @@
 
   <div class="hud-top">
     <span id="status" class="pill">entering Gensokyo…</span>
+    <button id="clock-pill" class="pill" type="button" title="Campus timetable (T)">🕗 --:--</button>
     <button id="name-btn" class="pill" type="button">Name: Scholar</button>
     <button id="skin-btn" class="pill" type="button">Char: Reimu</button>
     <button id="ride-btn" class="pill" type="button">Ride: Foot (B)</button>
     <button id="music-btn" class="pill" type="button">BGM: Off</button>
-    <button id="weather-btn" class="pill" type="button" title="Cycle Gensokyo Incident Weather (I)">☀ Day (I)</button>
+    <button id="weather-btn" class="pill" type="button" title="Cycle Gensokyo Incident Weather (I)">⛅ Sky (I)</button>
     <button id="spell-btn" class="pill" type="button" title="Cast Spell-Card Firework (G) · Shift+G or tap ↻ to switch style">🎇 Spell (G)</button>
     <button id="spell-cycle-btn" class="pill" type="button" title="Switch Spell-Card Pattern (Shift+G)" aria-label="Switch Spell-Card Pattern">↻</button>
     <button id="photo-btn" class="pill" type="button" title="Aya's Bunbunmaru Newspaper Photo Mode (P)">📷 Photo (P)</button>
