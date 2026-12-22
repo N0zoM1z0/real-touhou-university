@@ -46,6 +46,8 @@ import { VILLAGEHALLS_SPRITES } from "../src/client/interiorart/village_halls";
 import { SANCTUARY_SPRITES } from "../src/client/interiorart/sanctuary";
 import { WORKSHOPS_SPRITES } from "../src/client/interiorart/workshops";
 import { PHANTASM_SPRITES } from "../src/client/interiorart/phantasm";
+import { BAMBOO_SPRITES } from "../src/client/interiorart/bamboo";
+import { GARDEN_SPRITES } from "../src/client/interiorart/garden";
 import { MIT10_SPRITES } from "../src/client/interiorart/mit10";
 import { SpatialHash } from "../src/shared/spatial";
 import { getTileCode, setTileCode, TILE_BY_CODE, TileMapData } from "../src/shared/tiles";
@@ -835,7 +837,7 @@ describe("11. Enterable Building Interiors & Multiplayer Activities", () => {
     const interiorAtlas: Record<string, [number, number, number, number]> = JSON.parse(
       readFileSync(path.join(CONTENT_DIR, "world/interior_props_atlas.json"), "utf8")
     );
-    expect(INTERIORS.filter((d) => d.buildingId).length).toBe(11);
+    expect(INTERIORS.filter((d) => d.buildingId).length).toBe(12);
     const skins = new Set(REAL_CONFIG.playableSkins.map((s) => s.sprite));
     const grids = new Map(INTERIORS.map((d) => [d.id, new TownGrid(buildInteriorWorldData(d))]));
     const ids = new Set<string>();
@@ -1941,7 +1943,7 @@ describe("13. Crowd-Scale Engine (channels of hundreds of players)", () => {
     room.onMessage(quiet.sock, JSON.stringify({ t: "hello", name: "Quiet", roomId: "outside", x: -30, y: 20, vw: 10, vh: 10 }));
     const busy = makeModel();
     const bs = room.onOpen(busy.sock);
-    room.onMessage(busy.sock, JSON.stringify({ t: "hello", name: "Busy", roomId: "outside", x: 30, y: -20, vw: 10, vh: 10 }));
+    room.onMessage(busy.sock, JSON.stringify({ t: "hello", name: "Busy", roomId: "outside", x: 34, y: -19, vw: 10, vh: 10 }));
     const mover = makeModel();
     const ms = room.onOpen(mover.sock);
     room.onMessage(mover.sock, JSON.stringify({ t: "hello", name: "Mover", roomId: "outside", x: bs.x + 2, y: bs.y }));
@@ -2543,6 +2545,8 @@ describe("17. Multi-zone interiors (MIT Building 10 complex)", () => {
       workshops: WORKSHOPS_SPRITES,
       phantasm: PHANTASM_SPRITES,
       mit10: MIT10_SPRITES,
+      bamboo: BAMBOO_SPRITES,
+      garden: GARDEN_SPRITES,
     };
     for (const def of INTERIORS) {
       if (def.ambient !== undefined) expect(AMBIENT_PRESET_NAMES).toContain(def.ambient);

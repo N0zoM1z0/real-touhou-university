@@ -66,6 +66,9 @@ import { PassportController } from "./passport";
 import { setValue } from "./seal";
 import { closeSheet, isSheetOpen } from "./sheet";
 import { POKE_REST_MS } from "../shared/pranks";
+import { clearingOf, stray, type Step } from "../shared/lost";
+import { mood } from "./interiorart/mood";
+import type { LostWoods } from "./lost";
 import { BENCHES, JIZO, PATIENCE_MS } from "../shared/strays";
 import { AmbientCrittersController } from "./critters";
 
@@ -1319,8 +1322,9 @@ async function boot(): Promise<void> {
   });
 
   /** Optimistically show an interior zone (enter, stairs, hatch); holds fade until renderer/atlas/art-pack are ready. */
-  async function switchInterior(def: InteriorDef, x: number, y: number, dir: Dir): Promise<void> {
+  async function switchInterior(def: InteriorDef, x: number, y: number, dir: Dir, turn: Step | null = null): Promise<void> {
     const gen = ++enteringRoomGen;
+    mood.curtain = misty(def) || misty(activeInterior) ? "#a3bdb6" : "#0c0a09";
     renderer.holdFade();
     if (mySitting) standUp(true);
     if (myVehicle !== 0) {
@@ -1356,6 +1360,7 @@ async function boot(): Promise<void> {
       const px = activeInteriorGrid.tileToPixel(x, y);
       renderer.snapCamera(px.x, px.y);
       hud.setInBuilding(true);
+      wander(def, turn);
       activities?.setRoomState(def, activeRoomState);
       setAmbientPreset(def.ambient);
       persistPlayerState(true);
@@ -1378,6 +1383,21 @@ async function boot(): Promise<void> {
     buzz("selection");
   }
 
+  // ── Rooms that are not rooms ──
+
+  let lost: LostWoods | null = null;
+  const misty = (def: InteriorDef | null) => def?.ambient === "bamboo";
+
+  function wander(def: InteriorDef, turn: Step | null): void {
+    mood.day = campusLife.day;
+    if (lost) return lost.arrive(def, turn);
+    if (clearingOf(def.id) < 0) return;
+    void import("./lost").then((m) => {
+      lost ??= new m.LostWoods({ room: () => activeInterior, toast: (t, ms) => showNotice(t, ms), leave: () => exitBuilding(), dialogue: (who, text, options) => dialogue.open(who, text, options) });
+      if (activeInterior === def) lost.arrive(def, turn);
+    }).catch(() => {});
+  }
+
   /** Stairs / hatches between zones, or side exits straight to an outdoor tile. */
   function usePortal(portal: InteriorPortal): void {
     if (!activeInterior || performance.now() < portalCooldownUntil) return;
@@ -1387,9 +1407,12 @@ async function boot(): Promise<void> {
       exitBuilding(portal.id);
       return;
     }
-    const def = getInteriorById(portal.to);
+    // In the bamboo it depends on the day where that leads
+    const turn = stray(activeInterior.id, portal.id, mood.day);
+    const def = getInteriorById(turn?.room ?? portal.to);
     if (!def) return;
-    switchInterior(def, portal.toX, portal.toY, (portal.dir & 3) as Dir);
+    lost?.went(portal.id);
+    void switchInterior(def, turn?.x ?? portal.toX, turn?.y ?? portal.toY, (portal.dir & 3) as Dir, turn);
     net.sendPortal(portal.id, def.id);
     playSfx("transit");
     buzz("selection");
@@ -1437,6 +1460,10 @@ async function boot(): Promise<void> {
     pendingStation = null;
     player.path.length = 0;
     player.dir = vecToDir(st.x - player.x, st.y - player.y, player.dir);
+    if (st.kind === "tewi") {
+      lost?.tewi();
+      return;
+    }
     if (st.kind === "plaque" && st.facts && st.facts.length > 0) {
       dialogue.openLandmark(st.id, `${st.icon} ${st.label}`, st.facts);
     } else {
@@ -2441,6 +2468,7 @@ async function boot(): Promise<void> {
                 activeInterior = def;
                 activeInteriorGrid = new TownGrid(buildInteriorWorldData(def));
                 setAmbientPreset(def.ambient);
+                wander(def, null);
                 if (myVehicle !== 0) {
                   myVehicle = 0;
                   hud.setVehicle(0);
@@ -3160,6 +3188,7 @@ async function boot(): Promise<void> {
   });
   dialogue.extraOptions.push((id) => toys.dare(id));
   dialogue.extraOptions.push((id) => toys.praise(id));
+  for (const n of [0, 1]) dialogue.extraOptions.push((id) => lost?.ask(id)[n] ?? null);
   let toyHold = 0;
   toyBtn.addEventListener("pointerdown", () => {
     toyHold = window.setTimeout(() => {
@@ -3397,6 +3426,15 @@ async function boot(): Promise<void> {
 
     const campusClockSec = net.getBusClockSec(now);
     if (net.myId) campusLife.tick(campusClockSec, bootStage !== "shown");
+    if (activeInterior) {
+      mood.minute = campusLife.minute;
+      // Midnight, or the clock has only just been set: the way is another one
+      if (net.myId && (mood.day !== campusLife.day || (misty(activeInterior) && !lost))) wander(activeInterior, null);
+      mood.clock = campusClockSec;
+      mood.px = (player.x + 0.5) * 32;
+      mood.py = (activeInterior.height - player.y - 0.5) * 32;
+      mood.moving = player.moving;
+    }
     weather.setCampusMinute(campusLife.minute, campusLife.day);
     unnoticed.tick(dt, net.entities.values(), player.x, player.y, player.dir, cameraMode.isOpen());
     if (net.myId && !activeInterior && !dialogue.isOpen && !transport.isActive() && !busSystem.isRiding()) {

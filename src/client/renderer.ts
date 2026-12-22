@@ -11,6 +11,7 @@ import { TownGrid, Vec2 } from "../shared/grid";
 import { allInteriorDoors, InteriorDef, INTERIORS, interiorsVersion } from "../shared/interiors";
 import { Dir, VehicleKind } from "../shared/protocol";
 import type { InteriorRenderer } from "./interior";
+import { mood } from "./interiorart/mood";
 import type { ArtObject, BakedZone, ViewRect } from "./interiorart/types";
 import { AtlasLabel, kthSmallest, LabelAtlas } from "./labelatlas";
 import { InlineSpan, MarkdownLine, MarkdownLineKind, parseMarkdownLines } from "./markdown";
@@ -73,6 +74,8 @@ export interface SortedPlacement extends WorldEntityDef {
   _tieKey?: number;
   _visStamp?: number;
   _bobs?: boolean;
+  /** Tall and thin: goes pale while it would hide our own player. */
+  _sheer?: boolean;
   /** Draws itself, on world pixels. */
   _paint?: (ctx: CanvasRenderingContext2D) => void;
 }
@@ -152,6 +155,13 @@ function thingHeadroom(sprites: SpriteBank, path: string): number {
 function nameY(c: CharSlot): number {
   const up = c.vehicle ? rideLook(c.vehicle).lift : 0;
   return Math.round((c.py - c.bouncePx - (c.sitting ? 29 : 22) - c.headroom - up) * 2) * 0.5;
+}
+
+/** How much is left of a stalk that is in the way. */
+const SHEER = 0.3;
+/** Would this picture, standing at `foot`, cover somebody standing at (x, y)? */
+function hides(left: number, top: number, w: number, foot: number, x: number, y: number): boolean {
+  return foot > y + 14 && top < y + 6 && left < x + 12 && left + w > x - 12;
 }
 
 export class TownRenderer {
@@ -363,6 +373,7 @@ export class TownRenderer {
         p._layer = layer;
         p._tieKey = layer * 100000 + i;
         p._bobs = isBobbingSprite(p.sprite);
+        p._sheer = Boolean(p.sprite?.startsWith("touhou/props/bamboo_"));
         const img = p.sprite ? sprites.get(p.sprite) : null;
         let minX: number;
         let minY: number;
@@ -440,6 +451,7 @@ export class TownRenderer {
         p._layer = layer;
         p._tieKey = layer * 100000 + i;
         p._bobs = isBobbingSprite(p.sprite);
+        p._sheer = Boolean(p.sprite?.startsWith("touhou/props/bamboo_"));
         const w = img.w;
         const h = img.h;
         const pivX0 = p.pivotX ?? w / 2;
@@ -1045,7 +1057,11 @@ export class TownRenderer {
       const item = pool[i];
       const art = item.art;
       if (art) {
-        ctx.drawImage(art.img, art.x, art.y);
+        if (art.sheer && hides(art.x, art.y, art.w, art.baseY, targetPxX, targetPxY)) {
+          ctx.globalAlpha = SHEER;
+          ctx.drawImage(art.img, art.x, art.y);
+          ctx.globalAlpha = 1;
+        } else ctx.drawImage(art.img, art.x, art.y);
         continue;
       }
       if (item.rabbitIdx >= 0 && critters) {
@@ -1085,6 +1101,8 @@ export class TownRenderer {
         const sel = editMode && ent.id === selectedEntityId;
         const bob = ent._bobs ? Math.round(Math.sin(fxNow * 0.0022 + ent.x * 0.9) * 1.3) : 0;
         if (ent._img && ent.sprite !== undefined) {
+          const pale = ent._sheer && !hideLocal && hides(ent._drawX!, ent._drawY!, ent._w!, ent._bottomY!, targetPxX, targetPxY);
+          if (pale) ctx.globalAlpha = SHEER;
           sprites.drawCachedPlacement(
             ctx,
             ent.sprite,
@@ -1096,6 +1114,7 @@ export class TownRenderer {
             Boolean(ent.flipX),
             sel
           );
+          if (pale) ctx.globalAlpha = 1;
         } else if (bob !== 0) {
           ctx.setTransform(worldScale, 0, 0, worldScale, worldTx, worldTy + bob * worldScale);
           sprites.drawEntity(ctx, ent, originX, maxY, ts, sel);
@@ -1135,7 +1154,7 @@ export class TownRenderer {
     // Smooth room-transition fade curtain (reset to screen-space transform first, zero string alloc)
     if (this.fadeAlpha > 0.01) {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.fillStyle = "#0c0a09";
+      ctx.fillStyle = mood.curtain;
       ctx.globalAlpha = this.fadeAlpha;
       ctx.fillRect(0, 0, vw, vh);
       ctx.globalAlpha = 1;

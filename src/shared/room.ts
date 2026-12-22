@@ -13,6 +13,7 @@ import { BONFIRE, HotPotato, SPUD_REACH, type SpudBody } from "./potato";
 import { BASIN_RANGE, FINGER_SELF, POKE_REST_MS, REACH, ROPE, ROPE_REST_MS, TABLE, unlucky } from "./pranks";
 import { BENCH_REST_MS, BENCHES, benchAt, benchOf, type BenchPose, type Gallop, gallopOf, JIZO, JIZO_MS, JIZO_REACH } from "./strays";
 import { Frost, PRAISE_REACH, THAW_GRACE_SEC } from "./frost";
+import { stray } from "./lost";
 import { packRam, RAM_REACH, RAM_REST_MS, ramOf } from "./ram";
 import { SumoReferee } from "./sumo";
 import { WorldStore } from "./ecs";
@@ -1709,13 +1710,15 @@ export class TownRoomEngine {
         const def = getInteriorById(state.roomId);
         const portal = def ? getInteriorPortal(def, msg.id) : undefined;
         const near = portal?.tiles.some((t) => (t.x - state.x) ** 2 + (t.y - state.y) ** 2 <= 2.25) ?? false;
-        const dest = portal ? (portal.to === OUTSIDE ? OUTSIDE : getInteriorById(portal.to)?.id) : undefined;
+        // In the bamboo it depends on the day where that leads
+        const turn = portal ? stray(state.roomId, portal.id, campusDay((now - this.startTime) / 1000)) : null;
+        const dest = turn ? turn.room : portal ? (portal.to === OUTSIDE ? OUTSIDE : getInteriorById(portal.to)?.id) : undefined;
         if (!portal || !near || !dest || now - state.lastRoomSwitchAt < 300) {
           this.resyncRoom(state, now);
           return;
         }
         state.lastRoomSwitchAt = now;
-        this.movePlayerToRoom(sock, state, dest, portal.toX, portal.toY, (portal.dir & 3) as Dir, now);
+        this.movePlayerToRoom(sock, state, dest, turn?.x ?? portal.toX, turn?.y ?? portal.toY, (portal.dir & 3) as Dir, now);
       } else if (msg.t === "room_action" && state.roomId !== OUTSIDE && !state.spectating) {
         if (now - state.lastRoomActionAt < 350) return;
         const def = getInteriorById(state.roomId);

@@ -4658,1275 +4658,6 @@
     "interactPreset": "sakura_tree"
   },
   {
-    "id": "prop_238",
-    "kind": "prop",
-    "layer": 18,
-    "sprite": "touhou/props/bamboo_grove.png",
-    "x": 18,
-    "y": -26,
-    "pivotX": 56.0,
-    "pivotY": 16,
-    "footprint": [
-      [
-        -1,
-        0
-      ],
-      [
-        -1,
-        1
-      ],
-      [
-        0,
-        0
-      ],
-      [
-        0,
-        1
-      ],
-      [
-        1,
-        0
-      ],
-      [
-        1,
-        1
-      ]
-    ],
-    "interactPreset": "bamboo_cluster"
-  },
-  {
-    "id": "prop_239",
-    "kind": "prop",
-    "layer": 18,
-    "sprite": "touhou/props/bamboo_grove.png",
-    "x": 21,
-    "y": -26,
-    "pivotX": 56.0,
-    "pivotY": 16,
-    "footprint": [
-      [
-        -1,
-        0
-      ],
-      [
-        -1,
-        1
-      ],
-      [
-        0,
-        0
-      ],
-      [
-        0,
-        1
-      ],
-      [
-        1,
-        0
-      ],
-      [
-        1,
-        1
-      ]
-    ],
-    "interactPreset": "bamboo_cluster"
-  },
-  {
-    "id": "prop_240",
-    "kind": "prop",
-    "layer": 18,
-    "sprite": "touhou/props/bamboo_grove.png",
-    "x": 16,
-    "y": -24,
-    "pivotX": 56.0,
-    "pivotY": 16,
-    "footprint": [
-      [
-        -1,
-        0
-      ],
-      [
-        -1,
-        1
-      ],
-      [
-        0,
-        0
-      ],
-      [
-        0,
-        1
-      ],
-      [
-        1,
-        0
-      ],
-      [
-        1,
-        1
-      ]
-    ],
-    "interactPreset": "bamboo_cluster"
-  },
-  {
-    "id": "prop_241",
-    "kind": "prop",
-    "layer": 18,
-    "sprite": "touhou/props/bamboo_grove.png",
-    "x": 19,
-    "y": -24,
-    "pivotX": 56.0,
-    "pivotY": 16,
-    "footprint": [
-      [
-        -1,
-        0
-      ],
-      [
-        -1,
-        1
-      ],
-      [
-        0,
-        0
-      ],
-      [
-        0,
-        1
-      ],
-      [
-        1,
-        0
-      ],
-      [
-        1,
-        1
-      ]
-    ],
-    "interactPreset": "bamboo_cluster"
-  },
-  {
-    "id": "prop_242",
-    "kind": "prop",
-    "layer": 18,
-    "sprite": "touhou/props/bamboo_grove.png",
-    "x": 22,
-    "y": -24,
-    "pivotX": 56.0,
-    "pivotY": 16,
-    "footprint": [
-      [
-        -1,
-        0
-      ],
-      [
-        -1,
-        1
-      ],
-      [
-        0,
-        0
-      ],
-      [
-        0,
-        1
-      ],
-      [
-        1,
-        0
-      ],
-      [
-        1,
-        1
-      ]
-    ],
-    "interactPreset": "bamboo_cluster"
-  },
-  {
-    "id": "prop_243",
-    "kind": "prop",
-    "layer": 18,
-    "sprite": "touhou/props/bamboo_grove.png",
-    "x": 16,
-    "y": -20,
-    "pivotX": 56.0,
-    "pivotY": 16,
-    "footprint": [
-      [
-        -1,
-        0
-      ],
-      [
-        -1,
-        1
-      ],
-      [
-        0,
-        0
-      ],
-      [
-        0,
-        1
-      ],
-      [
-        1,
-        0
-      ],
-      [
-        1,
-        1
-      ]
-    ],
-    "interactPreset": "bamboo_cluster"
-  },
-  {
-    "id": "prop_244",
-    "kind": "prop",
-    "layer": 18,
-    "sprite": "touhou/props/bamboo_grove.png",
-    "x": 20,
-    "y": -20,
-    "pivotX": 56.0,
-    "pivotY": 16,
-    "footprint": [
-      [
-        -1,
-        0
-      ],
-      [
-        -1,
-        1
-      ],
-      [
-        0,
-        0
-      ],
-      [
-        0,
-        1
-      ],
-      [
-        1,
-        0
-      ],
-      [
-        1,
-        1
-      ]
-    ],
-    "interactPreset": "bamboo_cluster"
-  },
-  {
-    "id": "prop_245",
-    "kind": "prop",
-    "layer": 18,
-    "sprite": "touhou/props/bamboo_grove.png",
-    "x": 23,
-    "y": -19,
-    "pivotX": 56.0,
-    "pivotY": 16,
-    "footprint": [
-      [
-        -1,
-        0
-      ],
-      [
-        -1,
-        1
-      ],
-      [
-        0,
-        0
-      ],
-      [
-        0,
-        1
-      ],
-      [
-        1,
-        0
-      ],
-      [
-        1,
-        1
-      ]
-    ],
-    "interactPreset": "bamboo_cluster"
-  },
-  {
-    "id": "prop_246",
-    "kind": "prop",
-    "layer": 18,
-    "sprite": "touhou/props/bamboo_grove.png",
-    "x": 31,
-    "y": -19,
-    "pivotX": 56.0,
-    "pivotY": 16,
-    "footprint": [
-      [
-        -1,
-        0
-      ],
-      [
-        -1,
-        1
-      ],
-      [
-        0,
-        0
-      ],
-      [
-        0,
-        1
-      ],
-      [
-        1,
-        0
-      ],
-      [
-        1,
-        1
-      ]
-    ],
-    "interactPreset": "bamboo_cluster"
-  },
-  {
-    "id": "prop_247",
-    "kind": "prop",
-    "layer": 18,
-    "sprite": "touhou/props/bamboo_grove.png",
-    "x": 16,
-    "y": -18,
-    "pivotX": 56.0,
-    "pivotY": 16,
-    "footprint": [
-      [
-        -1,
-        0
-      ],
-      [
-        -1,
-        1
-      ],
-      [
-        0,
-        0
-      ],
-      [
-        0,
-        1
-      ],
-      [
-        1,
-        0
-      ],
-      [
-        1,
-        1
-      ]
-    ],
-    "interactPreset": "bamboo_cluster"
-  },
-  {
-    "id": "prop_248",
-    "kind": "prop",
-    "layer": 18,
-    "sprite": "touhou/props/bamboo_grove.png",
-    "x": 27,
-    "y": -11,
-    "pivotX": 56.0,
-    "pivotY": 16,
-    "footprint": [
-      [
-        -1,
-        0
-      ],
-      [
-        -1,
-        1
-      ],
-      [
-        0,
-        0
-      ],
-      [
-        0,
-        1
-      ],
-      [
-        1,
-        0
-      ],
-      [
-        1,
-        1
-      ]
-    ],
-    "interactPreset": "bamboo_cluster"
-  },
-  {
-    "id": "prop_249",
-    "kind": "prop",
-    "layer": 18,
-    "sprite": "touhou/props/bamboo_grove.png",
-    "x": 26,
-    "y": -9,
-    "pivotX": 56.0,
-    "pivotY": 16,
-    "footprint": [
-      [
-        -1,
-        0
-      ],
-      [
-        -1,
-        1
-      ],
-      [
-        0,
-        0
-      ],
-      [
-        0,
-        1
-      ],
-      [
-        1,
-        0
-      ],
-      [
-        1,
-        1
-      ]
-    ],
-    "interactPreset": "bamboo_cluster"
-  },
-  {
-    "id": "prop_250",
-    "kind": "prop",
-    "layer": 18,
-    "sprite": "touhou/props/bamboo_grove.png",
-    "x": 26,
-    "y": -7,
-    "pivotX": 56.0,
-    "pivotY": 16,
-    "footprint": [
-      [
-        -1,
-        0
-      ],
-      [
-        -1,
-        1
-      ],
-      [
-        0,
-        0
-      ],
-      [
-        0,
-        1
-      ],
-      [
-        1,
-        0
-      ],
-      [
-        1,
-        1
-      ]
-    ],
-    "interactPreset": "bamboo_cluster"
-  },
-  {
-    "id": "prop_251",
-    "kind": "prop",
-    "layer": 18,
-    "sprite": "touhou/props/bamboo_grove.png",
-    "x": 18,
-    "y": -5,
-    "pivotX": 56.0,
-    "pivotY": 16,
-    "footprint": [
-      [
-        -1,
-        0
-      ],
-      [
-        -1,
-        1
-      ],
-      [
-        0,
-        0
-      ],
-      [
-        0,
-        1
-      ],
-      [
-        1,
-        0
-      ],
-      [
-        1,
-        1
-      ]
-    ],
-    "interactPreset": "bamboo_cluster"
-  },
-  {
-    "id": "prop_252",
-    "kind": "prop",
-    "layer": 18,
-    "sprite": "touhou/props/bamboo_grove.png",
-    "x": 18,
-    "y": -3,
-    "pivotX": 56.0,
-    "pivotY": 16,
-    "footprint": [
-      [
-        -1,
-        0
-      ],
-      [
-        -1,
-        1
-      ],
-      [
-        0,
-        0
-      ],
-      [
-        0,
-        1
-      ],
-      [
-        1,
-        0
-      ],
-      [
-        1,
-        1
-      ]
-    ],
-    "interactPreset": "bamboo_cluster"
-  },
-  {
-    "id": "prop_253",
-    "kind": "prop",
-    "layer": 18,
-    "sprite": "touhou/props/bamboo_cluster.png",
-    "x": 24,
-    "y": -26,
-    "pivotX": 34.0,
-    "pivotY": 16,
-    "footprint": [
-      [
-        0,
-        0
-      ]
-    ],
-    "interactPreset": "bamboo_cluster"
-  },
-  {
-    "id": "prop_254",
-    "kind": "prop",
-    "layer": 18,
-    "sprite": "touhou/props/bamboo_cluster.png",
-    "x": 27,
-    "y": -26,
-    "pivotX": 34.0,
-    "pivotY": 16,
-    "footprint": [
-      [
-        0,
-        0
-      ]
-    ],
-    "interactPreset": "bamboo_cluster"
-  },
-  {
-    "id": "prop_255",
-    "kind": "prop",
-    "layer": 18,
-    "sprite": "touhou/props/bamboo_cluster.png",
-    "x": 31,
-    "y": -26,
-    "pivotX": 34.0,
-    "pivotY": 16,
-    "footprint": [
-      [
-        0,
-        0
-      ]
-    ],
-    "interactPreset": "bamboo_cluster"
-  },
-  {
-    "id": "prop_256",
-    "kind": "prop",
-    "layer": 18,
-    "sprite": "touhou/props/bamboo_cluster.png",
-    "x": 34,
-    "y": -26,
-    "pivotX": 34.0,
-    "pivotY": 16,
-    "footprint": [
-      [
-        0,
-        0
-      ]
-    ],
-    "interactPreset": "bamboo_cluster"
-  },
-  {
-    "id": "prop_257",
-    "kind": "prop",
-    "layer": 18,
-    "sprite": "touhou/props/bamboo_cluster.png",
-    "x": 38,
-    "y": -26,
-    "pivotX": 34.0,
-    "pivotY": 16,
-    "footprint": [
-      [
-        0,
-        0
-      ]
-    ],
-    "interactPreset": "bamboo_cluster"
-  },
-  {
-    "id": "prop_258",
-    "kind": "prop",
-    "layer": 18,
-    "sprite": "touhou/props/bamboo_cluster.png",
-    "x": 42,
-    "y": -26,
-    "pivotX": 34.0,
-    "pivotY": 16,
-    "footprint": [
-      [
-        0,
-        0
-      ]
-    ],
-    "interactPreset": "bamboo_cluster"
-  },
-  {
-    "id": "prop_259",
-    "kind": "prop",
-    "layer": 18,
-    "sprite": "touhou/props/bamboo_cluster.png",
-    "x": 45,
-    "y": -26,
-    "pivotX": 34.0,
-    "pivotY": 16,
-    "footprint": [
-      [
-        0,
-        0
-      ]
-    ],
-    "interactPreset": "bamboo_cluster"
-  },
-  {
-    "id": "prop_260",
-    "kind": "prop",
-    "layer": 18,
-    "sprite": "touhou/props/bamboo_cluster.png",
-    "x": 29,
-    "y": -25,
-    "pivotX": 34.0,
-    "pivotY": 16,
-    "footprint": [
-      [
-        0,
-        0
-      ]
-    ],
-    "interactPreset": "bamboo_cluster"
-  },
-  {
-    "id": "prop_261",
-    "kind": "prop",
-    "layer": 18,
-    "sprite": "touhou/props/bamboo_cluster.png",
-    "x": 36,
-    "y": -25,
-    "pivotX": 34.0,
-    "pivotY": 16,
-    "footprint": [
-      [
-        0,
-        0
-      ]
-    ],
-    "interactPreset": "bamboo_cluster"
-  },
-  {
-    "id": "prop_262",
-    "kind": "prop",
-    "layer": 18,
-    "sprite": "touhou/props/bamboo_cluster.png",
-    "x": 33,
-    "y": -24,
-    "pivotX": 34.0,
-    "pivotY": 16,
-    "footprint": [
-      [
-        0,
-        0
-      ]
-    ],
-    "interactPreset": "bamboo_cluster"
-  },
-  {
-    "id": "prop_263",
-    "kind": "prop",
-    "layer": 18,
-    "sprite": "touhou/props/bamboo_cluster.png",
-    "x": 44,
-    "y": -24,
-    "pivotX": 34.0,
-    "pivotY": 16,
-    "footprint": [
-      [
-        0,
-        0
-      ]
-    ],
-    "interactPreset": "bamboo_cluster"
-  },
-  {
-    "id": "prop_264",
-    "kind": "prop",
-    "layer": 18,
-    "sprite": "touhou/props/bamboo_cluster.png",
-    "x": 20,
-    "y": -22,
-    "pivotX": 34.0,
-    "pivotY": 16,
-    "footprint": [
-      [
-        0,
-        0
-      ]
-    ],
-    "interactPreset": "bamboo_cluster"
-  },
-  {
-    "id": "prop_265",
-    "kind": "prop",
-    "layer": 18,
-    "sprite": "touhou/props/bamboo_cluster.png",
-    "x": 23,
-    "y": -22,
-    "pivotX": 34.0,
-    "pivotY": 16,
-    "footprint": [
-      [
-        0,
-        0
-      ]
-    ],
-    "interactPreset": "bamboo_cluster"
-  },
-  {
-    "id": "prop_266",
-    "kind": "prop",
-    "layer": 18,
-    "sprite": "touhou/props/bamboo_cluster.png",
-    "x": 44,
-    "y": -22,
-    "pivotX": 34.0,
-    "pivotY": 16,
-    "footprint": [
-      [
-        0,
-        0
-      ]
-    ],
-    "interactPreset": "bamboo_cluster"
-  },
-  {
-    "id": "prop_267",
-    "kind": "prop",
-    "layer": 18,
-    "sprite": "touhou/props/bamboo_cluster.png",
-    "x": 23,
-    "y": -20,
-    "pivotX": 34.0,
-    "pivotY": 16,
-    "footprint": [
-      [
-        0,
-        0
-      ]
-    ],
-    "interactPreset": "bamboo_cluster"
-  },
-  {
-    "id": "prop_268",
-    "kind": "prop",
-    "layer": 18,
-    "sprite": "touhou/props/bamboo_cluster.png",
-    "x": 44,
-    "y": -20,
-    "pivotX": 34.0,
-    "pivotY": 16,
-    "footprint": [
-      [
-        0,
-        0
-      ]
-    ],
-    "interactPreset": "bamboo_cluster"
-  },
-  {
-    "id": "prop_269",
-    "kind": "prop",
-    "layer": 18,
-    "sprite": "touhou/props/bamboo_cluster.png",
-    "x": 44,
-    "y": -18,
-    "pivotX": 34.0,
-    "pivotY": 16,
-    "footprint": [
-      [
-        0,
-        0
-      ]
-    ],
-    "interactPreset": "bamboo_cluster"
-  },
-  {
-    "id": "prop_270",
-    "kind": "prop",
-    "layer": 18,
-    "sprite": "touhou/props/bamboo_cluster.png",
-    "x": 20,
-    "y": -17,
-    "pivotX": 34.0,
-    "pivotY": 16,
-    "footprint": [
-      [
-        0,
-        0
-      ]
-    ],
-    "interactPreset": "bamboo_cluster"
-  },
-  {
-    "id": "prop_271",
-    "kind": "prop",
-    "layer": 18,
-    "sprite": "touhou/props/bamboo_cluster.png",
-    "x": 23,
-    "y": -17,
-    "pivotX": 34.0,
-    "pivotY": 16,
-    "footprint": [
-      [
-        0,
-        0
-      ]
-    ],
-    "interactPreset": "bamboo_cluster"
-  },
-  {
-    "id": "prop_272",
-    "kind": "prop",
-    "layer": 18,
-    "sprite": "touhou/props/bamboo_cluster.png",
-    "x": 29,
-    "y": -17,
-    "pivotX": 34.0,
-    "pivotY": 16,
-    "footprint": [
-      [
-        0,
-        0
-      ]
-    ],
-    "interactPreset": "bamboo_cluster"
-  },
-  {
-    "id": "prop_273",
-    "kind": "prop",
-    "layer": 18,
-    "sprite": "touhou/props/bamboo_cluster.png",
-    "x": 32,
-    "y": -17,
-    "pivotX": 34.0,
-    "pivotY": 16,
-    "footprint": [
-      [
-        0,
-        0
-      ]
-    ],
-    "interactPreset": "bamboo_cluster"
-  },
-  {
-    "id": "prop_274",
-    "kind": "prop",
-    "layer": 18,
-    "sprite": "touhou/props/bamboo_cluster.png",
-    "x": 35,
-    "y": -17,
-    "pivotX": 34.0,
-    "pivotY": 16,
-    "footprint": [
-      [
-        0,
-        0
-      ]
-    ],
-    "interactPreset": "bamboo_cluster"
-  },
-  {
-    "id": "prop_275",
-    "kind": "prop",
-    "layer": 18,
-    "sprite": "touhou/props/bamboo_cluster.png",
-    "x": 38,
-    "y": -17,
-    "pivotX": 34.0,
-    "pivotY": 16,
-    "footprint": [
-      [
-        0,
-        0
-      ]
-    ],
-    "interactPreset": "bamboo_cluster"
-  },
-  {
-    "id": "prop_276",
-    "kind": "prop",
-    "layer": 18,
-    "sprite": "touhou/props/bamboo_cluster.png",
-    "x": 42,
-    "y": -17,
-    "pivotX": 34.0,
-    "pivotY": 16,
-    "footprint": [
-      [
-        0,
-        0
-      ]
-    ],
-    "interactPreset": "bamboo_cluster"
-  },
-  {
-    "id": "prop_277",
-    "kind": "prop",
-    "layer": 18,
-    "sprite": "touhou/props/bamboo_cluster.png",
-    "x": 16,
-    "y": -16,
-    "pivotX": 34.0,
-    "pivotY": 16,
-    "footprint": [
-      [
-        0,
-        0
-      ]
-    ],
-    "interactPreset": "bamboo_cluster"
-  },
-  {
-    "id": "prop_278",
-    "kind": "prop",
-    "layer": 18,
-    "sprite": "touhou/props/bamboo_cluster.png",
-    "x": 44,
-    "y": -16,
-    "pivotX": 34.0,
-    "pivotY": 16,
-    "footprint": [
-      [
-        0,
-        0
-      ]
-    ],
-    "interactPreset": "bamboo_cluster"
-  },
-  {
-    "id": "prop_279",
-    "kind": "prop",
-    "layer": 18,
-    "sprite": "touhou/props/bamboo_cluster.png",
-    "x": 16,
-    "y": -14,
-    "pivotX": 34.0,
-    "pivotY": 16,
-    "footprint": [
-      [
-        0,
-        0
-      ]
-    ],
-    "interactPreset": "bamboo_cluster"
-  },
-  {
-    "id": "prop_280",
-    "kind": "prop",
-    "layer": 18,
-    "sprite": "touhou/props/bamboo_cluster.png",
-    "x": 45,
-    "y": -13,
-    "pivotX": 34.0,
-    "pivotY": 16,
-    "footprint": [
-      [
-        0,
-        0
-      ]
-    ],
-    "interactPreset": "bamboo_cluster"
-  },
-  {
-    "id": "prop_281",
-    "kind": "prop",
-    "layer": 18,
-    "sprite": "touhou/props/bamboo_cluster.png",
-    "x": 16,
-    "y": -12,
-    "pivotX": 34.0,
-    "pivotY": 16,
-    "footprint": [
-      [
-        0,
-        0
-      ]
-    ],
-    "interactPreset": "bamboo_cluster"
-  },
-  {
-    "id": "prop_282",
-    "kind": "prop",
-    "layer": 18,
-    "sprite": "touhou/props/bamboo_cluster.png",
-    "x": 40,
-    "y": -12,
-    "pivotX": 34.0,
-    "pivotY": 16,
-    "footprint": [
-      [
-        0,
-        0
-      ]
-    ],
-    "interactPreset": "bamboo_cluster"
-  },
-  {
-    "id": "prop_283",
-    "kind": "prop",
-    "layer": 18,
-    "sprite": "touhou/props/bamboo_cluster.png",
-    "x": 32,
-    "y": -11,
-    "pivotX": 34.0,
-    "pivotY": 16,
-    "footprint": [
-      [
-        0,
-        0
-      ]
-    ],
-    "interactPreset": "bamboo_cluster"
-  },
-  {
-    "id": "prop_284",
-    "kind": "prop",
-    "layer": 18,
-    "sprite": "touhou/props/bamboo_cluster.png",
-    "x": 16,
-    "y": -10,
-    "pivotX": 34.0,
-    "pivotY": 16,
-    "footprint": [
-      [
-        0,
-        0
-      ]
-    ],
-    "interactPreset": "bamboo_cluster"
-  },
-  {
-    "id": "prop_285",
-    "kind": "prop",
-    "layer": 18,
-    "sprite": "touhou/props/bamboo_cluster.png",
-    "x": 30,
-    "y": -10,
-    "pivotX": 34.0,
-    "pivotY": 16,
-    "footprint": [
-      [
-        0,
-        0
-      ]
-    ],
-    "interactPreset": "bamboo_cluster"
-  },
-  {
-    "id": "prop_286",
-    "kind": "prop",
-    "layer": 18,
-    "sprite": "touhou/props/bamboo_cluster.png",
-    "x": 41,
-    "y": -10,
-    "pivotX": 34.0,
-    "pivotY": 16,
-    "footprint": [
-      [
-        0,
-        0
-      ]
-    ],
-    "interactPreset": "bamboo_cluster"
-  },
-  {
-    "id": "prop_287",
-    "kind": "prop",
-    "layer": 18,
-    "sprite": "touhou/props/bamboo_cluster.png",
-    "x": 45,
-    "y": -10,
-    "pivotX": 34.0,
-    "pivotY": 16,
-    "footprint": [
-      [
-        0,
-        0
-      ]
-    ],
-    "interactPreset": "bamboo_cluster"
-  },
-  {
-    "id": "prop_288",
-    "kind": "prop",
-    "layer": 18,
-    "sprite": "touhou/props/bamboo_cluster.png",
-    "x": 45,
-    "y": -8,
-    "pivotX": 34.0,
-    "pivotY": 16,
-    "footprint": [
-      [
-        0,
-        0
-      ]
-    ],
-    "interactPreset": "bamboo_cluster"
-  },
-  {
-    "id": "prop_289",
-    "kind": "prop",
-    "layer": 18,
-    "sprite": "touhou/props/bamboo_cluster.png",
-    "x": 29,
-    "y": -6,
-    "pivotX": 34.0,
-    "pivotY": 16,
-    "footprint": [
-      [
-        0,
-        0
-      ]
-    ],
-    "interactPreset": "bamboo_cluster"
-  },
-  {
-    "id": "prop_290",
-    "kind": "prop",
-    "layer": 18,
-    "sprite": "touhou/props/bamboo_cluster.png",
-    "x": 45,
-    "y": -6,
-    "pivotX": 34.0,
-    "pivotY": 16,
-    "footprint": [
-      [
-        0,
-        0
-      ]
-    ],
-    "interactPreset": "bamboo_cluster"
-  },
-  {
-    "id": "prop_291",
-    "kind": "prop",
-    "layer": 18,
-    "sprite": "touhou/props/bamboo_cluster.png",
-    "x": 24,
-    "y": -5,
-    "pivotX": 34.0,
-    "pivotY": 16,
-    "footprint": [
-      [
-        0,
-        0
-      ]
-    ],
-    "interactPreset": "bamboo_cluster"
-  },
-  {
-    "id": "prop_292",
-    "kind": "prop",
-    "layer": 18,
-    "sprite": "touhou/props/bamboo_cluster.png",
-    "x": 27,
-    "y": -5,
-    "pivotX": 34.0,
-    "pivotY": 16,
-    "footprint": [
-      [
-        0,
-        0
-      ]
-    ],
-    "interactPreset": "bamboo_cluster"
-  },
-  {
-    "id": "prop_293",
-    "kind": "prop",
-    "layer": 18,
-    "sprite": "touhou/props/bamboo_cluster.png",
-    "x": 34,
-    "y": -4,
-    "pivotX": 34.0,
-    "pivotY": 16,
-    "footprint": [
-      [
-        0,
-        0
-      ]
-    ],
-    "interactPreset": "bamboo_cluster"
-  },
-  {
-    "id": "prop_294",
-    "kind": "prop",
-    "layer": 18,
-    "sprite": "touhou/props/bamboo_cluster.png",
-    "x": 44,
-    "y": -2,
-    "pivotX": 34.0,
-    "pivotY": 16,
-    "footprint": [
-      [
-        0,
-        0
-      ]
-    ],
-    "interactPreset": "bamboo_cluster"
-  },
-  {
     "id": "prop_295",
     "kind": "prop",
     "layer": 18,
@@ -5982,8 +4713,8 @@
     "kind": "prop",
     "layer": 18,
     "sprite": "touhou/props/tewi_shovel.png",
-    "x": 29,
-    "y": -18,
+    "x": 33,
+    "y": -22,
     "pivotX": 15,
     "pivotY": 16,
     "footprint": [
@@ -6069,5 +4800,1924 @@
       ]
     ],
     "interactPreset": "tiny_campus"
+  },
+  {
+    "id": "bldg_bamboo_mouth",
+    "kind": "building",
+    "layer": 19,
+    "sprite": "touhou/props/bamboo_mouth.png",
+    "x": 29,
+    "y": -20,
+    "pivotX": 88,
+    "pivotY": 16,
+    "footprint": [
+      [
+        -2,
+        0
+      ],
+      [
+        -2,
+        1
+      ],
+      [
+        -1,
+        0
+      ],
+      [
+        -1,
+        1
+      ],
+      [
+        0,
+        0
+      ],
+      [
+        0,
+        1
+      ],
+      [
+        1,
+        0
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        2,
+        0
+      ],
+      [
+        2,
+        1
+      ]
+    ],
+    "label": "Bamboo Forest of the Lost",
+    "interact": {
+      "speaker": "Bamboo Forest of the Lost (迷いの竹林)",
+      "facts": [
+        "The bamboo grows by the hour, so there has never been a map of it.",
+        "The slips of paper on the rope say: *please reconsider.*"
+      ]
+    }
+  },
+  {
+    "id": "bamboo_0",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/bamboo_cluster.png",
+    "x": 27,
+    "y": -11,
+    "pivotX": 38.0,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "bamboo_cluster"
+  },
+  {
+    "id": "bamboo_1",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/bamboo_thin.png",
+    "x": 26,
+    "y": -9,
+    "pivotX": 38.0,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "bamboo_cluster"
+  },
+  {
+    "id": "bamboo_2",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/bamboo_cluster.png",
+    "x": 26,
+    "y": -7,
+    "pivotX": 38.0,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "bamboo_cluster"
+  },
+  {
+    "id": "bamboo_3",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/bamboo_cluster.png",
+    "x": 18,
+    "y": -5,
+    "pivotX": 38.0,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "bamboo_cluster"
+  },
+  {
+    "id": "bamboo_4",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/bamboo_cluster.png",
+    "x": 18,
+    "y": -3,
+    "pivotX": 38.0,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "bamboo_cluster"
+  },
+  {
+    "id": "bamboo_5",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/bamboo_low.png",
+    "x": 16,
+    "y": -14,
+    "pivotX": 32.0,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "bamboo_cluster"
+  },
+  {
+    "id": "bamboo_6",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/bamboo_cluster.png",
+    "x": 45,
+    "y": -13,
+    "pivotX": 38.0,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "bamboo_cluster"
+  },
+  {
+    "id": "bamboo_7",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/bamboo_low.png",
+    "x": 16,
+    "y": -12,
+    "pivotX": 32.0,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "bamboo_cluster"
+  },
+  {
+    "id": "bamboo_8",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/bamboo_low.png",
+    "x": 40,
+    "y": -12,
+    "pivotX": 32.0,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "bamboo_cluster"
+  },
+  {
+    "id": "bamboo_9",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/bamboo_low.png",
+    "x": 32,
+    "y": -11,
+    "pivotX": 32.0,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "bamboo_cluster"
+  },
+  {
+    "id": "bamboo_10",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/bamboo_low.png",
+    "x": 16,
+    "y": -10,
+    "pivotX": 32.0,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "bamboo_cluster"
+  },
+  {
+    "id": "bamboo_11",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/bamboo_low.png",
+    "x": 30,
+    "y": -10,
+    "pivotX": 32.0,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "bamboo_cluster"
+  },
+  {
+    "id": "bamboo_12",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/bamboo_low.png",
+    "x": 41,
+    "y": -10,
+    "pivotX": 32.0,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "bamboo_cluster"
+  },
+  {
+    "id": "bamboo_13",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/bamboo_thin.png",
+    "x": 45,
+    "y": -10,
+    "pivotX": 38.0,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "bamboo_cluster"
+  },
+  {
+    "id": "bamboo_14",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/bamboo_cluster.png",
+    "x": 45,
+    "y": -8,
+    "pivotX": 38.0,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "bamboo_cluster"
+  },
+  {
+    "id": "bamboo_15",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/bamboo_cluster.png",
+    "x": 29,
+    "y": -6,
+    "pivotX": 38.0,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "bamboo_cluster"
+  },
+  {
+    "id": "bamboo_16",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/bamboo_thin.png",
+    "x": 45,
+    "y": -6,
+    "pivotX": 38.0,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "bamboo_cluster"
+  },
+  {
+    "id": "bamboo_17",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/bamboo_cluster.png",
+    "x": 24,
+    "y": -5,
+    "pivotX": 38.0,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "bamboo_cluster"
+  },
+  {
+    "id": "bamboo_18",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/bamboo_thin.png",
+    "x": 27,
+    "y": -5,
+    "pivotX": 38.0,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "bamboo_cluster"
+  },
+  {
+    "id": "bamboo_19",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/bamboo_cluster.png",
+    "x": 34,
+    "y": -4,
+    "pivotX": 38.0,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "bamboo_cluster"
+  },
+  {
+    "id": "bamboo_20",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/bamboo_cluster.png",
+    "x": 44,
+    "y": -2,
+    "pivotX": 38.0,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "bamboo_cluster"
+  },
+  {
+    "id": "bamboo_21",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/bamboo_grove.png",
+    "x": 20,
+    "y": -26,
+    "pivotX": 66.0,
+    "pivotY": 16,
+    "footprint": [
+      [
+        -1,
+        0
+      ],
+      [
+        -1,
+        1
+      ],
+      [
+        0,
+        0
+      ],
+      [
+        0,
+        1
+      ],
+      [
+        1,
+        0
+      ],
+      [
+        1,
+        1
+      ]
+    ],
+    "interactPreset": "bamboo_cluster"
+  },
+  {
+    "id": "bamboo_22",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/bamboo_grove.png",
+    "x": 15,
+    "y": -22,
+    "pivotX": 66.0,
+    "pivotY": 16,
+    "footprint": [
+      [
+        -1,
+        0
+      ],
+      [
+        -1,
+        1
+      ],
+      [
+        0,
+        0
+      ],
+      [
+        0,
+        1
+      ],
+      [
+        1,
+        0
+      ],
+      [
+        1,
+        1
+      ]
+    ],
+    "interactPreset": "bamboo_cluster"
+  },
+  {
+    "id": "bamboo_23",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/bamboo_cluster.png",
+    "x": 15,
+    "y": -19,
+    "pivotX": 38.0,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "bamboo_cluster"
+  },
+  {
+    "id": "bamboo_24",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/bamboo_low.png",
+    "x": 17,
+    "y": -16,
+    "pivotX": 32.0,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "bamboo_cluster"
+  },
+  {
+    "id": "bamboo_25",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/bamboo_cluster.png",
+    "x": 20,
+    "y": -19,
+    "pivotX": 38.0,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "bamboo_cluster"
+  },
+  {
+    "id": "bamboo_26",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/bamboo_thin.png",
+    "x": 32,
+    "y": -26,
+    "pivotX": 38.0,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "bamboo_cluster"
+  },
+  {
+    "id": "bamboo_27",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/bamboo_thin.png",
+    "x": 44,
+    "y": -22,
+    "pivotX": 38.0,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "bamboo_cluster"
+  },
+  {
+    "id": "bamboo_28",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/bamboo_low.png",
+    "x": 25,
+    "y": -26,
+    "pivotX": 32.0,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "bamboo_cluster"
+  },
+  {
+    "id": "bamboo_29",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/bamboo_cluster.png",
+    "x": 14,
+    "y": -24,
+    "pivotX": 38.0,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "bamboo_cluster"
+  },
+  {
+    "id": "bamboo_30",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/bamboo_low.png",
+    "x": 40,
+    "y": -16,
+    "pivotX": 32.0,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "bamboo_cluster"
+  },
+  {
+    "id": "bamboo_31",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/bamboo_low.png",
+    "x": 41,
+    "y": -16,
+    "pivotX": 32.0,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "bamboo_cluster"
+  },
+  {
+    "id": "bamboo_32",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/bamboo_low.png",
+    "x": 45,
+    "y": -16,
+    "pivotX": 32.0,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "bamboo_cluster"
+  },
+  {
+    "id": "bamboo_33",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/bamboo_thin.png",
+    "x": 16,
+    "y": -19,
+    "pivotX": 38.0,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "bamboo_cluster"
+  },
+  {
+    "id": "bamboo_34",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/bamboo_low.png",
+    "x": 45,
+    "y": -18,
+    "pivotX": 32.0,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "bamboo_cluster"
+  },
+  {
+    "id": "bamboo_35",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/bamboo_low.png",
+    "x": 32,
+    "y": -18,
+    "pivotX": 32.0,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "bamboo_cluster"
+  },
+  {
+    "id": "bamboo_36",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/bamboo_low.png",
+    "x": 27,
+    "y": -18,
+    "pivotX": 32.0,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "bamboo_cluster"
+  },
+  {
+    "id": "bamboo_37",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/bamboo_low.png",
+    "x": 15,
+    "y": -18,
+    "pivotX": 32.0,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "bamboo_cluster"
+  },
+  {
+    "id": "bamboo_38",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/bamboo_thin.png",
+    "x": 15,
+    "y": -24,
+    "pivotX": 38.0,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "bamboo_cluster"
+  },
+  {
+    "id": "bamboo_39",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/bamboo_low.png",
+    "x": 20,
+    "y": -18,
+    "pivotX": 32.0,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "bamboo_cluster"
+  },
+  {
+    "id": "bamboo_40",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/bamboo_low.png",
+    "x": 21,
+    "y": -18,
+    "pivotX": 32.0,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "bamboo_cluster"
+  },
+  {
+    "id": "bamboo_41",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/bamboo_thin.png",
+    "x": 15,
+    "y": -25,
+    "pivotX": 38.0,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "bamboo_cluster"
+  },
+  {
+    "id": "bamboo_42",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/bamboo_cluster.png",
+    "x": 22,
+    "y": -25,
+    "pivotX": 38.0,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "bamboo_cluster"
+  },
+  {
+    "id": "bamboo_43",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/bamboo_thin.png",
+    "x": 44,
+    "y": -21,
+    "pivotX": 38.0,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "bamboo_cluster"
+  },
+  {
+    "id": "bamboo_44",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/bamboo_low.png",
+    "x": 15,
+    "y": -16,
+    "pivotX": 32.0,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "bamboo_cluster"
+  },
+  {
+    "id": "bamboo_45",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/bamboo_low.png",
+    "x": 29,
+    "y": -16,
+    "pivotX": 32.0,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "bamboo_cluster"
+  },
+  {
+    "id": "bamboo_46",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/bamboo_low.png",
+    "x": 27,
+    "y": -26,
+    "pivotX": 32.0,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "bamboo_cluster"
+  },
+  {
+    "id": "bamboo_47",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/bamboo_low.png",
+    "x": 33,
+    "y": -26,
+    "pivotX": 32.0,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "bamboo_cluster"
+  },
+  {
+    "id": "bamboo_48",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/bamboo_cluster.png",
+    "x": 19,
+    "y": -22,
+    "pivotX": 38.0,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "bamboo_cluster"
+  },
+  {
+    "id": "bamboo_49",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/bamboo_low.png",
+    "x": 38,
+    "y": -17,
+    "pivotX": 32.0,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "bamboo_cluster"
+  },
+  {
+    "id": "bamboo_50",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/bamboo_thin.png",
+    "x": 17,
+    "y": -21,
+    "pivotX": 38.0,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "bamboo_cluster"
+  },
+  {
+    "id": "bamboo_51",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/bamboo_cluster.png",
+    "x": 17,
+    "y": -20,
+    "pivotX": 38.0,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "bamboo_cluster"
+  },
+  {
+    "id": "bamboo_52",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/bamboo_cluster.png",
+    "x": 14,
+    "y": -19,
+    "pivotX": 38.0,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "bamboo_cluster"
+  },
+  {
+    "id": "bamboo_53",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/bamboo_low.png",
+    "x": 37,
+    "y": -26,
+    "pivotX": 32.0,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "bamboo_cluster"
+  },
+  {
+    "id": "bamboo_54",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/bamboo_low.png",
+    "x": 34,
+    "y": -17,
+    "pivotX": 32.0,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "bamboo_cluster"
+  },
+  {
+    "id": "bamboo_55",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/bamboo_low.png",
+    "x": 33,
+    "y": -16,
+    "pivotX": 32.0,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "bamboo_cluster"
+  },
+  {
+    "id": "bamboo_56",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/bamboo_low.png",
+    "x": 30,
+    "y": -16,
+    "pivotX": 32.0,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "bamboo_cluster"
+  },
+  {
+    "id": "bamboo_57",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/bamboo_thin.png",
+    "x": 24,
+    "y": -26,
+    "pivotX": 38.0,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "bamboo_cluster"
+  },
+  {
+    "id": "bamboo_58",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/bamboo_cluster.png",
+    "x": 45,
+    "y": -19,
+    "pivotX": 38.0,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "bamboo_cluster"
+  },
+  {
+    "id": "bamboo_59",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/bamboo_cluster.png",
+    "x": 23,
+    "y": -24,
+    "pivotX": 38.0,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "bamboo_cluster"
+  },
+  {
+    "id": "bamboo_60",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/bamboo_cluster.png",
+    "x": 33,
+    "y": -22,
+    "pivotX": 38.0,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "bamboo_cluster"
+  },
+  {
+    "id": "bamboo_61",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/bamboo_cluster.png",
+    "x": 23,
+    "y": -23,
+    "pivotX": 38.0,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "bamboo_cluster"
+  },
+  {
+    "id": "bamboo_62",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/bamboo_thin.png",
+    "x": 43,
+    "y": -26,
+    "pivotX": 38.0,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "bamboo_cluster"
+  },
+  {
+    "id": "bamboo_63",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/bamboo_low.png",
+    "x": 45,
+    "y": -26,
+    "pivotX": 32.0,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "bamboo_cluster"
+  },
+  {
+    "id": "bamboo_64",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/bamboo_low.png",
+    "x": 17,
+    "y": -17,
+    "pivotX": 32.0,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "bamboo_cluster"
+  },
+  {
+    "id": "bamboo_65",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/bamboo_low.png",
+    "x": 24,
+    "y": -16,
+    "pivotX": 32.0,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "bamboo_cluster"
+  },
+  {
+    "id": "bamboo_66",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/bamboo_low.png",
+    "x": 31,
+    "y": -16,
+    "pivotX": 32.0,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "bamboo_cluster"
+  },
+  {
+    "id": "bamboo_67",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/bamboo_low.png",
+    "x": 14,
+    "y": -17,
+    "pivotX": 32.0,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "bamboo_cluster"
+  },
+  {
+    "id": "bamboo_68",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/bamboo_low.png",
+    "x": 16,
+    "y": -16,
+    "pivotX": 32.0,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "bamboo_cluster"
+  },
+  {
+    "id": "bamboo_69",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/bamboo_low.png",
+    "x": 39,
+    "y": -26,
+    "pivotX": 32.0,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "bamboo_cluster"
+  },
+  {
+    "id": "bamboo_70",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/bamboo_thin.png",
+    "x": 44,
+    "y": -23,
+    "pivotX": 38.0,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "bamboo_cluster"
+  },
+  {
+    "id": "bamboo_71",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/bamboo_cluster.png",
+    "x": 20,
+    "y": -24,
+    "pivotX": 38.0,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "bamboo_cluster"
+  },
+  {
+    "id": "bamboo_72",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/bamboo_low.png",
+    "x": 18,
+    "y": -17,
+    "pivotX": 32.0,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "bamboo_cluster"
+  },
+  {
+    "id": "bamboo_73",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/bamboo_cluster.png",
+    "x": 23,
+    "y": -20,
+    "pivotX": 38.0,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "bamboo_cluster"
+  },
+  {
+    "id": "bamboo_74",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/bamboo_low.png",
+    "x": 26,
+    "y": -18,
+    "pivotX": 32.0,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "bamboo_cluster"
+  },
+  {
+    "id": "bamboo_75",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/bamboo_cluster.png",
+    "x": 22,
+    "y": -19,
+    "pivotX": 38.0,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "bamboo_cluster"
+  },
+  {
+    "id": "bamboo_76",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/bamboo_thin.png",
+    "x": 17,
+    "y": -23,
+    "pivotX": 38.0,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "bamboo_cluster"
+  },
+  {
+    "id": "bamboo_77",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/bamboo_cluster.png",
+    "x": 33,
+    "y": -23,
+    "pivotX": 38.0,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "bamboo_cluster"
+  },
+  {
+    "id": "bamboo_78",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/bamboo_low.png",
+    "x": 29,
+    "y": -26,
+    "pivotX": 32.0,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "bamboo_cluster"
+  },
+  {
+    "id": "bamboo_79",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/bamboo_cluster.png",
+    "x": 17,
+    "y": -26,
+    "pivotX": 38.0,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "bamboo_cluster"
+  },
+  {
+    "id": "bamboo_80",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/bamboo_low.png",
+    "x": 35,
+    "y": -16,
+    "pivotX": 32.0,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "bamboo_cluster"
+  },
+  {
+    "id": "bamboo_81",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/bamboo_low.png",
+    "x": 31,
+    "y": -18,
+    "pivotX": 32.0,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "bamboo_cluster"
+  },
+  {
+    "id": "bamboo_82",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/bamboo_low.png",
+    "x": 43,
+    "y": -17,
+    "pivotX": 32.0,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "bamboo_cluster"
+  },
+  {
+    "id": "bamboo_83",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/bamboo_low.png",
+    "x": 21,
+    "y": -17,
+    "pivotX": 32.0,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "bamboo_cluster"
+  },
+  {
+    "id": "bamboo_84",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/bamboo_thin.png",
+    "x": 44,
+    "y": -24,
+    "pivotX": 38.0,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "bamboo_cluster"
+  },
+  {
+    "id": "bamboo_85",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/bamboo_low.png",
+    "x": 18,
+    "y": -16,
+    "pivotX": 32.0,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "bamboo_cluster"
+  },
+  {
+    "id": "bamboo_86",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/bamboo_low.png",
+    "x": 22,
+    "y": -18,
+    "pivotX": 32.0,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "bamboo_cluster"
+  },
+  {
+    "id": "bamboo_87",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/bamboo_low.png",
+    "x": 30,
+    "y": -26,
+    "pivotX": 32.0,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "bamboo_cluster"
+  },
+  {
+    "id": "bamboo_88",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/bamboo_cluster.png",
+    "x": 33,
+    "y": -19,
+    "pivotX": 38.0,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "bamboo_cluster"
+  },
+  {
+    "id": "bamboo_89",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/bamboo_low.png",
+    "x": 21,
+    "y": -16,
+    "pivotX": 32.0,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "bamboo_cluster"
+  },
+  {
+    "id": "bamboo_90",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/bamboo_thin.png",
+    "x": 21,
+    "y": -20,
+    "pivotX": 38.0,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "bamboo_cluster"
+  },
+  {
+    "id": "bamboo_91",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/bamboo_cluster.png",
+    "x": 22,
+    "y": -20,
+    "pivotX": 38.0,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "bamboo_cluster"
+  },
+  {
+    "id": "bamboo_92",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/bamboo_low.png",
+    "x": 37,
+    "y": -16,
+    "pivotX": 32.0,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "bamboo_cluster"
+  },
+  {
+    "id": "bamboo_93",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/bamboo_cluster.png",
+    "x": 17,
+    "y": -19,
+    "pivotX": 38.0,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "bamboo_cluster"
+  },
+  {
+    "id": "bamboo_94",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/bamboo_cluster.png",
+    "x": 14,
+    "y": -26,
+    "pivotX": 38.0,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "bamboo_cluster"
+  },
+  {
+    "id": "bamboo_95",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/bamboo_thin.png",
+    "x": 22,
+    "y": -21,
+    "pivotX": 38.0,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "bamboo_cluster"
+  },
+  {
+    "id": "bamboo_96",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/bamboo_cluster.png",
+    "x": 23,
+    "y": -26,
+    "pivotX": 38.0,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "bamboo_cluster"
+  },
+  {
+    "id": "bamboo_97",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/bamboo_low.png",
+    "x": 23,
+    "y": -16,
+    "pivotX": 32.0,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "bamboo_cluster"
+  },
+  {
+    "id": "bamboo_98",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/bamboo_low.png",
+    "x": 23,
+    "y": -17,
+    "pivotX": 32.0,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "bamboo_cluster"
+  },
+  {
+    "id": "bamboo_99",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/bamboo_thin.png",
+    "x": 41,
+    "y": -26,
+    "pivotX": 38.0,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "bamboo_cluster"
+  },
+  {
+    "id": "bamboo_100",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/bamboo_low.png",
+    "x": 35,
+    "y": -26,
+    "pivotX": 32.0,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "bamboo_cluster"
+  },
+  {
+    "id": "bamboo_101",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/bamboo_cluster.png",
+    "x": 18,
+    "y": -26,
+    "pivotX": 38.0,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "bamboo_cluster"
+  },
+  {
+    "id": "bamboo_102",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/bamboo_cluster.png",
+    "x": 23,
+    "y": -21,
+    "pivotX": 38.0,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "bamboo_cluster"
+  },
+  {
+    "id": "bamboo_103",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/bamboo_cluster.png",
+    "x": 15,
+    "y": -26,
+    "pivotX": 38.0,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "bamboo_cluster"
+  },
+  {
+    "id": "bamboo_104",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/bamboo_thin.png",
+    "x": 16,
+    "y": -26,
+    "pivotX": 38.0,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "bamboo_cluster"
+  },
+  {
+    "id": "bamboo_105",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/bamboo_cluster.png",
+    "x": 22,
+    "y": -23,
+    "pivotX": 38.0,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "bamboo_cluster"
+  },
+  {
+    "id": "bamboo_106",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/bamboo_low.png",
+    "x": 43,
+    "y": -16,
+    "pivotX": 32.0,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "bamboo_cluster"
   }
 ]
