@@ -76,6 +76,20 @@ export class Toys3DLayer {
         slot.mesh.scale.set(b.w / TILE_PX, b.h / TILE_PX, 1);
       }
     }
+    for (const b of toys?.solids ?? []) {
+      const slot = (this.slots[used] ??= this.make());
+      used++;
+      slot.mesh.visible = true;
+      slot.mesh.material = this.textures.getLitAtlasMaterial(b.ref.img, "char");
+      const key = `solid:${b.ref.sx}:${b.ref.sy}:${b.ref.w}:${b.ref.h}`;
+      if (slot.key !== key) {
+        slot.key = key;
+        this.textures.applySpriteRefUV(slot.geo, b.ref);
+      }
+      slot.mesh.position.set(tileToWorldX(b.x), 0.02 + b.z / TILE_PX, tileToWorldZ(b.y) - 0.05);
+      slot.mesh.rotation.set(0, yaw, -b.rot);
+      slot.mesh.scale.set(b.w / TILE_PX, b.h / TILE_PX, 1);
+    }
     for (let i = used; i < this.slots.length; i++) this.slots[i]!.mesh.visible = false;
   }
 

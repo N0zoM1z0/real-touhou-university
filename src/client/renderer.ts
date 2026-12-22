@@ -495,8 +495,9 @@ export class TownRenderer {
 
     // Never index outdoor static chunks while inside a building interior (`grid` is the interior's 16x12 grid!)
     if (!interior) {
-      if (this.indexedWorldVer !== worldVersion || this.indexedGrid !== grid) {
-        this.indexedWorldVer = worldVersion;
+      const layout = worldVersion * 4096 + (opts.awayVersion ?? 0);
+      if (this.indexedWorldVer !== layout || this.indexedGrid !== grid) {
+        this.indexedWorldVer = layout;
         this.indexedGrid = grid;
         this.indexedSpriteVer = sprites.loadedVersion;
         sprites.consumeDirtySprites();
@@ -912,6 +913,21 @@ export class TownRenderer {
         const body = gx + 90 < visMinX || gx - 90 > visMaxX || gy + 40 < visMinY || gy - at.z - 170 > visMaxY ? null : giant.figure(gx, gy);
         if (body) this.pushDraw(body._bottomY!, 26, null, body, null, -1, 0);
       }
+      const solids = toys?.solids ?? [];
+      for (let i = 0; i < solids.length; i++) {
+        const b = solids[i]!;
+        const bx = (b.x + 0.5 - originX) * ts;
+        const foot = (maxY - b.y + 0.5) * ts + 14;
+        const paint = (g: CanvasRenderingContext2D): void => {
+          sprites.drawShadow(g, bx, foot - 14, Dir.Down, 0);
+          g.save();
+          g.translate(Math.round(bx), Math.round(foot - b.z));
+          g.rotate(b.rot);
+          g.drawImage(b.ref.img, b.ref.sx, b.ref.sy, b.ref.w, b.ref.h, -b.w / 2, -b.h / 2, b.w, b.h);
+          g.restore();
+        };
+        this.pushDraw(foot, 24, null, { id: "stray", kind: "prop", x: b.x, y: b.y, sortY: foot, _paint: paint } as unknown as SortedPlacement, null, -1, i);
+      }
 
       for (let cx = cx0; cx <= cx1; cx++) {
         const base = (cx + 1024) << 11;
@@ -1163,8 +1179,14 @@ export class TownRenderer {
   private lifted(c: CharSlot, toys: ToyBox | null | undefined, now: number): void {
     const riding = toys?.riding;
     c.flat = toys?.flat(c.entityId, now) ?? 1;
+    if (riding?.benched(c.entityId)) {
+      c.sitting = true;
+      c.vehicle = 0;
+      c.bouncePx += riding.upOf(c.entityId);
+      c.sortY = c.py + 34;
+    }
     if (!riding?.giant) return;
-    c.bouncePx += riding.upOf(c.entityId);
+    if (!riding.benched(c.entityId)) c.bouncePx += riding.upOf(c.entityId);
     if (riding.giant.riders.has(c.entityId)) c.sortY = riding.giant.baseline + 1;
   }
 

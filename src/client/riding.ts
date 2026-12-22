@@ -9,6 +9,8 @@ import type { Colossus } from "./giant";
 import { onTrain, TRAIN_FROM, TRAIN_ID, TRAIN_TO, TRAIN_Y, trainAt } from "../shared/train";
 import { LOAD_MAX, Ride, RIDES, rideSpec, TRICK_BOOST, TRICK_STALL } from "../shared/rides";
 import { Flight, type ToyAsk, type ToyEvent } from "../shared/toys";
+import { benchOf } from "../shared/strays";
+import type { Strays } from "./strays";
 import { Convoy, type Head } from "./convoy";
 import { Circuit, clockText } from "./circuit";
 import { DriveEvent, TILT } from "./drive";
@@ -113,6 +115,9 @@ export class Riding {
 
   /** Hisoutensoku, once somebody has been near it or has woken it. */
   giant: Colossus | null = null;
+  /** Benches on the run, if there have been any. */
+  strays: Strays | null = null;
+  private readonly onBench = new Map<number, number>();
   private fetching = false;
   private missed: ToyEvent | null = null;
   /** Coming down from its shoulder. */
@@ -147,9 +152,14 @@ export class Riding {
     }
   }
 
+  /** On a bench, and the bench is on its way somewhere. */
+  benched(id: number): boolean {
+    return this.onBench.has(id);
+  }
+
   /** How far above the ground somebody is because of it. */
   upOf(id: number): number {
-    const up = this.giant?.riders.get(id);
+    const up = this.giant?.riders.get(id) ?? this.onBench.get(id);
     if (up !== undefined) return up;
     const u = id === 0 ? (this.now - this.drop.at) / 420 : 1;
     return u < 1 ? this.drop.px * (1 - u * u) : 0;
@@ -371,6 +381,7 @@ export class Riding {
     this.convoy.link(0, to, now);
     this.tell(to, 1, now);
     playSfx("bike");
+    if (benchOf(id) >= 0) return;
     if (id === GIANT_ID) host.toast("Up on its shoulders. Hold a direction and press Space for the rocket punch. R to jump off.", 5200);
     else if (id === TRAIN_ID) host.toast("All aboard, or at least on top. Space to cheer, R to jump off.", 4200);
     else host.toast(`${host.entities().get(root)?.vehicle === Ride.Barrow ? "In with" : "On behind"} ${host.entities().get(root)?.name ?? "them"}. Space to cheer, R to let go.`, 4200);
@@ -453,6 +464,10 @@ export class Riding {
     const head = (id: number): Head | null => {
       if (id === GIANT_ID) return giant && giant.phase <= Giant.Leak ? { x: giant.x, y: giant.y, dir: giant.side ? Dir.Left : Dir.Down, ride: Ride.Boat } : null;
       if (id === TRAIN_ID) return train && { x: train.x, y: TRAIN_Y, dir: Dir.Right, ride: Ride.Boat };
+      if (benchOf(id) >= 0) {
+        const at = this.strays?.head(id);
+        return at ? { ...at, ride: Ride.Boat } : null;
+      }
       if (id === 0 && boat) return { x: boat.x, y: boat.y, dir: boat.dir, ride: mine };
       if (id === 0) return { x, y, dir: player.dir, ride: mine };
       const e = entities.get(id);
@@ -462,6 +477,11 @@ export class Riding {
     if (train) riders.push(TRAIN_ID);
     if (giant) riders.push(GIANT_ID);
     this.giant?.riders.clear();
+    this.onBench.clear();
+    if (this.strays) {
+      this.strays.clearSeats();
+      riders.push(...this.strays.heads());
+    }
     for (const e of entities.values()) if (!e.sitting && e.vehicle !== 0) riders.push(e.id);
     this.convoy.update(now, head, riders, (wx, wy) => this.host.grid.isWater(wx, wy) && !this.host.grid.isWalkable(wx, wy));
     let me: { x: number; y: number } | null = null;
@@ -473,8 +493,15 @@ export class Riding {
         p.y = at.y;
         this.giant!.riders.set(p.id, at.up);
       }
+      const bench = benchOf(p.root) >= 0;
+      if (bench) {
+        const at = this.strays!.seat(p.root, p.id);
+        p.x = at.x;
+        p.y = at.y;
+        this.onBench.set(p.id, at.up);
+      }
       const lead = p.root === 0 ? player : entities.get(p.root);
-      const moving = p.root === GIANT_ID ? false : p.root === TRAIN_ID ? Boolean(train?.moving) : p.root === 0 && boat ? boat.moving : Boolean(lead?.moving);
+      const moving = bench || p.root === GIANT_ID ? false : p.root === TRAIN_ID ? Boolean(train?.moving) : p.root === 0 && boat ? boat.moving : Boolean(lead?.moving);
       if (p.id === 0) {
         const u = Math.min(1, (now - this.joinedAt) / 280);
         me = { x: this.joinedFrom.x + (p.x - this.joinedFrom.x) * u, y: this.joinedFrom.y + (p.y - this.joinedFrom.y) * u };
@@ -505,7 +532,7 @@ export class Riding {
     player.path.length = 0;
     player.pending = null;
     if (!me) {
-      if (now - this.lostAt > 500) this.letGo("End of the line.");
+      if (now - this.lostAt > 500) this.letGo(benchOf(this.saidTo) >= 0 ? "It trots back to its place, folds its legs in and pretends that nothing has happened." : "End of the line.");
       return null;
     }
     this.lostAt = now;

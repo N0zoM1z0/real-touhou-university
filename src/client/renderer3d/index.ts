@@ -175,7 +175,7 @@ export function createCampus3DRenderer(options: CreateCampus3DOptions): Renderer
     // 1. Ensure static terrain & world entity meshes are built
     terrain.ensureBuilt(tilemap, worldVersion);
     const tileData = tilemap?.getData() ?? null;
-    entities3d.ensureBuilt(buildingList, objectList, sprites, tileData, worldVersion);
+    entities3d.ensureBuilt(buildingList, objectList, sprites, tileData, worldVersion * 4096 + (opts.awayVersion ?? 0));
 
     // 2. Follow camera target (player, bus, boat, catapult, or elevated cable car!)
     const tCam = transport?.getCameraTarget() ?? busSystem?.getCameraTarget() ?? null;

@@ -17,6 +17,8 @@ import { PartyToys } from "./toys_party";
 import type { Brawl } from "./brawl";
 import type { Pranks } from "./pranks";
 import { squash } from "./squash";
+import type { Solid, Strays } from "./strays";
+import { JIZO, JIZO_REACH } from "../shared/strays";
 import { Ride } from "../shared/rides";
 import type { Riding } from "./riding";
 import { nightAmount } from "../shared/campus_clock";
@@ -78,6 +80,9 @@ export interface ToyHost {
   slip(text: string | null, alarm?: boolean): void;
   /** Lean over Alice's table. */
   tabletop(): void;
+  /** These have left their places. */
+  away(benches: number[], jizo: number[]): void;
+  seatedAt(x: number, y: number): boolean;
 }
 
 interface Aloft {
@@ -118,6 +123,7 @@ type Lines = typeof import("./toy_lines");
 type Cast = Readonly<Record<string, Signature>>;
 const MAX_BOARDS = 380;
 const MAX_FX = 24;
+const NOTHING: ReadonlyArray<Solid> = [];
 
 let puffRef: SpriteRef | null = null;
 let jetRef: SpriteRef | null = null;
@@ -198,6 +204,8 @@ export class ToyBox {
   private readonly brawlSoon: ToyEvent[] = [];
   private pranks: Pranks | null = null;
   private readonly pranksSoon: ToyEvent[] = [];
+  private strays: Strays | null = null;
+  private readonly straysSoon: ToyEvent[] = [];
   /** Under something heavy: since when, and how flat. */
   private readonly squashed = new Map<number, { at: number; how: number }>();
   private readonly lender: ConstructorParameters<typeof PartyToys>[0];
@@ -305,6 +313,26 @@ export class ToyBox {
     }).catch(() => void this.pranksSoon.splice(0));
   }
 
+  private onStray(ev: ToyEvent, now: number): void {
+    if (this.strays) return this.strays.on(ev, now);
+    this.straysSoon.push(ev);
+    if (this.straysSoon.length > 1) return;
+    void import("./strays").then((m) => {
+      const { host } = this;
+      this.strays = new m.Strays({ ...this.lender, away: (b, j) => host.away(b, j), seatedAt: (x, y) => host.seatedAt(x, y), climb: (id) => {
+        host.settle();
+        this.riding?.takeHold(id, performance.now());
+      } });
+      if (this.riding) this.riding.strays = this.strays;
+      for (const e of this.straysSoon.splice(0)) this.onStray(e, performance.now());
+    }).catch(() => void this.straysSoon.splice(0));
+  }
+
+  /** Things of ours that people can stand in front of. */
+  get solids(): ReadonlyArray<Solid> {
+    return this.strays?.solids ?? NOTHING;
+  }
+
   /** How tall somebody is just now: 1 is as usual. */
   flat(id: number, now: number): number {
     const k = this.riding?.giant?.flat(id, now) ?? 1;
@@ -362,6 +390,10 @@ export class ToyBox {
       case "sumo":
       case "spud":
         this.onBrawl(ev, now);
+        break;
+      case "bench":
+      case "jizo":
+        this.onStray(ev, now);
         break;
       case "basin":
       case "poke":
@@ -793,6 +825,16 @@ export class ToyBox {
       ]);
       return true;
     }
+    if (preset === "stone_jizo_statue" && JIZO.some((j) => Math.hypot(j.x - this.host.me.x, j.y - this.host.me.y) <= JIZO_REACH)) {
+      const with_ = this.strays?.following;
+      this.host.dialogue("Mossy Roadside Jizō (お地蔵様)", with_ ? "This one is not yours. Yours is behind you." : "It has a red bib and a patient face. There is an empty dish in front of it.", [
+        with_
+          ? { prompt: "Ask yours to go home", answer: "", onSelect: () => this.host.send({ k: "jizo", x: this.host.me.x, y: this.host.me.y, a: 0 }) }
+          : { prompt: "Leave a dumpling", answer: "", onSelect: () => this.host.send({ k: "jizo", x: this.host.me.x, y: this.host.me.y, a: 1 }) },
+        { prompt: "Whose bib is that?", answer: "Somebody changes it every season. Nobody has ever seen them do it, and everybody assumes it was somebody else." },
+      ]);
+      return true;
+    }
     if (preset === "yukari_rope") {
       this.host.dialogue("Do-Not-Pull Rope", "It hangs out of a small gap in the air and swings a little, although there is no wind. The handle is worn smooth. The sign says: *Do not pull.*", [
         { prompt: "Pull it", answer: "", onSelect: () => this.host.send({ k: "basin", x: this.host.me.x, y: this.host.me.y }) },
@@ -871,6 +913,7 @@ export class ToyBox {
     this.party.tick(now, outdoors);
     this.brawl?.tick(now, outdoors);
     this.pranks?.tick(now);
+    this.strays?.frame(now, outdoors);
     if (this.party.blind !== this.blinded) this.host.blind((this.blinded = this.party.blind));
     const toy = this.rough.label() ?? this.party.label() ?? (this.look >= 0 ? "Leaf off" : this.umbrella && outdoors ? "Boo!" : null);
     const label = toy ?? (outdoors && this.cast ? (this.cast[this.host.skins[this.host.mySkin()]?.id ?? ""]?.name ?? null) : null);
@@ -932,6 +975,7 @@ export class ToyBox {
     this.party.collect(now);
     this.brawl?.collect(now);
     this.pranks?.collect(now);
+    this.strays?.collect(now);
     this.riding?.collect(this.put, myX, myY);
     const night = nightAmount(this.host.minute());
     if (night > 0.05) this.riding?.fx.lamps((x, y, z, r) => this.light(x, y, z, r, 0.4 * night));

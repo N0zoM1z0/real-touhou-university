@@ -33,6 +33,8 @@ export interface RenderFrameOpts {
   sprites: SpriteBank;
   skins: SkinDef[];
   worldVersion: number;
+  /** Goes up when a prop leaves its place, or comes back. */
+  awayVersion?: number;
   buildingList: SortedPlacement[];
   objectList: SortedPlacement[];
   entities: Map<number, RemoteEntity>;

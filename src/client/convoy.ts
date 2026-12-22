@@ -5,6 +5,7 @@
 import type { Dir } from "../shared/protocol";
 import { Ride } from "../shared/rides";
 import { GIANT_ID } from "../shared/giant";
+import { benchOf } from "../shared/strays";
 import { TRAIN_ID } from "../shared/train";
 import { rideLook } from "./vehicles";
 
@@ -155,7 +156,7 @@ export class Convoy {
     let front: { x: number; y: number } = h;
     let first = true;
     for (const id of this.train(root)) {
-      if (root === GIANT_ID) {
+      if (root === GIANT_ID || benchOf(root) >= 0) {
         // `riding.ts` knows the seats
         this.places.push({ id, x: h.x, y: h.y, dir: h.dir, ride: Ride.Pillion, fx: h.x, fy: h.y, root });
         continue;

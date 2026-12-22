@@ -11,6 +11,7 @@
  */
 import { BONFIRE, HotPotato, SPUD_REACH, type SpudBody } from "./potato";
 import { BASIN_RANGE, FINGER_SELF, POKE_REST_MS, REACH, ROPE, ROPE_REST_MS, TABLE, unlucky } from "./pranks";
+import { BENCH_REST_MS, BENCHES, benchAt, benchOf, type BenchPose, type Gallop, gallopOf, JIZO, JIZO_MS, JIZO_REACH } from "./strays";
 import { packRam, RAM_REACH, RAM_REST_MS, ramOf } from "./ram";
 import { SumoReferee } from "./sumo";
 import { WorldStore } from "./ecs";
@@ -1413,6 +1414,8 @@ export class TownRoomEngine {
     const sendJoinBurst = () => {
       sock.sendText(welcomeStr);
       if (this.giant.trips > 0) sock.sendText(this.giantJson({ id: 0, skinIdx: 0 }));
+      for (const [i, at] of this.benchLeft) if (this.benchPose(i)) sock.sendText(this.benchJson(i, at));
+      for (const [id, j] of this.jizo) sock.sendText(this.jizoJson(id, j.i, true));
       this.sendInitialSnapshot(state);
     };
     if (sock.cork) sock.cork(sendJoinBurst);
@@ -1829,7 +1832,7 @@ export class TownRoomEngine {
         const alreadySeatedHere = wasSitting && state.cellX === cx && state.cellY === cy;
         if (!alreadySeatedHere) seatFull = this.seatOccupancy(state.roomIdx, cx, cy, state.id) >= 2;
       }
-      const tileOk = roomGrid.isWalkable(cx, cy) || (onSeat && !seatFull) || (spec.water && roomGrid.isWater(cx, cy)) || (ride === Ride.Tow && state.hitch === GIANT_ID);
+      const tileOk = roomGrid.isWalkable(cx, cy) || (onSeat && !seatFull) || (spec.water && roomGrid.isWater(cx, cy)) || (ride === Ride.Tow && (state.hitch === GIANT_ID || benchOf(state.hitch) >= 0));
       if (!tileOk || distSq > maxAllowed * maxAllowed) {
         writeCorrectInto(this.correctView, state.x, state.y, state.dir);
         sock.sendBinary(this.correctBuf);
@@ -1913,6 +1916,8 @@ export class TownRoomEngine {
     if (msg.k === "sumo") return;
     if (msg.k === "basin") return this.pullRope(state, now);
     if (msg.k === "poke") return this.poke(state, msg, now);
+    if (msg.k === "bench") return this.bolt(state, now);
+    if (msg.k === "jizo") return this.offer(state, msg.a !== 0, now);
     if (msg.k === "spud") {
       if (state.roomId === OUTSIDE && !state.spectating && Math.hypot(state.x - BONFIRE.x, state.y - BONFIRE.y) <= SPUD_REACH) this.potato.take(state.id, now);
       return;
@@ -2067,6 +2072,65 @@ export class TownRoomEngine {
     if (!at) return null;
     const npc = this.npcSystem.npcs.get(id);
     return { id, x: at.x, y: at.y, resident: Boolean(npc), who: npc?.charId ?? "" };
+  }
+
+  // ── Things that are not as still as they look ──
+
+  private readonly benchLeft = new Map<number, number>();
+  private readonly laps = new Map<number, Gallop>();
+  /** Whose jizo, which, and until when. */
+  private readonly jizo = new Map<number, { i: number; until: number }>();
+
+  private benchPose(i: number): BenchPose | null {
+    const at = this.benchLeft.get(i);
+    if (at === undefined) return null;
+    let lap = this.laps.get(i);
+    if (!lap) this.laps.set(i, (lap = gallopOf(i, (x, y) => this.grid.isWalkable(x, y))));
+    return benchAt(lap, (this.nowFn() - at) / 1000);
+  }
+
+  private onBench(id: number, x: number, y: number, reach: number): boolean {
+    const p = this.benchPose(benchOf(id));
+    return p !== null && Math.hypot(p.x - x, p.y - y) < reach;
+  }
+
+  /** It has been sat on for long enough, says whoever is sitting on it. */
+  private bolt(state: PlayerState, now: number): void {
+    const i = BENCHES.findIndex((b) => Math.hypot(b.x - state.x, b.y - state.y) < 1);
+    if (i < 0 || state.spectating || state.roomId !== OUTSIDE || (state.flags & FLAG_SITTING) === 0 || now - (this.benchLeft.get(i) ?? -Infinity) < BENCH_REST_MS) return;
+    this.benchLeft.set(i, now);
+    this.broadcastEvent(this.benchJson(i, now));
+  }
+
+  private benchJson(i: number, at: number): string {
+    return JSON.stringify({ t: "play", k: "bench", id: 0, skin: 0, ...BENCHES[i]!, a: i, at: (at - this.startTime) / 1000 } satisfies ServerJsonMsg);
+  }
+
+  /** A dumpling for the jizo, or enough of its company. */
+  private offer(state: PlayerState, on: boolean, now: number): void {
+    if (!on) return this.jizoHome(state.id);
+    if (state.spectating || state.roomId !== OUTSIDE || this.jizo.has(state.id)) return;
+    const i = JIZO.findIndex((j) => Math.hypot(j.x - state.x, j.y - state.y) <= JIZO_REACH);
+    if (i < 0) return;
+    for (const j of this.jizo.values()) if (j.i === i) return;
+    this.jizo.set(state.id, { i, until: now + JIZO_MS });
+    this.broadcastEvent(this.jizoJson(state.id, i, true));
+  }
+
+  private jizoHome(id: number): void {
+    const j = this.jizo.get(id);
+    if (!j) return;
+    this.jizo.delete(id);
+    this.broadcastEvent(this.jizoJson(id, j.i, false));
+  }
+
+  private jizoJson(id: number, i: number, on: boolean): string {
+    return JSON.stringify({ t: "play", k: "jizo", id, skin: 0, ...JIZO[i]!, a: on ? i + 1 : 0 } satisfies ServerJsonMsg);
+  }
+
+  /** Something is missing from its place, and that is so for everybody. */
+  private broadcastEvent(json: string): void {
+    for (const c of this.clientList) c.events.push(json);
   }
 
   private ropeAt = -Infinity;
@@ -2250,6 +2314,7 @@ export class TownRoomEngine {
   private towed(state: PlayerState): boolean {
     if (state.hitch === TRAIN_ID) return onTrain((this.nowFn() - this.startTime) / 1000, state.x, state.y, 5);
     if (state.hitch === GIANT_ID) return onGiant(this.giant.since((this.nowFn() - this.startTime) / 1000), state.x, state.y, 6);
+    if (benchOf(state.hitch) >= 0) return this.onBench(state.hitch, state.x, state.y, 6);
     const by = state.hitch ? this.stateAt(state.hitch) : undefined;
     return Boolean(by && by.roomId === OUTSIDE && !by.spectating && by.ride !== 0 && Math.hypot(by.x - state.x, by.y - state.y) <= TOW_REACH);
   }
@@ -2267,6 +2332,8 @@ export class TownRoomEngine {
     if (!on && state.hitch === 0) return true;
     if (to === TRAIN_ID) {
       if (state.roomId !== OUTSIDE || !onTrain((now - this.startTime) / 1000, state.x, state.y, state.hitch === to ? 6 : 3)) return true;
+    } else if (benchOf(to) >= 0) {
+      if (state.roomId !== OUTSIDE || !this.onBench(to, state.x, state.y, state.hitch === to ? 6 : 3)) return true;
     } else if (to === GIANT_ID) {
       if (state.roomId !== OUTSIDE || !onGiant(this.giant.since((now - this.startTime) / 1000), state.x, state.y, state.hitch === to ? 6 : 3)) return true;
     } else if (on) {
@@ -2404,6 +2471,7 @@ export class TownRoomEngine {
     if (this.seek.busy) this.seek.tick(now);
     this.sumo.tick(now, dt);
     this.potato.tick(now);
+    for (const [id, j] of this.jizo) if (now >= j.until || !this.stateAt(id)) this.jizoHome(id);
     if (this.indoorNpcs.list.length > 0) this.indoorNpcs.tick(dt, now, this.indoorHooks);
 
     // Encode each dirty entity ONCE per tick into the shared staging table (also marks dirty cells)

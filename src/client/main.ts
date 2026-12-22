@@ -66,6 +66,7 @@ import { PassportController } from "./passport";
 import { setValue } from "./seal";
 import { closeSheet, isSheetOpen } from "./sheet";
 import { POKE_REST_MS } from "../shared/pranks";
+import { BENCHES, JIZO, PATIENCE_MS } from "../shared/strays";
 import { AmbientCrittersController } from "./critters";
 
 function loadImage(src: string): Promise<HTMLImageElement> {
@@ -245,6 +246,10 @@ async function boot(): Promise<void> {
   let objectList: SortedPlacement[] = [];
   let interactables: WorldEntityDef[] = [];
   let worldVersion = 0;
+  /** Things that have left their places for a while, and how often that has changed. */
+  let away: ReadonlySet<string> = new Set();
+  let awayVersion = 0;
+  let everyObject: SortedPlacement[] = [];
 
   function rebuildWorldIndex(): void {
     worldVersion++;
@@ -253,11 +258,12 @@ async function boot(): Promise<void> {
       .filter((e) => e.sprite && e.kind === "building")
       .map((e) => ({ ...e, sortY: (maxY - (e.y + (e.offY ?? 0)) + 1.0) * grid.tileSize + (e.pivotY ?? 16) }))
       .sort((a, b) => a.sortY - b.sortY);
-    objectList = worldEntities
+    everyObject = worldEntities
       .filter((e) => e.sprite && (e.kind === "object" || e.kind === "prop"))
       .map((e) => ({ ...e, sortY: (maxY - (e.y + (e.offY ?? 0)) + 1.0) * grid.tileSize + (e.pivotY ?? 16) }))
       .sort((a, b) => a.sortY - b.sortY);
-    interactables = worldEntities.filter((e) => Boolean(e.interact || e.interactPreset || e.transitStation));
+    objectList = away.size > 0 ? everyObject.filter((e) => !away.has(e.id)) : everyObject;
+    interactables = worldEntities.filter((e) => Boolean(e.interact || e.interactPreset || e.transitStation) && !away.has(e.id));
     // Prioritize sprites near spawn first so high-RTT links render spawn immediately;
     // off-screen sprites load lazily on-demand in renderer.ts.
     const sx = walkableData.spawn.x;
@@ -456,6 +462,25 @@ async function boot(): Promise<void> {
   let mySitting = false;
   let seatReturnPos: Vec2 = { x: initialSpawn.x, y: initialSpawn.y };
   let seatedEntityId: string | null = null;
+  let seatedSince = 0;
+  let benchSighs = 0;
+
+  /** Benches have feelings, and four legs. */
+  function benchPatience(now: number): void {
+    if (!mySitting || activeInterior || dialogue.isOpen || isAnyUiBusy() || !BENCHES.some((b) => Math.hypot(b.x - player.x, b.y - player.y) < 0.8)) return;
+    const u = (now - seatedSince) / PATIENCE_MS;
+    if (u >= 0.45 && benchSighs === 0) {
+      benchSighs = 1;
+      showNotice("The bench creaks. It sounds rather like a sigh.", 3000);
+    } else if (u >= 0.8 && benchSighs === 1) {
+      benchSighs = 2;
+      showNotice("The bench shifts its weight. You did not move.", 3000);
+    } else if (u >= 1) {
+      seatedSince = now;
+      benchSighs = 0;
+      net.sendToy({ k: "bench", x: player.x, y: player.y });
+    }
+  }
   let activeBenchDialogueEntity: WorldEntityDef | null = null;
   let enteringRoomGen = 0;
 
@@ -1055,6 +1080,8 @@ async function boot(): Promise<void> {
     player.seatAt(chosen.x, chosen.y, chosen.dir);
     mySitting = true;
     seatedEntityId = ent.id;
+    seatedSince = performance.now();
+    benchSighs = 0;
     hud.setSitting(true);
     playSfx("step");
     buzz("selection");
@@ -3088,6 +3115,19 @@ async function boot(): Promise<void> {
       return data ? getTileCode(data, x, y) : "N";
     },
     intent: () => player.intent(),
+    away: (benches, jizo) => {
+      const ids = new Set<string>();
+      const gone = [...benches.map((i) => BENCHES[i]!), ...jizo.map((i) => JIZO[i]!)];
+      for (const e of worldEntities) if ((isBenchEntity(e) || e.interactPreset === "stone_jizo_statue") && gone.some((p) => p.x === e.x && p.y === e.y)) ids.add(e.id);
+      if (ids.size === away.size && [...ids].every((id) => away.has(id))) return;
+      away = ids;
+      awayVersion++;
+      const v = worldVersion;
+      rebuildWorldIndex();
+      // The ground is where it was
+      worldVersion = v;
+    },
+    seatedAt: (x, y) => mySitting && !activeInterior && Math.hypot(player.x - x, player.y - y) < 0.8,
     tabletop: () => {
       let pokedAt = -Infinity;
       void import("./tabletop").then((m) =>
@@ -3227,6 +3267,7 @@ async function boot(): Promise<void> {
     sprites,
     skins,
     worldVersion,
+    awayVersion,
     buildingList,
     objectList,
     entities: net.entities,
@@ -3319,6 +3360,7 @@ async function boot(): Promise<void> {
     if (!activeInterior) {
       const pPx = (player.x + 0.5 - grid.originX) * grid.tileSize;
       const pPy = (grid.originY + grid.height - 1 - player.y + 0.5) * grid.tileSize;
+      benchPatience(now);
       passport.tickTrail(dt, now, pPx, pPy, player.moving, !transport.isActive() && !busSystem.isRiding());
       const activeCam = transport.mode === "boat" ? transport.getCameraTarget() : null;
       const critPlayerX = activeCam ? activeCam.x : player.x;
@@ -3651,6 +3693,7 @@ async function boot(): Promise<void> {
     renderOpts.tilemap = tilemap;
     renderOpts.interior = activeInterior;
     renderOpts.worldVersion = worldVersion;
+    renderOpts.awayVersion = awayVersion;
     renderOpts.buildingList = buildingList;
     renderOpts.objectList = objectList;
     riding.frame(now, dt, renderX, renderY, !activeInterior);
