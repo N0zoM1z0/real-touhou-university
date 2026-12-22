@@ -294,6 +294,9 @@ export class ToyBox {
       case "seek":
         this.party.onSeek(ev.a ?? 0, ev.id, ev.skin, ev.x, ev.y, now);
         break;
+      case "hitch":
+        this.riding?.onHitch(ev, now);
+        break;
       case "tag":
         this.party.onTag(ev.id, ev.to ?? 0, now);
         break;
@@ -835,10 +838,7 @@ export class ToyBox {
     }
     this.rough.collect(now);
     this.party.collect(now);
-    this.riding?.fx.collect(this.put);
-    if (this.riding && !this.host.transport.isActive()) {
-      this.riding.fx.gauge(this.put, myX, myY, this.riding.ride, this.riding.charge);
-    }
+    this.riding?.collect(this.put, myX, myY);
     const night = nightAmount(this.host.minute());
     if (night > 0.05) this.riding?.fx.lamps((x, y, z, r) => this.light(x, y, z, r, 0.4 * night));
     if (Math.hypot(myX - VENT.x, myY - VENT.y) < 30) this.collectGeyser(now);

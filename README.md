@@ -44,6 +44,7 @@ Every interior features hand-crafted 16-bit Touhou pixel-art packs (`src/client/
   - **Magic broom:** drifts through corners. Hold `Space` and let go to dash, over water too, as long as you do not stop.
   - **Kappa scooter:** grips the road and leaves rubber on it. Hold `Space` for steam and let go in the green for a jet; hold it too long and it is soot and an apology.
   - **Yin-yang orb:** bounces off everything, residents included, and each bounce is faster until it tilts.
+- **Trains:** press `E` beside a friend on a ride to get on behind them. The next one hooks a cushion on behind you, and so on. `Space` cheers, `R` lets go.
 - **Yukari Gap Rift Swirl-Warp** *(3 secret blinking rifts)* + **4 Yakumo Gap Express Stations**.
 
 ### Arriving

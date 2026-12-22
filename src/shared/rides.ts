@@ -10,6 +10,10 @@ export const enum Ride {
   Broom = 1,
   Scooter = 2,
   Orb = 3,
+  /** On the back of somebody else's; only ever drawn, never sent. */
+  Pillion = 14,
+  /** Hooked on behind somebody. */
+  Tow = 15,
 }
 
 export interface RideSpec {
@@ -60,11 +64,15 @@ export const RIDES: ReadonlyArray<RideSpec> = [
   },
 ];
 
+const TOW: RideSpec = { ...FOOT, key: "cushion", name: "Passenger", cap: 21, water: true, trick: "Cheer", park: "Let go" };
+/** Further than this from whoever they hold on to, and a passenger is on foot as far as the server cares. */
+export const TOW_REACH = 14;
+
 /** How many can be picked with the ride key. */
 export const RIDE_COUNT = RIDES.length;
 
 export function rideSpec(ride: number): RideSpec {
-  return RIDES[ride] ?? FOOT;
+  return RIDES[ride] ?? (ride === Ride.Tow ? TOW : FOOT);
 }
 
 /** Flags beside the ride: something exciting is happening, or something has just gone wrong. */

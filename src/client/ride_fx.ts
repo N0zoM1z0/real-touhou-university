@@ -62,7 +62,7 @@ export class RideFx {
 
   // ── Little pictures ──
 
-  private ref(name: "star" | "steam" | "petal" | "pearl" | "dust" | "drop" | "soot" | "spark" | "white" | "green" | "amber" | "red" | "ink"): SpriteRef {
+  private ref(name: "star" | "steam" | "petal" | "pearl" | "dust" | "drop" | "soot" | "spark" | "white" | "green" | "amber" | "red" | "ink" | "rope"): SpriteRef {
     let r = this.refs.get(name);
     if (r) return r;
     const dot = (w: number, h: number, c: string) => this.art(w, h, (box) => box(0, 0, w, h, c));
@@ -130,6 +130,9 @@ export class RideFx {
       case "red":
         r = dot(1, 1, "#e11d48");
         break;
+      case "rope":
+        r = dot(1, 1, "#e8c56a");
+        break;
       case "ink":
         r = dot(1, 1, "#1c1420");
         break;
@@ -185,8 +188,9 @@ export class RideFx {
     if (ride !== r.ride) {
       if (!gone) {
         r.mountedAt = now;
+        const seat = ride >= Ride.Pillion || r.ride >= Ride.Pillion;
         // Falling off into the lake has its own splash
-        if (ride !== 0 || !this.water(x, y)) this.ring(ride === Ride.Broom ? "star" : ride === Ride.Orb ? "petal" : "steam", x, y, 8, 8, 1.8, 24);
+        if (!seat && (ride !== 0 || !this.water(x, y))) this.ring(ride === Ride.Broom ? "star" : ride === Ride.Orb ? "petal" : "steam", x, y, 8, 8, 1.8, 24);
       }
       r.ride = ride;
     }
@@ -310,11 +314,19 @@ export class RideFx {
   /** Lamps after dark. */
   lamps(light: (x: number, y: number, z: number, r: number) => void): void {
     for (const r of this.riders.values()) {
-      if (r.ride === 0) continue;
+      if (r.ride === 0 || r.ride >= Ride.Pillion) continue;
       const [fx, fy] = FACE[r.dir]!;
       light(r.x + fx * 0.8, r.y + fy * 0.5, 10, 26);
       if (r.ride === Ride.Scooter) light(r.x + fx * 2, r.y + fy * 1.7, 0, 44);
     }
+  }
+
+  /** From the one in front to the cushion. */
+  rope(board: Board, ax: number, ay: number, bx: number, by: number): void {
+    const dx = bx - ax;
+    const dy = by - ay;
+    const d = Math.hypot(dx, dy);
+    if (d > 0.5) board(this.ref("rope"), ax + dx * 0.55, ay + dy * 0.55, 1, (d - 0.55) * 32, 2, Math.atan2(-dy, dx));
   }
 
   /** The gauge at the rider's feet. */

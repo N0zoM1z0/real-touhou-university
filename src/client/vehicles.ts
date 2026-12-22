@@ -3,11 +3,13 @@
  * the rider and two in front, facing right, down and up.
  */
 import { Dir, type VehicleKind } from "../shared/protocol";
-import { rideSpec } from "../shared/rides";
+import { Ride, rideSpec } from "../shared/rides";
 import type { SpriteRef } from "./sprites";
 
 export const RIDE_W = 64;
 export const RIDE_H = 56;
+/** Middle of a cell above the ground. */
+export const RIDE_MID = 14;
 /** The rider's centre in a cell. */
 export const RIDE_CX = 32;
 export const RIDE_CY = 30;
@@ -23,6 +25,8 @@ export interface RideLook {
   hover: boolean;
   /** Half the width of the shadow. */
   shadow: number;
+  /** A second seat this far behind, in tiles; without one the passenger is towed. */
+  pillion?: number;
   /** On their own two feet: pushing rather than riding. */
   walks?: boolean;
 }
@@ -30,24 +34,36 @@ export interface RideLook {
 const PLAIN: RideLook = { lift: 0, seat: 0, crop: 0, hover: false, shadow: 9 };
 const LOOKS: ReadonlyArray<RideLook> = [
   PLAIN,
-  { lift: 4, seat: 0, crop: 3, hover: true, shadow: 17 },
-  { lift: 5, seat: -2, crop: 3, hover: false, shadow: 17 },
+  { lift: 4, seat: 0, crop: 3, hover: true, shadow: 17, pillion: 0.5 },
+  { lift: 5, seat: -2, crop: 3, hover: false, shadow: 17, pillion: 0.42 },
   { lift: 8, seat: 0, crop: 0, hover: false, shadow: 11 },
 ];
 
+const CUSHION: RideLook = { lift: 3, seat: 0, crop: 4, hover: true, shadow: 11 };
+const BEHIND: RideLook = { lift: 5, seat: 0, crop: 5, hover: false, shadow: 1 };
+
 export function rideLook(ride: number): RideLook {
-  return LOOKS[ride] ?? PLAIN;
+  return LOOKS[ride] ?? (ride === Ride.Tow ? CUSHION : ride === Ride.Pillion ? BEHIND : PLAIN);
 }
 
+/** Empty when there is nothing to draw but the rider. */
 export function rideSheet(ride: number): string {
-  return `rides/${rideSpec(ride).key}.png`;
+  const { key } = rideSpec(ride);
+  return key && `rides/${key}.png`;
+}
+
+/** One cell of a sheet. */
+export function rideCell(ref: SpriteRef, dir: Dir, frame: number, front: boolean): SpriteRef {
+  const row = dir === Dir.Down ? 1 : dir === Dir.Up ? 2 : 0;
+  return { img: ref.img, sx: ref.sx + ((front ? 2 : 0) + frame) * RIDE_W, sy: ref.sy + row * RIDE_H, w: RIDE_W, h: RIDE_H };
 }
 
 export class VehicleRenderer {
   constructor(private readonly get: (path: string) => SpriteRef | null) {}
 
   draw(ctx: CanvasRenderingContext2D, cx: number, cy: number, dir: Dir, ride: VehicleKind, frame: number, front: boolean): void {
-    const ref = this.get(rideSheet(ride));
+    const sheet = rideSheet(ride);
+    const ref = sheet ? this.get(sheet) : null;
     if (!ref) return;
     const row = dir === Dir.Down ? 1 : dir === Dir.Up ? 2 : 0;
     const sx = ref.sx + ((front ? 2 : 0) + frame) * RIDE_W;

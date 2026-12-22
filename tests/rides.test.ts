@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import REAL_CONFIG from "../public/content/config.json";
 import REAL_WORLD from "../public/content/world/walkable.json";
+import { Convoy, type Head } from "../src/client/convoy";
 import { Drive, DriveEvent, STEAM_GREEN, type DriveWorld } from "../src/client/drive";
 import { LocalPlayer } from "../src/client/player";
 import { TownGrid } from "../src/shared/grid";
@@ -195,5 +196,103 @@ describe("rides", () => {
     room.onMessage(sock, encodePos(-5, 2, packDir(Dir.Left, Ride.Foot), FLAG_MOVING));
     expect(sent).toContain(BinOp.Correct);
     expect(state.x).toBe(-4);
+  });
+
+  test("a train follows the path of its leader, bends with it, and closes up when somebody lets go", () => {
+    const c = new Convoy();
+    const at = new Map<number, Head>([[1, { x: 0, y: 0, dir: Dir.Right, ride: Ride.Orb }]]);
+    for (const id of [2, 3, 4]) at.set(id, { x: 0, y: 0, dir: Dir.Right, ride: Ride.Tow });
+    const lead = at.get(1)!;
+    let now = 0;
+    const go = (n: number, dx: number, dy: number, dir: Dir) => {
+      for (let i = 0; i < n; i++) {
+        lead.x += dx;
+        lead.y += dy;
+        lead.dir = dir;
+        c.update((now += 16), (id) => at.get(id) ?? null, [1]);
+      }
+    };
+    c.link(2, 1, now);
+    c.link(3, c.tail(1), now);
+    go(60, 0.1, 0, Dir.Right);
+    c.link(4, c.tail(2), now);
+    expect(c.train(1)).toEqual([2, 3, 4]);
+    // Round a corner: the last ones are still on the old road
+    go(20, 0, 0.1, Dir.Up);
+    const [a, b, d] = c.places;
+    expect(a!.x).toBeCloseTo(6, 1);
+    expect(a!.y).toBeGreaterThan(0.5);
+    expect(d!.y).toBeCloseTo(0, 1);
+    expect(d!.dir).toBe(Dir.Right);
+    expect(Math.hypot(a!.x - b!.x, a!.y - b!.y)).toBeLessThan(1.2);
+
+    // Nobody can end up behind themselves
+    c.link(1, 4, now);
+    expect(c.aheadOf(1)).toBeNull();
+    c.unlink(3);
+    go(1, 0, 0, Dir.Up);
+    expect(c.train(1)).toEqual([2, 4]);
+    // Two who grabbed the same person are put in a row
+    c.link(3, 1, now);
+    go(1, 0, 0, Dir.Up);
+    expect(c.places.length).toBe(3);
+    expect(new Set(c.places.map((p) => `${p.x.toFixed(2)},${p.y.toFixed(2)}`)).size).toBe(3);
+    // No word for a while
+    now += 12_000;
+    go(1, 0, 0, Dir.Up);
+    expect(c.places.length).toBe(0);
+  });
+
+  test("a passenger is only as fast as a ride while there is somebody to hold on to", () => {
+    let now = 50_000;
+    const room = new TownRoomEngine(REAL_WORLD as never, { ...REAL_CONFIG, wanderingNpcs: [] } as never, {}, () => now);
+    const join = (x: number) => {
+      const got = { corrected: 0, text: "" };
+      const sock: RoomSocket = {
+        sendText: (t) => void (got.text += t),
+        sendBinary: (m) => {
+          const u = m instanceof Uint8Array ? m : new Uint8Array(m);
+          if (u[0] === BinOp.Correct) got.corrected++;
+          got.text += new TextDecoder().decode(u);
+        },
+        close: () => {},
+      };
+      const state = room.onOpen(sock);
+      room.onMessage(sock, JSON.stringify({ t: "hello", name: `P${x}`, roomId: "outside", x, y: -6, dir: Dir.Right }));
+      return { got, sock, state };
+    };
+    const lead = join(-22);
+    const pal = join(-24);
+    const say = (who: typeof lead, x: number, ride: number) => room.onMessage(who.sock, encodePos(x, -6, packDir(Dir.Right, ride), FLAG_MOVING));
+    const hold = (who: typeof lead, to: number, a = 1) => {
+      now += 400;
+      room.onMessage(who.sock, JSON.stringify({ t: "play", k: "hitch", x: 0, y: 0, a, to }));
+    };
+    // Nobody to hold on to: they are not riding anything
+    hold(pal, lead.state.id);
+    expect(pal.state.hitch).toBe(0);
+    now += 100;
+    say(lead, lead.state.x, Ride.Scooter);
+    hold(pal, lead.state.id);
+    expect(pal.state.hitch).toBe(lead.state.id);
+    // No circles
+    hold(lead, pal.state.id);
+    expect(lead.state.hitch).toBe(0);
+    const from = pal.state.x;
+    for (let i = 1; i <= 10; i++) {
+      now += 66;
+      say(lead, lead.state.x + 1, Ride.Scooter);
+      say(pal, pal.state.x + 1, Ride.Tow);
+    }
+    expect(pal.got.corrected).toBe(0);
+    expect(pal.state.x).toBe(from + 10);
+    expect(pal.state.ride).toBe(Ride.Tow);
+    now += 200;
+    for (let i = 0; i < 3; i++) room.tick();
+    expect(lead.got.text).toContain('"k":"hitch"');
+    // They let go, and are on foot again whatever they claim
+    hold(pal, 0, 0);
+    say(pal, pal.state.x, Ride.Tow);
+    expect(pal.state.ride).toBe(Ride.Foot);
   });
 });

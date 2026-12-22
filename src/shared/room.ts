@@ -33,7 +33,7 @@ import { onDutyIndoors } from "./presence";
 import { BUS_STOPS } from "./bus_schedule";
 import { INTERIOR_DOORS } from "./interior_doors";
 import { HideSeek, Seek, SEEK_RANGE, type Hider } from "./hideseek";
-import { packDir, rideOf, rideSpec, trickOf } from "./rides";
+import { packDir, Ride, rideOf, rideSpec, TOW_REACH, trickOf } from "./rides";
 import { DISGUISE_BASE, isToyKind, type ToyAsk, type ToyEvent } from "./toys";
 import {
   BinOp,
@@ -175,6 +175,9 @@ export interface PlayerState {
   lastPosAt: number;
   /** What they are riding, from the last position we believed. */
   ride: number;
+  /** Whose ride they are behind, or 0. */
+  hitch: number;
+  lastHitchAt: number;
   /** Token-bucket movement allowance in tiles (absorbs brief network jitter bursts without allowing sustained speedhacks). */
   moveBudget: number;
   lastActiveAt: number;
@@ -1322,6 +1325,8 @@ export class TownRoomEngine {
       talkingToNpcId: 0,
       lastPosAt: now,
       ride: 0,
+      hitch: 0,
+      lastHitchAt: -Infinity,
       moveBudget: 3.0,
       lastActiveAt: now,
       lastChatAt: 0,
@@ -1786,7 +1791,7 @@ export class TownRoomEngine {
       const canSit = isOutside || this.rooms[state.roomIdx].seats.size > 0;
       const isSitting = canSit && (pflags & FLAG_SITTING) !== 0;
       const wasSitting = canSit && (state.flags & FLAG_SITTING) !== 0;
-      const ride = isOutside && !isSitting ? pride : 0;
+      const ride = !isOutside || isSitting || (pride === Ride.Tow && !this.towed(state)) ? 0 : pride;
       const spec = rideSpec(ride);
       const maxSpeed = isOutside && !isSitting ? Math.max(spec.cap, rideSpec(state.ride).cap) : rideSpec(0).cap;
       // Token-bucket headroom: refills continuously with elapsed time and absorbs bursty packet arrival after brief stalls
@@ -1884,7 +1889,7 @@ export class TownRoomEngine {
    */
   private relayToy(state: PlayerState, msg: ToyAsk, now: number): void {
     // A flight often belongs to something else that was just announced, so it has its own allowance
-    if (!isToyKind(msg.k) || msg.k === "fell" || (msg.k === "seek" && this.seek.busy) || now - (msg.k === "fly" ? state.lastFlightAt : state.lastToyAt) < TOY_INTERVAL_MS) return;
+    if (!isToyKind(msg.k) || msg.k === "fell" || (msg.k === "hitch" && this.hitch(state, msg, now)) || (msg.k === "seek" && this.seek.busy) || now - (msg.k === "fly" ? state.lastFlightAt : state.lastToyAt) < TOY_INTERVAL_MS) return;
     const inMap = (x: unknown, y: unknown): boolean =>
       typeof x === "number" && typeof y === "number" && Number.isFinite(x) && Number.isFinite(y) && Math.abs(x) < 200 && Math.abs(y) < 200;
     if (!inMap(msg.x, msg.y)) return;
@@ -2052,6 +2057,32 @@ export class TownRoomEngine {
   }
 
   private readonly booedAt = new Map<number, number>();
+
+  /** Is there still somebody to hold on to? */
+  private towed(state: PlayerState): boolean {
+    const by = state.hitch ? this.stateAt(state.hitch) : undefined;
+    return Boolean(by && by.roomId === OUTSIDE && !by.spectating && by.ride !== 0 && Math.hypot(by.x - state.x, by.y - state.y) <= TOW_REACH);
+  }
+
+  /** Taking hold of a ride, or letting go. Always the passenger's own doing. */
+  private hitch(state: PlayerState, msg: ToyAsk, now: number): true {
+    const on = msg.a !== 0;
+    if (now - state.lastHitchAt < (on ? 300 : 60) || state.spectating) return true;
+    state.lastHitchAt = now;
+    const to = on && typeof msg.to === "number" ? msg.to | 0 : 0;
+    if (!on && state.hitch === 0) return true;
+    if (on) {
+      const by = this.stateAt(to);
+      if (!by || by === state || by.roomId !== OUTSIDE || state.roomId !== OUTSIDE || by.spectating || by.ride === 0) return true;
+      if (Math.hypot(by.x - state.x, by.y - state.y) > (state.hitch === to ? TOW_REACH : 5)) return true;
+      // Nobody may end up behind themselves
+      for (let up: PlayerState | undefined = by, n = 0; up && up.ride === Ride.Tow && up.hitch !== 0; up = this.stateAt(up.hitch)) if (up.hitch === state.id || ++n > 64) return true;
+    }
+    const ev: ToyEvent = { k: "hitch", id: state.id, skin: state.skinIdx, x: Math.round(state.x * 10) / 10, y: Math.round(state.y * 10) / 10, a: !on ? 0 : state.hitch === to ? 2 : 1, to: on ? to : state.hitch };
+    state.hitch = to;
+    this.queueAoiEvent(OUTSIDE, state.x, state.y, JSON.stringify({ t: "play", ...ev } satisfies ServerJsonMsg), state.sock);
+    return true;
+  }
 
   private victimAt(id: number, roomId: string): { x: number; y: number } | null {
     const indoor = this.indoorNpcs.npcs.get(id);

@@ -431,7 +431,7 @@ async function boot(): Promise<void> {
   let portalCooldownUntil = 0;
   let pendingStation: InteriorStation | null = null;
   let myVehicle: VehicleKind =
-    !activeInterior && (savedState?.vehicle === 1 || savedState?.vehicle === 2 || savedState?.vehicle === 3)
+    !activeInterior && savedState?.vehicle && Number.isInteger(savedState.vehicle) && savedState.vehicle > 0 && savedState.vehicle < RIDE_COUNT
       ? (savedState.vehicle as VehicleKind)
       : 0;
   let boostUntil = 0;
@@ -544,9 +544,27 @@ async function boot(): Promise<void> {
     } catch {}
   }
 
+  /** Behind a friend on a ride, or off again. */
+  function climbOn(): boolean {
+    if (activeInterior || transport.isActive() || busSystem.isRiding()) return false;
+    if (riding.towed) {
+      riding.letGo();
+      return true;
+    }
+    const by = riding.offer();
+    if (by) riding.takeHold(by.id, performance.now());
+    return by !== null;
+  }
+
+  const nextRide = (): VehicleKind => (myVehicle >= RIDE_COUNT - 1 ? 0 : myVehicle + 1) as VehicleKind;
+
   function setVehicle(next: VehicleKind, announce = true): void {
     if (activeInterior && next !== 0) return;
     if (myVehicle === next) return;
+    if (myVehicle === Ride.Tow) {
+      riding.letGo();
+      return;
+    }
     if (player.drive.overWater && !rideSpec(next).water) {
       riding.overboard("Splash. That was not the place to get off.");
       return;
@@ -2183,7 +2201,7 @@ async function boot(): Promise<void> {
     },
     onRideCycleClick: () => {
       if (activeInterior || transport.isActive() || busSystem.isRiding()) return;
-      const next = ((myVehicle + 1) % RIDE_COUNT) as VehicleKind;
+      const next = nextRide();
       setVehicle(next, true);
     },
     onTokenChange: (tok) => {
@@ -2211,6 +2229,7 @@ async function boot(): Promise<void> {
     onTalkPromptClick: () => {
       if (dialogue.isOpen || activities?.isOpen || easterEggs.isModalOpen() || isBatch3ModalOpen()) return;
       if (mySitting) { standUp(); return; }
+      if (climbOn()) return;
       if (activeInterior && nearbyStation) interactWithStation(nearbyStation);
       else if (!activeInterior && nearbyDoor) enterBuilding(nearbyDoor.def, nearbyDoor.door);
       else if (player.nearbyTarget) interactWith(player.nearbyTarget);
@@ -2669,12 +2688,17 @@ async function boot(): Promise<void> {
       return;
     }
     if ((e.key === "b" || e.key === "B") && !activeInterior) {
-      setVehicle(((myVehicle + 1) % RIDE_COUNT) as VehicleKind, true);
+      setVehicle(nextRide(), true);
       e.preventDefault();
       return;
     }
     if ((e.key === "r" || e.key === "R") && myVehicle !== 0 && !activeInterior) {
       setVehicle(0, true);
+      e.preventDefault();
+      return;
+    }
+    if (e.key === " " && riding.towed && !activeInterior) {
+      if (!e.repeat) riding.cheer(performance.now());
       e.preventDefault();
       return;
     }
@@ -2691,6 +2715,7 @@ async function boot(): Promise<void> {
     }
     if (e.key === "e" || e.key === "E") {
       if (mySitting) { standUp(); e.preventDefault(); return; }
+      if (climbOn()) { e.preventDefault(); return; }
       if (!activeInterior && !transport.isActive() && !busSystem.isRiding()) {
         const passing = busSystem.findNearbyBus(player.x, player.y, 3.2);
         if (passing) {
@@ -3093,10 +3118,14 @@ async function boot(): Promise<void> {
       transport.shakeUntil = performance.now() + ms;
     },
     hop: (id) => toys.hop(id, performance.now()),
+    send: (ask) => net.sendToy(ask),
+    myId: () => net.myId,
+    name: () => myName,
   });
   toys.riding = riding;
   trickBtn.addEventListener("pointerdown", (e) => {
-    player.trickHeld = true;
+    if (riding.towed) riding.cheer(performance.now());
+    else player.trickHeld = true;
     trickBtn.setPointerCapture(e.pointerId);
     e.preventDefault();
   });
@@ -3193,7 +3222,7 @@ async function boot(): Promise<void> {
 
     // Tea and skewers. On a ride this is only the pace of click-to-walk: the rest is in `drive.ts`
     const hasBoost = now < boostUntil;
-    player.ride = activeInterior || mySitting || transport.isActive() || busSystem.isRiding() || editor?.enabled ? 0 : myVehicle;
+    player.ride = activeInterior || mySitting || transport.isActive() || busSystem.isRiding() || editor?.enabled || riding.towed ? 0 : myVehicle;
     const boostMult = hasBoost ? (player.ride !== 0 ? 1.2 : 1.4) : 1.0;
     player.speed = (player.ride !== 0 ? rideSpec(player.ride).top : basePlayerSpeed) * boostMult;
     player.haste = hasBoost ? 1.2 : 1;
@@ -3276,7 +3305,7 @@ async function boot(): Promise<void> {
       isBatch3ModalOpen() ||
       hud.isModalOpen ||
       Boolean(minimap?.isExpanded) ||
-      (!activeInterior && (transport.isActive() || busSystem.isRiding() || toys.holdsStill()));
+      (!activeInterior && (transport.isActive() || busSystem.isRiding() || toys.holdsStill() || riding.towed));
     simAccum += dt;
     if (simAccum >= FIXED_DT) {
       // Rebuild local occupancy only at 30 Hz AND only while player is actually moving/inputting
@@ -3445,7 +3474,12 @@ async function boot(): Promise<void> {
                                                     : isSeat
                                                       ? (isCafeSeat ? "Café Chair" : "Bench")
                                                       : getNearbyPromptLabel(nearby, config);
-          if (passingBus) {
+          const lift = locked ? null : riding.offer();
+          if (riding.towed) {
+            hud.setTalkPrompt("Let go", "ride", false);
+          } else if (lift) {
+            hud.setTalkPrompt(`Get on behind ${lift.name}`, "ride", true);
+          } else if (passingBus) {
             hud.setTalkPrompt(nearbyLabel, "ride", true);
           } else if (nearbyDoor) {
             hud.setTalkPrompt(nearbyDoor.door.label, "enter", false);
@@ -3475,8 +3509,8 @@ async function boot(): Promise<void> {
     }
     player.decayVisualError(dt);
     const simAlpha = simAccum / FIXED_DT;
-    const renderX = player.prevX + (player.x - player.prevX) * simAlpha + player.visErrX;
-    const renderY = player.prevY + (player.y - player.prevY) * simAlpha + player.visErrY;
+    let renderX = player.prevX + (player.x - player.prevX) * simAlpha + player.visErrX;
+    let renderY = player.prevY + (player.y - player.prevY) * simAlpha + player.visErrY;
 
     const myTyping = hud.isTyping(now);
     if (perfOn) profiler.to(FramePhase.Net, performance.now());
@@ -3514,6 +3548,13 @@ async function boot(): Promise<void> {
       }
     }
     net.tickEntities(now, dt);
+    if (!activeInterior) {
+      const at = riding.follow(now, renderX, renderY);
+      if (at) {
+        renderX = at.x;
+        renderY = at.y;
+      }
+    }
 
     const simMs = perfOn ? performance.now() - tSim0 : 0;
     if (perfOn) profiler.to(FramePhase.Render, performance.now());
@@ -3531,7 +3572,7 @@ async function boot(): Promise<void> {
     renderOpts.buildingList = buildingList;
     renderOpts.objectList = objectList;
     riding.frame(now, dt, renderX, renderY, !activeInterior);
-    trickBtn.classList.toggle("on", player.ride !== 0);
+    trickBtn.classList.toggle("on", player.ride !== 0 || riding.towed);
     renderOpts.renderX = renderX;
     renderOpts.renderY = renderY;
     renderOpts.myName = myName;
@@ -3556,7 +3597,7 @@ async function boot(): Promise<void> {
     ro.toys = toys;
     ro.unnoticedAlpha = activeInterior ? 1 : unnoticed.alpha;
     renderOpts.mySkinIdx = lookIdx();
-    renderOpts.myVehicle = activeInterior ? 0 : myVehicle;
+    renderOpts.myVehicle = activeInterior ? 0 : riding.drawnRide;
     renderOpts.myTyping = myTyping;
     renderOpts.mySitting = mySitting;
     renderOpts.dialogueOpen =

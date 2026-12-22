@@ -10,7 +10,7 @@ from pathlib import Path
 
 from PIL import Image
 
-from draw_toys import INK, Pad, RED, RED_D, RED_L, WOOD, WOOD_D
+from draw_toys import INK, Pad, PLUM, PLUM_D, PLUM_L, RED, RED_D, RED_L, WOOD, WOOD_D
 
 OUT = Path(__file__).resolve().parent.parent / "public" / "content" / "sprites" / "rides"
 W, H = 64, 56
@@ -210,7 +210,24 @@ def orb(face: str, front: bool, f: int) -> Pad:
     return p
 
 
-RIDES = {"broom": broom, "scooter": scooter, "orb": orb}
+# ── A cushion on a rope, for everybody behind ──
+
+
+def cushion(face: str, front: bool, f: int) -> Pad:
+    p = Pad(W, H)
+    if front:
+        # Front edge, puffed up
+        for x in range(-9, 10):
+            p.box(32 + x, 40 + (abs(x) > 7), 1, 2 if abs(x) < 8 else 1, PLUM_D)
+        return p
+    p.oval(32, 38, 12, 4.6, lambda u, v: PLUM_L if v < -0.45 else PLUM_D if v > 0.5 else PLUM)
+    p.box(31, 37, 3, 1, GOLD)
+    for s in (-1, 1):
+        p.box(32 + s * 12, 38 + (f if s > 0 else 1 - f), 2, 3, GOLD)
+    return p
+
+
+RIDES = {"broom": broom, "scooter": scooter, "orb": orb, "cushion": cushion}
 
 
 def sheet(paint) -> Image.Image:

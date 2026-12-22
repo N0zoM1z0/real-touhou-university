@@ -5,7 +5,8 @@
 import type { TownGrid } from "../shared/grid";
 import type { VehicleKind } from "../shared/protocol";
 import { Ride, rideSpec, TRICK_BOOST, TRICK_STALL } from "../shared/rides";
-import { Flight } from "../shared/toys";
+import { Flight, type ToyAsk, type ToyEvent } from "../shared/toys";
+import { Convoy, type Head } from "./convoy";
 import { DriveEvent, TILT } from "./drive";
 import type { RemoteEntity } from "./net";
 import type { LocalPlayer } from "./player";
@@ -25,9 +26,13 @@ export interface RidingHost {
   toast(text: string, ms?: number): void;
   shake(px: number, ms: number): void;
   hop(id: number): void;
+  send(ask: ToyAsk): void;
+  myId(): number;
+  name(): string;
 }
 
 const OUCH = ["Hey! Watch it!", "There's a bell for that!", "My tea!", "Keine is going to hear about this.", "This is a footpath!", "…Did that have a licence plate?", "Slow DOWN!", "I felt the wind of that."];
+const CHEERS = ["Wheee!", "Faster!", "Again! Again!", "I regret nothing!", "Is this safe? Never mind!", "Choo choo!"];
 const PINBALL = ["Ow! I'm not a bumper!", "Boing yourself!", "Do I look like a wall?", "How many points was that?", "TILT!"];
 
 export class Riding {
@@ -35,6 +40,14 @@ export class Riding {
   private readonly sound = new RideSound();
   private readonly shouted = new Map<number, number>();
   private readonly hinted = new Set<number>();
+  readonly convoy = new Convoy();
+  /** While we are holding on to somebody. */
+  private joinedAt = 0;
+  private joinedFrom = { x: 0, y: 0 };
+  private saidAt = 0;
+  private saidTo = 0;
+  private lostAt = 0;
+  private cheeredAt = 0;
 
   constructor(private readonly host: RidingHost) {
     this.fx = new RideFx(pixelArt, (x, y) => host.grid.isWater(x, y));
@@ -44,6 +57,7 @@ export class Riding {
 
   /** Flags for the wire. */
   get trick(): number {
+    if (this.towed) return 0;
     const d = this.host.player.drive;
     return (d.boost > 0.05 && d.speed > 5 ? TRICK_BOOST : 0) | (d.stall > 0 ? TRICK_STALL : 0);
   }
@@ -60,6 +74,162 @@ export class Riding {
     if (ride === 0 || this.hinted.has(ride)) return;
     this.hinted.add(ride);
     this.host.toast(rideSpec(ride).hint, 5200);
+  }
+
+  // ── Holding on to somebody ──
+
+  get towed(): boolean {
+    return this.host.ride() === Ride.Tow;
+  }
+
+  /** Somebody on a ride, close enough to climb on behind. */
+  offer(): { id: number; name: string } | null {
+    if (this.towed) return null;
+    const { player } = this.host;
+    let best: { id: number; name: string } | null = null;
+    let bestD = 2.2;
+    for (const e of this.host.entities().values()) {
+      if (e.isNpc || e.vehicle === 0 || this.convoy.root(e.id) === 0) continue;
+      const d = Math.hypot(e.x - player.x, e.y - player.y);
+      if (d < bestD) {
+        bestD = d;
+        best = e;
+      }
+    }
+    return best;
+  }
+
+  takeHold(id: number, now: number): void {
+    const { host } = this;
+    if (host.player.drive.overWater) return;
+    const root = this.convoy.root(id);
+    const to = this.convoy.tail(root);
+    host.player.snapTo(host.player.x, host.player.y);
+    this.joinedFrom = { x: host.player.x, y: host.player.y };
+    this.joinedAt = this.lostAt = now;
+    host.setRide(Ride.Tow);
+    this.convoy.link(0, to, now);
+    this.tell(to, 1, now);
+    playSfx("bike");
+    host.toast(`On behind ${host.entities().get(root)?.name ?? "them"}. Space to cheer, R to let go.`, 4200);
+  }
+
+  private tell(to: number, a: number, now: number): void {
+    this.saidAt = now;
+    this.saidTo = to;
+    this.host.send({ k: "hitch", x: this.host.player.x, y: this.host.player.y, a, to });
+  }
+
+  /** Off, wherever that happens to be. */
+  letGo(why = ""): void {
+    const { player, grid } = this.host;
+    this.convoy.unlink(0);
+    this.host.send({ k: "hitch", x: player.x, y: player.y, a: 0 });
+    if (grid.isWater(player.x, player.y) && !grid.isWalkable(player.x, player.y)) {
+      this.overboard(why || "Splash. That was not the place to let go.");
+      return;
+    }
+    const at = grid.isWalkable(player.x, player.y) ? player : (grid.findNearestWalkable(player.x, player.y, 6) ?? player);
+    const { x, y } = player;
+    player.snapTo(at.x, at.y);
+    player.visErrX = x - player.x;
+    player.visErrY = y - player.y;
+    this.host.setRide(0);
+    if (why) this.host.toast(why, 3000);
+  }
+
+  cheer(now: number): void {
+    if (now - this.cheeredAt < 1200) return;
+    this.cheeredAt = now;
+    const { player } = this.host;
+    player.chatText = CHEERS[Math.floor(now / 1200) % CHEERS.length]!;
+    player.chatUntil = now + 1500;
+    this.host.hop(0);
+    this.host.send({ k: "hop", x: player.x, y: player.y });
+    playSfx("boing");
+  }
+
+  onHitch(ev: ToyEvent, now: number): void {
+    const mine = this.host.myId();
+    const to = ev.to === mine ? 0 : (ev.to ?? 0);
+    if (!ev.a) {
+      this.convoy.unlink(ev.id);
+      return;
+    }
+    const before = this.convoy.train(0).includes(ev.id);
+    this.convoy.link(ev.id, to, now);
+    if (before || ev.a !== 1 || this.convoy.root(ev.id) !== 0) return;
+    const n = this.convoy.train(0).length + 1;
+    const name = this.host.entities().get(ev.id)?.name ?? "Somebody";
+    this.host.toast(n >= 3 ? `${name} hooks on. That is a train now, with ${n} behind you.` : `${name} is on behind you.`, 3600);
+    playSfx("bike");
+  }
+
+  /**
+   * After everybody has been put where the network says. Passengers go behind whoever they hold on to; if that is us,
+   * the answer is where we are.
+   */
+  follow(now: number, x: number, y: number): { x: number; y: number } | null {
+    const { player } = this.host;
+    const entities = this.host.entities();
+    const mine = this.host.ride();
+    const head = (id: number): Head | null => {
+      if (id === 0) return { x, y, dir: player.dir, ride: mine };
+      const e = entities.get(id);
+      return e && !e.sitting ? { x: e.x, y: e.y, dir: e.dir, ride: e.vehicle } : null;
+    };
+    const riders: number[] = mine !== 0 ? [0] : [];
+    for (const e of entities.values()) if (!e.sitting && e.vehicle !== 0) riders.push(e.id);
+    this.convoy.update(now, head, riders);
+    let me: { x: number; y: number } | null = null;
+    for (const p of this.convoy.places) {
+      const lead = p.root === 0 ? player : entities.get(p.root);
+      const moving = Boolean(lead?.moving);
+      if (p.id === 0) {
+        const u = Math.min(1, (now - this.joinedAt) / 280);
+        me = { x: this.joinedFrom.x + (p.x - this.joinedFrom.x) * u, y: this.joinedFrom.y + (p.y - this.joinedFrom.y) * u };
+        player.dir = p.dir;
+        player.moving = moving;
+        this.seat = p.ride;
+        continue;
+      }
+      const e = entities.get(p.id)!;
+      e.x = p.x;
+      e.y = p.y;
+      e.dir = p.dir;
+      e.vehicle = p.ride;
+      e.moving = moving;
+    }
+    if (mine !== Ride.Tow) {
+      if (this.convoy.aheadOf(0) !== null) {
+        // Something else took us off
+        this.convoy.unlink(0);
+        this.host.send({ k: "hitch", x: player.x, y: player.y, a: 0 });
+      }
+      return null;
+    }
+    player.path.length = 0;
+    player.pending = null;
+    if (!me) {
+      if (now - this.lostAt > 500) this.letGo("End of the line.");
+      return null;
+    }
+    this.lostAt = now;
+    player.x = player.prevX = me.x;
+    player.y = player.prevY = me.y;
+    player.fromX = player.toX = Math.round(me.x);
+    player.fromY = player.toY = Math.round(me.y);
+    player.visErrX = player.visErrY = 0;
+    const to = this.convoy.aheadOf(0)!;
+    if (to !== this.saidTo) this.tell(to, 1, now);
+    else if (now - this.saidAt > 4000) this.tell(to, 2, now);
+    return me;
+  }
+
+  /** How we are drawn: behind the rider, or on a cushion. */
+  seat: VehicleKind = Ride.Tow;
+  get drawnRide(): VehicleKind {
+    return this.towed ? this.seat : this.host.ride();
   }
 
   private happened(events: readonly DriveEvent[]): void {
@@ -159,14 +329,21 @@ export class Riding {
     if (this.shouted.size > 40) this.shouted.clear();
   }
 
+  collect(board: Parameters<RideFx["collect"]>[0], myX: number, myY: number): void {
+    for (const p of this.convoy.places) if (p.ride === Ride.Tow) this.fx.rope(board, p.fx, p.fy, p.id === 0 ? myX : p.x, p.id === 0 ? myY : p.y);
+    this.fx.collect(board);
+    this.fx.gauge(board, myX, myY, this.ride, this.charge);
+  }
+
   frame(now: number, dt: number, renderX: number, renderY: number, outdoors: boolean): void {
     const { player } = this.host;
     if (outdoors) {
       const away = this.host.transport.isActive();
-      this.fx.track(now, dt, 0, renderX, renderY, player.dir, away ? 0 : this.host.ride(), this.trick);
+      this.fx.track(now, dt, 0, renderX, renderY, player.dir, away ? 0 : this.drawnRide, this.trick);
       for (const e of this.host.entities().values()) if (!e.sitting) this.fx.track(now, dt, e.id, e.x, e.y, e.dir, e.vehicle, e.trick);
     }
     this.fx.tick(now, dt);
-    this.sound.set(outdoors ? this.host.ride() : 0, outdoors ? this.fx.speedOf(0) : 0, now);
+    const lead = this.towed ? this.convoy.root(0) : 0;
+    this.sound.set(!outdoors ? 0 : lead === 0 ? this.host.ride() : (this.host.entities().get(lead)?.vehicle ?? 0), outdoors ? this.fx.speedOf(0) : 0, now);
   }
 }
