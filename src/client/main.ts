@@ -1,3 +1,4 @@
+import { formatCampusTime } from "../shared/campus_clock";
 import { DISGUISE_BASE, Flight } from "../shared/toys";
 import { ToyBox } from "./toys";
 import { clickThroughPerch, perchOf } from "./habits";
@@ -2685,7 +2686,8 @@ async function boot(): Promise<void> {
       return;
     }
     if (e.key === "x" || e.key === "X") {
-      if (!e.repeat) toys.use(performance.now());
+      if (e.shiftKey) toys.letGo();
+      else if (!e.repeat) toys.use(performance.now());
       e.preventDefault();
       return;
     }
@@ -3020,13 +3022,50 @@ async function boot(): Promise<void> {
       if (alarm) b.className = "no";
       toySlip.append(b);
     },
-    button: (label) => {
+    button: (label, toy, ready) => {
       toyBtn.classList.toggle("on", label !== null);
+      toyBtn.classList.toggle("toy", toy);
+      toyBtn.classList.toggle("wait", !ready);
       if (label) toyBtn.firstChild!.textContent = label;
     },
+    mySkin: () => Math.max(0, mySkinIdx),
+    isFree: (x, y) => grid.isWalkable(x, y) && !grid.isBlocked(x, y, net.myId),
+    stopTime: () => easterEggs.triggerTimeStop(player.x, player.y - 1.87, performance.now()),
+    hurry: (ms, label) => {
+      boostUntil = Math.max(boostUntil, performance.now() + ms);
+      boostLabel = label;
+    },
+    thing: () => {
+      let best: string | null = null;
+      let bestD = 5;
+      for (const e of worldEntities) {
+        const d = Math.hypot(e.x - player.x, e.y - player.y);
+        const name = e.interactPreset ? config.interactPresets?.[e.interactPreset]?.speaker : undefined;
+        if (name && d < bestD) {
+          bestD = d;
+          best = name.replace(/\s*[(\uff08].*$/, "");
+        }
+      }
+      return best;
+    },
+    clockText: () => formatCampusTime(campusLife.minute),
   });
   dialogue.extraOptions.push((id) => toys.dare(id));
-  toyBtn.addEventListener("click", () => toys.use(performance.now()));
+  let toyHold = 0;
+  toyBtn.addEventListener("pointerdown", () => {
+    toyHold = window.setTimeout(() => {
+      toyHold = 0;
+      toys.letGo();
+    }, 650);
+  });
+  toyBtn.addEventListener("click", () => {
+    // Held long enough to have done its work already
+    if (toyHold === 0 && toys.umbrella) return;
+    window.clearTimeout(toyHold);
+    toys.use(performance.now());
+  });
+  // After everything the first minute needs
+  window.setTimeout(() => void toys.loadCast().catch(() => {}), 6000);
 
   const renderOpts = {
     now: 0,

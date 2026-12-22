@@ -617,6 +617,7 @@ export class Characters3DLayer {
 
       const unnoticed = isUnnoticed(r.name, r.isNpc);
       if (unnoticed && (opts.unnoticedAlpha ?? 1) < 0.4) continue;
+      if (opts.toys && opts.toys.alphaOf(r.id, now) < 0.3) continue;
       const age = (now - r.spawnedAt) / 180;
       const scale = age >= 1 ? 1 : 1 - Math.pow(1 - Math.max(0, age), 3);
       const sprite = lookSprite(skins, r.skinIdx);
@@ -624,7 +625,7 @@ export class Characters3DLayer {
         r.x,
         r.y,
         sprite,
-        r.dir,
+        opts.toys ? opts.toys.dirOf(r.id, r.dir, now) : r.dir,
         r.moving,
         r.stepParity,
         r.animTime % 1,
@@ -651,7 +652,7 @@ export class Characters3DLayer {
         renderX,
         renderY,
         mySprite,
-        local.dir,
+        opts.toys ? opts.toys.dirOf(0, local.dir, now) : local.dir,
         local.moving,
         local.stepParity,
         local.stepProgress,

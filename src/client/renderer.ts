@@ -1,5 +1,5 @@
 import { disguiseOf, lookSprite } from "../shared/toys";
-import type { ToyBox } from "./toys";
+import { STANDING, type ToyBox } from "./toys";
 import { drawFlyer } from "./transport";
 import { accessoryOf, accessoryOffset, accessorySprite, dozing, PARASOL_HEADROOM, perchOf } from "./habits";
 import { isUnnoticed } from "./unnoticed";
@@ -765,7 +765,15 @@ export class TownRenderer {
         c.name = "";
         c.headroom = thingHeadroom(sprites, c.sprite);
       }
-      if (toys) c.headroom += toys.headroom(r.id);
+      if (toys) {
+        c.headroom += toys.headroom(r.id);
+        c.dir = toys.dirOf(r.id, r.dir, now);
+        const seen = toys.alphaOf(r.id, now);
+        if (seen < 1) {
+          c.alpha *= seen;
+          c.name = "";
+        }
+      }
       c.alpha = 1;
       if (!interior && isUnnoticed(r.name, r.isNpc)) {
         c.alpha = unnoticedAlpha;
@@ -806,7 +814,8 @@ export class TownRenderer {
       lc.py = targetPxY;
       lc.bouncePx = bouncePx;
       lc.sprite = mySpritePath;
-      lc.dir = local.dir;
+      const seen = toys ? toys.alphaOf(0, now) : 1;
+      lc.dir = toys ? toys.dirOf(0, local.dir, now) : local.dir;
       lc.moving = local.moving;
       lc.parity = local.stepParity;
       lc.phase = local.stepProgress;
@@ -823,7 +832,7 @@ export class TownRenderer {
       lc.sitting = mySitting;
       lc.scale = 1;
       lc.entityId = 0;
-      lc.alpha = 1;
+      lc.alpha = seen;
       lc.distSq = 0;
     }
 
@@ -1574,6 +1583,10 @@ export class TownRenderer {
       const b = list[i]!;
       const px = (b.x + 0.5 - grid.originX) * ts;
       const py = (maxY - b.y + 0.5) * ts;
+      if (!b.ref && b.heading === STANDING) {
+        sprites.drawCharacter(ctx, b.sheet, px, py + 16 - b.z, toys.dirOf(0, b.dir, now), b.moving, Math.floor(now / 160) & 1, 0, 0, false, true);
+        continue;
+      }
       if (!b.ref) {
         drawFlyer(ctx, sprites, b.sheet, px, py, b.z, b.rot, b.heading, Dir.Down, now);
         continue;

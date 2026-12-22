@@ -70,6 +70,7 @@ No quests, no points. Friends nearby see all of it.
 - **Okuu's geyser:** stand on the vent south of the hot spring and wait for the "CAUTION!". Hold a direction on the way up and land in the bath.
 - **Don't wake Meiling:** tell her you could walk right up to her while she naps. Move only while she snores.
 - **Kogasa's umbrella:** borrow it by the shrine path and open it right behind somebody (`X`). All 28 have their own way of being startled. From the front it is an umbrella.
+- **One key, one nature:** `X` does what your character is known for, and all 28 have one. Marisa's Master Spark kicks her backwards, Yukari steps through a wall, Mokou goes up like a volcano, Alice's dolls march behind her, and nobody notices Koishi.
 - **A leaf on your head:** Mamizou's beginners' class turns you into a stone lantern, a jizo, a vending machine, a tanuki or somebody's umbrella. Residents notice, more or less.
 
 ### Small Mischief
@@ -119,7 +120,7 @@ All 28 characters feature custom 16-bit 3×4 (`96×128`) sprite sheets, distinct
 | `R` | Dismount personal ride or exit active transport |
 | `I` / Handbook | Cycle **Natural Sky** → **Scarlet Mist** → **Full Moon Night** → **Cherry Snow** |
 | `G` / `Shift+G` (or `↻` / touch long-press) | Cast **Spell-Card Firework** / Cycle between 4 Touhou patterns |
-| `X` / purple button | Use the toy you are holding: open Kogasa's umbrella, or take the leaf off |
+| `X` / button by the corner | What your character is known for. With a toy in hand: open Kogasa's umbrella, or take the leaf off (`Shift+X` or hold: send the umbrella home) |
 | `H` / HUD Handbook | Open the Student Handbook |
 | `T` / HUD clock | Open the campus timetable |
 | `P` / Handbook | Open/close **Aya's Bunbunmaru Newspaper** live viewfinder (`SPACE` to snap!) |

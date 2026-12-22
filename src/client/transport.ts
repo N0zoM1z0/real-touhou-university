@@ -894,8 +894,10 @@ export class TransportController {
     this.leg(x, y, tx, ty, style, now);
     const p = tileToPx(x, y, grid);
     this.rings.push({ px: p.px, py: p.py, age: 0, maxAge: 0.5, color: style === Flight.Geyser ? "#e0f2fe" : "#fde047" });
-    this.shakeUntil = now + 260;
-    this.shakeMag = 6;
+    if (style < Flight.Dash) {
+      this.shakeUntil = now + 260;
+      this.shakeMag = 6;
+    }
     this.updateHud();
   }
 
@@ -954,7 +956,7 @@ export class TransportController {
       this.updateHud();
       return;
     }
-    const bath = style !== Flight.Toss && Boolean(this.cb.catchFall?.(tx, ty));
+    const bath = style < Flight.Toss && Boolean(this.cb.catchFall?.(tx, ty));
     this.report.bath = bath;
     if (bath) {
       this.spawnBurst(at.px, at.py, 34, ["#e0f2fe", "#99f6e4", "#ffffff", "#5eead4"]);
@@ -985,12 +987,14 @@ export class TransportController {
     const tiles = Math.round(this.report.tiles);
     const isRecord = this.report.style === Flight.Catapult && tiles > this.bestFlightTiles;
     if (isRecord) this.bestFlightTiles = tiles;
-    this.spawnBurst(at.px, at.py, 26, ["#fef08a", "#f9a8d4", "#7dd3fc", "#ffffff"]);
-    this.rings.push({ px: at.px, py: at.py, age: 0, maxAge: 0.65, color: "#fde047" });
-    this.rings.push({ px: at.px, py: at.py, age: 0.1, maxAge: 0.75, color: "#f472b6" });
-    this.shakeUntil = now + 200;
-    this.shakeMag = 5.5;
-    playSfx("land");
+    if (this.report.style < Flight.Dash) {
+      this.spawnBurst(at.px, at.py, 26, ["#fef08a", "#f9a8d4", "#7dd3fc", "#ffffff"]);
+      this.rings.push({ px: at.px, py: at.py, age: 0, maxAge: 0.65, color: "#fde047" });
+      this.rings.push({ px: at.px, py: at.py, age: 0.1, maxAge: 0.75, color: "#f472b6" });
+      this.shakeUntil = now + 200;
+      this.shakeMag = 5.5;
+      playSfx("land");
+    } else playSfx("step");
     this.mode = "idle";
     this.keysHeld.clear();
     this.hudBar.style.display = "none";
@@ -1105,7 +1109,7 @@ export class TransportController {
   }
 
   private updateHud(): void {
-    if (this.mode === "idle") {
+    if (this.mode === "idle" || (this.mode === "catapult_fly" && this.report.style >= Flight.Dash)) {
       this.hudBar.style.display = "none";
       return;
     }
@@ -1137,7 +1141,7 @@ export class TransportController {
         `<b>${this.rideLine?.name ?? "Kappa Cable Car"}</b> → <span>${this.rideDestName}</span><br>` +
         `<span class="help">Enjoy the panoramic Gensokyo sky view! · Press <b>SPACE / ESC</b> to hop off early</span>`;
     } else if (this.mode === "gap_warp") {
-      this.hudBar.innerHTML = `<b>Stepping through Yukari's Boundary Gap</b> → ${this.gapDestName}...`;
+      this.hudBar.innerHTML = this.gapDestName ? `<b>Stepping through Yukari's Boundary Gap</b> → ${this.gapDestName}...` : `<b>In.</b>`;
     } else if (this.mode === "boat") {
       const dockHint = this.boatCanDock
         ? `<span class="ok">Shore nearby: press <b>E</b> to Dock!</span>`
@@ -1268,7 +1272,7 @@ export class TransportController {
         const landPx = tileToPx(this.gapToX, this.gapToY, grid);
         this.spawnBurst(landPx.px, landPx.py, 20, ["#c084fc", "#f43f5e", "#fef08a"]);
         this.rings.push({ px: landPx.px, py: landPx.py, age: 0, maxAge: 0.6, color: "#c084fc" });
-        this.cb.onArrive(this.gapToX, this.gapToY, "gap", `🌀 Emerged at ${this.gapDestName}!`);
+        this.cb.onArrive(this.gapToX, this.gapToY, "gap", this.gapDestName ? `🌀 Emerged at ${this.gapDestName}!` : undefined);
       }
     } else if (this.mode === "boat") {
       let ax = 0;
@@ -1588,7 +1592,7 @@ export class TransportController {
     if (this.mode === "catapult_fly") {
       const u = Math.min(1, (now - this.flyStartAt) / this.flyShape.durMs);
       const dst = tileToPx(this.flyToX, this.flyToY, grid);
-      if (this.flyIntoGap < 0) {
+      if (this.flyIntoGap < 0 && this.report.style < Flight.Dash) {
         ctx.strokeStyle = "rgba(254, 240, 138, 0.55)";
         ctx.lineWidth = 1.5;
         ctx.beginPath();

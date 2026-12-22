@@ -12,6 +12,7 @@ import type { DialogueOption } from "./dialogue";
 import { napping } from "./habits";
 import type { RemoteEntity } from "./net";
 import { playSfx } from "./sfx";
+import type { SelfMoves, Signature, Stage } from "./signatures";
 import type { SpriteBank, SpriteRef } from "./sprites";
 import type { FlightReport, TransportController } from "./transport";
 
@@ -45,7 +46,15 @@ export interface ToyHost {
   dialogue(speaker: string, text: string, options: DialogueOption[]): void;
   fireworks(x: number, y: number, style: number): void;
   shake(px: number, ms: number): void;
-  button(label: string | null): void;
+  button(label: string | null, toy: boolean, ready: boolean): void;
+  /** Whose nature we have. */
+  mySkin(): number;
+  isFree(x: number, y: number): boolean;
+  stopTime(): void;
+  hurry(ms: number, label: string): void;
+  /** Name of the nearest thing with a name. */
+  thing(): string | null;
+  clockText(): string;
   /** A slip of paper at the foot of the screen, for as long as it matters. */
   slip(text: string | null, alarm?: boolean): void;
 }
@@ -74,11 +83,19 @@ export interface Billboard {
   h: number;
   rot: number;
   alpha: number;
-  /** Which way a flyer is going, in screen radians. */
+  /** Which way a flyer is going, in screen radians, or `STANDING`. */
   heading: number;
+  dir: Dir;
+  moving: boolean;
 }
 
+/** On their feet: a copy of somebody rather than somebody in the air. */
+export const STANDING = 99;
+
 type Lines = typeof import("./toy_lines");
+type Cast = Readonly<Record<string, Signature>>;
+const MAX_BOARDS = 220;
+const MAX_FX = 24;
 
 let puffRef: SpriteRef | null = null;
 let jetRef: SpriteRef | null = null;
@@ -131,6 +148,16 @@ export class ToyBox {
   private readonly boards: Billboard[] = [];
   private boardCount = 0;
   private lines: Lines | null = null;
+  private cast: Cast | null = null;
+  private castLoading: Promise<Cast> | null = null;
+  private sprites: SpriteBank | null = null;
+  private myX = 0;
+  private myY = 0;
+  private readonly fx: Array<{ at: number; ms: number; draw: Parameters<Stage["fx"]>[1] }> = [];
+  private readonly fades = new Map<number, { until: number; alpha: number }>();
+  private readonly floats = new Map<number, { at: number; ms: number; px: number }>();
+  private readonly spins = new Map<number, number>();
+  private readyAt = 0;
   private lastBlow = -1;
   private lastWarn = -1;
   private lastBooAt = -Infinity;
@@ -170,6 +197,9 @@ export class ToyBox {
       case "poof":
         this.poof(ev.x, ev.y, now);
         break;
+      case "sig":
+        this.perform(ev.id, ev.skin, ev.x, ev.y, ev.a ?? 0, now);
+        break;
       case "boo":
         this.brollies.set(ev.id, now);
         if (ev.to) this.startle(ev.to, now);
@@ -183,6 +213,43 @@ export class ToyBox {
   }
 
   hopPx(id: number, now: number): number {
+    return this.jumpPx(id, now) + (this.floats.size > 0 ? this.floatPx(id, now) : 0);
+  }
+
+  private floatPx(id: number, now: number): number {
+    const f = this.floats.get(id);
+    if (!f) return 0;
+    const u = (now - f.at) / f.ms;
+    if (u >= 1) {
+      this.floats.delete(id);
+      return 0;
+    }
+    return f.px * Math.min(1, u * 5, (1 - u) * 5) + Math.sin(now * 0.005) * 2 * Math.min(1, u * 5, (1 - u) * 5);
+  }
+
+  /** How solid somebody looks. */
+  alphaOf(id: number, now: number): number {
+    const f = this.fades.get(id);
+    if (!f) return 1;
+    if (now >= f.until) {
+      this.fades.delete(id);
+      return 1;
+    }
+    // One can always just about see oneself
+    return id === 0 ? Math.max(0.35, f.alpha) : f.alpha;
+  }
+
+  dirOf(id: number, dir: Dir, now: number): Dir {
+    const until = this.spins.get(id);
+    if (until === undefined) return dir;
+    if (now >= until) {
+      this.spins.delete(id);
+      return dir;
+    }
+    return TWIRL[Math.floor(now / 70) % 4]!;
+  }
+
+  private jumpPx(id: number, now: number): number {
     const at = this.hops.get(id);
     if (at === undefined) return 0;
     const u = (now - at) / HOP_MS;
@@ -259,6 +326,136 @@ export class ToyBox {
         seen.chatUntil = now + 2600;
       });
     }
+  }
+
+  // ── One key, one nature ──
+
+  /** Fetched when the browser has nothing better to do, or on first sight. */
+  loadCast(): Promise<Cast> {
+    return (this.castLoading ??= import("./signatures").then((m) => (this.cast = m.SIGNATURES)));
+  }
+
+  private perform(id: number, skin: number, x: number, y: number, a: number, now: number): void {
+    const who = this.host.skins[skin % this.host.skins.length];
+    if (!who || skin >= DISGUISE_BASE) return;
+    void this.loadCast().then((cast) => cast[who.id]?.show(this.stage(id, who.sprite, x, y, (a & 3) as Dir, a >> 2, now))).catch(() => {});
+  }
+
+  private stage(id: number, sheet: string, x: number, y: number, dir: Dir, seed: number, now: number): Stage {
+    const stand = { x, y };
+    return {
+      id, x, y, dir, seed, sheet,
+      fx: (ms, draw) => {
+        if (this.fx.length >= MAX_FX) this.fx.shift();
+        this.fx.push({ at: now, ms, draw });
+      },
+      at: () => {
+        const e = id ? this.host.entities().get(id) : null;
+        if (!id || e) {
+          stand.x = e ? e.x : this.myX;
+          stand.y = e ? e.y : this.myY;
+        }
+        return stand;
+      },
+      person: (_put, who, px, py, z, rot = 0) => {
+        const e = id ? this.host.entities().get(id) : null;
+        this.board(null, who, px, py, z, 32, 32, rot, 1, STANDING);
+        const b = this.boards[this.boardCount - 1]!;
+        b.dir = e ? e.dir : this.host.me.dir;
+        b.moving = e ? e.moving : this.host.me.moving;
+      },
+      prop: (path) => this.sprites?.get(path) ?? null,
+      fade: (ms, alpha) => void this.fades.set(id, { until: now + ms, alpha }),
+      float: (ms, px) => void this.floats.set(id, { at: now, ms, px }),
+      spin: (ms) => void this.spins.set(id, now + ms),
+      react: (radius, max, lines, hop) => {
+        let n = 0;
+        for (const e of this.host.entities().values()) {
+          if (n >= max) break;
+          if (!e.isNpc || e.sitting || e.talking || e.id === id || Math.hypot(e.x - x, e.y - y) > radius) continue;
+          n++;
+          if (hop) this.hops.set(e.id, now + n * 60);
+          if (now < e.chatUntil && e.chatText) continue;
+          e.chatText = lines[(seed + e.id) % lines.length]!;
+          e.chatUntil = now + 3200 + n * 200;
+        }
+      },
+    };
+  }
+
+  private moves(now: number): SelfMoves {
+    const { host } = this;
+    const { me, transport, grid } = host;
+    const step: Record<number, [number, number]> = { [Dir.Down]: [0, -1], [Dir.Up]: [0, 1], [Dir.Left]: [-1, 0], [Dir.Right]: [1, 0] };
+    const x = Math.round(me.x);
+    const y = Math.round(me.y);
+    const far = (n: number, sign: number): { x: number; y: number } | null => {
+      const [dx, dy] = step[me.dir]!;
+      for (let i = n; i > 0; i--) {
+        const p = { x: x + dx * i * sign, y: y + dy * i * sign };
+        if (host.isFree(p.x, p.y)) return p;
+      }
+      return null;
+    };
+    const go = (n: number, style: Flight, sign: number): boolean => {
+      const p = far(n, sign);
+      if (p) transport.throwPlayer(style, me.x, me.y, p.x, p.y, grid, now);
+      return p !== null;
+    };
+    const near = (reach: number): RemoteEntity | null => {
+      let best: RemoteEntity | null = null;
+      for (const e of host.entities().values()) {
+        const d = Math.hypot(e.x - me.x, e.y - me.y);
+        if (e.isNpc && !e.sitting && d < reach) {
+          reach = d;
+          best = e;
+        }
+      }
+      return best;
+    };
+    return {
+      go: (n, style) => go(n, style, 1),
+      back: (n, style) => go(n, style, -1),
+      pounce: (reach) => {
+        const e = near(reach);
+        const spot = e && [[0, -1], [1, 0], [-1, 0], [0, 1]].map(([dx, dy]) => ({ x: Math.round(e.x) + dx!, y: Math.round(e.y) + dy! })).find((p) => host.isFree(p.x, p.y));
+        if (spot) transport.throwPlayer(Flight.Leap, me.x, me.y, spot.x, spot.y, grid, now);
+        return Boolean(spot);
+      },
+      rise: () => transport.throwPlayer(Flight.Rise, me.x, me.y, x, y, grid, now),
+      blink: (n) => {
+        const p = far(n, 1);
+        if (p) transport.startGapWarp(me.x, me.y, { name: "", dropX: p.x, dropY: p.y }, now);
+        return p !== null;
+      },
+      stopTime: () => host.stopTime(),
+      hurry: (ms, label) => host.hurry(ms, label),
+      toast: (text) => host.toast(text, 4200),
+      who: () => near(6)?.name ?? null,
+      what: () => host.thing(),
+      clock: () => host.clockText(),
+    };
+  }
+
+  private signature(now: number): void {
+    if (now < this.readyAt || !this.host.free()) return;
+    const skin = this.host.mySkin();
+    const who = this.host.skins[skin % this.host.skins.length];
+    if (!who) return;
+    this.readyAt = now + 800;
+    void this.loadCast().then((cast) => {
+      const sig = cast[who.id];
+      if (!sig || !this.host.free()) return;
+      const at = performance.now();
+      const { me } = this.host;
+      const seed = Math.floor(Math.random() * 64);
+      this.readyAt = at + sig.cooldown;
+      this.host.settle();
+      this.host.send({ k: "sig", x: me.x, y: me.y, a: me.dir | (seed << 2) });
+      playSfx("spell");
+      sig.show(this.stage(0, who.sprite, me.x, me.y, me.dir, seed, at));
+      sig.act?.(this.moves(at), seed);
+    }).catch(() => {});
   }
 
   // ── The leaf ──
@@ -402,7 +599,7 @@ export class ToyBox {
         [
           this.umbrella
             ? { prompt: "Put it back", answer: "", onSelect: () => { this.umbrella = false; this.host.toast("It pretends to be asleep.", 2200); } }
-            : { prompt: "Borrow it", answer: "", onSelect: () => { this.umbrella = true; this.withLines(() => {}); this.host.toast("Get right behind somebody and press X. From the front it is only an umbrella.", 4600); } },
+            : { prompt: "Borrow it", answer: "", onSelect: () => { this.umbrella = true; this.withLines(() => {}); this.host.toast("Get right behind somebody and press X. From the front it is only an umbrella. Shift+X sends it home.", 5200); } },
           { prompt: "Whose is it?", answer: "Kogasa Tatara's. She *is* it, more or less. She lives on being a surprise and has not eaten since Tuesday." },
         ]
       );
@@ -432,11 +629,20 @@ export class ToyBox {
       this.wear(-1, now);
       return true;
     }
-    if (this.umbrella && this.host.free()) {
-      this.boo(now);
+    if (this.umbrella) {
+      if (this.host.free()) this.boo(now);
       return true;
     }
-    return false;
+    this.signature(now);
+    return true;
+  }
+
+  /** Shift+X, or holding the button. */
+  letGo(): void {
+    if (this.umbrella) {
+      this.umbrella = false;
+      this.host.toast("The umbrella hops home by itself. On one leg, obviously.", 2800);
+    }
   }
 
   landed(f: FlightReport, bath: boolean): void {
@@ -463,15 +669,22 @@ export class ToyBox {
     const c = this.creep;
     const slip = c && !this.host.transport.isActive() ? (c.awake ? "She is awake. Do not move." : "z z z  Meiling is asleep. Go.") : null;
     if (slip !== this.lastSlip) this.host.slip((this.lastSlip = slip), Boolean(c?.awake));
-    const label = this.look >= 0 ? "Leaf off" : this.umbrella && outdoors ? "Boo!" : null;
-    if (label !== this.lastButton) this.host.button((this.lastButton = label));
+    for (let i = this.fx.length - 1; i >= 0; i--) if (now - this.fx[i]!.at >= this.fx[i]!.ms) this.fx.splice(i, 1);
+    const toy = this.look >= 0 ? "Leaf off" : this.umbrella && outdoors ? "Boo!" : null;
+    const label = toy ?? (outdoors && this.cast ? (this.cast[this.host.skins[this.host.mySkin()]?.id ?? ""]?.name ?? null) : null);
+    const ready = toy !== null || now >= this.readyAt;
+    const key = `${label}|${ready}`;
+    if (key !== this.lastButton) {
+      this.lastButton = key;
+      this.host.button(label, toy !== null, ready);
+    }
   }
 
   // ── Pictures ──
 
   private board(ref: SpriteRef | null, sheet: string, x: number, y: number, z: number, w: number, h: number, rot = 0, alpha = 1, heading = 0): void {
-    if (this.boardCount >= 48) return;
-    const b = (this.boards[this.boardCount] ??= { ref: null, sheet: "", x: 0, y: 0, z: 0, w: 0, h: 0, rot: 0, alpha: 1, heading: 0 });
+    if (this.boardCount >= MAX_BOARDS) return;
+    const b = (this.boards[this.boardCount] ??= { ref: null, sheet: "", x: 0, y: 0, z: 0, w: 0, h: 0, rot: 0, alpha: 1, heading: 0, dir: Dir.Down, moving: false });
     this.boardCount++;
     b.ref = ref;
     b.sheet = sheet;
@@ -485,9 +698,21 @@ export class ToyBox {
     b.heading = heading;
   }
 
+  private readonly put: Parameters<Parameters<Stage["fx"]>[1]>[2] = (ref, x, y, z, w, h, rot = 0, alpha = 1) => {
+    if (w > 0.5 && h > 0.5 && alpha > 0.02) this.board(ref, "", x, y, z, w, h, rot, alpha);
+  };
+
   /** Everything the toys add to the world this frame; the first `count` entries of `list` are valid. */
   collect(now: number, myX: number, myY: number, sprites: SpriteBank): { list: ReadonlyArray<Billboard>; count: number } {
     this.boardCount = 0;
+    this.sprites = sprites;
+    this.myX = this.host.transport.isActive() ? (this.host.transport.getCameraTarget()?.x ?? myX) : myX;
+    this.myY = this.host.transport.isActive() ? (this.host.transport.getCameraTarget()?.y ?? myY) : myY;
+    for (const f of this.fx) {
+      const sec = (now - f.at) / 1000;
+      const u = (sec * 1000) / f.ms;
+      if (u >= 0 && u < 1) f.draw(u, sec, this.put);
+    }
     for (const f of this.aloft) {
       const u = Math.max(0, Math.min(1, (now - f.at) / f.shape.durMs));
       this.board(null, lookSprite(this.host.skins, f.skin), f.x + (f.tx - f.x) * u, f.y + (f.ty - f.y) * u, flightZ(f.shape, u), 32, 32, u * f.shape.spin, 1, Math.atan2(f.y - f.ty, f.tx - f.x));
@@ -533,6 +758,8 @@ export class ToyBox {
     }
   }
 }
+
+const TWIRL: readonly Dir[] = [Dir.Down, Dir.Left, Dir.Up, Dir.Right];
 
 /** `dx, dy` runs from the victim to the prankster. */
 export function isBehind(dx: number, dy: number, dir: Dir): boolean {

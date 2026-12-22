@@ -3,8 +3,8 @@
  * The server relays it to whoever is near; every browser draws it for itself. It never moves anybody.
  */
 
-/** A flight, a hop, fireworks, a fright, a puff of smoke. */
-export const TOY_KINDS = ["fly", "hop", "spell", "boo", "poof"] as const;
+/** A flight, a hop, fireworks, a fright, a puff of smoke, and what somebody is known for. */
+export const TOY_KINDS = ["fly", "hop", "spell", "boo", "poof", "sig"] as const;
 export type ToyKind = (typeof TOY_KINDS)[number];
 
 /** What a player asks for. */
@@ -15,7 +15,7 @@ export interface ToyAsk {
   y: number;
   tx?: number;
   ty?: number;
-  /** Flight style and flags, or which fireworks. */
+  /** Flight style and flags, which fireworks, or facing (2 bits) and a seed (6 bits). */
   a?: number;
   /** Who got the fright. */
   to?: number;
@@ -39,6 +39,13 @@ export const enum Flight {
   Kick = 2,
   /** Tossed ashore, or sliding off a roof. */
   Toss = 3,
+  /** Along the ground, too fast to see. */
+  Dash = 4,
+  Leap = 5,
+  /** Up, and down on the same spot. */
+  Rise = 6,
+  /** On ice, turning. */
+  Slip = 7,
 }
 /** Flags on top of the style: the end of the arc that is not on the ground. */
 export const FROM_GAP = 16;
@@ -69,6 +76,14 @@ export function flightShape(a: number, dist: number): FlightShape {
       return { durMs: 560 + dist * 34, peak: 60 + dist * 5, spin: Math.PI * 6, z0, z1 };
     case Flight.Toss:
       return { durMs: 480 + dist * 40, peak: 34 + dist * 6, spin: Math.PI * 2, z0, z1 };
+    case Flight.Dash:
+      return { durMs: 130 + dist * 48, peak: 3, spin: 0, z0, z1 };
+    case Flight.Leap:
+      return { durMs: 420 + dist * 60, peak: 44 + dist * 8, spin: 0, z0, z1 };
+    case Flight.Rise:
+      return { durMs: 1700, peak: 130, spin: 0, z0, z1 };
+    case Flight.Slip:
+      return { durMs: 300 + dist * 130, peak: 1, spin: Math.PI * 4, z0, z1 };
     default:
       return { durMs: Math.max(850, Math.min(1850, 620 + dist * 38)), peak: Math.min(240, 88 + dist * 4.6), spin: Math.PI * 4.5, z0, z1 };
   }

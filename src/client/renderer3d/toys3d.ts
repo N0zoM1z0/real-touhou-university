@@ -2,8 +2,8 @@
 import * as THREE from "three";
 import { Dir } from "../../shared/protocol";
 import type { SpriteBank } from "../sprites";
-import type { ToyBox } from "../toys";
-import { TILE_PX, tileToWorldX, tileToWorldZ } from "./coords";
+import { STANDING, type ToyBox } from "../toys";
+import { cameraRelativeDir, TILE_PX, tileToWorldX, tileToWorldZ } from "./coords";
 import type { TextureBridge3D } from "./textures3d";
 
 interface Slot {
@@ -32,10 +32,11 @@ export class Toys3DLayer {
         used++;
         slot.mesh.visible = true;
         slot.mesh.material = this.textures.getLitAtlasMaterial(ref.img, "char");
-        const key = `${b.sheet}:${ref.sx}:${ref.sy}:${ref.w}:${ref.h}`;
+        const pose = person && b.heading === STANDING ? cameraRelativeDir(b.dir, yaw) : Dir.Down;
+        const key = `${pose}:${b.sheet}:${ref.sx}:${ref.sy}:${ref.w}:${ref.h}`;
         if (slot.key !== key) {
           slot.key = key;
-          if (person) this.textures.applyCharFrameUV(slot.geo, ref, 1, Dir.Down);
+          if (person) this.textures.applyCharFrameUV(slot.geo, ref, 1, pose);
           else this.textures.applySpriteRefUV(slot.geo, ref);
         }
         slot.mesh.position.set(tileToWorldX(b.x), 0.1 + b.z / TILE_PX, tileToWorldZ(b.y) + 0.05 + i * 0.002);

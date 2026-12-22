@@ -83,6 +83,7 @@ export const AOI_MIN_RADIUS = 8;
 const AOI_HYSTERESIS = 2;
 /** Toys: how often one player may set one off, how close a fright has to be, and how long a victim is left alone. */
 const TOY_INTERVAL_MS = 250;
+const SIGNATURE_INTERVAL_MS = 2500;
 const BOO_REACH = 3;
 const BOO_REST_MS = 5000;
 /** Min gap between full room resyncs for one client (rejected enter/portal spam must not force crowd-sized work). */
@@ -179,6 +180,8 @@ export interface PlayerState {
   metaRev: number;
   lastTalkAt: number;
   lastToyAt: number;
+  lastFlightAt: number;
+  lastSignatureAt: number;
   lastRoomActionAt: number;
   lastRoomSwitchAt: number;
   /** Last full room resync (`resyncRoom`); further rejections inside ROOM_RESYNC_MIN_MS are coalesced. */
@@ -1319,6 +1322,8 @@ export class TownRoomEngine {
       metaRev: ++this.metaRevSeq,
       lastTalkAt: 0,
       lastToyAt: -Infinity,
+      lastFlightAt: -Infinity,
+      lastSignatureAt: -Infinity,
       lastRoomActionAt: 0,
       lastRoomSwitchAt: 0,
       lastRoomResyncAt: -Infinity,
@@ -1875,7 +1880,8 @@ export class TownRoomEngine {
    * Everything is a bounded number, so there is no text to moderate.
    */
   private relayToy(state: PlayerState, msg: ToyAsk, now: number): void {
-    if (!isToyKind(msg.k) || now - state.lastToyAt < TOY_INTERVAL_MS) return;
+    // A flight often belongs to something else that was just announced, so it has its own allowance
+    if (!isToyKind(msg.k) || now - (msg.k === "fly" ? state.lastFlightAt : state.lastToyAt) < TOY_INTERVAL_MS) return;
     const inMap = (x: unknown, y: unknown): boolean =>
       typeof x === "number" && typeof y === "number" && Number.isFinite(x) && Number.isFinite(y) && Math.abs(x) < 200 && Math.abs(y) < 200;
     if (!inMap(msg.x, msg.y)) return;
@@ -1900,7 +1906,12 @@ export class TownRoomEngine {
       this.booedAt.set(to, now);
       ev.to = to;
     }
-    state.lastToyAt = now;
+    if (msg.k === "sig") {
+      if (now - state.lastSignatureAt < SIGNATURE_INTERVAL_MS) return;
+      state.lastSignatureAt = now;
+    }
+    if (msg.k === "fly") state.lastFlightAt = now;
+    else state.lastToyAt = now;
     const json = JSON.stringify({ t: "play", ...ev } satisfies ServerJsonMsg);
     this.queueAoiEvent(state.roomId, ev.x, ev.y, json, state.sock);
     // A flight is worth watching from where it comes down, too

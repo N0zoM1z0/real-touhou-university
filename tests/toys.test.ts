@@ -2,7 +2,8 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { BOO, NOTICED } from "../src/client/toy_lines";
-import { isBehind } from "../src/client/toys";
+import { SIGNATURES, type SelfMoves } from "../src/client/signatures";
+import { isBehind, ToyBox, type ToyHost } from "../src/client/toys";
 import { exitGap, YUKARI_GAPS } from "../src/client/transport";
 import { TownGrid } from "../src/shared/grid";
 import { BinOp, decodeSnapshot, Dir, type ServerJsonMsg } from "../src/shared/protocol";
@@ -126,6 +127,107 @@ describe("Toys on the wire", () => {
       expect(atlas[d.sprite] ?? spawn[d.sprite]).toBeDefined();
       expect(NOTICED[d.id]!.length).toBeGreaterThan(1);
     }
+  });
+});
+
+describe("One key, one nature", () => {
+  const grid = new TownGrid(WORLD);
+  const skins = CONFIG.playableSkins as Array<{ id: string; sprite: string }>;
+
+  /** A toy box with nothing real around it: where it throws people is all that is recorded. */
+  function box(me: { x: number; y: number; dir: Dir; moving: boolean }) {
+    const flights: Array<{ x: number; y: number }> = [];
+    const person = { id: 7, name: "Mystia", isNpc: true, sitting: false, talking: false, x: me.x + 2, y: me.y, dir: 0, skinIdx: 23, chatText: "", chatUntil: 0 };
+    const host = {
+      grid, me, skins,
+      transport: {
+        isActive: () => false,
+        getCameraTarget: () => null,
+        throwPlayer: (_s: number, _x: number, _y: number, x: number, y: number) => flights.push({ x, y }),
+        startGapWarp: (_x: number, _y: number, d: { dropX: number; dropY: number }) => flights.push({ x: d.dropX, y: d.dropY }),
+      },
+      entities: () => new Map([[7, person]]),
+      clockSec: () => 0,
+      isFree: (x: number, y: number) => grid.isWalkable(x, y),
+      thing: () => "Lamp",
+      clockText: () => "08:00",
+      stopTime() {}, hurry() {}, toast() {}, settle() {},
+    } as unknown as ToyHost;
+    return { toys: new ToyBox(host), flights, person };
+  }
+
+  test("everybody has one, with a name of their own and a pause after it", () => {
+    expect(Object.keys(SIGNATURES).sort()).toEqual(skins.map((s) => s.id).sort());
+    expect(new Set(Object.values(SIGNATURES).map((s) => s.name)).size).toBe(skins.length);
+    for (const s of Object.values(SIGNATURES)) expect(s.cooldown).toBeGreaterThanOrEqual(2500);
+  });
+
+  test("every show runs from start to finish without leaving its canvas or filling the screen", () => {
+    let outside = 0;
+    const g = globalThis as { document?: unknown };
+    const before = g.document;
+    g.document = {
+      createElement: () => {
+        const c = { width: 0, height: 0, getContext: () => ({ fillStyle: "", fillRect: (x: number, y: number) => void (x >= c.width || y >= c.height ? outside++ : 0) }) };
+        return c;
+      },
+    };
+    try {
+      const sprites = { get: () => ({ img: null, sx: 0, sy: 0, w: 40, h: 40 }) } as never;
+      skins.forEach((s, skin) => {
+        for (const dir of [0, 1, 2, 3]) {
+          const { toys } = box({ x: -25, y: -15, dir, moving: false });
+          toys.collect(0, -25, -15, sprites);
+          SIGNATURES[s.id]!.show(toys["stage"](0, s.sprite, -25, -15, dir as Dir, dir * 13, 0));
+          let most = 0;
+          for (let t = 0; t < 9000; t += 90) {
+            const { list, count } = toys.collect(t, -25 + t / 3000, -15, sprites);
+            most = Math.max(most, count);
+            for (let i = 0; i < count; i++) expect(Number.isFinite(list[i]!.x + list[i]!.y + list[i]!.z + list[i]!.w + list[i]!.rot)).toBe(true);
+          }
+          expect(most, s.id).toBeLessThanOrEqual(130);
+          expect(most + toys["fades"].size + toys["spins"].size, s.id).toBeGreaterThan(0);
+        }
+      });
+    } finally {
+      g.document = before;
+    }
+    expect(outside).toBe(0);
+  });
+
+  test("no power ever puts anybody where the campus does not let them stand", () => {
+    let moved = 0;
+    for (let x = -38; x <= 46; x += 3) {
+      for (let y = -26; y <= 26; y += 3) {
+        if (!grid.isWalkable(x, y)) continue;
+        for (const s of skins) {
+          const { toys, flights } = box({ x, y, dir: ((x * 7 + y) & 3) as Dir, moving: false });
+          SIGNATURES[s.id]!.act?.(toys["moves"](0) as SelfMoves, 5);
+          for (const f of flights) {
+            moved++;
+            expect(grid.isWalkable(Math.round(f.x), Math.round(f.y)), `${s.id} ${x},${y}`).toBe(true);
+            expect(Math.hypot(f.x - x, f.y - y)).toBeLessThanOrEqual(9);
+          }
+        }
+      }
+    }
+    expect(moved).toBeGreaterThan(1000);
+  });
+
+  test("on the wire: often enough to be fun, not often enough to be weather", () => {
+    const c = campus();
+    c.put(c.sa, -25, -15);
+    c.put(c.sb, -24, -14);
+    c.step();
+    for (let i = 0; i < 10; i++) {
+      c.play(c.a, { k: "sig", x: 0, y: 0, a: 9 });
+      c.play(c.a, { k: "fly", x: -25, y: -15, tx: -25, ty: -12, a: 4 });
+      c.step(300);
+    }
+    const kinds = c.b.heard.map((e) => e.k);
+    expect(kinds.filter((k) => k === "sig")).toHaveLength(2);
+    // The dash that goes with it is not swallowed
+    expect(kinds.slice(0, 2)).toEqual(["sig", "fly"]);
   });
 });
 

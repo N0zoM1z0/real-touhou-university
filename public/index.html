@@ -254,9 +254,12 @@
     .dpad button { background: rgba(27, 18, 48, 0.62); color: var(--paper); border: 1px solid rgba(247, 239, 220, 0.4); border-radius: 2px; font-size: 17px; }
     .dpad button:active { background: var(--crimson); }
     #action-btn { display: none; position: fixed; right: calc(20px + var(--safe-r)); bottom: calc(82px + var(--safe-b)); z-index: 16; width: 72px; height: 72px; border-radius: 50%; border: 3px solid var(--paper); background: var(--crimson); color: #fff; font: 600 17px/1 var(--serif); box-shadow: var(--edge); }
-    #toy-btn { display: none; position: fixed; right: calc(20px + var(--safe-r)); bottom: calc(66px + var(--safe-b)); z-index: 16; align-items: center; gap: 8px; padding: 8px 14px; border: 0; border-radius: 3px; background: #6b3fa0; color: #fff; font: 600 15px/1.2 var(--serif); box-shadow: var(--edge); cursor: pointer; }
+    #toy-btn { display: none; position: fixed; right: calc(20px + var(--safe-r)); bottom: calc(66px + var(--safe-b)); z-index: 16; align-items: center; gap: 8px; padding: 8px 14px; border: 1px solid var(--ink); border-radius: 3px; background: var(--paper); color: var(--ink); font: 600 15px/1.2 var(--serif); box-shadow: var(--edge); cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+    #toy-btn.toy { background: #6b3fa0; color: #fff; }
+    #toy-btn.wait { opacity: 0.72; }
     #toy-btn.on { display: flex; }
-    #toy-btn .key { color: #e6d6f7; }
+    #toy-btn .key { color: var(--ink-3, #8a7a68); }
+    #toy-btn.toy .key { color: #e6d6f7; }
     body.talking #toy-btn, body.card-capture #toy-btn { display: none; }
     #action-btn:disabled { opacity: 0.4; background: var(--night); box-shadow: none; }
 
@@ -332,7 +335,7 @@
       /* Above the arrows: rowing needs both */
       .ride-slip { bottom: calc(210px + var(--safe-b)); }
       #action-btn { display: block; }
-      #toy-btn { right: calc(104px + var(--safe-r)); bottom: calc(92px + var(--safe-b)); min-height: 52px; border-radius: 26px; }
+      #toy-btn { right: calc(14px + var(--safe-r)); bottom: calc(212px + var(--safe-b)); min-height: 46px; max-width: calc(100vw - 200px); border-radius: 23px; line-height: 1.15; }
       #toy-btn .key { display: none; }
       .pill { min-height: 40px; }
       #dlg-options { max-height: 44dvh; }
@@ -349,6 +352,7 @@
     }
     @media (pointer: coarse) and (max-height: 480px) {
       #action-btn { bottom: calc(58px + var(--safe-b)); }
+      #toy-btn { right: calc(104px + var(--safe-r)); bottom: calc(68px + var(--safe-b)); }
       #talk-prompt { bottom: calc(138px + var(--safe-b)); }
       #cam3d-bar { left: calc(180px + var(--safe-l)); bottom: calc(56px + var(--safe-b)); }
       #dlg-text { max-height: 28dvh; min-height: 25px; }
