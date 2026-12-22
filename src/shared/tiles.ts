@@ -27,8 +27,8 @@ export const BOSTON_TILES: TileDef[] = [
   { code: "A", index: 9,  name: "Village Slate",      walkable: true,  color: "#848890" },
   { code: "H", index: 10, name: "Avenue Horiz",       walkable: true,  color: "#888c94" },
   { code: "V", index: 11, name: "Avenue Vert",        walkable: true,  color: "#888c94" },
-  { code: "X", index: 12, name: "Stone Crossing H",   walkable: true,  color: "#b4b8bc" },
-  { code: "Y", index: 13, name: "Stone Crossing V",   walkable: true,  color: "#b4b8bc" },
+  { code: "X", index: 12, name: "Magic Forest Moss", walkable: true,  color: "#3a7468" },
+  { code: "Y", index: 13, name: "Maple Turf",        walkable: true,  color: "#5f9a4e" },
   { code: "C", index: 14, name: "Bamboo Moss",        walkable: true,  color: "#528e56" },
   { code: "D", index: 15, name: "Temple Sand",        walkable: true,  color: "#eadab6" },
 ];

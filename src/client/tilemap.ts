@@ -5,7 +5,7 @@ const MAX_CHUNKS = 64;
 const MAX_REBUILDS_PER_FRAME = 3;
 
 function isRoadCode(c: string): boolean {
-  return c === "A" || c === "H" || c === "V" || c === "X" || c === "Y";
+  return c === "A" || c === "H" || c === "V";
 }
 
 function isGrassCode(c: string): boolean {
@@ -177,6 +177,13 @@ export class TileMapRenderer {
         const sCode = this.data.rows[ly - 1]?.[lx] ?? "W";
         const wCode = row[lx - 1] ?? "W";
         const eCode = row[lx + 1] ?? "W";
+
+        // Avenues wider than one tile are one surface: cover the kerb drawn into the tile where two lanes meet
+        if (hasAtlas && code === "V") {
+          const sx = def.index * ts;
+          if (wCode === "V") ctx.drawImage(this.tileset, sx + 5, 0, 5, ts, dx, dy, 5, ts);
+          if (eCode === "V") ctx.drawImage(this.tileset, sx + ts - 10, 0, 5, ts, dx + ts - 5, dy, 5, ts);
+        }
 
         if (isRoadCode(code)) {
           // Crisp granite curb + dark gutter where asphalt meets non-road

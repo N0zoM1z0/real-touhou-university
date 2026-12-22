@@ -91,10 +91,6 @@ function getStaticHashes(): Record<string, string> {
   return cachedStaticHashes;
 }
 
-// Inlined 1.2 KB tileset.png so Cloudflare Worker boots with zero extra HTTP round-trip
-const TILESET_DATA_URL =
-  "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAgAAAAAgCAYAAABkS8DlAAAEj0lEQVR42u2dv2skZRjHv4ZzGCxkCHFZhmNZwhKWcBxyVQoRsbhKrogWh0WwEAsrEQuLw8LKQvwDrOQKCeJdIXJFikNExOqKcBwhSBiWMAxjWAaLZVlELeTOH6y3u/POu+87M59Pk82GZ56dnZc8z/u8z49n9g+TP+SQAx3JNdPptLRsGIZG8l+FN+a+/9LZ55Kk3d2h0b09enQiSfph+525fx9u3VKbeXfzNaf6j+/96FR/tPeykXwQBJrNZqXlH46mgtXYv3IoSbr78Obc32F5NibnTvXvDUOn+i+xBKRer1daNs9zI3nlfP9tZzgclHNcJxMlo9RIvpB02WT9Z1lp+fPRiIcPzun3+070JkkiSep0O07051mOA/DPnfw6IweLSNPsXz+N2eYZA8DTubl/3er1D+8e8SV7BA6A5xwcvGkkf/v2l87vYWsz0sW4aK1+AAAcAKgFVRrM8UWh8UWhza3Ie/1ZmqobxywAALmNPDyOFNh+v+1s8BXAfw3m6WnSSv3dONbz0aaVa2dpyuICAL8jAFe3X1godHz2S2Uf4Os73zj9At54/YbXD8iHEL4Jq+z8fdD/azG26lzYuj6AOKMHjgCaQRx3JVVXBnjWUIPtklWPDP7P+E8nE6PPYSrvG0VRKIoi9LdUPzh0AB7v7sf5xfx/0J2tSj9A8OwlDYc7peVPTk6N5EHeJtd9OPg7HP/Jz2Pvkvuq2tUno9SZfBQPvFtXro1Pm/VTBUAEwIqhBzUuV2DV5L5SC/TBqX67tuNMv+0jg34vXmjcbfYJyFjKACIJEMBD5hl/AAAgBwDU3LP6eWH/OuYKgDg7F2f367h/cOQALFM9IAtVBAAAErkDVeiv8xk9iYtEAAAAtOpgHVcwwAca4QAsqh4QyYViFsB6eP+7q09ef/bKMYsJQFQBwBoiAHU18DYH+6jlswBc8Ny1+5o8eLUR92K1T0DLo6bswAEHoOWMDMaShmFoJK/wRdEfoHqqNP42ZwQsU8Nvs09Ap7+rPMsMx4qWkw+CQNKUf0AAOADu6JnMQ89zI3nloj9AxfpvXfm+Uv222/jarPNfJF/MZrpssv6zTJ1ut5TsuYnjLHIAAHAAPOGv3cxqzGYzMc63HhEFeviDmAUAOACgBs8CMN3RV73zd61fHh4bADtwAKsOwLJ1/dT0A4jpfyCqAIgwEAEA0fFPrZwOKI4NAKAJDsAydf3U9AMAADQ0AoCRB1B96/xFr3/0A3h6BJBmudIsN75GWXZ2BqwC1Sej/6O9T5+8/vinD2pZUaA11vkvIooH9HpHvzijxwFwQr/f4ym0hKp6BPx+9JY2rn9Rux4Fc9d/L15o3G32CchYlgA4AFrTVECqBlT7WQCud9FljL8o4wMQVQBAFUCN8G0WgMkuuoqd93vfvl36WqvIUMYncgfQ35jnD2tyAJ5WPUBCIaihZXxEDETuAPorjwxU8X4URUQe1h0BwNiLvgBqT18AIgYAgAMAldLWcb40/gFgFgDgANSCZQb7qIazAEDN7hMQmU3lC4LAi6l+AGVJksSp/jxzNxL2T2NsSHwJZzqSAAAAAElFTkSuQmCC";
-
 // Lazily serialized inline #arrival JSON (avoids cold-start work on static asset or /ws hits)
 let cachedArrivalJson: string | null = null;
 function getCachedArrivalJson(): string {
@@ -104,7 +100,6 @@ function getCachedArrivalJson(): string {
       walkable: walkableData,
       entities: entitiesData,
       tiles: tilesData,
-      tilesetDataUrl: TILESET_DATA_URL,
       spawnAtlasFrames: spawnAtlasFramesData,
       atlasFrames: atlasFramesData,
       hashes: getStaticHashes(),

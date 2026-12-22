@@ -78,7 +78,7 @@ const RAW_STOPS: Array<Omit<BusStop, "routeDist" | "lapArrivalSec">> = [
   { id: "bus_boundary", name: "Boundary Hall Plaza", shortName: "Boundary", x: 8, y: 5, signX: 10, signY: 7, dropX: 9, dropY: 6 },
   { id: "bus_kappa", name: "Kappa Workshop · Moriya", shortName: "Kappa Lab", x: 26, y: 13, signX: 26, signY: 15, dropX: 26, dropY: 14 },
   { id: "bus_tengu", name: "Bunbunmaru Tengu Press", shortName: "Tengu Press", x: 36, y: 13, signX: 35, signY: 15, dropX: 36, dropY: 14 },
-  { id: "bus_eientei", name: "Eientei Lunar Clinic", shortName: "Eientei", x: 36, y: -14, signX: 36, signY: -12, dropX: 36, dropY: -13 },
+  { id: "bus_eientei", name: "Eientei Lunar Clinic", shortName: "Eientei", x: 36, y: -14, signX: 33, signY: -12, dropX: 36, dropY: -13 },
   { id: "bus_rabbit", name: "Rabbit Stop · Bamboo Forest", shortName: "Rabbit Stop", x: 22, y: -14, signX: 20, signY: -14, dropX: 21, dropY: -14 },
   { id: "bus_village", name: "Human Village · Hieda & Mystia", shortName: "Village", x: 0, y: -7, signX: 2, signY: -5, dropX: 1, dropY: -6 },
 ];

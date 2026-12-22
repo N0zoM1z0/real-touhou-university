@@ -67,7 +67,7 @@ Every interior features hand-crafted 16-bit Touhou pixel-art packs (`src/client/
 ### Small Mischief
 - **Today's paper:** Aya prints a front page about what you really did today, slightly slandered.
 - **Donation box:** it remembers every coin, and so does Reimu.
-- **Cirno's remedial class**, where only the ⑨ answer passes, and **Yukari's lost property**, confidently misidentified by Rinnosuke.
+- **Cirno's remedial class**, where only the ⑨ answer passes, and **Yukari's lost property**, which Rinnosuke can name but never operate.
 - **The Seven Wonders of Campus**, between midnight and six, campus time. There are six.
 
 ### The Campus Score

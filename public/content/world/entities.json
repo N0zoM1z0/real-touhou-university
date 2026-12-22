@@ -1471,7 +1471,7 @@
     "kind": "prop",
     "layer": 20,
     "sprite": "touhou/props/torii_gate.png",
-    "x": 27,
+    "x": 28,
     "y": 17,
     "pivotX": 41.0,
     "pivotY": 16,
@@ -2199,25 +2199,8 @@
     "kind": "prop",
     "layer": 17,
     "sprite": "touhou/props/kappa_waterwheel.png",
-    "x": 26,
-    "y": 9,
-    "pivotX": 30.0,
-    "pivotY": 16,
-    "footprint": [
-      [
-        0,
-        0
-      ]
-    ],
-    "interactPreset": "kappa_waterwheel"
-  },
-  {
-    "id": "prop_45",
-    "kind": "prop",
-    "layer": 17,
-    "sprite": "touhou/props/kappa_waterwheel.png",
-    "x": 19,
-    "y": 10,
+    "x": 28,
+    "y": 6,
     "pivotX": 30.0,
     "pivotY": 16,
     "footprint": [
@@ -3326,7 +3309,7 @@
     "kind": "prop",
     "layer": 19,
     "sprite": "touhou/props/touhou_bus_stop.png",
-    "x": 36,
+    "x": 33,
     "y": -12,
     "pivotX": 14.5,
     "pivotY": 16,
@@ -3407,46 +3390,12 @@
     "interactPreset": "wooden_bench"
   },
   {
-    "id": "prop_115",
-    "kind": "prop",
-    "layer": 17,
-    "sprite": "touhou/props/wooden_bench.png",
-    "x": -14,
-    "y": 18,
-    "pivotX": 28.0,
-    "pivotY": 16,
-    "footprint": [
-      [
-        0,
-        0
-      ]
-    ],
-    "interactPreset": "wooden_bench"
-  },
-  {
     "id": "prop_116",
     "kind": "prop",
     "layer": 17,
     "sprite": "touhou/props/wooden_bench.png",
     "x": -23,
     "y": 18,
-    "pivotX": 28.0,
-    "pivotY": 16,
-    "footprint": [
-      [
-        0,
-        0
-      ]
-    ],
-    "interactPreset": "wooden_bench"
-  },
-  {
-    "id": "prop_117",
-    "kind": "prop",
-    "layer": 17,
-    "sprite": "touhou/props/wooden_bench.png",
-    "x": -20,
-    "y": -13,
     "pivotX": 28.0,
     "pivotY": 16,
     "footprint": [
@@ -3509,23 +3458,6 @@
     "interactPreset": "wooden_bench"
   },
   {
-    "id": "prop_121",
-    "kind": "prop",
-    "layer": 17,
-    "sprite": "touhou/props/wooden_bench.png",
-    "x": 33,
-    "y": -10,
-    "pivotX": 28.0,
-    "pivotY": 16,
-    "footprint": [
-      [
-        0,
-        0
-      ]
-    ],
-    "interactPreset": "wooden_bench"
-  },
-  {
     "id": "prop_122",
     "kind": "prop",
     "layer": 17,
@@ -3549,23 +3481,6 @@
     "sprite": "touhou/props/wooden_bench.png",
     "x": 20,
     "y": 14,
-    "pivotX": 28.0,
-    "pivotY": 16,
-    "footprint": [
-      [
-        0,
-        0
-      ]
-    ],
-    "interactPreset": "wooden_bench"
-  },
-  {
-    "id": "prop_124",
-    "kind": "prop",
-    "layer": 17,
-    "sprite": "touhou/props/wooden_bench.png",
-    "x": 34,
-    "y": 16,
     "pivotX": 28.0,
     "pivotY": 16,
     "footprint": [
@@ -4855,7 +4770,7 @@
     "kind": "prop",
     "layer": 18,
     "sprite": "touhou/props/stone_lantern.png",
-    "x": 25,
+    "x": 26,
     "y": 20,
     "pivotX": 10.5,
     "pivotY": 16,
@@ -4872,7 +4787,7 @@
     "kind": "prop",
     "layer": 18,
     "sprite": "touhou/props/stone_lantern.png",
-    "x": 29,
+    "x": 30,
     "y": 19,
     "pivotX": 10.5,
     "pivotY": 16,

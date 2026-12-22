@@ -31,7 +31,11 @@ describe("small mischief", () => {
 
   test("lost property has one right answer each; there are six wonders, at real places", () => {
     expect(LOST_PROPERTY.length).toBe(9);
-    for (const it of LOST_PROPERTY) expect(new Set(it.options).size).toBe(3);
+    for (const it of LOST_PROPERTY) {
+      expect(new Set(it.options).size).toBe(3);
+      // His ability gives him the name and the purpose; only the use escapes him
+      expect(it.claim).toMatch(/^(This is an?|These are) \*[^*]+\*, for /);
+    }
     expect(WONDERS.length).toBe(6);
     const places = new Set(config.pois.map((p) => p.name));
     for (const w of WONDERS) expect(places.has(w.place)).toBe(true);

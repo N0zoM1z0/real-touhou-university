@@ -37,7 +37,7 @@ import{a as M,b as O,c as w,d as y,e as L,f as u,g as k,h as b,i as S,j as z,k a
 #thesis summary{cursor:pointer;color:#cfc7dd;padding:4px 0}
 #thesis .desk{position:sticky;bottom:0;background:#15111f;padding:10px 0 2px;border-top:1px solid #3a3150;display:flex;flex-direction:column;gap:8px;margin-top:auto}
 #thesis .face{width:48px;height:48px;padding:0;background-repeat:no-repeat;background-color:#2a2340;image-rendering:pixelated}
-#thesis .exam{display:grid;grid-template-columns:92px 1fr auto;gap:12px;align-items:center;background:#211b33;border-radius:8px;overflow:hidden;animation:th-in .4s both}
+#thesis .exam{flex:none;display:grid;grid-template-columns:92px 1fr auto;gap:12px;align-items:center;background:#211b33;border-radius:8px;overflow:hidden;animation:th-in .4s both}
 #thesis .exam img{width:92px;height:84px;object-fit:cover;object-position:50% 12%;display:block}
 #thesis .exam strong{color:#fff}
 #thesis .exam em{color:#cfc7dd;font-family:Georgia,serif}
