@@ -65,6 +65,8 @@ import { showNotice, showPlace } from "./notices";
 import { PassportController } from "./passport";
 import { setValue } from "./seal";
 import { closeSheet, isSheetOpen } from "./sheet";
+import { POKE_REST_MS } from "../shared/pranks";
+import { BENCHES, JIZO, PATIENCE_MS } from "../shared/strays";
 import { AmbientCrittersController } from "./critters";
 
 function loadImage(src: string): Promise<HTMLImageElement> {
@@ -244,6 +246,10 @@ async function boot(): Promise<void> {
   let objectList: SortedPlacement[] = [];
   let interactables: WorldEntityDef[] = [];
   let worldVersion = 0;
+  /** Things that have left their places for a while, and how often that has changed. */
+  let away: ReadonlySet<string> = new Set();
+  let awayVersion = 0;
+  let everyObject: SortedPlacement[] = [];
 
   function rebuildWorldIndex(): void {
     worldVersion++;
@@ -252,11 +258,12 @@ async function boot(): Promise<void> {
       .filter((e) => e.sprite && e.kind === "building")
       .map((e) => ({ ...e, sortY: (maxY - (e.y + (e.offY ?? 0)) + 1.0) * grid.tileSize + (e.pivotY ?? 16) }))
       .sort((a, b) => a.sortY - b.sortY);
-    objectList = worldEntities
+    everyObject = worldEntities
       .filter((e) => e.sprite && (e.kind === "object" || e.kind === "prop"))
       .map((e) => ({ ...e, sortY: (maxY - (e.y + (e.offY ?? 0)) + 1.0) * grid.tileSize + (e.pivotY ?? 16) }))
       .sort((a, b) => a.sortY - b.sortY);
-    interactables = worldEntities.filter((e) => Boolean(e.interact || e.interactPreset || e.transitStation));
+    objectList = away.size > 0 ? everyObject.filter((e) => !away.has(e.id)) : everyObject;
+    interactables = worldEntities.filter((e) => Boolean(e.interact || e.interactPreset || e.transitStation) && !away.has(e.id));
     // Prioritize sprites near spawn first so high-RTT links render spawn immediately;
     // off-screen sprites load lazily on-demand in renderer.ts.
     const sx = walkableData.spawn.x;
@@ -455,6 +462,25 @@ async function boot(): Promise<void> {
   let mySitting = false;
   let seatReturnPos: Vec2 = { x: initialSpawn.x, y: initialSpawn.y };
   let seatedEntityId: string | null = null;
+  let seatedSince = 0;
+  let benchSighs = 0;
+
+  /** Benches have feelings, and four legs. */
+  function benchPatience(now: number): void {
+    if (!mySitting || activeInterior || dialogue.isOpen || isAnyUiBusy() || !BENCHES.some((b) => Math.hypot(b.x - player.x, b.y - player.y) < 0.8)) return;
+    const u = (now - seatedSince) / PATIENCE_MS;
+    if (u >= 0.45 && benchSighs === 0) {
+      benchSighs = 1;
+      showNotice("The bench creaks. It sounds rather like a sigh.", 3000);
+    } else if (u >= 0.8 && benchSighs === 1) {
+      benchSighs = 2;
+      showNotice("The bench shifts its weight. You did not move.", 3000);
+    } else if (u >= 1) {
+      seatedSince = now;
+      benchSighs = 0;
+      net.sendToy({ k: "bench", x: player.x, y: player.y });
+    }
+  }
   let activeBenchDialogueEntity: WorldEntityDef | null = null;
   let enteringRoomGen = 0;
 
@@ -1054,6 +1080,8 @@ async function boot(): Promise<void> {
     player.seatAt(chosen.x, chosen.y, chosen.dir);
     mySitting = true;
     seatedEntityId = ent.id;
+    seatedSince = performance.now();
+    benchSighs = 0;
     hud.setSitting(true);
     playSfx("step");
     buzz("selection");
@@ -1904,6 +1932,11 @@ async function boot(): Promise<void> {
             },
           },
           {
+            prompt: "The big one at the very bottom",
+            answer: "",
+            onSelect: () => net.sendToy({ k: "spud", x: player.x, y: player.y }),
+          },
+          {
             prompt: "ℹ️ About Aki Sisters' Bonfire",
             answer: facts[Math.floor(Math.random() * facts.length)]!,
           },
@@ -2053,32 +2086,15 @@ async function boot(): Promise<void> {
     }
 
     if (!activeInterior && target.kind === "world" && target.entity.sprite?.includes("hisoutensoku_statue")) {
-      buzz("selection");
       player.path.length = 0;
       player.pending = null;
       player.engagedTarget = null;
       player.dir = vecToDir(target.entity.x - player.x, target.entity.y - player.y, player.dir);
-      const facts = config.interactPresets?.hisoutensoku_statue?.facts ?? [
-        "A 100% peaceful meteorological observation monument jointly built by Nitori and Kanako.",
-      ];
-      dialogue.open(
-        "🤖 Hisoutensoku Giant Automaton Monument",
-        "Its amber visor hums softly above Youkai Mountain. A big brass lever at the pedestal reads: 'WEATHER TEST ONLY.'",
-        [
-          {
-            prompt: '🤖 Activate "100% Peaceful Meteorological Salute"!',
-            answer: "",
-            onSelect: () => {
-              easterEggs.triggerHisoutensoku(target.entity.x, target.entity.y, performance.now(), grid);
-              passport.award("landmark_secret");
-            },
-          },
-          {
-            prompt: "ℹ️ About Hisoutensoku Monument",
-            answer: facts[Math.floor(Math.random() * facts.length)]!,
-          },
-        ]
-      );
+      if (riding.giant?.pull(config.interactPresets?.hisoutensoku_statue?.facts ?? [], performance.now())) {
+        buzz("light");
+        net.sendToy({ k: "giant", x: player.x, y: player.y });
+        passport.award("landmark_secret");
+      }
       return;
     }
 
@@ -3071,7 +3087,7 @@ async function boot(): Promise<void> {
       if (label) toyBtn.firstChild!.textContent = label;
     },
     mySkin: () => Math.max(0, mySkinIdx),
-    isFree: (x, y) => grid.isWalkable(x, y) && !grid.isBlocked(x, y, net.myId),
+    isFree: (x, y) => (grid.isWalkable(x, y) || toys.ice(x, y)) && !grid.isTaken(x, y, net.myId),
     stopTime: () => easterEggs.triggerTimeStop(player.x, player.y - 1.87, performance.now()),
     hurry: (ms, label) => {
       boostUntil = Math.max(boostUntil, performance.now() + ms);
@@ -3099,11 +3115,51 @@ async function boot(): Promise<void> {
       return data ? getTileCode(data, x, y) : "N";
     },
     intent: () => player.intent(),
+    away: (benches, jizo) => {
+      const ids = new Set<string>();
+      const gone = [...benches.map((i) => BENCHES[i]!), ...jizo.map((i) => JIZO[i]!)];
+      for (const e of worldEntities) if ((isBenchEntity(e) || e.interactPreset === "stone_jizo_statue") && gone.some((p) => p.x === e.x && p.y === e.y)) ids.add(e.id);
+      if (ids.size === away.size && [...ids].every((id) => away.has(id))) return;
+      away = ids;
+      awayVersion++;
+      const v = worldVersion;
+      rebuildWorldIndex();
+      // The ground is where it was
+      worldVersion = v;
+    },
+    soak: (why) => riding.overboard(why),
+    seatedAt: (x, y) => mySitting && !activeInterior && Math.hypot(player.x - x, player.y - y) < 0.8,
+    tabletop: () => {
+      let pokedAt = -Infinity;
+      void import("./tabletop").then((m) =>
+        m.openTabletop({
+          grid,
+          sprites,
+          things: worldEntities,
+          tile: (x, y) => {
+            const data = tilemap?.getData();
+            return data ? getTileCode(data, x, y) : "G";
+          },
+          me: player,
+          others: () => net.entities.values(),
+          poke: (x, y) => {
+            const now = performance.now();
+            if (now - pokedAt < POKE_REST_MS + 200) return false;
+            pokedAt = now;
+            net.sendToy({ k: "poke", x: player.x, y: player.y, tx: x, ty: y });
+            // Near enough to look up and see it coming
+            if (Math.hypot(x - player.x, y - player.y) < 12) window.setTimeout(closeSheet, 420);
+            return true;
+          },
+        })
+      ).catch(() => showSysToast("The table is under a cloth. Try again in a moment.", 3000));
+    },
     nameOf: (id) => net.entities.get(id)?.name ?? null,
     places: () => config.pois,
     namedThings: () => interactables,
   });
   dialogue.extraOptions.push((id) => toys.dare(id));
+  dialogue.extraOptions.push((id) => toys.praise(id));
   let toyHold = 0;
   toyBtn.addEventListener("pointerdown", () => {
     toyHold = window.setTimeout(() => {
@@ -3176,7 +3232,12 @@ async function boot(): Promise<void> {
     sprite: (path) => sprites.get(path),
     size: () => toys.sizeOf(0, performance.now()),
     clockSec: (at) => net.getBusClockSec(at),
+    intent: () => player.intent(),
+    salute: (x, y) => easterEggs.triggerHisoutensoku(x, y, performance.now(), grid),
     person: (sheet, x, y, z) => toys.passing(sheet, x, y, z, Dir.Right),
+    ice: (x, y) => toys.ice(x, y),
+    engaged: (id) => Boolean(toys.brawl?.engaged(id)),
+    loose: () => Boolean(net.myId) && !activeInterior && !dialogue.isOpen && !isAnyUiBusy() && !transport.isActive() && !busSystem.isRiding() && !mySitting && !editor?.enabled && !toys.holdsStill(),
     hail: (line) => {
       player.chatText = line;
       player.chatUntil = performance.now() + 3600;
@@ -3209,6 +3270,7 @@ async function boot(): Promise<void> {
     sprites,
     skins,
     worldVersion,
+    awayVersion,
     buildingList,
     objectList,
     entities: net.entities,
@@ -3283,7 +3345,7 @@ async function boot(): Promise<void> {
 
     // Tea and skewers. On a ride this is only the pace of click-to-walk: the rest is in `drive.ts`
     const hasBoost = now < boostUntil;
-    player.ride = activeInterior || mySitting || transport.isActive() || busSystem.isRiding() || editor?.enabled || riding.towed ? 0 : myVehicle;
+    player.ride = activeInterior || mySitting || transport.isActive() || busSystem.isRiding() || editor?.enabled || riding.towed ? 0 : myVehicle || toys.footing();
     const boostMult = hasBoost ? (player.ride !== 0 ? 1.2 : 1.4) : 1.0;
     player.speed = (player.ride !== 0 ? rideSpec(player.ride).top : basePlayerSpeed) * boostMult;
     player.haste = hasBoost ? 1.2 : 1;
@@ -3301,6 +3363,7 @@ async function boot(): Promise<void> {
     if (!activeInterior) {
       const pPx = (player.x + 0.5 - grid.originX) * grid.tileSize;
       const pPy = (grid.originY + grid.height - 1 - player.y + 0.5) * grid.tileSize;
+      benchPatience(now);
       passport.tickTrail(dt, now, pPx, pPy, player.moving, !transport.isActive() && !busSystem.isRiding());
       const activeCam = transport.mode === "boat" ? transport.getCameraTarget() : null;
       const critPlayerX = activeCam ? activeCam.x : player.x;
@@ -3383,7 +3446,7 @@ async function boot(): Promise<void> {
       }
       while (simAccum >= FIXED_DT) {
         player.stepFixed(FIXED_DT, curGrid, net.myId, locked || mySitting, net.entities, interactWith);
-        riding.bumpInto(now);
+        riding.scrum.step(now);
         simAccum -= FIXED_DT;
       }
       if (!activeInterior && !locked && !mySitting && !editor?.enabled) {
@@ -3527,7 +3590,7 @@ async function boot(): Promise<void> {
                                             : isBellPavilion
                                               ? "🔔 Ring Myouren Bronze Bell"
                                               : isHisoutensoku
-                                                ? "🤖 Activate Hisoutensoku"
+                                                ? (riding.giant?.prompt(now) ?? "Pump up Hisoutensoku")
                                                 : isDonationBox
                                                   ? "🪙 Toss 5¥ & Draw Omikuji"
                                                   : isMochiMortar
@@ -3633,11 +3696,12 @@ async function boot(): Promise<void> {
     renderOpts.tilemap = tilemap;
     renderOpts.interior = activeInterior;
     renderOpts.worldVersion = worldVersion;
+    renderOpts.awayVersion = awayVersion;
     renderOpts.buildingList = buildingList;
     renderOpts.objectList = objectList;
     riding.frame(now, dt, renderX, renderY, !activeInterior);
     trickBtn.classList.toggle("on", player.ride !== 0 || riding.towed);
-    hornBtn.classList.toggle("on", player.ride !== 0 || riding.towed);
+    hornBtn.classList.toggle("on", myVehicle !== 0);
     renderOpts.renderX = renderX;
     renderOpts.renderY = renderY;
     renderOpts.myName = myName;

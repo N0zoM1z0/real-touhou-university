@@ -27,6 +27,9 @@ export const enum Ride {
   Pillion = 14,
   /** Hooked on behind somebody. */
   Tow = 15,
+  // Never on the wire: our own two feet, but with some weight behind them
+  /** In Suika's ring. */
+  Feet = 16,
 }
 
 export interface RideSpec {
@@ -91,7 +94,7 @@ export const RIDES: ReadonlyArray<RideSpec> = [
   },
   {
     key: "barrow", name: "Orin's barrow", cap: 13, water: false, top: 5.8, accel: 9, grip: 7, brake: 6, bounce: 0.2,
-    trick: "Run", hint: "Press E beside a resident to collect them, and E again to tip everybody out. Friends climb in by themselves.",
+    trick: "Run", hint: "Hold Space and run into residents to scoop them up, or press E beside one. E again to tip everybody out. Friends climb in by themselves.",
     pitch: "room for three, no questions asked", hail: "Bring out your drowsy!", park: "Leave barrow",
   },
   {
@@ -112,6 +115,8 @@ export const RIDES: ReadonlyArray<RideSpec> = [
 ];
 
 const TOW: RideSpec = { ...FOOT, key: "cushion", name: "Passenger", cap: 21, water: true, trick: "Cheer", park: "Let go" };
+/** Under what the server believes of anybody on foot, once somebody has shoved them (`LocalPlayer.shove`). */
+const FEET: RideSpec = { ...FOOT, key: "feet", name: "Feet", cap: 10.5, top: 3.9, accel: 11, grip: 5, brake: 5, bounce: 0.2, trick: "Charge" };
 const BOAT: RideSpec = { ...FOOT, key: "boat", name: "Rowboat", cap: 15, water: true };
 /** Further than this from whoever they hold on to, and a passenger is on foot as far as the server cares. */
 export const TOW_REACH = 14;
@@ -123,7 +128,7 @@ export const LOAD_MAX = 6;
 export const RIDE_COUNT = RIDES.length;
 
 export function rideSpec(ride: number): RideSpec {
-  return RIDES[ride] ?? (ride === Ride.Tow ? TOW : ride === Ride.Boat ? BOAT : FOOT);
+  return RIDES[ride] ?? (ride === Ride.Tow ? TOW : ride === Ride.Boat ? BOAT : ride === Ride.Feet ? FEET : FOOT);
 }
 
 /** Flags beside the ride: something exciting is happening, or something has just gone wrong. */

@@ -56,6 +56,8 @@ interface CharSlot {
   /** Squared pixel distance to the local player (crowd label LOD). */
   distSq: number;
   alpha: number;
+  /** Trodden on: less than 1 for a moment. */
+  flat: number;
 }
 
 export interface SortedPlacement extends WorldEntityDef {
@@ -71,6 +73,8 @@ export interface SortedPlacement extends WorldEntityDef {
   _tieKey?: number;
   _visStamp?: number;
   _bobs?: boolean;
+  /** Draws itself, on world pixels. */
+  _paint?: (ctx: CanvasRenderingContext2D) => void;
 }
 
 interface DrawItem {
@@ -491,8 +495,9 @@ export class TownRenderer {
 
     // Never index outdoor static chunks while inside a building interior (`grid` is the interior's 16x12 grid!)
     if (!interior) {
-      if (this.indexedWorldVer !== worldVersion || this.indexedGrid !== grid) {
-        this.indexedWorldVer = worldVersion;
+      const layout = worldVersion * 4096 + (opts.awayVersion ?? 0);
+      if (this.indexedWorldVer !== layout || this.indexedGrid !== grid) {
+        this.indexedWorldVer = layout;
         this.indexedGrid = grid;
         this.indexedSpriteVer = sprites.loadedVersion;
         sprites.consumeDirtySprites();
@@ -526,7 +531,8 @@ export class TownRenderer {
     const targetPxX = (renderX + 0.5 - originX) * ts;
     const targetPxY = (maxY - renderY + 0.5) * ts;
     const camTargetPxX = (camTileX + 0.5 - originX) * ts;
-    const camTargetPxY = (maxY - camTileY + 0.5) * ts;
+    let camTargetPxY = (maxY - camTileY + 0.5) * ts;
+    if (!interior && toys?.riding) camTargetPxY -= toys.riding.upOf(0) * 0.8;
     const camAlpha = 1 - Math.exp(-dt * (tCam ? 10 : 8));
     this.cam.x += (camTargetPxX - this.cam.x) * camAlpha;
     this.cam.y += (camTargetPxY - this.cam.y) * camAlpha;
@@ -602,6 +608,7 @@ export class TownRenderer {
       }
     } else if (tilemap) {
       tilemap.draw(ctx, viewMinX, viewMinY, viewMaxX, viewMaxY, fxNow);
+      opts.toys?.frost?.draw(ctx, now, viewMinX, viewMinY, viewMaxX, viewMaxY);
       drawOutdoorUnderFx(ctx, fxNow, view, grid);
       weather?.drawUnderWorld(ctx, fxNow, view, grid);
       critters?.drawUnderWorld(ctx, fxNow, view, grid);
@@ -807,6 +814,7 @@ export class TownRenderer {
         if (!c.chat) c.chat = dozing(c.sprite, r.isNpc, r.moving || r.talking);
       }
       if (c.scale < 0.99) poppingIn++;
+      this.lifted(c, toys, now);
     }
     if (poppingIn > POP_IN_MAX) {
       for (let i = 0; i < this.activeChars.length; i++) this.activeChars[i].scale = 1;
@@ -851,6 +859,7 @@ export class TownRenderer {
       lc.entityId = 0;
       lc.alpha = seen;
       lc.distSq = 0;
+      this.lifted(lc, toys, now);
     }
 
     // Unified 3/4 bottom-baseline Y-sorting using pooled DrawItems & spatial chunk culling
@@ -897,6 +906,29 @@ export class TownRenderer {
       const cy0 = Math.floor(visMinY) >> CHUNK_SHIFT;
       const cy1 = Math.floor(visMaxY) >> CHUNK_SHIFT;
       const stamp = ++this.visStamp;
+      const giant = toys?.riding?.giant;
+      if (giant?.up) {
+        const at = giant.at();
+        const gx = (at.x + 0.5 - originX) * ts;
+        const gy = (maxY - at.y + 0.5) * ts;
+        const body = gx + 90 < visMinX || gx - 90 > visMaxX || gy + 40 < visMinY || gy - at.z - 170 > visMaxY ? null : giant.figure(gx, gy);
+        if (body) this.pushDraw(body._bottomY!, 26, null, body, null, -1, 0);
+      }
+      const solids = toys?.solids ?? [];
+      for (let i = 0; i < solids.length; i++) {
+        const b = solids[i]!;
+        const bx = (b.x + 0.5 - originX) * ts;
+        const foot = (maxY - b.y + 0.5) * ts + 14;
+        const paint = (g: CanvasRenderingContext2D): void => {
+          sprites.drawShadow(g, bx, foot - 14, Dir.Down, 0);
+          g.save();
+          g.translate(Math.round(bx), Math.round(foot - b.z));
+          g.rotate(b.rot);
+          g.drawImage(b.ref.img, b.ref.sx, b.ref.sy, b.ref.w, b.ref.h, -b.w / 2, -b.h / 2, b.w, b.h);
+          g.restore();
+        };
+        this.pushDraw(foot, 24, null, { id: "stray", kind: "prop", x: b.x, y: b.y, sortY: foot, _paint: paint } as unknown as SortedPlacement, null, -1, i);
+      }
 
       for (let cx = cx0; cx <= cx1; cx++) {
         const base = (cx + 1024) << 11;
@@ -912,7 +944,9 @@ export class TownRenderer {
                 continue;
               }
             }
-            this.pushDraw(p._bottomY ?? p.sortY, p._layer ?? 10, null, p, null, -1, p._tieKey ?? 0);
+            // Hisoutensoku has got up: only its plinth is here
+            const plinth = giant?.up && p.sprite === "touhou/hisoutensoku_statue.png" && p._img ? giant.stand(p) : null;
+            this.pushDraw(p._bottomY ?? p.sortY, p._layer ?? 10, null, plinth ?? p, null, -1, p._tieKey ?? 0);
           }
         }
       }
@@ -1026,10 +1060,10 @@ export class TownRenderer {
         if (c.isLocal && !interior) {
           passport?.drawTrail(ctx, now, view, c.px, drawPy);
         }
-        if (c.scale < 0.99 || c.scale > 1.01) {
+        if (c.scale < 0.99 || c.scale > 1.01 || c.flat !== 1) {
           // Spawn pop-in: direct scaled transform (no save/restore state stack)
           const s = worldScale * c.scale;
-          ctx.setTransform(s, 0, 0, s, worldTx + Math.round(c.px) * worldScale, worldTy + Math.round(drawPy + 10) * worldScale);
+          ctx.setTransform(s * (2 - c.flat) ** 0.4, 0, 0, s * c.flat, worldTx + Math.round(c.px) * worldScale, worldTy + Math.round(drawPy + 10) * worldScale);
           sprites.drawCharacter(ctx, c.sprite, 0, -10, c.dir, c.moving, c.parity, c.phase, c.vehicle, c.sitting, false, c.vehicle !== 0 ? (toys?.riding?.fx.leanOf(c.entityId) ?? 0) : 0);
           ctx.setTransform(worldScale, 0, 0, worldScale, worldTx, worldTy);
         } else {
@@ -1044,9 +1078,13 @@ export class TownRenderer {
         ctx.globalAlpha = 1;
       } else {
         const ent = item.ent!;
+        if (ent._paint) {
+          ent._paint(ctx);
+          continue;
+        }
         const sel = editMode && ent.id === selectedEntityId;
         const bob = ent._bobs ? Math.round(Math.sin(fxNow * 0.0022 + ent.x * 0.9) * 1.3) : 0;
-        if (ent._img && ent.sprite) {
+        if (ent._img && ent.sprite !== undefined) {
           sprites.drawCachedPlacement(
             ctx,
             ent.sprite,
@@ -1138,6 +1176,21 @@ export class TownRenderer {
     return this.doorCache.list;
   }
 
+  /** On Hisoutensoku, or under its foot. */
+  private lifted(c: CharSlot, toys: ToyBox | null | undefined, now: number): void {
+    const riding = toys?.riding;
+    c.flat = toys?.flat(c.entityId, now) ?? 1;
+    if (riding?.benched(c.entityId)) {
+      c.sitting = true;
+      c.vehicle = 0;
+      c.bouncePx += riding.upOf(c.entityId);
+      c.sortY = c.py + 34;
+    }
+    if (!riding?.giant) return;
+    if (!riding.benched(c.entityId)) c.bouncePx += riding.upOf(c.entityId);
+    if (riding.giant.riders.has(c.entityId)) c.sortY = riding.giant.baseline + 1;
+  }
+
   private allocChar(): CharSlot {
     const idx = this.activeChars.length;
     let slot = this.charPool[idx];
@@ -1145,7 +1198,7 @@ export class TownRenderer {
       slot = {
         px: 0, py: 0, sprite: "", dir: Dir.Down, moving: false, parity: 0, phase: 0,
         name: "", chat: "", isLocal: false, isNpc: false, talking: false, thought: false, vehicle: 0, sitting: false, sortY: 0, headroom: 0, scale: 1,
-        bouncePx: 0, entityId: 0, distSq: 0, alpha: 1,
+        bouncePx: 0, entityId: 0, distSq: 0, alpha: 1, flat: 1,
       };
       this.charPool.push(slot);
     }

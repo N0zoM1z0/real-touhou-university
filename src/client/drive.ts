@@ -9,6 +9,8 @@ export interface DriveWorld {
   land(x: number, y: number): boolean;
   /** Water, its banks, and the rails of bridges. */
   water(x: number, y: number): boolean;
+  /** Frozen, and there is only so much steering one can do. */
+  ice?(x: number, y: number): boolean;
 }
 
 export const enum DriveEvent {
@@ -86,7 +88,9 @@ export class Drive {
 
   /** `ix, iy`: where the keys point. `fx, fy`: which way the rider faces. `hold`: the trick key. */
   step(dt: number, ride: number, ix: number, iy: number, fx: number, fy: number, hold: boolean, world: DriveWorld, haste = 1): void {
-    const spec = rideSpec(ride);
+    const solid = rideSpec(ride);
+    const ice = world.ice?.(this.x, this.y) ?? false;
+    const spec: RideSpec = ice ? { ...solid, grip: solid.grip * 0.12, brake: solid.brake * 0.1, accel: solid.accel * 0.55, bounce: Math.max(solid.bounce, 0.6) } : solid;
     this.events.length = 0;
     this.boost = Math.max(0, this.boost - dt);
     this.stall = Math.max(0, this.stall - dt);
@@ -177,8 +181,8 @@ export class Drive {
       this.boost = green ? 0.85 : 0.3 + c * 0.2;
     } else {
       this.power = c;
-      v = ride === Ride.Orb ? 7 + c * 7 : ride === Ride.Barrow || ride === Ride.Bowl ? 7 + c * 3 : ride === Ride.Motorcycle ? 11 + c * 6 : 8 + c * 6;
-      this.boost = ride === Ride.Orb ? 0.4 : 0.3 + c * 0.7;
+      v = ride === Ride.Feet ? 5 + c * 2.8 : ride === Ride.Orb ? 7 + c * 7 : ride === Ride.Barrow || ride === Ride.Bowl ? 7 + c * 3 : ride === Ride.Motorcycle ? 11 + c * 6 : 8 + c * 6;
+      this.boost = ride === Ride.Feet ? 0.22 : ride === Ride.Orb ? 0.4 : 0.3 + c * 0.7;
     }
     if (ride === Ride.Unzan) {
       // The fist is a flight, and flights are not ours

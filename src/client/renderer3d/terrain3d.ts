@@ -24,6 +24,8 @@ const WATER_FRAG = /* glsl */ `
   uniform float uMoonGlow;
   uniform vec3 uFogColor;
   uniform float uFogDensity;
+  uniform vec3 uIce; // where from (x, z) and how far
+  uniform float uCracks;
   varying vec3 vWorldPos;
 
   float hash21(vec2 p) {
@@ -61,6 +63,16 @@ const WATER_FRAG = /* glsl */ `
       float rowHash = hash21(vec2(floor(vWorldPos.x * 2.2), floor(vWorldPos.z * 14.0)));
       float bandSparkle = smoothstep(0.35, 0.92, sin(vWorldPos.z * 7.5 + uTime * 2.2 + rowHash * 6.2831));
       col += vec3(0.98, 0.94, 0.78) * uMoonGlow * moonRibbon * (0.2 + bandSparkle * 0.56);
+    }
+
+    // Perfect Freeze: plates, scratches, and later on cracks
+    vec2 q = vec2(floor(vWorldPos.x * 16.0), floor(vWorldPos.z * 16.0)) / 16.0;
+    if (distance(q, uIce.xy) < uIce.z + 0.7 * hash21(floor(q * 2.0))) {
+      float plate = hash21(floor(vec2(q.x * 0.9 + q.y * 0.35, q.y * 1.4)));
+      col = mix(vec3(0.66, 0.84, 0.93), vec3(0.83, 0.94, 0.99), plate);
+      col = mix(col, vec3(1.0), step(0.985, sin(q.x * 3.1 + sin(q.y * 1.7) * 2.2 + q.y * 5.0)) * shimmerFade);
+      float line = abs(sin(q.x * 1.9 + sin(q.y * 2.3) * 1.6)) + abs(sin(q.y * 1.3 + sin(q.x * 1.1) * 1.9)) * 0.35;
+      col = mix(col, vec3(0.16, 0.4, 0.56), step(line, uCracks * 0.16));
     }
 
     // Match scene FogExp2 smoothly
@@ -151,6 +163,8 @@ export class Terrain3DLayer {
         uDeepColor: { value: new THREE.Color(0x286796) },
         uGlintColor: { value: new THREE.Color(0xdcf4ff) },
         uMoonGlow: { value: 0 },
+        uIce: { value: new THREE.Vector3(0, 0, 0) },
+        uCracks: { value: 0 },
         uFogColor: { value: new THREE.Color(0xb8ddf5) },
         uFogDensity: { value: 0.0085 },
       },
@@ -648,6 +662,12 @@ export class Terrain3DLayer {
       freezeStaticTransforms(pilingInst);
       this.railGroup.add(postInst, capInst, topBarInst, midBarInst, pilingInst);
     }
+  }
+
+  /** Frozen as far as `reach` from a tile, and cracked by 0 to 1. */
+  setIce(x: number, y: number, reach: number, cracks: number): void {
+    (this.waterMat.uniforms.uIce!.value as THREE.Vector3).set(tileToWorldX(x), tileToWorldZ(y), reach);
+    this.waterMat.uniforms.uCracks!.value = cracks;
   }
 
   update(dt: number, fxNowMs: number, weather: IncidentWeather, fogColor: THREE.Color, fogDensity: number, camYaw = 0, lakeMist = 0): void {

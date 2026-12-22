@@ -14,6 +14,13 @@ import type { RemoteEntity } from "./net";
 import { playSfx } from "./sfx";
 import { RoughToys } from "./toys_rough";
 import { PartyToys } from "./toys_party";
+import type { Brawl } from "./brawl";
+import type { Pranks } from "./pranks";
+import { squash } from "./squash";
+import type { FrostView } from "./frost";
+import type { Solid, Strays } from "./strays";
+import { JIZO, JIZO_REACH } from "../shared/strays";
+import { Ride } from "../shared/rides";
 import type { Riding } from "./riding";
 import { nightAmount } from "../shared/campus_clock";
 import type { SelfMoves, Signature, Stage } from "./signatures";
@@ -72,6 +79,13 @@ export interface ToyHost {
   blind(on: boolean): void;
   /** A slip of paper at the foot of the screen, for as long as it matters. */
   slip(text: string | null, alarm?: boolean): void;
+  /** Lean over Alice's table. */
+  tabletop(): void;
+  /** These have left their places. */
+  away(benches: number[], jizo: number[]): void;
+  seatedAt(x: number, y: number): boolean;
+  /** Into the water and out on the bank. */
+  soak(why: string): void;
 }
 
 interface Aloft {
@@ -112,6 +126,7 @@ type Lines = typeof import("./toy_lines");
 type Cast = Readonly<Record<string, Signature>>;
 const MAX_BOARDS = 380;
 const MAX_FX = 24;
+const NOTHING: ReadonlyArray<Solid> = [];
 
 let puffRef: SpriteRef | null = null;
 let jetRef: SpriteRef | null = null;
@@ -187,6 +202,19 @@ export class ToyBox {
 
   readonly rough: RoughToys;
   readonly party: PartyToys;
+  /** Sumo and the hot potato, once there has been any. */
+  brawl: Brawl | null = null;
+  private readonly brawlSoon: ToyEvent[] = [];
+  private pranks: Pranks | null = null;
+  private readonly pranksSoon: ToyEvent[] = [];
+  /** Misty Lake, if it has been frozen, or somebody is working on it. */
+  frost: FrostView | null = null;
+  private readonly frostSoon: ToyEvent[] = [];
+  private strays: Strays | null = null;
+  private readonly straysSoon: ToyEvent[] = [];
+  /** Under something heavy: since when, and how flat. */
+  private readonly squashed = new Map<number, { at: number; how: number }>();
+  private readonly lender: ConstructorParameters<typeof PartyToys>[0];
   /** Set once the campus is up; both renderers read its pictures through us. */
   riding: Riding | null = null;
   /** Lanterns people are carrying, for the glow. */
@@ -210,6 +238,7 @@ export class ToyBox {
       sprite: (path: string) => this.sprites?.get(path) ?? null,
       where: (id: number) => this.where(id),
     };
+    this.lender = lender;
     this.rough = new RoughToys(lender);
     this.party = new PartyToys(lender);
   }
@@ -266,6 +295,106 @@ export class ToyBox {
     void import("./toy_lines").then((l) => fn((this.lines = l))).catch(() => {});
   }
 
+  private onBrawl(ev: ToyEvent, now: number): void {
+    if (this.brawl) {
+      if (ev.k === "sumo") this.brawl.onSumo(ev, now);
+      else this.brawl.onSpud(ev, now);
+      return;
+    }
+    this.brawlSoon.push(ev);
+    if (this.brawlSoon.length > 1) return;
+    void import("./brawl").then((m) => {
+      this.brawl = new m.Brawl(this.lender);
+      for (const e of this.brawlSoon.splice(0)) this.onBrawl(e, performance.now());
+    }).catch(() => void this.brawlSoon.splice(0));
+  }
+
+  private onPrank(ev: ToyEvent, now: number): void {
+    if (this.pranks) return this.pranks.on(ev, now);
+    this.pranksSoon.push(ev);
+    if (this.pranksSoon.length > 1) return;
+    void import("./pranks").then((m) => {
+      this.pranks = new m.Pranks({ ...this.lender, squash: (id, at, how) => void this.squashed.set(id, { at, how }) });
+      for (const e of this.pranksSoon.splice(0)) this.onPrank(e, performance.now());
+    }).catch(() => void this.pranksSoon.splice(0));
+  }
+
+  private onStray(ev: ToyEvent, now: number): void {
+    if (this.strays) return this.strays.on(ev, now);
+    this.straysSoon.push(ev);
+    if (this.straysSoon.length > 1) return;
+    void import("./strays").then((m) => {
+      const { host } = this;
+      this.strays = new m.Strays({ ...this.lender, away: (b, j) => host.away(b, j), seatedAt: (x, y) => host.seatedAt(x, y), climb: (id) => {
+        host.settle();
+        this.riding?.takeHold(id, performance.now());
+      } });
+      if (this.riding) this.riding.strays = this.strays;
+      for (const e of this.straysSoon.splice(0)) this.onStray(e, performance.now());
+    }).catch(() => void this.straysSoon.splice(0));
+  }
+
+  private onFrost(ev: ToyEvent | null, now: number): void {
+    if (this.frost) {
+      if (ev) this.frost.on(ev, now);
+      return;
+    }
+    if (ev) this.frostSoon.push(ev);
+    if (this.frostLoading) return;
+    this.frostLoading = true;
+    void import("./frost").then((m) => {
+      const { host } = this;
+      this.frost = new m.FrostView({ ...this.lender, soak: (why) => host.soak(why), onIce: () => host.grid.isWater(host.me.x, host.me.y) && !host.grid.isWalkable(host.me.x, host.me.y) && !host.transport.isActive() });
+      for (const e of this.frostSoon.splice(0)) this.onFrost(e, performance.now());
+    }).catch(() => void (this.frostLoading = false));
+  }
+  private frostLoading = false;
+
+  /** Water that will hold somebody up, just now. */
+  ice(x: number, y: number): boolean {
+    return this.frost !== null && this.frost.covers(x, y, performance.now());
+  }
+
+  /** For Cirno. Stays in the conversation, since once is not going to be enough. */
+  praise(charId: string): DialogueOption | null {
+    if (charId !== "cirno") return null;
+    this.onFrost(null, 0);
+    const box = this;
+    return {
+      prompt: "You're the strongest!",
+      get answer() {
+        return box.frost?.next ?? "Cirno: “I KNOW!”";
+      },
+      onChosen: () => void window.setTimeout(() => this.host.send({ k: "praise", x: this.host.me.x, y: this.host.me.y }), 0),
+    };
+  }
+
+  /** Things of ours that people can stand in front of. */
+  get solids(): ReadonlyArray<Solid> {
+    return this.strays?.solids ?? NOTHING;
+  }
+
+  /** How tall somebody is just now: 1 is as usual. */
+  flat(id: number, now: number): number {
+    const k = this.riding?.giant?.flat(id, now) ?? 1;
+    const s = this.squashed.size > 0 ? this.squashed.get(id) : undefined;
+    if (!s) return k;
+    const sec = (now - s.at) / 1000;
+    const stay = s.how < 0.3 ? 1.1 : 0.25;
+    if (sec > stay + 0.6) this.squashed.delete(id);
+    return Math.min(k, squash(sec, s.how, stay));
+  }
+
+  /** What our feet are doing, if it is not ordinary walking. */
+  footing(): number {
+    if (this.brawl?.wrestling) return Ride.Feet;
+    if (!this.frost?.frozen(performance.now())) return 0;
+    // From the last step on the bank, too
+    const { grid, me } = this.host;
+    for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) if (grid.isWater(me.x + dx, me.y + dy)) return Ride.Feet;
+    return 0;
+  }
+
   // ── From other people ──
 
   onEvent(ev: ToyEvent, now: number): void {
@@ -276,6 +405,7 @@ export class ToyBox {
         if (i >= 0) this.aloft.splice(i, 1);
         if (this.aloft.length >= 12) this.aloft.shift();
         const shape = flightShape(ev.a ?? 0, Math.hypot(ev.tx - ev.x, ev.ty - ev.y));
+        if (((ev.a ?? 0) & 15) === Flight.Fist) this.riding?.giant?.punch(now);
         this.aloft.push({ id: ev.id, skin: ev.skin, x: ev.x, y: ev.y, tx: ev.tx, ty: ev.ty, at: now, shape, style: (ev.a ?? 0) & 15 });
         break;
       }
@@ -299,6 +429,27 @@ export class ToyBox {
         break;
       case "horn":
         this.riding?.onHorn(ev, now);
+        break;
+      case "giant":
+        this.riding?.onGiant(ev, now);
+        break;
+      case "sumo":
+      case "spud":
+        this.onBrawl(ev, now);
+        break;
+      case "praise":
+        this.onFrost(ev, now);
+        break;
+      case "bench":
+      case "jizo":
+        this.onStray(ev, now);
+        break;
+      case "basin":
+      case "poke":
+        this.onPrank(ev, now);
+        break;
+      case "ram":
+        this.riding?.scrum.onRam(ev, now);
         break;
       case "crash":
         this.riding?.onCrash(ev);
@@ -723,6 +874,30 @@ export class ToyBox {
       ]);
       return true;
     }
+    if (preset === "stone_jizo_statue" && JIZO.some((j) => Math.hypot(j.x - this.host.me.x, j.y - this.host.me.y) <= JIZO_REACH)) {
+      const with_ = this.strays?.following;
+      this.host.dialogue("Mossy Roadside Jizō (お地蔵様)", with_ ? "This one is not yours. Yours is behind you." : "It has a red bib and a patient face. There is an empty dish in front of it.", [
+        with_
+          ? { prompt: "Ask yours to go home", answer: "", onSelect: () => this.host.send({ k: "jizo", x: this.host.me.x, y: this.host.me.y, a: 0 }) }
+          : { prompt: "Leave a dumpling", answer: "", onSelect: () => this.host.send({ k: "jizo", x: this.host.me.x, y: this.host.me.y, a: 1 }) },
+        { prompt: "Whose bib is that?", answer: "Somebody changes it every season. Nobody has ever seen them do it, and everybody assumes it was somebody else." },
+      ]);
+      return true;
+    }
+    if (preset === "yukari_rope") {
+      this.host.dialogue("Do-Not-Pull Rope", "It hangs out of a small gap in the air and swings a little, although there is no wind. The handle is worn smooth. The sign says: *Do not pull.*", [
+        { prompt: "Pull it", answer: "", onSelect: () => this.host.send({ k: "basin", x: this.host.me.x, y: this.host.me.y }) },
+        { prompt: "Why not?", answer: "The other side of the sign says: *You know why.*" },
+      ]);
+      return true;
+    }
+    if (preset === "tiny_campus") {
+      this.host.dialogue("Alice's Tiny Campus", "All of it, on a garden table, down to the last lamp post. The people are the size of rice grains, and they are walking about.", [
+        { prompt: "Lean in", answer: "", onSelect: () => this.host.tabletop() },
+        { prompt: "How does she do it?", answer: "Alice: \"Thread, felt, patience. The people came by themselves.\"" },
+      ]);
+      return true;
+    }
     if (preset === "geyser_vent") {
       const wait = Math.ceil(geyserAt(this.host.clockSec(now)).until);
       this.host.dialogue("Hot Air Vent (旧地獄間欠泉)", `Warm air, and somebody humming two miles down. The rock is worn smooth in the shape of two feet. Next one in about ${wait} seconds.`, [
@@ -780,11 +955,15 @@ export class ToyBox {
       this.residentsNotice(now);
     } else this.creep = null;
     const c = this.creep;
-    const slip = c && !this.host.transport.isActive() ? (c.awake ? "She is awake. Do not move." : "z z z  Meiling is asleep. Go.") : this.party.slip(now);
+    const slip = c && !this.host.transport.isActive() ? (c.awake ? "She is awake. Do not move." : "z z z  Meiling is asleep. Go.") : (this.brawl?.slip(now) ?? this.party.slip(now));
     if (slip !== this.lastSlip) this.host.slip((this.lastSlip = slip), Boolean(c?.awake));
     for (let i = this.fx.length - 1; i >= 0; i--) if (now - this.fx[i]!.at >= this.fx[i]!.ms) this.fx.splice(i, 1);
     this.rough.tick(now, outdoors);
     this.party.tick(now, outdoors);
+    this.brawl?.tick(now, outdoors);
+    this.pranks?.tick(now);
+    this.strays?.frame(now, outdoors);
+    this.frost?.tick(now, outdoors);
     if (this.party.blind !== this.blinded) this.host.blind((this.blinded = this.party.blind));
     const toy = this.rough.label() ?? this.party.label() ?? (this.look >= 0 ? "Leaf off" : this.umbrella && outdoors ? "Boo!" : null);
     const label = toy ?? (outdoors && this.cast ? (this.cast[this.host.skins[this.host.mySkin()]?.id ?? ""]?.name ?? null) : null);
@@ -831,19 +1010,23 @@ export class ToyBox {
       if (u >= 0 && u < 1) f.draw(u, sec, this.put);
     }
     for (const f of this.aloft) {
-      if (f.style === Flight.Log) continue;
+      if (f.style === Flight.Log || f.style === Flight.Fist) continue;
       const u = Math.max(0, Math.min(1, (now - f.at) / f.shape.durMs));
       this.board(null, lookSprite(this.host.skins, f.skin), f.x + (f.tx - f.x) * u, f.y + (f.ty - f.y) * u, flightZ(f.shape, u), 32, 32, u * f.shape.spin, 1, Math.atan2(f.y - f.ty, f.tx - f.x));
     }
     const t = this.host.transport;
-    if (t.flightStyle === Flight.Log) this.astride(this.host.mySkin(), this.myX, this.myY, t.flightZ, t.flightHeading, now);
+    if (t.flightStyle === Flight.Log || t.flightStyle === Flight.Fist) this.astride(t.flightStyle, this.host.mySkin(), this.myX, this.myY, t.flightZ, t.flightHeading, now);
     for (const f of this.aloft) {
-      if (f.style !== Flight.Log) continue;
+      if (f.style !== Flight.Log && f.style !== Flight.Fist) continue;
       const u = Math.max(0, Math.min(1, (now - f.at) / f.shape.durMs));
-      this.astride(f.skin, f.x + (f.tx - f.x) * u, f.y + (f.ty - f.y) * u, flightZ(f.shape, u), Math.atan2(f.y - f.ty, f.tx - f.x), now);
+      this.astride(f.style, f.skin, f.x + (f.tx - f.x) * u, f.y + (f.ty - f.y) * u, flightZ(f.shape, u), Math.atan2(f.y - f.ty, f.tx - f.x), now);
     }
     this.rough.collect(now);
     this.party.collect(now);
+    this.brawl?.collect(now);
+    this.pranks?.collect(now);
+    this.strays?.collect(now);
+    this.frost?.collect(now);
     this.riding?.collect(this.put, myX, myY);
     const night = nightAmount(this.host.minute());
     if (night > 0.05) this.riding?.fx.lamps((x, y, z, r) => this.light(x, y, z, r, 0.4 * night));
@@ -868,9 +1051,17 @@ export class ToyBox {
     return { list: this.boards, count: this.boardCount };
   }
 
-  /** A pillar with somebody on it, and the rider in front of the pillar. */
-  private astride(skin: number, x: number, y: number, z: number, heading: number, now: number): void {
-    const log = this.sprites?.get("touhou/props/onbashira_pillar.png");
+  /** A pillar (or a very large fist) with somebody on it, and the rider in front. */
+  private astride(on: Flight, skin: number, x: number, y: number, z: number, heading: number, now: number): void {
+    const fist = on === Flight.Fist ? this.riding?.giant?.fist() : null;
+    if (fist) {
+      for (let i = 1; i < 5; i++) {
+        const s = 6 + i * 3 + Math.sin(now * 0.03 + i) * 2;
+        this.board(puff(), "", x - (Math.cos(heading) * (16 + i * 9)) / 32, y, z + 4 + Math.sin(heading) * (16 + i * 9), s, s * 0.88, 0, 1 - i * 0.16);
+      }
+      this.board(fist, "", x, y, z + 4, fist.w, fist.h, heading - Math.PI / 2);
+    }
+    const log = on === Flight.Log ? this.sprites?.get("touhou/props/onbashira_pillar.png") : null;
     if (log) this.board(log, "", x, y, z + 4, log.w, log.h, heading + Math.PI / 2 + Math.sin(now * 0.02) * 0.05);
     this.standing(lookSprite(this.host.skins, skin), x, y, z + 14, Math.abs(Math.cos(heading)) > 0.8 ? (Math.cos(heading) > 0 ? Dir.Right : Dir.Left) : Dir.Down);
   }

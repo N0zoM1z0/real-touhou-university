@@ -1,4 +1,5 @@
 import { TownGrid, Vec2 } from "../shared/grid";
+import { rideSpec } from "../shared/rides";
 import { Dir, vecToDir } from "../shared/protocol";
 import { buzz } from "./haptics";
 import { Drive, type DriveEvent, type DriveWorld } from "./drive";
@@ -410,6 +411,28 @@ export class LocalPlayer {
     if (d.events.length > 0) this.onDrive?.(d.events);
     if (this.driving && !d.active && !pushed && Math.abs(d.x - this.toX) + Math.abs(d.y - this.toY) < 0.02) this.park();
     return true;
+  }
+
+  /** Somebody ran into us. Only means anything on a ride. */
+  shove(vx: number, vy: number): void {
+    if (this.ride === 0) return;
+    const d = this.drive;
+    if (!this.driving) {
+      d.stop();
+      d.start(this.x, this.y);
+      this.driving = true;
+      this.stepProgress = 0;
+      this.path.length = this.pathIdx = 0;
+    }
+    d.vx += vx;
+    d.vy += vy;
+    const over = d.speed / (rideSpec(this.ride).cap - 2);
+    if (over > 1) {
+      d.vx /= over;
+      d.vy /= over;
+    }
+    // For a moment the wheels have no say in it
+    d.boost = Math.max(d.boost, 0.22);
   }
 
   /** Back to walking pace and whole tiles. */

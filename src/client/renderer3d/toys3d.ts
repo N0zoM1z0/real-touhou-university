@@ -4,6 +4,7 @@ import { Dir } from "../../shared/protocol";
 import type { SpriteBank } from "../sprites";
 import { STANDING, type ToyBox } from "../toys";
 import { cameraRelativeDir, TILE_PX, tileToWorldX, tileToWorldZ } from "./coords";
+import type { Colossus } from "../giant";
 import type { TextureBridge3D } from "./textures3d";
 
 interface Slot {
@@ -75,7 +76,62 @@ export class Toys3DLayer {
         slot.mesh.scale.set(b.w / TILE_PX, b.h / TILE_PX, 1);
       }
     }
+    for (const b of toys?.solids ?? []) {
+      const slot = (this.slots[used] ??= this.make());
+      used++;
+      slot.mesh.visible = true;
+      slot.mesh.material = this.textures.getLitAtlasMaterial(b.ref.img, "char");
+      const key = `solid:${b.ref.sx}:${b.ref.sy}:${b.ref.w}:${b.ref.h}`;
+      if (slot.key !== key) {
+        slot.key = key;
+        this.textures.applySpriteRefUV(slot.geo, b.ref);
+      }
+      slot.mesh.position.set(tileToWorldX(b.x), 0.02 + b.z / TILE_PX, tileToWorldZ(b.y) - 0.05);
+      slot.mesh.rotation.set(0, yaw, -b.rot);
+      slot.mesh.scale.set(b.w / TILE_PX, b.h / TILE_PX, 1);
+    }
     for (let i = used; i < this.slots.length; i++) this.slots[i]!.mesh.visible = false;
+  }
+
+  private giant: { mesh: THREE.Mesh; tex: THREE.CanvasTexture; version: number; picture: { w: number; h: number; sole: number } } | null = null;
+
+  /** Hisoutensoku is the same picture as in the flat view, on a plane of its own. */
+  drawGiant(yaw: number, giant: Colossus | null, statue: THREE.Object3D | null): void {
+    const canvas = giant?.compose() ?? null;
+    if (statue) statue.visible = canvas === null;
+    if (!giant || !canvas) {
+      if (this.giant) this.giant.mesh.visible = false;
+      return;
+    }
+    if (!this.giant) {
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.magFilter = tex.minFilter = THREE.NearestFilter;
+      tex.generateMipmaps = false;
+      const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshLambertMaterial({ map: tex, alphaTest: 0.42, side: THREE.DoubleSide }));
+      mesh.rotation.order = "YXZ";
+      mesh.castShadow = true;
+      this.group.add(mesh);
+      this.giant = { mesh, tex, version: giant.version, picture: { w: canvas.width, h: canvas.height, sole: giant.sole } };
+    }
+    const { mesh, tex, picture } = this.giant;
+    if (this.giant.version !== giant.version) {
+      this.giant.version = giant.version;
+      tex.needsUpdate = true;
+    }
+    const at = giant.at();
+    const { w, h, rot } = giant.shape();
+    const [pw, ph] = [picture.w / TILE_PX, picture.h / TILE_PX];
+    // The plinth is only half a tile high here
+    const feet = at.z > 32 ? (at.z - 16) / TILE_PX : at.z / 2 / TILE_PX;
+    // Its boots are at the foot of the picture, or it turns about its middle
+    const up = (picture.sole / TILE_PX - ph / 2) * h;
+    const mid = rot !== 0 ? 1.75 * h : 0;
+    const off = up - mid;
+    mesh.visible = true;
+    mesh.position.set(tileToWorldX(at.x) - Math.cos(yaw) * Math.sin(rot) * off, feet * (at.z < 0 ? 2.4 : 1) + mid + Math.cos(rot) * off, tileToWorldZ(at.y) + 0.3 + Math.sin(yaw) * Math.sin(rot) * off);
+    mesh.rotation.set(0, yaw, -rot);
+    mesh.scale.set(pw * w, ph * h, 1);
   }
 
   private make(): Slot {
@@ -87,6 +143,11 @@ export class Toys3DLayer {
   }
 
   dispose(): void {
+    if (this.giant) {
+      this.giant.tex.dispose();
+      this.giant.mesh.geometry.dispose();
+      (this.giant.mesh.material as THREE.Material).dispose();
+    }
     for (const s of this.slots) s.geo.dispose();
     this.skids.geometry.dispose();
     (this.skids.material as THREE.Material).dispose();

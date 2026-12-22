@@ -9,6 +9,12 @@
  *    onto that tick's binary snapshot frame (one WS frame per client per tick)
  *  - Player metadata pushed when an entity first enters a client's AOI (no O(N) join broadcasts)
  */
+import { BONFIRE, HotPotato, SPUD_REACH, type SpudBody } from "./potato";
+import { BASIN_RANGE, FINGER_SELF, POKE_REST_MS, REACH, ROPE, ROPE_REST_MS, TABLE, unlucky } from "./pranks";
+import { BENCH_REST_MS, BENCHES, benchAt, benchOf, type BenchPose, type Gallop, gallopOf, JIZO, JIZO_MS, JIZO_REACH } from "./strays";
+import { Frost, PRAISE_REACH, THAW_GRACE_SEC } from "./frost";
+import { packRam, RAM_REACH, RAM_REST_MS, ramOf } from "./ram";
+import { SumoReferee } from "./sumo";
 import { WorldStore } from "./ecs";
 import { TownGrid, WorldData } from "./grid";
 import { FIRST_INDOOR_NPC_ID, IndoorNpc, IndoorNpcHooks, IndoorNpcSystem } from "./indoorNpc";
@@ -37,6 +43,7 @@ import { INTERIOR_DOORS } from "./interior_doors";
 import { HideSeek, Seek, SEEK_RANGE, type Hider } from "./hideseek";
 import { LOAD_MAX, packDir, Ride, rideOf, rideSpec, TOW_REACH, trickOf } from "./rides";
 import { onTrain, TRAIN_ID } from "./train";
+import { GIANT_AT, GIANT_ID, GiantPump, onGiant, PUMP_REACH } from "./giant";
 import { DISGUISE_BASE, isToyKind, type ToyAsk, type ToyEvent } from "./toys";
 import {
   BinOp,
@@ -93,6 +100,8 @@ const TOY_INTERVAL_MS = 250;
 const SIGNATURE_INTERVAL_MS = 2500;
 const BOO_REACH = 3;
 const BOO_REST_MS = 5000;
+/** Whoever "carries" a resident who is in the ring. */
+const WRESTLING = -9;
 const TRAP_MS = 600_000;
 /** Min gap between full room resyncs for one client (rejected enter/portal spam must not force crowd-sized work). */
 const ROOM_RESYNC_MIN_MS = 500;
@@ -1405,6 +1414,13 @@ export class TownRoomEngine {
       `"channel":${this.channel},"entities":${this.npcWelcomeJson()},"hashes":${this.hashesJson},"rt":"${rt}"}`;
     const sendJoinBurst = () => {
       sock.sendText(welcomeStr);
+      if (this.giant.trips > 0) sock.sendText(this.giantJson({ id: 0, skinIdx: 0 }));
+      if (this.frost.frozen((this.nowFn() - this.startTime) / 1000)) {
+        const c = this.npcSystem.byChar("cirno")[0];
+        sock.sendText(this.frostJson(c?.x ?? 0, c?.y ?? 0));
+      }
+      for (const [i, at] of this.benchLeft) if (this.benchPose(i)) sock.sendText(this.benchJson(i, at));
+      for (const [id, j] of this.jizo) sock.sendText(this.jizoJson(id, j.i, true));
       this.sendInitialSnapshot(state);
     };
     if (sock.cork) sock.cork(sendJoinBurst);
@@ -1644,7 +1660,7 @@ export class TownRoomEngine {
         state.lastTransitAt = now;
         this.releaseTalk(state, now);
         const dest =
-          this.grid.isWalkable(tx, ty) && !this.grid.isBlocked(tx, ty, state.id)
+          this.stands(tx, ty, now) && !this.grid.isTaken(tx, ty, state.id)
             ? { x: tx, y: ty }
             : this.grid.randomWalkableNear(tx, ty, 4, state.id);
         this.grid.release(state.cellX, state.cellY, state.id);
@@ -1821,7 +1837,7 @@ export class TownRoomEngine {
         const alreadySeatedHere = wasSitting && state.cellX === cx && state.cellY === cy;
         if (!alreadySeatedHere) seatFull = this.seatOccupancy(state.roomIdx, cx, cy, state.id) >= 2;
       }
-      const tileOk = roomGrid.isWalkable(cx, cy) || (onSeat && !seatFull) || (spec.water && roomGrid.isWater(cx, cy));
+      const tileOk = (isOutside ? this.stands(cx, cy, now) : roomGrid.isWalkable(cx, cy)) || (onSeat && !seatFull) || (spec.water && roomGrid.isWater(cx, cy)) || (ride === Ride.Tow && (state.hitch === GIANT_ID || benchOf(state.hitch) >= 0));
       if (!tileOk || distSq > maxAllowed * maxAllowed) {
         writeCorrectInto(this.correctView, state.x, state.y, state.dir);
         sock.sendBinary(this.correctBuf);
@@ -1898,6 +1914,20 @@ export class TownRoomEngine {
    * Everything is a bounded number, so there is no text to moderate.
    */
   private relayToy(state: PlayerState, msg: ToyAsk, now: number): void {
+    if (msg.k === "ram") {
+      this.ram(state, msg, now);
+      return;
+    }
+    if (msg.k === "sumo") return;
+    if (msg.k === "basin") return this.pullRope(state, now);
+    if (msg.k === "poke") return this.poke(state, msg, now);
+    if (msg.k === "bench") return this.bolt(state, now);
+    if (msg.k === "praise") return this.praise(state, now);
+    if (msg.k === "jizo") return this.offer(state, msg.a !== 0, now);
+    if (msg.k === "spud") {
+      if (state.roomId === OUTSIDE && !state.spectating && Math.hypot(state.x - BONFIRE.x, state.y - BONFIRE.y) <= SPUD_REACH) this.potato.take(state.id, now);
+      return;
+    }
     // A flight often belongs to something else that was just announced, so it has its own allowance
     if (!isToyKind(msg.k) || msg.k === "fell" || msg.k === "crash" || (msg.k === "horn" && state.ride === 0) || (msg.k === "hitch" && this.hitch(state, msg, now)) || (msg.k === "seek" && this.seek.busy) || now - (msg.k === "fly" ? state.lastFlightAt : state.lastToyAt) < TOY_INTERVAL_MS) return;
     const inMap = (x: unknown, y: unknown): boolean =>
@@ -1930,6 +1960,11 @@ export class TownRoomEngine {
       ev.to = msg.to! | 0;
     }
     if (msg.k === "horn") ev.a = hornOf(state.kit);
+    if (msg.k === "giant") {
+      state.lastToyAt = now;
+      this.pump(state, now);
+      return;
+    }
     if (msg.k === "dig") {
       state.lastToyAt = now;
       const x = Math.round(state.x);
@@ -1960,6 +1995,212 @@ export class TownRoomEngine {
     this.queueAoiEvent(state.roomId, ev.x, ev.y, json, state.sock);
     // A flight is worth watching from where it comes down, too
     if (ev.tx !== undefined && ev.ty !== undefined) this.queueAoiEvent(OUTSIDE, ev.tx, ev.ty, json, state.sock);
+  }
+
+  /** When a pair last ran into each other, by `from * 2^20 + to`. */
+  private readonly rammedAt = new Map<number, number>();
+
+  /** Somebody rode into somebody. All we do is check that they could have, and tell everybody who can see it. */
+  private ram(state: PlayerState, msg: ToyAsk, now: number): void {
+    const to = typeof msg.to === "number" ? msg.to | 0 : 0;
+    if (state.spectating || state.roomId !== OUTSIDE || to === state.id || typeof msg.a !== "number" || !Number.isFinite(msg.a)) return;
+    const hands = this.sumo.engaged(state.id, to);
+    if (!hands && (state.ride === Ride.Foot || state.ride >= Ride.Ski)) return;
+    const at = this.victimAt(to, OUTSIDE);
+    if (!at || Math.hypot(at.x - state.x, at.y - state.y) > RAM_REACH) return;
+    const pair = state.id * 1048576 + to;
+    if (now - (this.rammedAt.get(pair) ?? -Infinity) < RAM_REST_MS * 0.9) return;
+    if (this.rammedAt.size > 512) this.rammedAt.clear();
+    this.rammedAt.set(pair, now);
+    let a = Math.floor(msg.a) & 255;
+    const r = ramOf(a);
+    // Nobody runs faster than that on their own feet
+    if (hands && r.speed > 9) a = packRam(r.dx * 9, r.dy * 9);
+    this.tellRam(state.id, state.skinIdx, state.x, state.y, to, a, state.ride, state.sock);
+    if (hands) {
+      const p = ramOf(a);
+      if (this.npcSystem.npcs.has(to)) this.sumo.shoved(p.dx * p.speed, p.dy * p.speed);
+    } else this.sumo.bumped(state.id, to, now);
+    this.potato.bumped(state.id, to, now);
+  }
+
+  private tellRam(id: number, skin: number, x: number, y: number, to: number, a: number, ride: number, except?: RoomSocket): void {
+    const q = (n: number) => Math.round(n * 10) / 10;
+    const ev: ToyEvent = { k: "ram", id, skin, x: q(x), y: q(y), a, to, ride };
+    this.queueAoiEvent(OUTSIDE, x, y, JSON.stringify({ t: "play", ...ev } satisfies ServerJsonMsg), except);
+  }
+
+  private readonly sumo: SumoReferee = new SumoReferee({
+    at: (id) => this.victimAt(id, OUTSIDE),
+    open: (x, y) => this.grid.isWalkable(x, y),
+    resident: (id) => this.npcSystem.npcs.has(id),
+    enlist: (id) => {
+      const npc = this.npcSystem.npcs.get(id);
+      if (!npc) return true;
+      if (!this.npcSystem.pickUp(id, WRESTLING, this.grid)) return false;
+      return true;
+    },
+    place: (id, x, y, tx) => this.npcSystem.carryTo(id, x, y, tx < x ? Dir.Left : Dir.Right, this.lastTickAt),
+    dismiss: (id) => this.npcSystem.putDown(id, this.grid, this.lastTickAt),
+    ram: (by, to, vx, vy) => {
+      const npc = this.npcSystem.npcs.get(by)!;
+      this.tellRam(by, npc.skinIdx, npc.x, npc.y, to, packRam(vx, vy), 0);
+    },
+    tell: (phase, a, b, x, y) => this.tellGame("sumo", phase, a, b, x, y),
+  });
+
+  private readonly potato = new HotPotato({
+    at: (id) => this.bodyOf(id),
+    around: (x, y, r) => {
+      const out: SpudBody[] = [];
+      for (const c of this.clientList) if (Math.abs(c.x - x) < r && Math.abs(c.y - y) < r && !this.sumo.has(c.id)) {
+        const b = this.bodyOf(c.id);
+        if (b) out.push(b);
+      }
+      for (const n of this.npcSystem.npcs.values()) if (Math.abs(n.x - x) < r && Math.abs(n.y - y) < r && !this.npcSystem.carried.has(n.id)) {
+        const b = this.bodyOf(n.id);
+        if (b) out.push(b);
+      }
+      return out;
+    },
+    send: (id, x, y, pace) => {
+      const npc = this.npcSystem.npcs.get(id);
+      if (npc && (this.npcSystem.errands.has(id) || this.npcSystem.isFree(npc)) && !this.commuters.has(id)) this.npcSystem.errand(id, x, y, pace);
+    },
+    dismiss: (id) => {
+      if (!this.commuters.has(id)) this.npcSystem.errands.delete(id);
+    },
+    tell: (phase, holder, from, x, y, coolAt) => this.tellGame("spud", phase, holder, from, x, y, coolAt ? (coolAt - this.startTime) / 1000 : undefined),
+  });
+
+  private bodyOf(id: number): SpudBody | null {
+    const at = this.victimAt(id, OUTSIDE);
+    if (!at) return null;
+    const npc = this.npcSystem.npcs.get(id);
+    return { id, x: at.x, y: at.y, resident: Boolean(npc), who: npc?.charId ?? "" };
+  }
+
+  private readonly frost = new Frost();
+
+  /** Ground, or ice, which is ground for the time being. */
+  private stands(x: number, y: number, now: number): boolean {
+    return this.grid.isWalkable(x, y) || (this.grid.isWater(x, y) && this.frost.frozen((now - this.startTime) / 1000, THAW_GRACE_SEC));
+  }
+
+  private praise(state: PlayerState, now: number): void {
+    if (state.spectating || state.roomId !== OUTSIDE || now - state.lastToyAt < TOY_INTERVAL_MS) return;
+    const cirno = this.npcSystem.byChar("cirno").find((n) => !n.absent && Math.hypot(n.x - state.x, n.y - state.y) <= PRAISE_REACH);
+    if (!cirno) return;
+    state.lastToyAt = now;
+    const froze = this.frost.praise(now, (now - this.startTime) / 1000);
+    if (froze) this.broadcastEvent(this.frostJson(cirno.x, cirno.y));
+    else this.queueAoiEvent(OUTSIDE, cirno.x, cirno.y, JSON.stringify({ t: "play", k: "praise", id: state.id, skin: state.skinIdx, x: cirno.x, y: cirno.y, a: this.frost.count } satisfies ServerJsonMsg));
+  }
+
+  private frostJson(x: number, y: number): string {
+    return JSON.stringify({ t: "play", k: "praise", id: 0, skin: 0, x: Math.round(x), y: Math.round(y), a: 9, at: this.frost.at } satisfies ServerJsonMsg);
+  }
+
+  // ── Things that are not as still as they look ──
+
+  private readonly benchLeft = new Map<number, number>();
+  private readonly laps = new Map<number, Gallop>();
+  /** Whose jizo, which, and until when. */
+  private readonly jizo = new Map<number, { i: number; until: number }>();
+
+  private benchPose(i: number): BenchPose | null {
+    const at = this.benchLeft.get(i);
+    if (at === undefined) return null;
+    let lap = this.laps.get(i);
+    if (!lap) this.laps.set(i, (lap = gallopOf(i, (x, y) => this.grid.isWalkable(x, y))));
+    return benchAt(lap, (this.nowFn() - at) / 1000);
+  }
+
+  private onBench(id: number, x: number, y: number, reach: number): boolean {
+    const p = this.benchPose(benchOf(id));
+    return p !== null && Math.hypot(p.x - x, p.y - y) < reach;
+  }
+
+  /** It has been sat on for long enough, says whoever is sitting on it. */
+  private bolt(state: PlayerState, now: number): void {
+    const i = BENCHES.findIndex((b) => Math.hypot(b.x - state.x, b.y - state.y) < 1);
+    if (i < 0 || state.spectating || state.roomId !== OUTSIDE || (state.flags & FLAG_SITTING) === 0 || now - (this.benchLeft.get(i) ?? -Infinity) < BENCH_REST_MS) return;
+    this.benchLeft.set(i, now);
+    this.broadcastEvent(this.benchJson(i, now));
+  }
+
+  private benchJson(i: number, at: number): string {
+    return JSON.stringify({ t: "play", k: "bench", id: 0, skin: 0, ...BENCHES[i]!, a: i, at: (at - this.startTime) / 1000 } satisfies ServerJsonMsg);
+  }
+
+  /** A dumpling for the jizo, or enough of its company. */
+  private offer(state: PlayerState, on: boolean, now: number): void {
+    if (!on) return this.jizoHome(state.id);
+    if (state.spectating || state.roomId !== OUTSIDE || this.jizo.has(state.id)) return;
+    const i = JIZO.findIndex((j) => Math.hypot(j.x - state.x, j.y - state.y) <= JIZO_REACH);
+    if (i < 0) return;
+    for (const j of this.jizo.values()) if (j.i === i) return;
+    this.jizo.set(state.id, { i, until: now + JIZO_MS });
+    this.broadcastEvent(this.jizoJson(state.id, i, true));
+  }
+
+  private jizoHome(id: number): void {
+    const j = this.jizo.get(id);
+    if (!j) return;
+    this.jizo.delete(id);
+    this.broadcastEvent(this.jizoJson(id, j.i, false));
+  }
+
+  private jizoJson(id: number, i: number, on: boolean): string {
+    return JSON.stringify({ t: "play", k: "jizo", id, skin: 0, ...JIZO[i]!, a: on ? i + 1 : 0 } satisfies ServerJsonMsg);
+  }
+
+  /** Something is missing from its place, and that is so for everybody. */
+  private broadcastEvent(json: string): void {
+    for (const c of this.clientList) c.events.push(json);
+  }
+
+  private ropeAt = -Infinity;
+  private readonly pokedAt = new Map<number, number>();
+
+  /** Somebody could not leave it alone. */
+  private pullRope(state: PlayerState, now: number): void {
+    if (state.spectating || state.roomId !== OUTSIDE || now - this.ropeAt < ROPE_REST_MS || Math.hypot(state.x - ROPE.x, state.y - ROPE.y) > REACH) return;
+    this.ropeAt = now;
+    const near = (b: SpudBody | null) => b !== null && b.id !== state.id && Math.hypot(b.x - ROPE.x, b.y - ROPE.y) < BASIN_RANGE;
+    const others: number[] = [];
+    for (const c of this.clientList) if (near(this.bodyOf(c.id)) && c.ride === Ride.Foot) others.push(c.id);
+    for (const n of this.npcSystem.npcs.values()) if (near(this.bodyOf(n.id)) && !this.npcSystem.carried.has(n.id)) others.push(n.id);
+    const to = unlucky(state.id, others, Math.random);
+    const at = this.bodyOf(to)!;
+    this.tellGame("basin", 0, state.id, to, at.x, at.y);
+  }
+
+  /** A finger on the tiny campus is a finger on the large one. */
+  private poke(state: PlayerState, msg: ToyAsk, now: number): void {
+    if (state.spectating || state.roomId !== OUTSIDE || now - (this.pokedAt.get(state.id) ?? -Infinity) < POKE_REST_MS || Math.hypot(state.x - TABLE.x, state.y - TABLE.y) > REACH) return;
+    const { tx, ty } = msg;
+    if (typeof tx !== "number" || typeof ty !== "number" || !Number.isFinite(tx) || !Number.isFinite(ty)) return;
+    const { originX, originY, width, height } = this.grid;
+    if (tx < originX || ty < originY || tx > originX + width - 1 || ty > originY + height - 1) return;
+    if (this.pokedAt.size > 256) this.pokedAt.clear();
+    this.pokedAt.set(state.id, now);
+    const self = Math.hypot(tx - state.x, ty - state.y) < FINGER_SELF;
+    const q = (n: number) => Math.round(n * 10) / 10;
+    const ev: ToyEvent = { k: "poke", id: state.id, skin: state.skinIdx, x: q(self ? state.x : tx), y: q(self ? state.y : ty), to: self ? state.id : 0 };
+    const json = JSON.stringify({ t: "play", ...ev } satisfies ServerJsonMsg);
+    this.queueAoiEvent(OUTSIDE, ev.x, ev.y, json, state.sock);
+    // Whoever did it hears of it wherever it was
+    state.events.push(json);
+  }
+
+  /** What a referee has to say, to everybody within sight. */
+  private tellGame(k: "sumo" | "spud" | "basin", a: number, id: number, to: number, x: number, y: number, at?: number): void {
+    const q = (n: number) => Math.round(n * 10) / 10;
+    const skin = this.npcSystem.npcs.get(id)?.skinIdx ?? this.stateAt(id)?.skinIdx ?? 0;
+    const ev: ToyEvent = { k, id, skin, x: q(x), y: q(y), a, to };
+    if (at !== undefined) ev.at = q(at);
+    this.queueAoiEvent(OUTSIDE, x, y, JSON.stringify({ t: "play", ...ev } satisfies ServerJsonMsg));
   }
 
   private readonly commuters = new Commuters(this.npcSystem, {
@@ -2075,11 +2316,32 @@ export class TownRoomEngine {
     }
   }
 
+  private readonly giant = new GiantPump();
+
+  /** Somebody leans on Hisoutensoku's pump. Near it everybody hears the strokes; when it wakes, the whole campus does. */
+  private pump(state: PlayerState, now: number): void {
+    if (state.roomId !== OUTSIDE || Math.hypot(state.x - GIANT_AT.x, state.y - GIANT_AT.y) > PUMP_REACH) return;
+    if (!this.giant.stroke((now - this.startTime) / 1000)) return;
+    const json = this.giantJson(state);
+    if (this.giant.pumps === 0) this.broadcastJson(JSON.parse(json) as ServerJsonMsg);
+    else {
+      this.queueAoiEvent(OUTSIDE, GIANT_AT.x, GIANT_AT.y, json, state.sock);
+      state.events.push(json);
+    }
+  }
+
+  private giantJson(by: { id: number; skinIdx: number }): string {
+    const { pumps, trips, wokeAt } = this.giant;
+    return JSON.stringify({ t: "play", k: "giant", id: by.id, skin: by.skinIdx, ...GIANT_AT, a: pumps, to: trips, at: Math.round(wokeAt * 100) / 100 } satisfies ServerJsonMsg);
+  }
+
   private readonly booedAt = new Map<number, number>();
 
   /** Is there still somebody to hold on to? */
   private towed(state: PlayerState): boolean {
     if (state.hitch === TRAIN_ID) return onTrain((this.nowFn() - this.startTime) / 1000, state.x, state.y, 5);
+    if (state.hitch === GIANT_ID) return onGiant(this.giant.since((this.nowFn() - this.startTime) / 1000), state.x, state.y, 6);
+    if (benchOf(state.hitch) >= 0) return this.onBench(state.hitch, state.x, state.y, 6);
     const by = state.hitch ? this.stateAt(state.hitch) : undefined;
     return Boolean(by && by.roomId === OUTSIDE && !by.spectating && by.ride !== 0 && Math.hypot(by.x - state.x, by.y - state.y) <= TOW_REACH);
   }
@@ -2097,6 +2359,10 @@ export class TownRoomEngine {
     if (!on && state.hitch === 0) return true;
     if (to === TRAIN_ID) {
       if (state.roomId !== OUTSIDE || !onTrain((now - this.startTime) / 1000, state.x, state.y, state.hitch === to ? 6 : 3)) return true;
+    } else if (benchOf(to) >= 0) {
+      if (state.roomId !== OUTSIDE || !this.onBench(to, state.x, state.y, state.hitch === to ? 6 : 3)) return true;
+    } else if (to === GIANT_ID) {
+      if (state.roomId !== OUTSIDE || !onGiant(this.giant.since((now - this.startTime) / 1000), state.x, state.y, state.hitch === to ? 6 : 3)) return true;
     } else if (on) {
       const by = this.stateAt(to);
       if (!by || by === state || by.roomId !== OUTSIDE || state.roomId !== OUTSIDE || by.spectating || by.ride === 0) return true;
@@ -2141,6 +2407,7 @@ export class TownRoomEngine {
     const tell = now - this.carriedToldAt > 4000;
     if (tell) this.carriedToldAt = now;
     for (const [id, by] of [...carried]) {
+      if (by === WRESTLING) continue;
       const state = this.stateAt(by);
       if (!state || state.spectating || state.roomId !== OUTSIDE || state.ride !== Ride.Barrow) {
         this.unload(id, now);
@@ -2229,6 +2496,9 @@ export class TownRoomEngine {
     if (this.traps.size > 0) this.springTraps(now);
     this.lastTickAt = now;
     if (this.seek.busy) this.seek.tick(now);
+    this.sumo.tick(now, dt);
+    this.potato.tick(now);
+    for (const [id, j] of this.jizo) if (now >= j.until || !this.stateAt(id)) this.jizoHome(id);
     if (this.indoorNpcs.list.length > 0) this.indoorNpcs.tick(dt, now, this.indoorHooks);
 
     // Encode each dirty entity ONCE per tick into the shared staging table (also marks dirty cells)

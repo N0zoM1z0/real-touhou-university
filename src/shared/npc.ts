@@ -184,14 +184,14 @@ export class NpcSystem {
   private readonly marchers: number[] = [];
 
   /** Can we ask them to go somewhere? */
-  isFree(npc: ServerNpc): boolean {
-    const about = (s: string) => s !== "riding" && !s.startsWith("wait");
+  isFree(npc: ServerNpc, waitingIsFree = false): boolean {
+    const about = (s: string) => s !== "riding" && (waitingIsFree || !s.startsWith("wait"));
     return !npc.absent && !npc.stationary && npc.talkWithId === 0 && !npc.skit && about(npc.busState) && about(npc.cableState) && !this.errands.has(npc.id) && !this.carried.has(npc.id);
   }
 
-  /** Free, or only standing at their desk. */
+  /** Free, or only standing at their desk, or waiting for something slower. */
   canRide(npc: ServerNpc): boolean {
-    return npc.stationary ? !npc.absent && npc.talkWithId === 0 && !npc.skit && !this.errands.has(npc.id) : this.isFree(npc);
+    return npc.stationary ? !npc.absent && npc.talkWithId === 0 && !npc.skit && !this.errands.has(npc.id) : this.isFree(npc, true);
   }
 
   mount(id: number, ride: Ride, now: number): void {
@@ -200,6 +200,11 @@ export class NpcSystem {
     const npc = this.npcs.get(id);
     if (!npc || npc.absent) return;
     if (!ride && npc.stationary) npc.dir = npc.restDir;
+    if (ride) {
+      npc.busState = "none";
+      npc.cableState = "none";
+      npc.cableLineIdx = -1;
+    }
     this.syncToStore(npc, now);
   }
 
@@ -1556,6 +1561,6 @@ export class NpcSystem {
         (now < npc.thoughtUntil ? FLAG_THOUGHT : 0);
     }
     this.aoi.update(npc.id, npc.x, npc.y);
-    this.store.setPose(npc.id, npc.x, npc.y, packDir(npc.dir, this.carried.has(npc.id) ? Ride.Tow : (this.mounts.get(npc.id) ?? 0)), flags, npc.skinIdx);
+    this.store.setPose(npc.id, npc.x, npc.y, packDir(npc.dir, (this.carried.get(npc.id) ?? 0) > 0 ? Ride.Tow : (this.mounts.get(npc.id) ?? 0)), flags, npc.skinIdx);
   }
 }

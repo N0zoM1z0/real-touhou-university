@@ -697,7 +697,7 @@ export class TransportController {
       flyCurY: this.flyCurY,
       flyCurZ: this.flyCurZ,
       flySpin: this.flySpin,
-      astride: this.flightStyle === Flight.Log,
+      astride: this.flightStyle === Flight.Log || this.flightStyle === Flight.Fist,
       rideCurX: this.rideCurX,
       rideCurY: this.rideCurY,
       rideLineIdx: this.rideLine ? CABLE_LINES.indexOf(this.rideLine) : -1,
@@ -770,6 +770,16 @@ export class TransportController {
     const c = Math.cos(this.boatHeading);
     const s = Math.sin(this.boatHeading);
     return { x: this.boatX, y: this.boatY, dir: Math.abs(c) > 0.7 ? (c > 0 ? Dir.Right : Dir.Left) : s > 0 ? Dir.Up : Dir.Down, moving: Math.hypot(this.boatVx, this.boatVy) > 0.4 };
+  }
+
+  boatSpeed(): { x: number; y: number } {
+    return { x: this.boatVx, y: this.boatVy };
+  }
+
+  /** Another boat, or something that thinks it is one. */
+  shoveBoat(vx: number, vy: number): void {
+    this.boatVx += vx;
+    this.boatVy += vy;
   }
 
   startBoat(pierX: number, pierY: number, tileData: TileMapData | null, grid: TownGrid): boolean {
@@ -1639,7 +1649,7 @@ export class TransportController {
       }
       const pt = tileToPx(this.flyCurX, this.flyCurY, grid);
       // On a pillar, the toy box draws the rider after the pillar
-      if (this.report.style !== Flight.Log) drawFlyer(ctx, sprites, playerSprite, pt.px, pt.py, this.flyCurZ, this.flySpin, Math.atan2(dst.py - pt.py, dst.px - pt.px), playerDir, now);
+      if (this.report.style !== Flight.Log && this.report.style !== Flight.Fist) drawFlyer(ctx, sprites, playerSprite, pt.px, pt.py, this.flyCurZ, this.flySpin, Math.atan2(dst.py - pt.py, dst.px - pt.px), playerDir, now);
     }
 
     // Somebody waves from the last rift

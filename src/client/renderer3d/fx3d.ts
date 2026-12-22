@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { drawDoll } from "../dolls";
 import type { TownGrid } from "../../shared/grid";
 import type { AmbientCrittersController } from "../critters";
 import type { PassportController } from "../passport";
@@ -20,8 +21,11 @@ interface KoiVisual {
 }
 
 interface DollVisual {
-  root: THREE.Group;
+  root: THREE.Mesh;
+  tex: THREE.Texture;
 }
+
+const DOLL_CELL = 28;
 
 interface CrowVisual {
   root: THREE.Group;
@@ -232,23 +236,30 @@ export class Fx3DLayer {
   }
 
   private ensureDollPool(count: number): void {
-    if (this.dolls.length >= count) return;
-    const hairMat = this.trackMat(new THREE.MeshLambertMaterial({ color: 0xfde047 }));
-    const dressGeo = this.trackGeo(new THREE.ConeGeometry(0.16, 0.34, 8));
-    const headGeo = this.trackGeo(new THREE.SphereGeometry(0.11, 8, 6));
-
     while (this.dolls.length < count) {
-      const root = new THREE.Group();
-      const dressMat = this.trackMat(
-        new THREE.MeshLambertMaterial({ color: this.dolls.length % 2 === 0 ? 0x3b82f6 : 0xec4899 })
-      );
-      const dress = new THREE.Mesh(dressGeo, dressMat);
-      dress.position.set(0, 0.17, 0);
-      const head = new THREE.Mesh(headGeo, hairMat);
-      head.position.set(0, 0.4, 0);
-      root.add(dress, head);
+      const i = this.dolls.length;
+      // From the front, going left, and a curtsey: the same pictures as in the flat view
+      const c = document.createElement("canvas");
+      c.width = DOLL_CELL * 3;
+      c.height = DOLL_CELL;
+      const g = c.getContext("2d")!;
+      [0, -1, 0].forEach((vx, k) => {
+        g.save();
+        g.beginPath();
+        g.rect(k * DOLL_CELL, 0, DOLL_CELL, DOLL_CELL);
+        g.clip();
+        drawDoll(g, i, k * DOLL_CELL + DOLL_CELL / 2, DOLL_CELL - 1, vx, k === 2, 0);
+        g.restore();
+      });
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.magFilter = tex.minFilter = THREE.NearestFilter;
+      tex.generateMipmaps = false;
+      tex.repeat.x = 1 / 3;
+      const mat = this.trackMat(new THREE.MeshLambertMaterial({ map: tex, alphaTest: 0.42, side: THREE.DoubleSide }));
+      const root = new THREE.Mesh(this.trackGeo(new THREE.PlaneGeometry(DOLL_CELL / 32, DOLL_CELL / 32)), mat);
       this.group.add(root);
-      this.dolls.push({ root });
+      this.dolls.push({ root, tex });
     }
   }
 
@@ -464,8 +475,13 @@ export class Fx3DLayer {
           continue;
         }
         vis.root.visible = true;
-        vis.root.position.set(tileToWorldX(d.x), 0.72 + Math.sin(fxNowMs * 0.004 + d.phase) * 0.16, tileToWorldZ(d.y));
-        vis.root.rotation.y = fxNowMs * 0.0025 + i;
+        vis.root.position.set(tileToWorldX(d.x), DOLL_CELL / 64 + d.bobZ / 32, tileToWorldZ(d.y));
+        // Which way that is on the screen
+        const across = d.vx * Math.cos(cameraYawRad);
+        const side = !d.saluting && Math.abs(across) > 0.35;
+        vis.root.rotation.y = cameraYawRad;
+        vis.root.scale.x = side && across > 0 ? -1 : 1;
+        vis.tex.offset.x = d.saluting ? 2 / 3 : side ? 1 / 3 : 0;
       }
 
       // Myon Half-Phantom Spirits orbiting Saigyou Sakura Gazebo
@@ -511,6 +527,7 @@ export class Fx3DLayer {
   dispose(): void {
     this.spellOrbs.dispose();
     this.trailOrbs.dispose();
+    for (const d of this.dolls) d.tex.dispose();
     for (const g of this.ownedGeos) g.dispose();
     for (const m of this.ownedMats) m.dispose();
     this.ownedGeos.length = 0;

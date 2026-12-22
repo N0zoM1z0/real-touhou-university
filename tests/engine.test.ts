@@ -3171,7 +3171,9 @@ describe("Batch 2 Outdoor Touhou Landmark Easter Eggs", () => {
 
     // 3. Hisoutensoku Salute emits non-zero camera shake
     ctrl.triggerHisoutensoku(39, 22, 15_000, grid);
-    expect(toasts.some((t) => t.includes("Hisoutensoku"))).toBe(true);
+    let shaken = 0;
+    for (let t = 15_010; t < 15_300; t += 17) shaken = Math.max(shaken, Math.abs(ctrl.getShakeOffset(t).sx) + Math.abs(ctrl.getShakeOffset(t).sy));
+    expect(shaken).toBeGreaterThan(0.5);
 
     // 4. Hakurei Omikuji draws a valid fortune & activates 45s aura
     expect(OMIKUJI_FORTUNES.length).toBe(6);

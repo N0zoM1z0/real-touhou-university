@@ -175,13 +175,13 @@ export function createCampus3DRenderer(options: CreateCampus3DOptions): Renderer
     // 1. Ensure static terrain & world entity meshes are built
     terrain.ensureBuilt(tilemap, worldVersion);
     const tileData = tilemap?.getData() ?? null;
-    entities3d.ensureBuilt(buildingList, objectList, sprites, tileData, worldVersion);
+    entities3d.ensureBuilt(buildingList, objectList, sprites, tileData, worldVersion * 4096 + (opts.awayVersion ?? 0));
 
     // 2. Follow camera target (player, bus, boat, catapult, or elevated cable car!)
     const tCam = transport?.getCameraTarget() ?? busSystem?.getCameraTarget() ?? null;
     const camTileX = tCam ? tCam.x : renderX;
     const camTileY = tCam ? tCam.y : renderY;
-    const camElev = transport?.mode === "cablecar" ? 3.8 : transport?.mode === "catapult_fly" ? 2.4 : 0.35;
+    const camElev = transport?.mode === "cablecar" ? 3.8 : transport?.mode === "catapult_fly" ? 2.4 : 0.35 + ((opts.toys?.riding?.upOf(0) ?? 0) / 32) * 0.8;
 
     let shakeX = 0;
     let shakeY = 0;
@@ -236,6 +236,8 @@ export function createCampus3DRenderer(options: CreateCampus3DOptions): Renderer
       dpr,
       weather ? weather.natural : null
     );
+    const frost = opts.toys?.frost;
+    if (frost) terrain.setIce(frost.centre.x, frost.centre.y, frost.reach(now), frost.cracks(now));
     terrain.update(dt, fxNow, visualWeather, fog.color, fog.density, camYaw, weather ? weather.lakeMist(fxNow) : 0);
     if (weather) entities3d.dragonEyeMat.color.set(weather.dragonEye());
     entities3d.update(now, fxNow, camYaw, local.clickRing, tileData, weather ? weather.darkness(fxNow) : 0);
@@ -274,6 +276,7 @@ export function createCampus3DRenderer(options: CreateCampus3DOptions): Renderer
     );
 
     toys3d.update(now, camYaw, renderX, renderY, sprites, opts.toys);
+    toys3d.drawGiant(camYaw, opts.toys?.riding?.giant ?? null, landmarks3d.giant);
 
     // 4. Render Three.js 3D scene
     renderer.render(scene, camera3d.camera);

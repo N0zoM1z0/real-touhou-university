@@ -333,8 +333,6 @@ export class EasterEggController {
     }
     playSfx("mecha");
     buzz("selection");
-    this.cb.onBubble("🤖 HISOUTENSOKU ONLINE! (100% peaceful!)");
-    this.cb.onToast("🤖 Hisoutensoku vents cucumber-scented steam! Sanae cheers wildly from Moriya Shrine!", 3400);
   }
 
   /** 4. Toss a 5-yen coin into Hakurei Donation Box & draw a Touhou Omikuji fortune! */
