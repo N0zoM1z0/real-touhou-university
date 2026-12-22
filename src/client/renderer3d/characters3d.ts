@@ -12,7 +12,7 @@ import type { SpriteRef } from "../sprites";
 import type { CablePassenger } from "../transport";
 import type { Camera3DController } from "./camera3d";
 import { BRIDGE_Y, cameraRelativeDir, GROUND_Y, TILE_PX, tileToWorldX, tileToWorldZ } from "./coords";
-import { RIDE_H, RIDE_MID, RIDE_W, rideCell, rideLook, rideSheet, seen } from "../vehicles";
+import { RIDE_H, RIDE_MID, RIDE_W, rideCell, rideArt, rideLook, seen } from "../vehicles";
 import type { TextureBridge3D } from "./textures3d";
 
 interface CharVisualSlot {
@@ -305,8 +305,7 @@ export class Characters3DLayer {
       const seat = !hasRide ? 0 : relDir === Dir.Right ? look.seat : relDir === Dir.Left ? -look.seat : 0;
       slot.spriteMesh.position.x = (cosYaw * seat) / TILE_PX;
       slot.spriteMesh.position.z = (-sinYaw * seat) / TILE_PX;
-      const sheet = hasRide ? rideSheet(vehicle) : "";
-      const rideRef = sheet ? sprites.get(sheet) : null;
+      const rideRef = hasRide ? rideArt((path) => sprites.get(path), vehicle) : null;
       slot.rideBack.visible = slot.rideFront.visible = rideRef !== null;
       if (rideRef) {
         const frame = moving && phase >= 0.5 ? 1 : 0;
@@ -384,7 +383,7 @@ export class Characters3DLayer {
         r.moving,
         r.stepParity,
         r.animTime % 1,
-        r.sitting ? r.vehicle : seen(r.vehicle, r.id, now),
+        r.sitting ? r.vehicle : seen(r.vehicle, r.id, now, r.kit),
         r.sitting,
         opts.toys ? scale * opts.toys.sizeOf(r.id, now) : scale,
         opts.toys ? (opts.toys.hopPx(r.id, now) + (opts.toys.riding?.fx.hopPx(r.id, now) ?? 0)) / TILE_PX : 0,

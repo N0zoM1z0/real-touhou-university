@@ -54,6 +54,8 @@ Every interior features hand-crafted 16-bit Touhou pixel-art packs (`src/client/
 - **Trains:** press `E` beside a friend on a ride to get on behind them. The next one hooks a cushion on behind you, and so on. `Space` cheers, `R` lets go.
 - **The abandoned train:** every few minutes it comes out of a gap on the south road, waits a while and runs straight across half the campus into another. Anybody can climb on the roof.
 - **Water-skiing:** press `E` near a friend in a rowboat.
+- **Nitori's garage:** beside the kappa workshop. Seven paints, six charms and six horns (`N` to honk), and everybody else sees and hears them.
+- **Residents ride too:** Marisa pops out at 09:35 and is late for her own class, Sanae has a licence from outside, Chen cannot stop the orb, and Reisen does her rounds with a barrow.
 - **Yukari Gap Rift Swirl-Warp** *(3 secret blinking rifts)* + **4 Yakumo Gap Express Stations**.
 
 ### Arriving
@@ -138,6 +140,7 @@ All 28 characters feature custom 16-bit 3×4 (`96×128`) sprite sheets, distinct
 | `E` / Click NPC, door, bench, stop, or vehicle | Talk, enter hall, sit, wave down bus, board pier/cable car/catapult, or open landmark/station |
 | `B` / Handbook | Next ride |
 | `Space` (on a ride) | Hold and let go: dash, steam or launch. Phones have a button |
+| `N` (on a ride) | Horn |
 | `R` | Dismount personal ride or exit active transport |
 | `I` / Handbook | Cycle **Natural Sky** → **Scarlet Mist** → **Full Moon Night** → **Cherry Snow** |
 | `G` / `Shift+G` (or `↻` / touch long-press) | Cast **Spell-Card Firework** / Cycle between 4 Touhou patterns |

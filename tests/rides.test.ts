@@ -7,9 +7,12 @@ import { Drive, DriveEvent, STEAM_GREEN, type DriveWorld } from "../src/client/d
 import { LocalPlayer } from "../src/client/player";
 import { rideSheet, seen } from "../src/client/vehicles";
 import { TRAIN_FROM, TRAIN_ID, TRAIN_TO, TRAIN_Y, trainAt } from "../src/shared/train";
+import { COMMUTES } from "../src/shared/commute";
+import { campusMinute } from "../src/shared/campus_clock";
+import { CHARMS, charmOf, cleanKit, HORNS, hornOf, packKit } from "../src/shared/kit";
 import { TownGrid } from "../src/shared/grid";
 import type { NpcSystem } from "../src/shared/npc";
-import { BinOp, Dir, encodePos, FLAG_MOVING } from "../src/shared/protocol";
+import { BinOp, Dir, encodePos, FLAG_MOVING, SNAPSHOT_ENTRY_BYTES, SNAPSHOT_HEADER_BYTES } from "../src/shared/protocol";
 import { type RoomSocket, TownRoomEngine } from "../src/shared/room";
 import { packDir, Ride, rideOf, RIDES, trickOf, TRICK_BOOST, TRICK_STALL } from "../src/shared/rides";
 
@@ -515,5 +518,90 @@ describe("the abandoned train", () => {
     expect(run(d, 0.1, Ride.Unzan, 0, 0, false, OPEN)).toEqual([DriveEvent.Punch]);
     expect(d.speed).toBe(0);
     expect(d.power).toBe(1);
+  });
+});
+
+describe("the garage", () => {
+  test("the server passes on what is on the shelf and nothing else, and honks with that horn", () => {
+    let now = 5_000_000;
+    const room = new TownRoomEngine(REAL_WORLD as never, { ...REAL_CONFIG, wanderingNpcs: [] } as never, {}, () => now);
+    const heard: Array<Record<string, unknown>> = [];
+    const join = (log: boolean, kit?: number) => {
+      const hear = (t: string) => void (log && t && heard.push(...[JSON.parse(t)].flat()));
+      // Events ride along behind the snapshot
+      const sendBinary = (m: ArrayBuffer | Uint8Array) => {
+        const b = m instanceof Uint8Array ? m : new Uint8Array(m);
+        if (b[0] !== BinOp.Snapshot) return;
+        const n = new DataView(b.buffer, b.byteOffset).getUint16(SNAPSHOT_HEADER_BYTES - 2, true);
+        hear(new TextDecoder().decode(b.slice(SNAPSHOT_HEADER_BYTES + n * SNAPSHOT_ENTRY_BYTES)));
+      };
+      const sock: RoomSocket = { sendText: hear, sendBinary, close: () => {} };
+      const st = room.onOpen(sock);
+      room.onMessage(sock, JSON.stringify({ t: "hello", name: "Kappa", roomId: "outside", x: 0, y: 0, dir: Dir.Down, vw: 30, vh: 20, kit }));
+      return { sock, st };
+    };
+    join(true);
+    const painter = join(false, packKit(4, 2, 3));
+    expect(painter.st.kit).toBe(packKit(4, 2, 3));
+    const step = () => { now += 400; room.tick(); };
+    step();
+    step();
+    expect(heard.some((m) => m.t === "meta" && m.id === painter.st.id && m.kit === packKit(4, 2, 3))).toBe(true);
+    room.onMessage(painter.sock, JSON.stringify({ t: "play", k: "horn", x: 0, y: 0, a: 5 }));
+    step();
+    expect(heard.some((m) => m.k === "horn")).toBe(false);
+    painter.st.ride = Ride.Scooter;
+    room.onMessage(painter.sock, JSON.stringify({ t: "play", k: "horn", x: 0, y: 0, a: 5 }));
+    step();
+    expect(heard.find((m) => m.k === "horn")).toMatchObject({ id: painter.st.id, a: 3 });
+    room.onMessage(painter.sock, JSON.stringify({ t: "play", k: "crash", x: 0, y: 0 }));
+    step();
+    expect(heard.some((m) => m.k === "crash")).toBe(false);
+    for (const junk of [-1, 1e9, NaN, "7", null, 7 << 3, 7 << 6]) {
+      const k = cleanKit(junk);
+      expect(charmOf(k)).toBeLessThan(CHARMS.length);
+      expect(hornOf(k)).toBeLessThan(HORNS.length);
+    }
+  });
+});
+
+describe("residents on rides", () => {
+  test("each sets off once a day, gets there, and Marisa is late but back at her desk", () => {
+    const grid = new TownGrid(REAL_WORLD);
+    for (const c of COMMUTES) for (const l of c.legs) expect(grid.isWalkable(l.x, l.y)).toBe(true);
+    let now = 9_000_000;
+    const start = now;
+    // The same day every time
+    const dice = Math.random;
+    let seed = 9;
+    Math.random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
+    const room = new TownRoomEngine(REAL_WORLD as never, REAL_CONFIG as never, {}, () => now);
+    // The campus sleeps while nobody is on it
+    room.onOpen({ sendText: () => {}, sendBinary: () => {}, close: () => {} });
+    const { npcSystem } = room;
+    const said: string[] = [];
+    const say = (room as unknown as { commuters: { hooks: { say(id: number, t: string): void } } }).commuters.hooks;
+    say.say = (_id, t) => void said.push(t);
+    const rode = new Map<string, Set<number>>();
+    let desk = 0;
+    const marisa = npcSystem.byChar("marisa")[0]!;
+    // 07:50 to 17:30, at a slow server's pace
+    for (; now < start + 420_000; now += 100) {
+      room.tick();
+      for (const n of npcSystem.npcs.values()) {
+        const ride = rideOf((room as unknown as { store: { poseDir: Uint8Array } }).store.poseDir[n.id]!);
+        if (ride) rode.set(n.charId, (rode.get(n.charId) ?? new Set()).add(ride));
+      }
+      const minute = campusMinute((now - start) / 1000);
+      if (minute > 10 * 60 + 15 && minute < 10 * 60 + 20 && !marisa.absent && Math.hypot(marisa.x + 31, marisa.y - 18) > 3) desk++;
+    }
+    Math.random = dice;
+    for (const c of COMMUTES) {
+      expect([...(rode.get(c.who) ?? [])]).toEqual([c.ride]);
+      expect(said.filter((t) => t === c.end).length).toBe(1);
+    }
+    expect(desk).toBeGreaterThan(3);
+    expect(marisa.absent || (marisa.x === marisa.homeX && marisa.y === marisa.homeY)).toBe(true);
+    expect(npcSystem.errands.size).toBe(0);
   });
 });

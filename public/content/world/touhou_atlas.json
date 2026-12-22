@@ -227,170 +227,176 @@
     68,
     74
   ],
-  "touhou/props/autumn_maple.png": [
+  "touhou/props/nitori_garage.png": [
     72,
+    736,
+    96,
+    70
+  ],
+  "touhou/props/autumn_maple.png": [
+    170,
     736,
     68,
     69
   ],
   "touhou/props/fishing_deck.png": [
-    142,
+    240,
     736,
     67,
     67
   ],
   "touhou/props/kappa_waterwheel.png": [
-    211,
+    309,
     736,
     60,
     64
   ],
   "touhou/props/geyser_vent.png": [
-    273,
+    371,
     736,
     55,
     64
   ],
   "touhou/props/tea_parasol_set.png": [
-    330,
+    428,
     736,
     46,
     64
   ],
   "touhou/props/touhou_bus_stop.png": [
-    378,
+    476,
     736,
     29,
     64
   ],
   "touhou/props/suzunaan_bookstall.png": [
-    409,
+    507,
     736,
     63,
     63
   ],
   "touhou/props/marisa_broom_rack.png": [
-    474,
+    572,
     736,
     56,
     60
   ],
   "touhou/props/witch_cauldron.png": [
-    532,
+    630,
     736,
     55,
     60
   ],
   "touhou/props/terakoya_desk.png": [
-    589,
+    687,
     736,
     51,
     59
   ],
   "touhou/props/kogasa_open.png": [
-    642,
+    740,
     736,
     52,
     56
   ],
   "touhou/props/yukari_gap_rift.png": [
-    696,
+    794,
     736,
     39,
     56
   ],
   "touhou/props/wooden_signpost.png": [
-    737,
+    835,
     736,
     28,
     56
   ],
   "touhou/props/tanuki_leaves.png": [
-    767,
+    865,
     736,
     58,
     54
   ],
   "touhou/props/cirno_ice_sculpture.png": [
-    827,
+    925,
     736,
     39,
     54
   ],
   "touhou/props/flower_sunflower_patch.png": [
-    868,
+    966,
     736,
     52,
     53
   ],
   "touhou/props/autumn_bonfire.png": [
-    922,
-    736,
+    2,
+    812,
     64,
     52
   ],
   "touhou/props/garden_fence.png": [
-    2,
+    68,
     812,
     57,
     52
   ],
   "touhou/props/notice_board.png": [
-    61,
+    127,
     812,
     40,
     52
   ],
   "touhou/props/kogasa_umbrella.png": [
-    103,
+    169,
     812,
     30,
     52
   ],
   "touhou/props/stone_jizo_statue.png": [
-    135,
+    201,
     812,
     26,
     48
   ],
   "touhou/props/tewi_shovel.png": [
-    163,
+    229,
     812,
     30,
     46
   ],
   "touhou/props/ice_floe.png": [
-    195,
+    261,
     812,
     64,
     45
   ],
   "touhou/props/circuit_sign.png": [
-    261,
+    327,
     812,
     40,
     44
   ],
   "touhou/props/eientei_mortar.png": [
-    303,
+    369,
     812,
     50,
     40
   ],
   "touhou/props/miracle_mallet.png": [
-    355,
+    421,
     812,
     40,
     40
   ],
   "touhou/props/mushroom_grove.png": [
-    397,
+    463,
     812,
     52,
     36
   ],
   "touhou/props/tanuki_tail.png": [
-    451,
+    517,
     812,
     22,
     18

@@ -51,6 +51,8 @@ export interface RemoteEntity {
   id: number;
   name: string;
   skinIdx: number;
+  /** Paint, charm and horn (`kit.ts`). */
+  kit: number;
   isNpc: boolean;
   dialogue?: string;
   tx: number;
@@ -392,6 +394,7 @@ export class NetClient {
       t: "hello",
       name: this.preferredName,
       skinIdx: this.preferredSkin,
+      kit: this.kit,
       sessionId: this.sessionId,
       rt: this.reconnectTicket || undefined,
       challenge: true,
@@ -421,10 +424,13 @@ export class NetClient {
     }
   }
 
+  /** Ours. Goes out with the next hello or meta. */
+  kit = 0;
+
   updateMeta(name: string, skinIdx: number): void {
     this.preferredName = name;
     this.preferredSkin = skinIdx;
-    this.sendJson({ t: "meta", name, skinIdx });
+    this.sendJson({ t: "meta", name, skinIdx, kit: this.kit });
   }
 
   /** Set off a toy that others can see (`shared/toys.ts`). */
@@ -729,6 +735,7 @@ export class NetClient {
       if (m) {
         m.name = msg.name;
         m.skinIdx = msg.skinIdx;
+        m.kit = msg.kit;
         // Refresh insertion order so eviction below always drops the least recently delivered metas
         // (the server skips re-sending up to its last 1024 deliveries, which must stay cached here)
         this.metaCache.delete(msg.id);
@@ -742,12 +749,13 @@ export class NetClient {
             }
           }
         }
-        this.metaCache.set(msg.id, { id: msg.id, name: msg.name, skinIdx: msg.skinIdx });
+        this.metaCache.set(msg.id, { id: msg.id, name: msg.name, skinIdx: msg.skinIdx, kit: msg.kit });
       }
       const r = this.entities.get(msg.id);
       if (r) {
         r.name = msg.name;
         r.skinIdx = msg.skinIdx;
+        r.kit = msg.kit ?? 0;
       }
     } else if (msg.t === "chat") {
       const r = this.entities.get(msg.id);
@@ -870,6 +878,7 @@ export class NetClient {
             r.id = id;
             r.name = meta?.name ?? (isNpc ? `NPC #${id}` : `Guest #${id}`);
             r.skinIdx = meta?.skinIdx ?? skinIdx;
+            r.kit = meta?.kit ?? 0;
             r.isNpc = isNpc;
             r.dialogue = meta?.dialogue;
             r.tx = x;
@@ -895,6 +904,7 @@ export class NetClient {
               id,
               name: meta?.name ?? (isNpc ? `NPC #${id}` : `Guest #${id}`),
               skinIdx: meta?.skinIdx ?? skinIdx,
+              kit: meta?.kit ?? 0,
               isNpc,
               dialogue: meta?.dialogue,
               tx: x,

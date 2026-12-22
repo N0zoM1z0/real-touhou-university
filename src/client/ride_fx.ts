@@ -175,7 +175,7 @@ export class RideFx {
   }
 
   /** A ring of something, thrown outwards. */
-  ring(name: "star" | "steam" | "petal" | "drop" | "soot" | "dust" | "spark", x: number, y: number, z: number, n: number, speed: number, up = 40): void {
+  ring(name: "green" | "star" | "steam" | "petal" | "drop" | "soot" | "dust" | "spark", x: number, y: number, z: number, n: number, speed: number, up = 40): void {
     const ref = this.ref(name);
     for (let i = 0; i < n; i++) {
       const a = (i / n) * Math.PI * 2 + (i % 3) * 0.2;

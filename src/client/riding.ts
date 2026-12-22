@@ -12,6 +12,8 @@ import { Circuit, clockText } from "./circuit";
 import { DriveEvent, TILT } from "./drive";
 import type { RemoteEntity } from "./net";
 import type { LocalPlayer } from "./player";
+import { hornOf } from "../shared/kit";
+import { honk } from "./horns";
 import { FACE, RideFx } from "./ride_fx";
 import type { SpriteRef } from "./sprites";
 import { RideSound } from "./ride_sound";
@@ -33,6 +35,9 @@ export interface RidingHost {
   myId(): number;
   /** Out loud. */
   hail(text: string): void;
+  /** Paint, charm and horn, ours. */
+  kit(): number;
+  garage(): void;
   lapSlip(text: string | null): void;
   photo(title: string, line: string): void;
   sprite(path: string): SpriteRef | null;
@@ -47,6 +52,7 @@ const CHEERS = ["Wheee!", "Faster!", "Again! Again!", "I regret nothing!", "Is t
 const SCOOPED = ["I was only resting my eyes.", "…Is this the bus?", "I am not dead, you know.", "Oh. Comfortable, actually.", "Mind the hat!"];
 const PINBALL = ["Ow! I'm not a bumper!", "Boing yourself!", "Do I look like a wall?", "How many points was that?", "TILT!"];
 
+const HONKED = ["All right, all right!", "I heard you the first time.", "There is no need for that.", "Eep!", "Go round!", "Was that a crow?"];
 const SERMON = [
   "To brake is to doubt.",
   "All things pass. Mostly on the left.",
@@ -126,6 +132,10 @@ export class Riding {
 
   /** The sign at the line. */
   interact(preset: string | undefined, open: (title: string, text: string, options: Array<{ prompt: string; answer: string; onSelect?: () => void }>) => void): boolean {
+    if (preset === "nitori_garage") {
+      this.host.garage();
+      return true;
+    }
     if (preset !== "circuit_sign") return false;
     const rows = RIDES.map((r, i) => ({ r, best: i > 0 ? this.circuit.bestOf(i) : null })).filter((o) => o.best);
     const list = rows.sort((a, b) => a.best!.ms - b.best!.ms).map((o) => `${o.r.name} ${clockText(o.best!.ms)}`).join(", ");
@@ -135,6 +145,49 @@ export class Riding {
       { prompt: "Who takes the picture?", answer: "Aya. She will not say where she stands." },
     ]);
     return true;
+  }
+
+  // ── Horns ──
+
+  horn(now: number): void {
+    if (this.host.ride() === 0 || now - this.honkedAt < 700) return;
+    this.honkedAt = now;
+    const { x, y } = this.host.player;
+    honk(hornOf(this.host.kit()));
+    this.scatter(x, y, now);
+    this.host.send({ k: "horn", x, y });
+  }
+
+  onHorn(ev: ToyEvent, now: number): void {
+    const { x, y } = this.host.player;
+    honk(ev.a ?? 0, Math.max(0, 1 - Math.hypot(ev.x - x, ev.y - y) / 18));
+    this.scatter(ev.x, ev.y, now);
+  }
+
+  /** Residents in the way jump. */
+  private scatter(x: number, y: number, now: number): void {
+    let said = false;
+    for (const e of this.host.entities().values()) {
+      if (!e.isNpc || e.sitting || Math.hypot(e.x - x, e.y - y) > 3.2) continue;
+      this.host.hop(e.id);
+      if (said || now < e.chatUntil) continue;
+      said = true;
+      e.chatText = HONKED[(e.id + Math.floor(now / 1000)) % HONKED.length]!;
+      e.chatUntil = now + 2600;
+    }
+  }
+
+  private honkedAt = -Infinity;
+
+  /** A resident has arrived, into something. */
+  onCrash(ev: ToyEvent): void {
+    this.fx.ring("green", ev.x, ev.y, 16, 16, 3.4, 40);
+    this.fx.ring("petal", ev.x, ev.y, 10, 22, 2.4, 30);
+    this.host.hop(ev.id);
+    const d = Math.hypot(ev.x - this.host.player.x, ev.y - this.host.player.y);
+    if (d > 14) return;
+    playSfx("headbutt");
+    if (d < 7) this.host.shake(3, 200);
   }
 
   // ── Holding on to somebody ──

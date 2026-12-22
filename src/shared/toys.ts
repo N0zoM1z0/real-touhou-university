@@ -7,7 +7,7 @@
  * Then: into or out of a block of ice, one block hitting another, the mallet, a pitfall dug and a pitfall found,
  * hide and seek (`a` is the phase), somebody found, and holding on behind somebody (`a` 0 lets go, 1 takes hold,
  * 2 is still there). */
-export const TOY_KINDS = ["fly", "hop", "spell", "boo", "poof", "sig", "ice", "bump", "size", "dig", "fell", "seek", "tag", "hitch"] as const;
+export const TOY_KINDS = ["fly", "hop", "spell", "boo", "poof", "sig", "ice", "bump", "size", "dig", "fell", "seek", "tag", "hitch", "horn", "crash"] as const;
 export type ToyKind = (typeof TOY_KINDS)[number];
 
 /** What a player asks for. */

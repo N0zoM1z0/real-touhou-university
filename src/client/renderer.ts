@@ -763,7 +763,7 @@ export class TownRenderer {
       c.isNpc = r.isNpc;
       c.talking = r.talking;
       c.thought = r.thought;
-      c.vehicle = seenRide(r.vehicle, r.id, now);
+      c.vehicle = seenRide(r.vehicle, r.id, now, r.kit);
       c.sitting = r.sitting;
       c.sortY = 0;
       c.headroom = 0;

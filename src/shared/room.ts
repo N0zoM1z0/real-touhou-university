@@ -28,7 +28,9 @@ import {
 } from "./interiors";
 import { DEFAULT_CHANNEL_POLICY } from "./channels";
 import { MAX_NPC_ID, NpcConfigData, NpcSystem } from "./npc";
-import { campusMinute } from "./campus_clock";
+import { campusDay, campusMinute } from "./campus_clock";
+import { Commuters } from "./commute";
+import { cleanKit, hornOf } from "./kit";
 import { onDutyIndoors } from "./presence";
 import { BUS_STOPS } from "./bus_schedule";
 import { INTERIOR_DOORS } from "./interior_doors";
@@ -178,6 +180,7 @@ export interface PlayerState {
   ride: number;
   /** Whose ride they are behind, or 0. */
   hitch: number;
+  kit: number;
   lastHitchAt: number;
   /** Token-bucket movement allowance in tiles (absorbs brief network jitter bursts without allowing sustained speedhacks). */
   moveBudget: number;
@@ -473,6 +476,8 @@ export class TownRoomEngine {
       const duty = posts.map((n) => onDutyIndoors(n.roomId, charId, minute));
       const busy = duty.includes(true);
       const outs = this.npcSystem.byChar(charId);
+      // Late is late: nobody is at their post while they are still on their way to it
+      if (outs.some((n) => this.commuters.has(n.id))) continue;
       if (posts.every((n, i) => n.absent === !duty[i]) && outs.every((n) => n.absent === busy)) continue;
       const door = posts.find((n) => !n.absent && this.roomById.get(n.roomId)?.def)?.roomId ?? posts[0]!.roomId;
       const at = this.roomById.get(door)?.def?.returnDoor;
@@ -677,7 +682,7 @@ export class TownRoomEngine {
 
   private metaJsonOf(c: PlayerState): string {
     if (c.metaJson === null) {
-      c.metaJson = JSON.stringify({ t: "meta", id: c.id, name: c.name, skinIdx: c.skinIdx } satisfies ServerJsonMsg);
+      c.metaJson = JSON.stringify({ t: "meta", id: c.id, name: c.name, skinIdx: c.skinIdx, ...(c.kit ? { kit: c.kit } : {}) } satisfies ServerJsonMsg);
     }
     return c.metaJson;
   }
@@ -1097,6 +1102,7 @@ export class TownRoomEngine {
     this.initIndoorNpcs(this.nowFn());
     this.entityEncoded.fill(0);
     this.npcMetaJson = null;
+    this.commuters.reset();
     this.npcSystem.init(this.world, this.config, this.grid, this.nowFn(), campusMinute((this.nowFn() - this.startTime) / 1000));
     for (const npc of this.indoorNpcs.list) this.gridFor(npc.roomId).claim(npc.cellX, npc.cellY, npc.id);
     this.updatePresence(this.nowFn(), true);
@@ -1327,6 +1333,7 @@ export class TownRoomEngine {
       lastPosAt: now,
       ride: 0,
       hitch: 0,
+      kit: 0,
       lastHitchAt: -Infinity,
       moveBudget: 3.0,
       lastActiveAt: now,
@@ -1483,7 +1490,9 @@ export class TownRoomEngine {
         if (typeof msg.skinIdx === "number" && Number.isFinite(msg.skinIdx)) {
           state.skinIdx = Math.max(0, Math.floor(msg.skinIdx)) & 255;
         }
-        const metaChanged = state.name !== prevName || state.skinIdx !== prevSkin;
+        const prevKit = state.kit;
+        if (msg.kit !== undefined) state.kit = cleanKit(msg.kit);
+        const metaChanged = state.name !== prevName || state.skinIdx !== prevSkin || state.kit !== prevKit;
         const isInitialHello = msg.t === "hello" && !state.helloSeen;
         if (metaChanged) {
           state.metaJson = null;
@@ -1890,7 +1899,7 @@ export class TownRoomEngine {
    */
   private relayToy(state: PlayerState, msg: ToyAsk, now: number): void {
     // A flight often belongs to something else that was just announced, so it has its own allowance
-    if (!isToyKind(msg.k) || msg.k === "fell" || (msg.k === "hitch" && this.hitch(state, msg, now)) || (msg.k === "seek" && this.seek.busy) || now - (msg.k === "fly" ? state.lastFlightAt : state.lastToyAt) < TOY_INTERVAL_MS) return;
+    if (!isToyKind(msg.k) || msg.k === "fell" || msg.k === "crash" || (msg.k === "horn" && state.ride === 0) || (msg.k === "hitch" && this.hitch(state, msg, now)) || (msg.k === "seek" && this.seek.busy) || now - (msg.k === "fly" ? state.lastFlightAt : state.lastToyAt) < TOY_INTERVAL_MS) return;
     const inMap = (x: unknown, y: unknown): boolean =>
       typeof x === "number" && typeof y === "number" && Number.isFinite(x) && Number.isFinite(y) && Math.abs(x) < 200 && Math.abs(y) < 200;
     if (!inMap(msg.x, msg.y)) return;
@@ -1920,6 +1929,7 @@ export class TownRoomEngine {
       if (!at || Math.hypot(at.x - state.x, at.y - state.y) > BOO_REACH) return;
       ev.to = msg.to! | 0;
     }
+    if (msg.k === "horn") ev.a = hornOf(state.kit);
     if (msg.k === "dig") {
       state.lastToyAt = now;
       const x = Math.round(state.x);
@@ -1951,6 +1961,14 @@ export class TownRoomEngine {
     // A flight is worth watching from where it comes down, too
     if (ev.tx !== undefined && ev.ty !== undefined) this.queueAoiEvent(OUTSIDE, ev.tx, ev.ty, json, state.sock);
   }
+
+  private readonly commuters = new Commuters(this.npcSystem, {
+    say: (id, text) => {
+      const n = this.npcSystem.npcs.get(id);
+      if (n) this.onNpcPeerChat(id, n.name, text, n.x, n.y);
+    },
+    crash: (id, x, y) => this.queueAoiEvent(OUTSIDE, x, y, JSON.stringify({ t: "play", k: "crash", id, skin: 0, x, y } satisfies ServerJsonMsg)),
+  });
 
   private readonly seekSeen = new Map<number, Hider>();
   private readonly seek = new HideSeek({
@@ -2206,6 +2224,7 @@ export class TownRoomEngine {
     const serverMs = now - this.startTime;
     this.updatePresence(now);
     this.carryResidents(now);
+    this.commuters.tick(campusDay(serverMs / 1000), campusMinute(serverMs / 1000), now, this.grid);
     this.npcSystem.tick(dt, now, this.grid, this.onNpcPeerChat, serverMs);
     if (this.traps.size > 0) this.springTraps(now);
     this.lastTickAt = now;

@@ -55,6 +55,7 @@ export interface PlayerMeta {
   skinIdx: number;
   isNpc?: boolean;
   dialogue?: string;
+  kit?: number;
 }
 
 export type ServerJsonMsg =
@@ -77,7 +78,7 @@ export type ServerJsonMsg =
     }
   | { t: "online"; n: number }
   | { t: "unwatch"; ids: number[] }
-  | { t: "meta"; id: number; name: string; skinIdx: number }
+  | { t: "meta"; id: number; name: string; skinIdx: number; kit?: number }
   | { t: "chat"; id: number; name: string; text: string }
   | ({ t: "play" } & ToyEvent)
   /** `resync`: the server rejected a transition and re-sends the current room (+ a full snapshot). */
@@ -103,12 +104,14 @@ export type ClientJsonMsg =
       dir?: Dir;
       returnX?: number;
       returnY?: number;
+      /** What Nitori has done to their rides (`kit.ts`). */
+      kit?: number;
       /** Client viewport size in tiles (drives the per-client AOI window). */
       vw?: number;
       vh?: number;
     }
   | { t: "view"; vw: number; vh: number }
-  | { t: "meta"; name?: string; skinIdx?: number }
+  | { t: "meta"; name?: string; skinIdx?: number; kit?: number }
   | { t: "chat"; text: string }
   | { t: "talk"; npcId: number; active: boolean }
   | ({ t: "play" } & ToyAsk)

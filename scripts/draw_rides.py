@@ -679,7 +679,64 @@ def circuit_sign() -> Image.Image:
     return p.outline()
 
 
+def nitori_garage() -> Image.Image:
+    """An awning on four pipes, a lift with a half-painted scooter on it, tins, and a cucumber for the workers."""
+    p = Pad(96, 70)
+    p.box(8, 22, 80, 40, (74, 84, 96))
+    for x in range(8, 88, 8):
+        p.box(x, 22, 1, 40, (58, 66, 80))
+    # Tools on the back wall
+    for x, h in ((16, 9), (21, 7), (26, 10)):
+        p.box(x, 28, 2, h, STEEL_L)
+        p.box(x - 1, 27, 4, 2, STEEL)
+    p.box(66, 27, 16, 1, WOOD_L)
+    p.box(66, 28, 16, 1, WOOD_D)
+    for i, c in enumerate(((214, 60, 74), (242, 194, 74), (32, 158, 150), (128, 70, 176))):
+        p.box(67 + i * 4, 23, 3, 4, c)
+    # The lift, and the scooter up on it
+    p.box(30, 54, 36, 3, GOLD)
+    p.box(30, 57, 36, 1, (178, 122, 36))
+    p.box(46, 57, 4, 7, STEEL)
+    wheel(p, 38, 50, 4, 0, STEEL_L)
+    wheel(p, 58, 50, 4, 0, STEEL_L)
+    p.box(37, 42, 12, 6, (32, 158, 150))
+    p.box(49, 42, 8, 6, (214, 60, 74))
+    p.box(36, 39, 10, 3, RUBBER)
+    p.box(55, 34, 2, 12, STEEL_L)
+    p.box(52, 33, 5, 2, RUBBER)
+    # Drips
+    p.box(50, 48, 1, 2, (214, 60, 74))
+    p.box(54, 48, 1, 3, (214, 60, 74))
+    # Tins on the floor, a brush, the cucumber
+    p.box(12, 55, 7, 8, STEEL_L)
+    p.box(12, 55, 7, 2, (214, 60, 74))
+    p.box(20, 58, 6, 6, STEEL)
+    p.box(20, 58, 6, 2, (32, 158, 150))
+    p.box(15, 49, 1, 7, WOOD_L)
+    p.box(74, 60, 9, 3, (90, 160, 72))
+    p.box(74, 60, 9, 1, (168, 216, 120))
+    # Pipes and awning
+    for x in (5, 88):
+        p.box(x, 14, 3, 52, STEEL)
+        p.box(x, 14, 1, 52, STEEL_L)
+    for i in range(12):
+        c = (32, 158, 150) if i % 2 == 0 else WHITE
+        d = (18, 104, 104) if i % 2 == 0 else (206, 204, 212)
+        p.box(i * 8, 4, 8, 13, c)
+        p.box(i * 8, 15, 8, 3, d)
+        p.box(i * 8 + 1, 18, 6, 1, d)
+    p.box(0, 3, 96, 1, STEEL_L)
+    # A spanner for a sign
+    p.box(38, 7, 20, 7, INK)
+    p.box(42, 9, 12, 3, GOLD)
+    p.box(40, 8, 4, 5, GOLD)
+    p.box(40, 10, 2, 1, INK)
+    p.box(53, 8, 3, 5, GOLD)
+    return p.outline()
+
+
 if __name__ == "__main__":
+    nitori_garage().save(OUT.parent / "touhou" / "props" / "nitori_garage.png", optimize=True)
     train().save(OUT / "train.png", optimize=True)
     circuit_sign().save(OUT.parent / "touhou" / "props" / "circuit_sign.png", optimize=True)
     OUT.mkdir(parents=True, exist_ok=True)

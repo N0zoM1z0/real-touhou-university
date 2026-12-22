@@ -176,6 +176,8 @@ interface Errand {
 export class NpcSystem {
   /** Residents who have somewhere to be, instead of their day. */
   readonly errands = new Map<number, Errand>();
+  /** Residents on a ride of their own (`commute.ts`). */
+  private readonly mounts = new Map<number, Ride>();
   /** Residents on or behind somebody's ride, and whose. */
   readonly carried = new Map<number, number>();
   /** Who is walking behind Suika, first in line first. */
@@ -185,6 +187,20 @@ export class NpcSystem {
   isFree(npc: ServerNpc): boolean {
     const about = (s: string) => s !== "riding" && !s.startsWith("wait");
     return !npc.absent && !npc.stationary && npc.talkWithId === 0 && !npc.skit && about(npc.busState) && about(npc.cableState) && !this.errands.has(npc.id) && !this.carried.has(npc.id);
+  }
+
+  /** Free, or only standing at their desk. */
+  canRide(npc: ServerNpc): boolean {
+    return npc.stationary ? !npc.absent && npc.talkWithId === 0 && !npc.skit && !this.errands.has(npc.id) : this.isFree(npc);
+  }
+
+  mount(id: number, ride: Ride, now: number): void {
+    if (ride) this.mounts.set(id, ride);
+    else this.mounts.delete(id);
+    const npc = this.npcs.get(id);
+    if (!npc || npc.absent) return;
+    if (!ride && npc.stationary) npc.dir = npc.restDir;
+    this.syncToStore(npc, now);
   }
 
   /** Up they go. Where they are is now where `by` is: call `carryTo` every tick. */
@@ -1044,12 +1060,12 @@ export class NpcSystem {
             npc.talkWithId = 0;
             npc.talkUntil = 0;
             npc.chatCooldownUntil = now + 12000;
-            if (npc.stationary) npc.dir = npc.restDir;
+            if (npc.stationary && !this.mounts.has(npc.id)) npc.dir = npc.restDir;
             this.syncToStore(npc, now);
           }
           continue;
         }
-        if (npc.stationary && npc.beat.length === 0) continue;
+        if (npc.stationary && npc.beat.length === 0 && !this.mounts.has(npc.id)) continue;
 
         // ── State A2: Currently RIDING inside a swaying Kappa Aerial Cable Car! ──
         if (npc.cableState === "riding" && cablePoses && npc.cableLineIdx >= 0 && npc.cableLineIdx < CABLE_LINES.length) {
@@ -1390,7 +1406,7 @@ export class NpcSystem {
         }
 
         // O(1) peer-chat lookup via grid occupancy on the 24 tiles at Manhattan distance 1..3
-        if (now > npc.chatCooldownUntil && npc.busState === "none" && npc.cableState === "none") {
+        if (now > npc.chatCooldownUntil && !this.mounts.has(npc.id) && npc.busState === "none" && npc.cableState === "none") {
           for (let oi = 0; oi < PEER_DX.length; oi++) {
             const occId = grid.getOccupant(npc.fromX + PEER_DX[oi], npc.fromY + PEER_DY[oi]);
             if (occId <= 0 || occId === npc.id || occId > MAX_NPC_ID) continue;
@@ -1540,6 +1556,6 @@ export class NpcSystem {
         (now < npc.thoughtUntil ? FLAG_THOUGHT : 0);
     }
     this.aoi.update(npc.id, npc.x, npc.y);
-    this.store.setPose(npc.id, npc.x, npc.y, packDir(npc.dir, this.carried.has(npc.id) ? Ride.Tow : 0), flags, npc.skinIdx);
+    this.store.setPose(npc.id, npc.x, npc.y, packDir(npc.dir, this.carried.has(npc.id) ? Ride.Tow : (this.mounts.get(npc.id) ?? 0)), flags, npc.skinIdx);
   }
 }

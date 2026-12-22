@@ -1,4 +1,7 @@
+import { cleanKit } from "../shared/kit";
 import { Ride, RIDE_COUNT, RIDES, rideSpec } from "../shared/rides";
+import { lookSprite } from "../shared/toys";
+import { seen as seenRide, setMyKit } from "./vehicles";
 import { Riding } from "./riding";
 import { showPhoto } from "./photo_finish";
 import { formatCampusTime } from "../shared/campus_clock";
@@ -2529,6 +2532,8 @@ async function boot(): Promise<void> {
     config.tuning?.fallbackHosts ?? [],
     myChannel
   );
+  net.kit = cleanKit(Number(localStorage.getItem("rtu.kit") ?? 0));
+  setMyKit(net.kit);
   net.setLocalBoot({ config, walkable: walkableData, entities: worldEntities, hashes: contentHashes });
   if (myChannel > 0) hud.setChannel(myChannel);
   if (arrival?.liveInteriors) void refreshInteriors(contentHashes["world/interiors.json"]);
@@ -2701,6 +2706,11 @@ async function boot(): Promise<void> {
     }
     if ((e.key === "r" || e.key === "R") && myVehicle !== 0 && !activeInterior) {
       setVehicle(0, true);
+      e.preventDefault();
+      return;
+    }
+    if ((e.key === "n" || e.key === "N") && myVehicle !== 0 && !activeInterior) {
+      if (!e.repeat) riding.horn(performance.now());
       e.preventDefault();
       return;
     }
@@ -3108,6 +3118,8 @@ async function boot(): Promise<void> {
     toys.use(performance.now());
   });
   const trickBtn = document.getElementById("trick-btn") as HTMLButtonElement;
+  const hornBtn = document.getElementById("horn-btn") as HTMLButtonElement;
+  hornBtn.addEventListener("click", () => riding.horn(performance.now()));
   let lapSlip: HTMLDivElement | null = null;
   const riding: Riding = new Riding({
     grid,
@@ -3128,6 +3140,23 @@ async function boot(): Promise<void> {
     hop: (id) => toys.hop(id, performance.now()),
     send: (ask) => net.sendToy(ask),
     myId: () => net.myId,
+    kit: () => net.kit,
+    garage: () => {
+      const ride = (myVehicle > 0 && myVehicle < RIDE_COUNT && myVehicle !== Ride.Ufo ? myVehicle : Ride.Scooter) as VehicleKind;
+      void import("./garage").then((m) =>
+        m.openGarage({
+          kit: net.kit,
+          rideName: rideSpec(ride).name,
+          paint: (ctx, kit, view) => sprites.drawCharacter(ctx, lookSprite(config.playableSkins, mySkinIdx), 0, 0, view ? Dir.Down : Dir.Right, false, 0, 0, seenRide(ride, 0, 0, kit), false),
+          change: (kit) => {
+            net.kit = kit;
+            setMyKit(kit);
+            localStorage.setItem("rtu.kit", String(kit));
+            net.updateMeta(myName, lookIdx());
+          },
+        })
+      ).catch(() => showSysToast("The shutter is stuck. Try again in a moment.", 3000));
+    },
     lapSlip: (text) => {
       if (!lapSlip) {
         lapSlip = document.createElement("div");
@@ -3608,6 +3637,7 @@ async function boot(): Promise<void> {
     renderOpts.objectList = objectList;
     riding.frame(now, dt, renderX, renderY, !activeInterior);
     trickBtn.classList.toggle("on", player.ride !== 0 || riding.towed);
+    hornBtn.classList.toggle("on", player.ride !== 0 || riding.towed);
     renderOpts.renderX = renderX;
     renderOpts.renderY = renderY;
     renderOpts.myName = myName;

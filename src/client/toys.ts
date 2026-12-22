@@ -297,6 +297,12 @@ export class ToyBox {
       case "hitch":
         this.riding?.onHitch(ev, now);
         break;
+      case "horn":
+        this.riding?.onHorn(ev, now);
+        break;
+      case "crash":
+        this.riding?.onCrash(ev);
+        break;
       case "tag":
         this.party.onTag(ev.id, ev.to ?? 0, now);
         break;

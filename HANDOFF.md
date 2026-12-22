@@ -134,6 +134,8 @@ tests/
   - `seen()` in `vehicles.ts` turns the UFO into one of six drawings, by viewer, rider and time. Draw rides through it.
   - `shared/train.ts` is a function of the server clock, like the parade: no messages, no entity. Passengers send `hitch` to `TRAIN_ID` (-1), and the server believes them only while `onTrain` does. Its road (`TRAIN_Y`) has to stay clear; a test holds it to that.
   - Somebody rowing sends the boat's position with ride `Boat` (10). `Ski`, `Roof`, `Aboard` and `Pillion` are only ever drawn, never sent.
+  - `shared/kit.ts` packs paint, charm and horn into nine bits. They travel in `meta`, and the server alone decides which horn a `horn` event has. `seen()` puts the paint and charm above the low byte of the drawn ride, and `rideArt()` in `vehicles.ts` paints the sheet once and keeps it, for both views. A new ride needs a line in `COATS` and `HOOKS`.
+  - `shared/commute.ts` lists which resident rides what, when and where. While somebody is on the way, `updatePresence` leaves them alone, so a late Marisa is not in two places. Every stop has to be walkable; a test runs the whole day.
   - Click-to-walk on a ride still goes tile by tile; keys and the d-pad go through `LocalPlayer.driveFixed`.
   - **Outdoor NPC riding a Campus Bus:** sets `FLAG_IS_NPC | FLAG_SITTING` (`moving = false`), using `FLAG_RIDE_MOTO` for `busIdx` (`0 | 1`) and `(FLAG_RIDE_BIKE, FLAG_STEP_PARITY)` for `seatIdx` (`0 | 1 | 2`).
   - **Outdoor NPC riding an Aerial Cable Car:** sets `FLAG_IS_NPC | FLAG_SITTING | FLAG_MOVING` (`moving = true`), using `(FLAG_RIDE_BIKE, FLAG_RIDE_MOTO)` for `lineIdx` (`0..3`) and `FLAG_STEP_PARITY` for `cabinIdx` (`0 | 1`).
