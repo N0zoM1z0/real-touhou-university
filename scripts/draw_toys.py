@@ -4,6 +4,8 @@
   props/kogasa_umbrella.png   Kogasa's umbrella, shut and leaning, pretending to be lost property
   props/kogasa_open.png       the same, open: one eye, one tongue
   props/tanuki_leaves.png     a Shigaraki tanuki beside a heap of suspicious leaves
+  props/miracle_mallet.png    Shinmyoumaru's, on its cushion
+  props/tewi_shovel.png       free to a good home
   props/tanuki_tail.png       what gives the disguise away
 """
 
@@ -169,6 +171,51 @@ def tanuki() -> Image.Image:
     return p.outline()
 
 
+def mallet() -> Image.Image:
+    p = Pad(40, 40)
+    # Cushion on a little stand
+    p.box(6, 31, 28, 6, (150, 40, 60))
+    p.oval(20, 31, 15, 4, lambda u, v: (206, 70, 92) if v < 0 else (176, 50, 74))
+    for x in (5, 34):
+        p.box(x, 29, 2, 3, (240, 196, 80))
+    p.box(8, 37, 4, 2, WOOD_D)
+    p.box(28, 37, 4, 2, WOOD_D)
+    # Handle, up to the right
+    for i in range(17):
+        p.box(18 + i, 28 - i, 3, 2, WOOD if i % 5 else RED)
+    # Head: a small gold barrel, tilted
+    for t in range(-9, 10):
+        for s in range(-6, 7):
+            x, y = 17 + t * 0.72 + s * 0.7, 15 + t * 0.7 - s * 0.72
+            band = abs(t) in (4, 5) or abs(t) == 9
+            p.box(int(x), int(y), 2, 2, (250, 224, 130) if s < -3 else (196, 60, 60) if band else (232, 182, 60) if s < 3 else (186, 130, 40))
+    for x, y in ((6, 6), (33, 20), (9, 24)):
+        p.box(x, y - 1, 1, 3, (255, 250, 220))
+        p.box(x - 1, y, 3, 1, (255, 250, 220))
+    return p.outline()
+
+
+def shovel() -> Image.Image:
+    p = Pad(30, 46)
+    # A mound, freshly turned
+    p.oval(15, 41, 12, 4, lambda u, v: (120, 84, 56) if v < 0 else (88, 60, 44))
+    for x, y in ((7, 38), (12, 36), (21, 39), (24, 41)):
+        p.box(x, y, 2, 2, (150, 108, 72))
+    p.box(14, 8, 3, 26, WOOD)
+    p.box(16, 8, 1, 26, WOOD_D)
+    p.box(9, 4, 13, 3, RED)
+    p.box(9, 7, 2, 2, RED_D)
+    p.box(20, 7, 2, 2, RED_D)
+    p.box(11, 28, 9, 9, (170, 180, 196))
+    p.box(12, 29, 2, 8, (214, 222, 234))
+    # The carrot charm, so that nobody can say they did not know
+    for i in range(6):
+        p.box(20 + i // 3, 15 + i, max(1, 4 - i // 2), 1, (238, 130, 46))
+    p.box(20, 12, 1, 3, (110, 160, 66))
+    p.box(22, 12, 1, 3, (110, 160, 66))
+    return p.outline()
+
+
 def tail() -> Image.Image:
     p = Pad(22, 18)
     for k in range(40):
@@ -181,7 +228,7 @@ def tail() -> Image.Image:
 
 
 if __name__ == "__main__":
-    for name, fn in (("kogasa_umbrella", shut), ("kogasa_open", opened), ("tanuki_leaves", tanuki), ("tanuki_tail", tail)):
+    for name, fn in (("kogasa_umbrella", shut), ("kogasa_open", opened), ("tanuki_leaves", tanuki), ("tanuki_tail", tail), ("miracle_mallet", mallet), ("tewi_shovel", shovel)):
         im = fn()
         im.save(OUT / f"{name}.png")
         print(name, im.size)

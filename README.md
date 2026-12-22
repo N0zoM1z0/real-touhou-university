@@ -71,6 +71,11 @@ No quests, no points. Friends nearby see all of it.
 - **Don't wake Meiling:** tell her you could walk right up to her while she naps. Move only while she snores.
 - **Kogasa's umbrella:** borrow it by the shrine path and open it right behind somebody (`X`). All 28 have their own way of being startled. From the front it is an umbrella.
 - **One key, one nature:** `X` does what your character is known for, and all 28 have one. Marisa's Master Spark kicks her backwards, Yukari steps through a wall, Mokou goes up like a volcano, Alice's dolls march behind her, and nobody notices Koishi.
+- **Onbashira ride:** sit on one of the four pillars at the Moriya Shrine. Kanako has been practising. It ends in the stream.
+- **Human curling:** dare Cirno to freeze you, then push off and slide until something stops you. Hit a friend who is also a block of ice and they go on instead.
+- **The miracle mallet**, by the Kourindou lane, makes you thumb-sized or enormous for a minute. Small things fly further; big ones land like an earthquake.
+- **Tewi's shovel:** dig one pitfall and walk away. You will hear who found it, wherever you are.
+- **A telephone** rings at night. You do not own a telephone.
 - **A leaf on your head:** Mamizou's beginners' class turns you into a stone lantern, a jizo, a vending machine, a tanuki or somebody's umbrella. Residents notice, more or less.
 
 ### Small Mischief

@@ -353,26 +353,38 @@
     26,
     48
   ],
-  "touhou/props/ice_floe.png": [
+  "touhou/props/tewi_shovel.png": [
     163,
+    812,
+    30,
+    46
+  ],
+  "touhou/props/ice_floe.png": [
+    195,
     812,
     64,
     45
   ],
   "touhou/props/eientei_mortar.png": [
-    229,
+    261,
     812,
     50,
     40
   ],
+  "touhou/props/miracle_mallet.png": [
+    313,
+    812,
+    40,
+    40
+  ],
   "touhou/props/mushroom_grove.png": [
-    281,
+    355,
     812,
     52,
     36
   ],
   "touhou/props/tanuki_tail.png": [
-    335,
+    409,
     812,
     22,
     18

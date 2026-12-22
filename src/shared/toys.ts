@@ -3,8 +3,9 @@
  * The server relays it to whoever is near; every browser draws it for itself. It never moves anybody.
  */
 
-/** A flight, a hop, fireworks, a fright, a puff of smoke, and what somebody is known for. */
-export const TOY_KINDS = ["fly", "hop", "spell", "boo", "poof", "sig"] as const;
+/** A flight, a hop, fireworks, a fright, a puff of smoke, and what somebody is known for.
+ * Then: into or out of a block of ice, one block hitting another, the mallet, a pitfall dug and a pitfall found. */
+export const TOY_KINDS = ["fly", "hop", "spell", "boo", "poof", "sig", "ice", "bump", "size", "dig", "fell"] as const;
 export type ToyKind = (typeof TOY_KINDS)[number];
 
 /** What a player asks for. */
@@ -46,6 +47,10 @@ export const enum Flight {
   Rise = 6,
   /** On ice, turning. */
   Slip = 7,
+  /** Astride an onbashira, bumping downhill. */
+  Log = 8,
+  /** Inside a block, along the ground. */
+  Ice = 9,
 }
 /** Flags on top of the style: the end of the arc that is not on the ground. */
 export const FROM_GAP = 16;
@@ -84,6 +89,10 @@ export function flightShape(a: number, dist: number): FlightShape {
       return { durMs: 1700, peak: 130, spin: 0, z0, z1 };
     case Flight.Slip:
       return { durMs: 300 + dist * 130, peak: 1, spin: Math.PI * 4, z0, z1 };
+    case Flight.Log:
+      return { durMs: 230 + dist * 88, peak: 13, spin: 0, z0, z1 };
+    case Flight.Ice:
+      return { durMs: 180 + dist * 70, peak: 0, spin: 0, z0, z1 };
     default:
       return { durMs: Math.max(850, Math.min(1850, 620 + dist * 38)), peak: Math.min(240, 88 + dist * 4.6), spin: Math.PI * 4.5, z0, z1 };
   }

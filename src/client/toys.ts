@@ -12,6 +12,7 @@ import type { DialogueOption } from "./dialogue";
 import { napping } from "./habits";
 import type { RemoteEntity } from "./net";
 import { playSfx } from "./sfx";
+import { RoughToys } from "./toys_rough";
 import type { SelfMoves, Signature, Stage } from "./signatures";
 import type { SpriteBank, SpriteRef } from "./sprites";
 import type { FlightReport, TransportController } from "./transport";
@@ -55,6 +56,15 @@ export interface ToyHost {
   /** Name of the nearest thing with a name. */
   thing(): string | null;
   clockText(): string;
+  myId(): number;
+  minute(): number;
+  day(): number;
+  tileCode(x: number, y: number): string;
+  /** Which way the keys or arrow buttons point, even while standing still. */
+  intent(): { x: number; y: number };
+  nameOf(id: number): string | null;
+  places(): Iterable<{ name: string; x: number; y: number }>;
+  namedThings(): Iterable<{ x: number; y: number }>;
   /** A slip of paper at the foot of the screen, for as long as it matters. */
   slip(text: string | null, alarm?: boolean): void;
 }
@@ -68,6 +78,7 @@ interface Aloft {
   ty: number;
   at: number;
   shape: FlightShape;
+  style: number;
 }
 
 /** One picture for a renderer to put into the world. Reused from frame to frame. */
@@ -168,7 +179,59 @@ export class ToyBox {
   private readonly noticed = new Set<number>();
   private creep: { since: number; tries: number; awake: boolean } | null = null;
 
-  constructor(private readonly host: ToyHost) {}
+  readonly rough: RoughToys;
+
+  constructor(private readonly host: ToyHost) {
+    this.rough = new RoughToys({
+      host,
+      hop: (id, now) => this.hop(id, now),
+      react: (x, y, radius, max, lines, now) => this.react(x, y, 0, radius, max, lines, true, now, Math.floor(now / 1000)),
+      addFx: (ms, now, draw) => this.addFx(ms, now, draw),
+      art: pixelArt,
+      board: (ref, x, y, z, w, h, rot, alpha) => this.board(ref, "", x, y, z, w, h, rot, alpha),
+      person: (sheet, x, y, dir) => this.standing(sheet, x, y, 0, dir),
+      sprite: (path) => this.sprites?.get(path) ?? null,
+      where: (id) => this.where(id),
+    });
+  }
+
+  private where(id: number): { x: number; y: number; z: number } | null {
+    if (id === 0) return { x: this.myX, y: this.myY, z: this.host.transport.flightZ };
+    const f = this.aloft.find((a) => a.id === id);
+    if (f) {
+      const u = Math.max(0, Math.min(1, (performance.now() - f.at) / f.shape.durMs));
+      return { x: f.x + (f.tx - f.x) * u, y: f.y + (f.ty - f.y) * u, z: flightZ(f.shape, u) };
+    }
+    const e = this.host.entities().get(id);
+    return e ? { x: e.x, y: e.y, z: 0 } : null;
+  }
+
+  /** Rooted to the spot, whatever the keys say. */
+  holdsStill(): boolean {
+    return this.rough.frozen.has(0);
+  }
+
+  sizeOf(id: number, now: number): number {
+    return this.rough.sizeOf(id, now);
+  }
+
+  private addFx(ms: number, now: number, draw: Parameters<Stage["fx"]>[1]): void {
+    if (this.fx.length >= MAX_FX) this.fx.shift();
+    this.fx.push({ at: now, ms, draw });
+  }
+
+  private react(x: number, y: number, self: number, radius: number, max: number, lines: readonly string[], hop: boolean, now: number, seed: number): void {
+    let n = 0;
+    for (const e of this.host.entities().values()) {
+      if (n >= max) break;
+      if (!e.isNpc || e.sitting || e.talking || e.id === self || Math.hypot(e.x - x, e.y - y) > radius) continue;
+      n++;
+      if (hop) this.hops.set(e.id, now + n * 60);
+      if (now < e.chatUntil && e.chatText) continue;
+      e.chatText = lines[(seed + e.id) % lines.length]!;
+      e.chatUntil = now + 3200 + n * 200;
+    }
+  }
 
   private withLines(fn: (l: Lines) => void): void {
     if (this.lines) return fn(this.lines);
@@ -185,7 +248,7 @@ export class ToyBox {
         if (i >= 0) this.aloft.splice(i, 1);
         if (this.aloft.length >= 12) this.aloft.shift();
         const shape = flightShape(ev.a ?? 0, Math.hypot(ev.tx - ev.x, ev.ty - ev.y));
-        this.aloft.push({ id: ev.id, skin: ev.skin, x: ev.x, y: ev.y, tx: ev.tx, ty: ev.ty, at: now, shape });
+        this.aloft.push({ id: ev.id, skin: ev.skin, x: ev.x, y: ev.y, tx: ev.tx, ty: ev.ty, at: now, shape, style: (ev.a ?? 0) & 15 });
         break;
       }
       case "hop":
@@ -199,6 +262,21 @@ export class ToyBox {
         break;
       case "sig":
         this.perform(ev.id, ev.skin, ev.x, ev.y, ev.a ?? 0, now);
+        break;
+      case "ice":
+        this.rough.onIce(ev.id, ev.a === 1, ev.x, ev.y, now);
+        break;
+      case "bump":
+        if (ev.to === this.host.myId()) this.rough.onBump((ev.a ?? 0) & 3, now);
+        break;
+      case "size":
+        this.rough.setSize(ev.id, ev.a ?? 0, now);
+        break;
+      case "dig":
+        this.rough.onDig(ev.a === 1, ev.x, ev.y, now);
+        break;
+      case "fell":
+        this.rough.onFell(ev.id, ev.to ?? 0, ev.x, ev.y, now);
         break;
       case "boo":
         this.brollies.set(ev.id, now);
@@ -345,10 +423,7 @@ export class ToyBox {
     const stand = { x, y };
     return {
       id, x, y, dir, seed, sheet,
-      fx: (ms, draw) => {
-        if (this.fx.length >= MAX_FX) this.fx.shift();
-        this.fx.push({ at: now, ms, draw });
-      },
+      fx: (ms, draw) => this.addFx(ms, now, draw),
       at: () => {
         const e = id ? this.host.entities().get(id) : null;
         if (!id || e) {
@@ -368,18 +443,7 @@ export class ToyBox {
       fade: (ms, alpha) => void this.fades.set(id, { until: now + ms, alpha }),
       float: (ms, px) => void this.floats.set(id, { at: now, ms, px }),
       spin: (ms) => void this.spins.set(id, now + ms),
-      react: (radius, max, lines, hop) => {
-        let n = 0;
-        for (const e of this.host.entities().values()) {
-          if (n >= max) break;
-          if (!e.isNpc || e.sitting || e.talking || e.id === id || Math.hypot(e.x - x, e.y - y) > radius) continue;
-          n++;
-          if (hop) this.hops.set(e.id, now + n * 60);
-          if (now < e.chatUntil && e.chatText) continue;
-          e.chatText = lines[(seed + e.id) % lines.length]!;
-          e.chatUntil = now + 3200 + n * 200;
-        }
-      },
+      react: (radius, max, lines, hop) => this.react(x, y, id, radius, max, lines, Boolean(hop), now, seed),
     };
   }
 
@@ -497,6 +561,8 @@ export class ToyBox {
 
   /** Her dare, offered in conversation. */
   dare(charId: string): DialogueOption | null {
+    const ice = this.rough.offer(charId);
+    if (ice) return ice;
     if (charId !== "meiling" || !this.host.onFoot()) return null;
     return {
       prompt: this.creep ? "One more try." : "I could walk right up to you while you nap.",
@@ -592,6 +658,7 @@ export class ToyBox {
   // ── Interactions ──
 
   interact(preset: string | undefined, now: number): boolean {
+    if (this.rough.interact(preset)) return true;
     if (preset === "kogasa_umbrella") {
       this.host.dialogue(
         "Lost Umbrella",
@@ -625,6 +692,7 @@ export class ToyBox {
 
   /** X, or the button. */
   use(now: number): boolean {
+    if (this.rough.use(now)) return true;
     if (this.look >= 0) {
       this.wear(-1, now);
       return true;
@@ -646,6 +714,7 @@ export class ToyBox {
   }
 
   landed(f: FlightReport, bath: boolean): void {
+    this.rough.landed(f, performance.now());
     if (f.style === Flight.Geyser) {
       this.host.toast(bath ? "Straight into the hot spring. Okuu is told, and is delighted." : `${f.tiles} tiles, and a little damp.`, 3200);
     } else if (bath) {
@@ -670,7 +739,8 @@ export class ToyBox {
     const slip = c && !this.host.transport.isActive() ? (c.awake ? "She is awake. Do not move." : "z z z  Meiling is asleep. Go.") : null;
     if (slip !== this.lastSlip) this.host.slip((this.lastSlip = slip), Boolean(c?.awake));
     for (let i = this.fx.length - 1; i >= 0; i--) if (now - this.fx[i]!.at >= this.fx[i]!.ms) this.fx.splice(i, 1);
-    const toy = this.look >= 0 ? "Leaf off" : this.umbrella && outdoors ? "Boo!" : null;
+    this.rough.tick(now, outdoors);
+    const toy = this.rough.label() ?? (this.look >= 0 ? "Leaf off" : this.umbrella && outdoors ? "Boo!" : null);
     const label = toy ?? (outdoors && this.cast ? (this.cast[this.host.skins[this.host.mySkin()]?.id ?? ""]?.name ?? null) : null);
     const ready = toy !== null || now >= this.readyAt;
     const key = `${label}|${ready}`;
@@ -714,9 +784,18 @@ export class ToyBox {
       if (u >= 0 && u < 1) f.draw(u, sec, this.put);
     }
     for (const f of this.aloft) {
+      if (f.style === Flight.Log) continue;
       const u = Math.max(0, Math.min(1, (now - f.at) / f.shape.durMs));
       this.board(null, lookSprite(this.host.skins, f.skin), f.x + (f.tx - f.x) * u, f.y + (f.ty - f.y) * u, flightZ(f.shape, u), 32, 32, u * f.shape.spin, 1, Math.atan2(f.y - f.ty, f.tx - f.x));
     }
+    const t = this.host.transport;
+    if (t.flightStyle === Flight.Log) this.astride(this.host.mySkin(), this.myX, this.myY, t.flightZ, t.flightHeading, now);
+    for (const f of this.aloft) {
+      if (f.style !== Flight.Log) continue;
+      const u = Math.max(0, Math.min(1, (now - f.at) / f.shape.durMs));
+      this.astride(f.skin, f.x + (f.tx - f.x) * u, f.y + (f.ty - f.y) * u, flightZ(f.shape, u), Math.atan2(f.y - f.ty, f.tx - f.x), now);
+    }
+    this.rough.collect(now);
     if (Math.hypot(myX - VENT.x, myY - VENT.y) < 30) this.collectGeyser(now);
     for (const [id, at] of this.brollies) {
       const e = id ? this.host.entities().get(id) : null;
@@ -736,6 +815,21 @@ export class ToyBox {
       }
     }
     return { list: this.boards, count: this.boardCount };
+  }
+
+  /** A pillar with somebody on it, and the rider in front of the pillar. */
+  private astride(skin: number, x: number, y: number, z: number, heading: number, now: number): void {
+    const log = this.sprites?.get("touhou/props/onbashira_pillar.png");
+    if (log) this.board(log, "", x, y, z + 4, log.w, log.h, heading + Math.PI / 2 + Math.sin(now * 0.02) * 0.05);
+    this.standing(lookSprite(this.host.skins, skin), x, y, z + 14, Math.abs(Math.cos(heading)) > 0.8 ? (Math.cos(heading) > 0 ? Dir.Right : Dir.Left) : Dir.Down);
+  }
+
+  /** Somebody on their feet, feet at `z`. */
+  private standing(sheet: string, x: number, y: number, z: number, dir: Dir, k = 1, moving = false): void {
+    this.board(null, sheet, x, y, z + 16 * k, 32 * k, 32 * k, 0, 1, STANDING);
+    const b = this.boards[this.boardCount - 1]!;
+    b.dir = dir;
+    b.moving = moving;
   }
 
   private collectGeyser(now: number): void {

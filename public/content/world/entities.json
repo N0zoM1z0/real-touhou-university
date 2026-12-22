@@ -5959,5 +5959,39 @@
       ]
     ],
     "interactPreset": "tanuki_leaves"
+  },
+  {
+    "id": "prop_297",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/miracle_mallet.png",
+    "x": -4,
+    "y": -21,
+    "pivotX": 20,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "miracle_mallet"
+  },
+  {
+    "id": "prop_298",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/tewi_shovel.png",
+    "x": 29,
+    "y": -18,
+    "pivotX": 15,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "tewi_shovel"
   }
 ]

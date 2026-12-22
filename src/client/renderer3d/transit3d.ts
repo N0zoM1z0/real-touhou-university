@@ -1352,7 +1352,7 @@ export class Transit3DLayer {
       const fz = tileToWorldZ(snap.flyCurY);
       const fy = Math.max(0.55, snap.flyCurZ / TILE_PX + 0.55);
 
-      this.flyRiderMesh.visible = true;
+      this.flyRiderMesh.visible = !snap.astride;
       this.flyRiderMesh.position.set(fx, fy, fz);
       this.flyRiderMesh.rotation.set(0, cameraYawRad, snap.flySpin);
       const ref = sprites.get(mySpritePath);

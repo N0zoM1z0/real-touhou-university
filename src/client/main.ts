@@ -575,6 +575,7 @@ async function boot(): Promise<void> {
 
   const transport = new TransportController({
     onLaunch: (leg) => net.sendToy({ k: "fly", ...leg }),
+    onBump: (x, y) => toys.rough.bumped(x, y, performance.now()),
     catchFall: (x, y) => Math.abs(x + 34) <= 1.7 && Math.abs(y + 19.5) <= 1.3,
     onArrive: (x, y, mode, summary, flight) => {
       player.snapTo(x, y);
@@ -1493,6 +1494,8 @@ async function boot(): Promise<void> {
       player.engagedTarget = null;
       if (mySitting) standUp(false);
       if (myVehicle !== 0) setVehicle(0, false);
+      const heft = toys.sizeOf(0, performance.now());
+      transport.reach = heft < 0.8 ? 52 : heft > 1.3 ? 16 : 34;
       transport.startCatapultAim(target.entity.x, target.entity.y, grid);
       return;
     }
@@ -3049,6 +3052,17 @@ async function boot(): Promise<void> {
       return best;
     },
     clockText: () => formatCampusTime(campusLife.minute),
+    myId: () => net.myId,
+    minute: () => campusLife.minute,
+    day: () => campusLife.day,
+    tileCode: (x, y) => {
+      const data = tilemap?.getData();
+      return data ? getTileCode(data, x, y) : "N";
+    },
+    intent: () => player.intent(),
+    nameOf: (id) => net.entities.get(id)?.name ?? null,
+    places: () => config.pois,
+    namedThings: () => interactables,
   });
   dialogue.extraOptions.push((id) => toys.dare(id));
   let toyHold = 0;
@@ -3239,7 +3253,7 @@ async function boot(): Promise<void> {
       isBatch3ModalOpen() ||
       hud.isModalOpen ||
       Boolean(minimap?.isExpanded) ||
-      (!activeInterior && (transport.isActive() || busSystem.isRiding()));
+      (!activeInterior && (transport.isActive() || busSystem.isRiding() || toys.holdsStill()));
     simAccum += dt;
     if (simAccum >= FIXED_DT) {
       // Rebuild local occupancy only at 30 Hz AND only while player is actually moving/inputting

@@ -173,6 +173,11 @@ export class LocalPlayer {
     return false;
   }
 
+  /** Which way the keys or buttons point, whether or not we may go there. */
+  intent(): Readonly<Vec2> {
+    return this.getMoveInput(false);
+  }
+
   /** The arrow buttons on a phone, as held. */
   get pad(): Readonly<Vec2> {
     return this.dpadDir;

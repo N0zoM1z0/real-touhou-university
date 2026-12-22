@@ -803,6 +803,15 @@ export class TownRenderer {
     if (poppingIn > POP_IN_MAX) {
       for (let i = 0; i < this.activeChars.length; i++) this.activeChars[i].scale = 1;
     }
+    if (toys) {
+      for (let i = 0; i < this.activeChars.length; i++) {
+        const c = this.activeChars[i];
+        const k = toys.sizeOf(c.entityId, now);
+        if (k === 1) continue;
+        c.scale *= k;
+        c.headroom += (k - 1) * 34;
+      }
+    }
     this.labelCutoffSq = this.computeLabelCutoff();
 
     const hideLocal = !interior && (Boolean(transport?.hidesGroundPlayer()) || Boolean(busSystem?.isRiding()));
@@ -828,9 +837,9 @@ export class TownRenderer {
       lc.thought = myTyping;
       lc.vehicle = myVehicle;
       lc.sortY = 0;
-      lc.headroom = (disguiseOf(mySkinIdx) ? thingHeadroom(sprites, mySpritePath) : 0) + (toys ? toys.headroom(0) : 0);
+      lc.headroom = (lc.scale - 1) * 34 + (disguiseOf(mySkinIdx) ? thingHeadroom(sprites, mySpritePath) : 0) + (toys ? toys.headroom(0) : 0);
       lc.sitting = mySitting;
-      lc.scale = 1;
+      lc.scale = toys ? toys.sizeOf(0, now) : 1;
       lc.entityId = 0;
       lc.alpha = seen;
       lc.distSq = 0;
@@ -998,7 +1007,7 @@ export class TownRenderer {
         if (c.isLocal && !interior) {
           passport?.drawTrail(ctx, now, view, c.px, drawPy);
         }
-        if (c.scale < 0.99) {
+        if (c.scale < 0.99 || c.scale > 1.01) {
           // Spawn pop-in: direct scaled transform (no save/restore state stack)
           const s = worldScale * c.scale;
           ctx.setTransform(s, 0, 0, s, worldTx + Math.round(c.px) * worldScale, worldTy + Math.round(drawPy + 10) * worldScale);
@@ -1584,7 +1593,12 @@ export class TownRenderer {
       const px = (b.x + 0.5 - grid.originX) * ts;
       const py = (maxY - b.y + 0.5) * ts;
       if (!b.ref && b.heading === STANDING) {
-        sprites.drawCharacter(ctx, b.sheet, px, py + 16 - b.z, toys.dirOf(0, b.dir, now), b.moving, Math.floor(now / 160) & 1, 0, 0, false, true);
+        const k = b.w / 32;
+        ctx.save();
+        ctx.translate(px, py + 16 - b.z);
+        ctx.scale(k, k);
+        sprites.drawCharacter(ctx, b.sheet, 0, 0, toys.dirOf(0, b.dir, now), b.moving, Math.floor(now / 160) & 1, 0, 0, false, true);
+        ctx.restore();
         continue;
       }
       if (!b.ref) {

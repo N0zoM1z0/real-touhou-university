@@ -573,7 +573,7 @@ export class Characters3DLayer {
       const ddy = ty - renderY;
       this.pushLabel(
         wx,
-        baseY + 1.24 + Math.max(0, extraH) + bounceTiles + rideLift + sitLift + (acc === "parasol" ? PARASOL_HEADROOM / TILE_PX : 0) + (opts.toys ? opts.toys.headroom(isLocal ? 0 : entitySeed) / TILE_PX : 0),
+        baseY + 1.24 * Math.max(0.6, scale > 1 || isLocal ? scale : 1) + Math.max(0, extraH) + bounceTiles + rideLift + sitLift + (acc === "parasol" ? PARASOL_HEADROOM / TILE_PX : 0) + (opts.toys ? opts.toys.headroom(isLocal ? 0 : entitySeed) / TILE_PX : 0),
         wz,
         name,
         chat,
@@ -631,7 +631,7 @@ export class Characters3DLayer {
         r.animTime % 1,
         r.vehicle,
         r.sitting,
-        scale,
+        opts.toys ? scale * opts.toys.sizeOf(r.id, now) : scale,
         opts.toys ? opts.toys.hopPx(r.id, now) / TILE_PX : 0,
         unnoticed || disguiseOf(r.skinIdx) ? "" : r.name,
         now < r.chatUntil ? r.chatText : dozing(sprite, r.isNpc, r.moving || r.talking),
@@ -658,7 +658,7 @@ export class Characters3DLayer {
         local.stepProgress,
         myVehicle,
         mySitting,
-        1,
+        opts.toys ? opts.toys.sizeOf(0, now) : 1,
         bouncePx / TILE_PX,
         myName,
         now < local.chatUntil ? local.chatText : "",

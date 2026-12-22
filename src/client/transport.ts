@@ -98,6 +98,8 @@ export interface TransportCallbacks {
   onArrive: (x: number, y: number, mode: "catapult" | "cablecar" | "gap" | "boat", summary?: string, flight?: FlightReport) => void;
   /** Off the ground (again): tell whoever is watching. */
   catchFall?: (x: number, y: number) => boolean;
+  /** A waypoint passed, with a jolt. */
+  onBump?: (x: number, y: number) => void;
   onLaunch?: (leg: { x: number; y: number; tx: number; ty: number; a: number }) => void;
   onToast: (text: string) => void;
   onBoatFish?: () => void;
@@ -695,6 +697,7 @@ export class TransportController {
       flyCurY: this.flyCurY,
       flyCurZ: this.flyCurZ,
       flySpin: this.flySpin,
+      astride: this.flightStyle === Flight.Log,
       rideCurX: this.rideCurX,
       rideCurY: this.rideCurY,
       rideLineIdx: this.rideLine ? CABLE_LINES.indexOf(this.rideLine) : -1,
@@ -864,7 +867,7 @@ export class TransportController {
     if (rawDist > 0.5) {
       this.aimAngle = Math.atan2(dy, dx);
     }
-    this.aimDist = Math.max(5, Math.min(34, rawDist));
+    this.aimDist = Math.max(5, Math.min(this.reach, rawDist));
     this.recomputeAimTarget(grid);
     this.updateHud();
   }
@@ -888,8 +891,9 @@ export class TransportController {
   }
 
   /** Thrown by something other than the catapult: a geyser, a gatekeeper. */
-  throwPlayer(style: Flight, x: number, y: number, tx: number, ty: number, grid: TownGrid, now: number): void {
+  throwPlayer(style: Flight, x: number, y: number, tx: number, ty: number, grid: TownGrid, now: number, route: ReadonlyArray<{ x: number; y: number }> = []): void {
     this.beginFlight(style);
+    this.route = [...route];
     this.keysHeld.clear();
     this.leg(x, y, tx, ty, style, now);
     const p = tileToPx(x, y, grid);
@@ -901,7 +905,22 @@ export class TransportController {
     this.updateHud();
   }
 
+  /** Waypoints still to come, for a ride that goes round corners. */
+  private route: Array<{ x: number; y: number }> = [];
+  /** The catapult's range depends on how much of you there is. */
+  reach = 34;
+
+  /** Height of whoever is in the air, in pixels. */
+  get flightZ(): number {
+    return this.mode === "catapult_fly" ? this.flyCurZ : 0;
+  }
+
+  get flightHeading(): number {
+    return Math.atan2(this.flyFromY - this.flyToY, this.flyToX - this.flyFromX);
+  }
+
   private beginFlight(style: Flight): void {
+    this.route = [];
     this.mode = "catapult_fly";
     this.flyGaps.length = 0;
     this.report = { style, tiles: 0, gaps: 0, water: false, roof: false, bath: false };
@@ -956,6 +975,12 @@ export class TransportController {
       this.updateHud();
       return;
     }
+    const next = this.route.shift();
+    if (next) {
+      this.cb.onBump?.(tx, ty);
+      this.leg(tx, ty, next.x, next.y, style, now);
+      return;
+    }
     const bath = style < Flight.Toss && Boolean(this.cb.catchFall?.(tx, ty));
     this.report.bath = bath;
     if (bath) {
@@ -999,7 +1024,7 @@ export class TransportController {
     this.keysHeld.clear();
     this.hudBar.style.display = "none";
     const r = this.report;
-    const how = r.bath
+    const how = r.bath || r.style === Flight.Log
       ? ""
       : r.water
       ? "Something with a tail threw you back out of the lake."
@@ -1109,7 +1134,7 @@ export class TransportController {
   }
 
   private updateHud(): void {
-    if (this.mode === "idle" || (this.mode === "catapult_fly" && this.report.style >= Flight.Dash)) {
+    if (this.mode === "idle" || (this.mode === "catapult_fly" && this.report.style >= Flight.Dash && this.report.style !== Flight.Log)) {
       this.hudBar.style.display = "none";
       return;
     }
@@ -1129,7 +1154,9 @@ export class TransportController {
     } else if (this.mode === "catapult_fly") {
       const style = this.flyFlags & 15;
       this.hudBar.innerHTML =
-        style === Flight.Geyser
+        style === Flight.Log
+          ? `<b>Timber.</b> Hold the rope. There is no rope.`
+          : style === Flight.Geyser
           ? `<b>Caution. Caution. Caution.</b><br><span class="help">WASD to steer. The hot spring is just next door.</span>`
           : style === Flight.Kick
             ? `<b>Meiling was awake.</b>`
@@ -1194,7 +1221,7 @@ export class TransportController {
         changed = true;
       }
       if (this.keysHeld.has("w") || this.keysHeld.has("arrowup")) {
-        this.aimDist = Math.min(34, this.aimDist + dt * 18);
+        this.aimDist = Math.min(this.reach, this.aimDist + dt * 18);
         changed = true;
       }
       if (this.keysHeld.has("s") || this.keysHeld.has("arrowdown")) {
@@ -1600,7 +1627,8 @@ export class TransportController {
         ctx.stroke();
       }
       const pt = tileToPx(this.flyCurX, this.flyCurY, grid);
-      drawFlyer(ctx, sprites, playerSprite, pt.px, pt.py, this.flyCurZ, this.flySpin, Math.atan2(dst.py - pt.py, dst.px - pt.px), playerDir, now);
+      // On a pillar, the toy box draws the rider after the pillar
+      if (this.report.style !== Flight.Log) drawFlyer(ctx, sprites, playerSprite, pt.px, pt.py, this.flyCurZ, this.flySpin, Math.atan2(dst.py - pt.py, dst.px - pt.px), playerDir, now);
     }
 
     // Somebody waves from the last rift

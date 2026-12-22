@@ -4,6 +4,7 @@ import path from "node:path";
 import { BOO, NOTICED } from "../src/client/toy_lines";
 import { SIGNATURES, type SelfMoves } from "../src/client/signatures";
 import { isBehind, ToyBox, type ToyHost } from "../src/client/toys";
+import { LOG_ROUTE, RoughToys } from "../src/client/toys_rough";
 import { exitGap, YUKARI_GAPS } from "../src/client/transport";
 import { TownGrid } from "../src/shared/grid";
 import { BinOp, decodeSnapshot, Dir, type ServerJsonMsg } from "../src/shared/protocol";
@@ -228,6 +229,109 @@ describe("One key, one nature", () => {
     expect(kinds.filter((k) => k === "sig")).toHaveLength(2);
     // The dash that goes with it is not swallowed
     expect(kinds.slice(0, 2)).toEqual(["sig", "fly"]);
+  });
+});
+
+describe("Heavier toys", () => {
+  const grid = new TownGrid(WORLD);
+
+  test("one pitfall each, never on a doorstep, and the digger hears who found it from anywhere", () => {
+    const c = campus();
+    const dig = (x: number, y: number) => {
+      c.put(c.sa, x, y);
+      c.step(1000);
+      c.play(c.a, { k: "dig", x: 0, y: 0 });
+      return c.a.heard.at(-1)!;
+    };
+    // Spawn, the Boundary Hall door, a bus stop
+    expect(dig(-25, -22).a).toBe(0);
+    expect(dig(8, 12).a).toBe(0);
+    const spot = { x: -34, y: -17 };
+    expect(grid.isWalkable(spot.x, spot.y)).toBe(true);
+    expect(dig(spot.x, spot.y).a).toBe(1);
+    // Nobody else is told
+    expect(c.b.heard.filter((e) => e.k === "dig")).toHaveLength(0);
+    // Standing in one's own is safe
+    c.step();
+    expect(c.a.heard.filter((e) => e.k === "fell")).toHaveLength(0);
+    c.put(c.sa, 30, 18);
+    c.step();
+    c.put(c.sb, spot.x, spot.y);
+    c.step();
+    c.step();
+    const told = c.a.heard.filter((e) => e.k === "fell");
+    expect(told).toHaveLength(1);
+    expect([told[0]!.id, told[0]!.to]).toEqual([c.sb.id, c.sa.id]);
+    expect(c.b.heard.filter((e) => e.k === "fell")).toHaveLength(1);
+    expect([c.sb.x, c.sb.y]).toEqual([spot.x, spot.y]);
+    // It is used up
+    c.put(c.sb, spot.x + 1, spot.y);
+    c.step();
+    c.put(c.sb, spot.x, spot.y);
+    c.step();
+    expect(c.a.heard.filter((e) => e.k === "fell")).toHaveLength(1);
+  });
+
+  test("nobody can claim that somebody fell, or bump a block across the campus", () => {
+    const c = campus();
+    c.put(c.sa, -25, -15);
+    c.put(c.sb, -25, -8);
+    c.step();
+    c.play(c.a, { k: "fell", x: 0, y: 0, to: c.sb.id });
+    c.play(c.a, { k: "bump", x: 0, y: 0, to: c.sb.id, a: 1 });
+    expect(c.b.heard).toHaveLength(0);
+    c.put(c.sb, -24, -15);
+    c.step();
+    c.play(c.a, { k: "bump", x: 0, y: 0, to: c.sb.id, a: 2 });
+    expect(c.b.heard.at(-1)).toMatchObject({ k: "bump", to: c.sb.id, a: 2 });
+  });
+
+  test("a block slides until something stops it, on free tiles only, and passes the push on", () => {
+    const me = { x: -34, y: -22, dir: Dir.Down, moving: false };
+    const flights: number[][] = [];
+    const sent: Array<{ k: string; to?: number; a?: number }> = [];
+    let push = { x: 0, y: 0 };
+    const other = { id: 9, isNpc: false, sitting: false, tx: 0, ty: 0, x: 0, y: 0, chatUntil: 0 };
+    const people = new Map([[9, other]]);
+    const host = {
+      grid, me, entities: () => people, intent: () => push, free: () => true, onFoot: () => true, settle() {}, toast() {}, shake() {}, minute: () => 700, day: () => 1,
+      send: (m: never) => sent.push(m),
+      transport: { isActive: () => false, throwPlayer: (_s: number, _x: number, _y: number, x: number, y: number) => { flights.push([x, y]); me.x = x; me.y = y; } },
+    };
+    const rough = new RoughToys({ host, hop() {}, react() {}, addFx() {}, art: () => ({}) } as never);
+    rough.freeze(0);
+    let now = 1000;
+    const shove = (x: number, y: number) => {
+      push = { x, y };
+      rough.tick(now, true);
+      push = { x: 0, y: 0 };
+      rough.landed({ style: 9, tiles: 0 } as never, now + 10);
+      now += 1000;
+    };
+    for (const [x, y] of [[1, 0], [0, 1], [-1, 0], [0, -1], [1, 0], [0, 1]] as const) {
+      const from = [me.x, me.y];
+      shove(x, y);
+      expect(grid.isWalkable(me.x, me.y)).toBe(true);
+      expect(grid.isWalkable(me.x + x, me.y + y), `${from} -> ${me.x},${me.y}`).toBe(false);
+    }
+    expect(flights.length).toBeGreaterThan(3);
+    // Somebody else in a block, two tiles along
+    me.x = -34;
+    me.y = -22;
+    other.x = other.tx = -31;
+    other.y = other.ty = -22;
+    rough.onIce(9, true, -31, -22, now);
+    shove(1, 0);
+    expect(me.x).toBe(-32);
+    expect(sent.at(-1)).toMatchObject({ k: "bump", to: 9, a: Dir.Right });
+  });
+
+  test("the pillar starts on dry land and ends in the stream", () => {
+    const tiles = json("world/tiles.json");
+    const code = (p: { x: number; y: number }) => tiles.rows[p.y - tiles.origin.y][p.x - tiles.origin.x];
+    expect(grid.isWalkable(LOG_ROUTE[0]!.x, LOG_ROUTE[0]!.y)).toBe(true);
+    expect(code(LOG_ROUTE.at(-1)!)).toBe("W");
+    for (let i = 1; i < LOG_ROUTE.length; i++) expect(LOG_ROUTE[i]!.y).toBeLessThan(LOG_ROUTE[i - 1]!.y);
   });
 });
 

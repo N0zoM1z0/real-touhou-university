@@ -30,6 +30,8 @@ import { DEFAULT_CHANNEL_POLICY } from "./channels";
 import { MAX_NPC_ID, NpcConfigData, NpcSystem } from "./npc";
 import { campusMinute } from "./campus_clock";
 import { onDutyIndoors } from "./presence";
+import { BUS_STOPS } from "./bus_schedule";
+import { INTERIOR_DOORS } from "./interior_doors";
 import { isToyKind, type ToyAsk, type ToyEvent } from "./toys";
 import {
   BinOp,
@@ -86,6 +88,7 @@ const TOY_INTERVAL_MS = 250;
 const SIGNATURE_INTERVAL_MS = 2500;
 const BOO_REACH = 3;
 const BOO_REST_MS = 5000;
+const TRAP_MS = 600_000;
 /** Min gap between full room resyncs for one client (rejected enter/portal spam must not force crowd-sized work). */
 const ROOM_RESYNC_MIN_MS = 500;
 const ONLINE_BROADCAST_MS = 2000;
@@ -1856,6 +1859,7 @@ export class TownRoomEngine {
     this.roomSockets.get(state.roomId)?.delete(sock);
     if (this.stateAt(state.id) === state) this.stateById[state.id] = undefined;
     this.activeIds.delete(state.id);
+    this.traps.delete(state.id);
     if (state.sessionId && this.sessionIndex.get(state.sessionId) === sock) {
       this.sessionIndex.delete(state.sessionId);
     }
@@ -1881,7 +1885,7 @@ export class TownRoomEngine {
    */
   private relayToy(state: PlayerState, msg: ToyAsk, now: number): void {
     // A flight often belongs to something else that was just announced, so it has its own allowance
-    if (!isToyKind(msg.k) || now - (msg.k === "fly" ? state.lastFlightAt : state.lastToyAt) < TOY_INTERVAL_MS) return;
+    if (!isToyKind(msg.k) || msg.k === "fell" || now - (msg.k === "fly" ? state.lastFlightAt : state.lastToyAt) < TOY_INTERVAL_MS) return;
     const inMap = (x: unknown, y: unknown): boolean =>
       typeof x === "number" && typeof y === "number" && Number.isFinite(x) && Number.isFinite(y) && Math.abs(x) < 200 && Math.abs(y) < 200;
     if (!inMap(msg.x, msg.y)) return;
@@ -1906,6 +1910,21 @@ export class TownRoomEngine {
       this.booedAt.set(to, now);
       ev.to = to;
     }
+    if (msg.k === "bump") {
+      const at = this.victimAt(typeof msg.to === "number" ? msg.to | 0 : 0, state.roomId);
+      if (!at || Math.hypot(at.x - state.x, at.y - state.y) > BOO_REACH) return;
+      ev.to = msg.to! | 0;
+    }
+    if (msg.k === "dig") {
+      state.lastToyAt = now;
+      const x = Math.round(state.x);
+      const y = Math.round(state.y);
+      ev.a = state.roomId === OUTSIDE && this.mayDig(x, y) ? 1 : 0;
+      if (ev.a) this.traps.set(state.id, { x, y, until: now + TRAP_MS });
+      // Between the digger and the ground
+      state.events.push(JSON.stringify({ t: "play", ...ev, x, y } satisfies ServerJsonMsg));
+      return;
+    }
     if (msg.k === "sig") {
       if (now - state.lastSignatureAt < SIGNATURE_INTERVAL_MS) return;
       state.lastSignatureAt = now;
@@ -1916,6 +1935,55 @@ export class TownRoomEngine {
     this.queueAoiEvent(state.roomId, ev.x, ev.y, json, state.sock);
     // A flight is worth watching from where it comes down, too
     if (ev.tx !== undefined && ev.ty !== undefined) this.queueAoiEvent(OUTSIDE, ev.tx, ev.ty, json, state.sock);
+  }
+
+  /** One pitfall each, by who dug it. */
+  private readonly traps = new Map<number, { x: number; y: number; until: number }>();
+
+  /** Nobody should fall into anything on their way out of a door, off a bus or into the world. */
+  private mayDig(x: number, y: number): boolean {
+    const near = (p: { x: number; y: number }, d: number) => Math.hypot(p.x - x, p.y - y) < d;
+    if (!this.grid.isWalkable(x, y) || near(this.world.spawn, 5)) return false;
+    if (INTERIOR_DOORS.some((d) => near(d.returnDoor, 3)) || BUS_STOPS.some((s) => near(s, 3))) return false;
+    if (this.config.fixedNpcs.some((n) => near(n, 2))) return false;
+    for (const t of this.traps.values()) if (near(t, 2)) return false;
+    return true;
+  }
+
+  /** Has anybody just put a foot in one? The digger never does. */
+  private springTraps(now: number): void {
+    for (const [owner, trap] of this.traps) {
+      if (now >= trap.until) {
+        this.traps.delete(owner);
+        continue;
+      }
+      let victim = 0;
+      let skin = 0;
+      for (const c of this.clientList) {
+        if (c.id !== owner && !c.spectating && c.roomId === OUTSIDE && c.cellX === trap.x && c.cellY === trap.y && (c.flags & FLAG_SITTING) === 0) {
+          victim = c.id;
+          skin = c.skinIdx;
+          break;
+        }
+      }
+      if (!victim) {
+        for (const n of this.npcSystem.npcs.values()) {
+          if (n.absent || n.busState === "riding" || n.cableState === "riding") continue;
+          if (Math.round(n.x) === trap.x && Math.round(n.y) === trap.y) {
+            victim = n.id;
+            skin = n.skinIdx;
+            break;
+          }
+        }
+      }
+      if (!victim) continue;
+      this.traps.delete(owner);
+      const json = JSON.stringify({ t: "play", k: "fell", id: victim, skin, x: trap.x, y: trap.y, to: owner } satisfies ServerJsonMsg);
+      const digger = this.stateAt(owner);
+      this.queueAoiEvent(OUTSIDE, trap.x, trap.y, json, digger?.sock);
+      // Wherever they are by now, the digger hears about it
+      digger?.events.push(json);
+    }
   }
 
   private readonly booedAt = new Map<number, number>();
@@ -1993,6 +2061,7 @@ export class TownRoomEngine {
     const serverMs = now - this.startTime;
     this.updatePresence(now);
     this.npcSystem.tick(dt, now, this.grid, this.onNpcPeerChat, serverMs);
+    if (this.traps.size > 0) this.springTraps(now);
     if (this.indoorNpcs.list.length > 0) this.indoorNpcs.tick(dt, now, this.indoorHooks);
 
     // Encode each dirty entity ONCE per tick into the shared staging table (also marks dirty cells)
