@@ -528,6 +528,8 @@ const HASHED_CHUNK_RE = /^dist\/[a-z0-9_-]+-[a-z0-9]{8}\.js$/i;
 
 const server = Bun.serve({
   port: PORT,
+  // Bind to 127.0.0.1 when a tunnel or reverse proxy is the only intended way in
+  ...(process.env.BIND_HOST ? { hostname: process.env.BIND_HOST } : {}),
   async fetch(req, srv) {
     const url = new URL(req.url);
     const pathname = stripBasePath(url.pathname, BASE_PATH);
