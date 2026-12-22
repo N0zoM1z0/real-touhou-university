@@ -9,6 +9,7 @@
  *                 visible lantern, stall, bonfire, vending machine, cauldron, mushroom & bus headlight!
  *   - `snow`    : Perfect Cherry Blossom Snow (春雪異変) — pale twilight veil + swirling snow & sakura
  */
+import { MIST_BANDS, mistAmount, mistSprite, mistX } from "./lake_mist";
 import { goldenAmount, nightAmount, sunLean } from "../shared/campus_clock";
 import type { TownGrid } from "../shared/grid";
 import { Dir } from "../shared/protocol";
@@ -97,16 +98,23 @@ export class WeatherController {
   private naturalNight = 0;
   private naturalGolden = 0;
   private lean = 0;
+  private mist = 0;
 
   setCampusMinute(minute: number): void {
     this.naturalNight = nightAmount(minute);
     this.naturalGolden = goldenAmount(minute);
     this.lean = sunLean(minute);
+    this.mist = mistAmount(minute);
   }
 
   /** How deep the night is right now, 0..1, from the clock or an incident. */
   darkness(now: number): number {
     return this.nightWeight(now);
+  }
+
+  /** Mist on the lake, 0..1. Incidents bring their own. */
+  lakeMist(now: number): number {
+    return 0.3 + (this.mist - 0.3) * this.weightOf("clear", now);
   }
 
   get natural(): { night: number; golden: number } | null {
@@ -206,6 +214,22 @@ export class WeatherController {
     ctx.restore();
   }
 
+  private drawLakeMist(ctx: CanvasRenderingContext2D, now: number, view: ViewRect, grid: TownGrid): void {
+    const alpha = this.lakeMist(now);
+    const maxY = grid.originY + grid.height - 1;
+    ctx.save();
+    ctx.globalAlpha = 0.95 * alpha;
+    for (let i = 0; i < MIST_BANDS.length; i++) {
+      const b = MIST_BANDS[i]!;
+      const w = b.w * TS, h = b.h * TS;
+      const x = Math.round((mistX(i, now * 0.001) + 0.5 - grid.originX) * TS - w / 2);
+      const y = Math.round((maxY - b.y + 0.5) * TS - h / 2);
+      if (x + w < view.minX || x > view.maxX || y + h < view.minY || y > view.maxY) continue;
+      ctx.drawImage(mistSprite(), x, y, w, h);
+    }
+    ctx.restore();
+  }
+
   /** Draw atmospheric wash, drifting Scarlet Mist, Cherry Snow, and Imperishable Night lantern/bus light blooms! */
   drawOverWorld(
     ctx: CanvasRenderingContext2D,
@@ -216,6 +240,7 @@ export class WeatherController {
     drawCount: number,
     buses?: ReadonlyArray<LiveBus>,
   ): void {
+    this.drawLakeMist(ctx, now, view, grid);
     const scarletW = this.weightOf("scarlet", now);
     const nightW = this.nightWeight(now);
     const goldW = this.weightOf("clear", now) * this.naturalGolden;

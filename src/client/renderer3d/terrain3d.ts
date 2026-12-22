@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import type { TileMapData } from "../../shared/tiles";
 import { EDGE_TILES, treetopSprite } from "../ground_art";
+import { MIST_BANDS, mistSprite, mistX } from "../lake_mist";
 import type { TileMapRenderer } from "../tilemap";
 import type { IncidentWeather } from "../weather";
 import { BRIDGE_Y, GROUND_Y, tileToWorldX, tileToWorldZ, WATER_Y } from "./coords";
@@ -123,6 +124,10 @@ export class Terrain3DLayer {
   private horizonMats: THREE.Material[] = [];
   private railGeos: THREE.BufferGeometry[] = [];
   private railMats: THREE.Material[] = [];
+  private readonly mistTex: THREE.CanvasTexture;
+  private readonly mistMat: THREE.MeshBasicMaterial;
+  private readonly mistInst: THREE.InstancedMesh;
+  private readonly mistDummy = new THREE.Object3D();
 
   constructor() {
     this.group.name = "Terrain3D";
@@ -159,6 +164,31 @@ export class Terrain3DLayer {
     this.group.add(this.railGroup);
     this.group.add(this.horizonGroup);
 
+    this.mistTex = new THREE.CanvasTexture(mistSprite());
+    this.mistTex.colorSpace = THREE.SRGBColorSpace;
+    this.mistTex.magFilter = THREE.NearestFilter;
+    this.mistMat = new THREE.MeshBasicMaterial({ map: this.mistTex, transparent: true, depthWrite: false, side: THREE.DoubleSide });
+    this.mistInst = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), this.mistMat, MIST_BANDS.length);
+    this.mistInst.frustumCulled = false;
+    this.mistInst.renderOrder = 6;
+    this.group.add(this.mistInst);
+
+  }
+
+  /** The same bands as the 2D lake, standing up to face the camera and lying a little back. */
+  private updateMist(tSec: number, camYaw: number, amount: number, tint: THREE.Color): void {
+    this.mistMat.opacity = 0.8 * amount;
+    this.mistMat.color.setHex(0xffffff).lerp(tint, 0.35);
+    const d = this.mistDummy;
+    for (let i = 0; i < MIST_BANDS.length; i++) {
+      const b = MIST_BANDS[i]!;
+      d.position.set(tileToWorldX(mistX(i, tSec)), WATER_Y + 0.55, tileToWorldZ(b.y));
+      d.rotation.set(-0.5, camYaw, 0, "YXZ");
+      d.scale.set(b.w, b.h, 1);
+      d.updateMatrix();
+      this.mistInst.setMatrixAt(i, d.matrix);
+    }
+    this.mistInst.instanceMatrix.needsUpdate = true;
   }
 
   /** Beyond the last tile: pale ground, treetops that fade with distance, and Youkai Mountain to the north-east. */
@@ -620,7 +650,8 @@ export class Terrain3DLayer {
     }
   }
 
-  update(dt: number, fxNowMs: number, weather: IncidentWeather, fogColor: THREE.Color, fogDensity: number, camYaw = 0): void {
+  update(dt: number, fxNowMs: number, weather: IncidentWeather, fogColor: THREE.Color, fogDensity: number, camYaw = 0, lakeMist = 0): void {
+    this.updateMist(fxNowMs * 0.001, camYaw, lakeMist, fogColor);
     this.treeYaw.value = camYaw;
     this.waterMat.uniforms.uTime!.value = fxNowMs * 0.001;
     this.waterMat.uniforms.uFogColor!.value.copy(fogColor);
@@ -662,6 +693,10 @@ export class Terrain3DLayer {
     this.terrainTex.dispose();
     this.waterMesh.geometry.dispose();
     this.waterMat.dispose();
+    this.mistInst.geometry.dispose();
+    this.mistInst.dispose();
+    this.mistMat.dispose();
+    this.mistTex.dispose();
     this.clearHorizon();
   }
 }

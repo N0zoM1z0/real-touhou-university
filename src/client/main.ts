@@ -351,7 +351,7 @@ async function boot(): Promise<void> {
   let activeRoomState: RoomActivityState | null = null;
   let hasSavedSpawn = false;
   let initialSpawn: Vec2 = grid.randomWalkableNear(walkableData.spawn.x, walkableData.spawn.y, 4);
-  let initialDir: Dir = Dir.Down;
+  let initialDir: Dir = Dir.Up; // A first arrival faces the shrine, up the approach
   let returnOutdoorPos: Vec2 = { x: initialSpawn.x, y: initialSpawn.y };
 
   if (savedState && typeof savedState === "object") {

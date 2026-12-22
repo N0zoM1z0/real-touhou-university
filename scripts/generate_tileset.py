@@ -306,19 +306,19 @@ def make_tileset() -> None:
         setp(13, lx, ly + 1, (max(0, col[0] - 32), max(0, col[1] - 20), max(0, col[2] - 12)))
 
     # 14: C — Bamboo Forest of the Lost Jade Moss Floor
-    fill(14, (74, 136, 80))
+    fill(14, (46, 92, 62))
     for y in range(TS):
         for x in range(TS):
             v = h(x, y, 16)
             if v < 30:
-                setp(14, x, y, (60, 116, 66))
+                setp(14, x, y, (37, 78, 54))
             elif v < 52:
-                setp(14, x, y, (92, 154, 94))
+                setp(14, x, y, (58, 108, 70))
             elif v < 62:
-                setp(14, x, y, (118, 174, 106))
+                setp(14, x, y, (74, 122, 74))
     for lx, ly in ((6, 12), (20, 7), (14, 24), (25, 19)):
-        setp(14, lx, ly, (152, 194, 114))
-        setp(14, lx + 1, ly + 1, (124, 168, 92))
+        setp(14, lx, ly, (150, 150, 92))
+        setp(14, lx + 1, ly + 1, (112, 118, 74))
 
     # 15: D — Raked Zen Shrine Sand (Hakurei / Moriya / Eientei courtyards)
     fill(15, (234, 218, 182))

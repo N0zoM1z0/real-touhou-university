@@ -68,7 +68,7 @@ export function drawEarth(ctx: CanvasRenderingContext2D, dx: number, dy: number,
 
 /** Ground that grows over its neighbours; a higher rank wins. Paving, bridges and water keep crisp edges. */
 const RANK: Readonly<Record<string, number>> = { Q: 1, K: 1, P: 2, D: 3, G: 5, F: 5, Y: 6, X: 7, C: 7 };
-const RIM: Readonly<Record<string, string>> = { G: "#4f8a41", F: "#4f8a41", Y: "#4a7a3a", X: "#2b5d54", C: "#376f42" };
+const RIM: Readonly<Record<string, string>> = { G: "#4f8a41", F: "#4f8a41", Y: "#4a7a3a", X: "#2b5d54", C: "#24503a" };
 
 const wave = (w: number, side: number) => 2 * Math.round((4 + 2.6 * Math.sin(w * 0.071 + side) + 1.2 * Math.sin(w * 0.19)) / 2);
 

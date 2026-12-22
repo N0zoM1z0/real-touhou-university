@@ -29,7 +29,7 @@ export const BOSTON_TILES: TileDef[] = [
   { code: "V", index: 11, name: "Avenue Vert",        walkable: true,  color: "#888c94" },
   { code: "X", index: 12, name: "Magic Forest Moss", walkable: true,  color: "#3a7468" },
   { code: "Y", index: 13, name: "Maple Turf",        walkable: true,  color: "#5f9a4e" },
-  { code: "C", index: 14, name: "Bamboo Moss",        walkable: true,  color: "#528e56" },
+  { code: "C", index: 14, name: "Bamboo Moss",        walkable: true,  color: "#2e5c3e" },
   { code: "D", index: 15, name: "Temple Sand",        walkable: true,  color: "#eadab6" },
   // Painted by the client over the moss tile: treetops that thin into the barrier's mist
   { code: "N", index: 14, name: "Hidden Forest",      walkable: false, color: "#3a5c4b" },

@@ -31,6 +31,7 @@ import {
   vline,
 } from "./pixel";
 import type { ArtObject, ArtPack, BakedZone, ViewRect } from "./types";
+import { paintPlanks } from "./floors";
 
 const T = 32;
 
@@ -107,35 +108,8 @@ function footprintPx(geo: Geo, p: InteriorProp): { X: number; Y: number; W: numb
 // ---------------------------------------------------------------------------------------------
 // Floors
 // ---------------------------------------------------------------------------------------------
-function paintHinoki(g: Ctx, x: number, y: number, X: number, Y: number, palette: string[]): void {
-  const PL = 128;
-  const gx = x * T;
-  const seamCol = palette === TWILIGHT_WOOD ? "#2d202e" : "#875c34";
-  const grainCol = palette === TWILIGHT_WOOD ? "#382839" : "#9c6e42";
-  for (let p = 0; p < 4; p++) {
-    const py = Y + p * 8;
-    const row = y * 4 + (3 - p);
-    const shift = Math.floor(hash2(row, 0, 19) * PL);
-    const first = Math.floor((gx - shift) / PL) * PL + shift;
-    for (let start = first; start < gx + T; start += PL) {
-      const a = Math.max(start, gx);
-      const b = Math.min(start + PL, gx + T);
-      if (b <= a) continue;
-      const plank = Math.floor((start - shift) / PL);
-      const tone = palette[Math.floor(hash2(plank, row, 7) * palette.length)];
-      rect(g, X + (a - gx), py, b - a, 7, tone);
-      if (start >= gx) vline(g, X + (start - gx), py, 7, seamCol);
-      const gr = hash2(plank * 11 + x, row, 13);
-      if (gr < 0.5) {
-        const gy = py + 2 + (Math.floor(gr * 6) % 4);
-        const gxa = a + Math.floor(hash2(x, row, 23) * 8);
-        const glen = Math.min(b - gxa, 9 + Math.floor(hash2(x, row, 29) * 14));
-        if (glen > 2) hline(g, X + (gxa - gx), gy, glen, grainCol);
-      }
-    }
-    hline(g, X, py + 7, T, seamCol);
-  }
-}
+const HALL_PLANKS = { tones: HINOKI, seam: "#875c34", grain: "#9c6e42" };
+const TWILIGHT_PLANKS = { tones: TWILIGHT_WOOD, seam: "#2d202e", grain: "#382839" };
 
 function paintMarble(g: Ctx, x: number, y: number, X: number, Y: number): void {
   const sx = Math.floor(x / 2);
@@ -209,7 +183,7 @@ function floorNear(geo: Geo, x: number, y: number): string {
 }
 
 function paintFloors(g: Ctx, geo: Geo): void {
-  const woodPal = geo.kind === "mezzanine" ? TWILIGHT_WOOD : HINOKI;
+  const woodPal = geo.kind === "mezzanine" ? TWILIGHT_PLANKS : HALL_PLANKS;
   const rugPal = geo.kind === "mezzanine" ? PURPLE_RUG : CRIMSON_RUG;
   for (let y = 0; y < geo.h; y++) {
     for (let x = 0; x < geo.w; x++) {
@@ -221,7 +195,7 @@ function paintFloors(g: Ctx, geo: Geo): void {
       if (mat === "m") paintMarble(g, x, y, X, Y);
       else if (mat === "R") paintCarpet(g, geo, x, y, X, Y, rugPal);
       else if (mat === "r") paintRoofPaver(g, x, y, X, Y);
-      else paintHinoki(g, x, y, X, Y, woodPal);
+      else paintPlanks(g, X, Y, x, y, woodPal);
 
       // Exit doormat detail on 'D' tiles
       if (ch === "D") {

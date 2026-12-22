@@ -1171,7 +1171,7 @@ export class TransportController {
       this.cachedLinePts = CABLE_LINES.map((line) => line.stations.map((s) => tileToPx(s.x, s.y, grid)));
     }
 
-    // 1a. PASS 1: Draw ALL 4 elevated twin-steel cable lines & ground shadows underneath every gondola!
+    // 1a. PASS 1: Draw the cable lines underneath every gondola!
     const CABLE_H = 68; // Pulley wheel height above tower base
     for (let li = 0; li < CABLE_LINES.length; li++) {
       const pts = this.cachedLinePts[li]!;
@@ -1186,27 +1186,13 @@ export class TransportController {
 
         const mx = (a.px + b.px) * 0.5;
         const my = (a.py + b.py) * 0.5;
-        // Faint ground shadow of the cable
-        ctx.strokeStyle = "rgba(15, 23, 42, 0.14)";
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.moveTo(a.px, a.py - 4);
-        ctx.quadraticCurveTo(mx, my + 8, b.px, b.py - 4);
-        ctx.stroke();
-
-        // Twin overhead steel cables (quadratic Bezier with control-point +14 has midpoint sag 2 * 14 * u * (1 - u)!)
-        ctx.strokeStyle = "rgba(30, 41, 59, 0.85)";
-        ctx.lineWidth = 2;
+        // One pale wire, clearer while you hang from it. The +14 control point sags 28 * u * (1 - u), like the cabins
+        const mine = this.mode === "cablecar" && this.rideLine === CABLE_LINES[li];
+        ctx.strokeStyle = mine ? "rgba(244, 238, 226, 0.9)" : "rgba(226, 226, 220, 0.42)";
+        ctx.lineWidth = 1;
         ctx.beginPath();
         ctx.moveTo(a.px, a.py - CABLE_H);
         ctx.quadraticCurveTo(mx, my - CABLE_H + 14, b.px, b.py - CABLE_H);
-        ctx.stroke();
-
-        ctx.strokeStyle = "rgba(148, 163, 184, 0.65)";
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.moveTo(a.px, a.py - CABLE_H + 4);
-        ctx.quadraticCurveTo(mx, my - CABLE_H + 18, b.px, b.py - CABLE_H + 4);
         ctx.stroke();
       }
     }

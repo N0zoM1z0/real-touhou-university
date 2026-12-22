@@ -9,6 +9,7 @@
  */
 import type { InteriorDef, InteriorProp } from "../../shared/interiors";
 import type { ArtObject, ArtPack, BakedZone, ViewRect } from "./types";
+import { paintPlanks, paintTatamiMat } from "./floors";
 
 const T = 32;
 
@@ -30,35 +31,9 @@ function makeCanvas(w: number, h: number): [HTMLCanvasElement, CanvasRenderingCo
   return [c, g];
 }
 
-function paintTatami(g: CanvasRenderingContext2D, px: number, py: number, gx: number, gy: number): void {
-  const horiz = (gx + gy) % 2 === 0;
-  g.fillStyle = "#b8be7c";
-  g.fillRect(px, py, T, T);
-  g.fillStyle = "#aeb572";
-  if (horiz) {
-    for (let y = 2; y < T - 2; y += 2) g.fillRect(px + 2, py + y, T - 4, 1);
-  } else {
-    for (let x = 2; x < T - 2; x += 2) g.fillRect(px + x, py + 2, 1, T - 4);
-  }
-  // Dark indigo-slate brocade tatami border (heri)
-  g.fillStyle = "#2f3d44";
-  g.fillRect(px, py, T, 2);
-  g.fillRect(px, py + T - 1, T, 1);
-  g.fillRect(px, py, 2, T);
-  g.fillRect(px + T - 1, py, 1, T);
-}
+const ENGAWA = { tones: ["#c69964", "#bd8f5b", "#b08250", "#b88a58"], seam: "#7d5836", grain: "#a3764a" };
+const MOON_TATAMI = { rush: "#b8be7c", weave: "#aeb572", cloth: "#2f3d44", thread: "#5b6f78" };
 
-function paintHinokiEngawa(g: CanvasRenderingContext2D, px: number, py: number, gx: number, gy: number): void {
-  g.fillStyle = "#b88a58";
-  g.fillRect(px, py, T, T);
-  for (let row = 0; row < 4; row++) {
-    const ry = py + row * 8;
-    g.fillStyle = (gx + gy + row) % 2 === 0 ? "#c69964" : "#b08250";
-    g.fillRect(px, ry, T, 7);
-    g.fillStyle = "#7d5836";
-    g.fillRect(px, ry + 7, T, 1);
-  }
-}
 
 function paintBambooMoonWall(g: CanvasRenderingContext2D, width: number): void {
   const wallH = T * 2;
@@ -263,9 +238,9 @@ export function createArtPack(): ArtPack {
             continue;
           }
           if (ch === "R") {
-            paintHinokiEngawa(g, px, py, gx, gy);
+            paintPlanks(g, px, py, gx, gy, ENGAWA);
           } else {
-            paintTatami(g, px, py, gx, gy);
+            paintTatamiMat(g, px, py, gx, gy, MOON_TATAMI);
             if (ch === "D") {
               g.fillStyle = "#364c82";
               g.fillRect(px + 3, py + 5, T - 6, T - 10);

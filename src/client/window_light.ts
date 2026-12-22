@@ -4,8 +4,8 @@
  */
 import type { SpriteRef } from "./sprites";
 
-/** Which pixels inside a box are glass or paper: pale ones, dark ones between a lattice, painted gold, or all. */
-type Pane = "pale" | "dark" | "gold" | "all";
+/** Which pixels inside a box are glass or paper: pale ones, dark ones between a lattice, painted gold, the violet of an unlit room, or all. */
+type Pane = "pale" | "dark" | "gold" | "unlit" | "all";
 type Box = readonly [x: number, y: number, w: number, h: number, pane: Pane, strength?: number];
 
 interface Lit {
@@ -34,7 +34,7 @@ const LIT: Readonly<Record<string, Lit>> = {
       [94, 56, 26, 11, "pale"], [95, 117, 26, 11, "all", 0.7], [66, 157, 13, 8, "pale"], [136, 157, 13, 8, "pale"],
     ],
   },
-  "touhou/misty_lake_library.png": { color: CRIMSON_GOLD, boxes: [[8, 44, 192, 104, "gold"]] },
+  "touhou/misty_lake_library.png": { color: CRIMSON_GOLD, boxes: [[8, 38, 192, 110, "unlit"], [8, 38, 42, 30, "gold"]] },
   "touhou/scarlet_clock_tower.png": { color: CRIMSON_GOLD, boxes: [[52, 72, 45, 40, "pale", 0.8], [26, 114, 15, 33, "all", 0.6], [108, 114, 15, 33, "all", 0.6], [69, 44, 12, 18, "all", 0.6]] },
   "touhou/seven_day_lab.png": { color: VIOLET, boxes: [[18, 40, 122, 98, "pale", 0.85]] },
   "touhou/kappa_workshop.png": { color: PAPER, boxes: [[51, 78, 12, 11, "dark"], [13, 116, 7, 9, "dark"]] },
@@ -50,6 +50,7 @@ function isPane(pane: Pane, r: number, g: number, b: number): boolean {
   if (pane === "pale") return luma > 142;
   if (pane === "dark") return luma < 66;
   if (pane === "gold") return r > 185 && g > 118 && r - b > 40;
+  if (pane === "unlit") return b - g > 18 && r < 70;
   return true;
 }
 
@@ -80,7 +81,7 @@ export function windowLight(sprite: string, ref: SpriteRef): HTMLCanvasElement |
         // The lattice in front of a lit pane catches a little of it; brighter towards the lamp in the middle
         const mid = 1 - Math.abs((y - by) / bh - 0.55) * 0.5;
         for (let k = 0; k < 3; k++) out.data[i + k] = lit.color[k]! * (0.86 + 0.14 * mid);
-        out.data[i + 3] = Math.round(255 * strength * (pick ? 0.92 * mid : pane === "gold" ? 0 : 0.2));
+        out.data[i + 3] = Math.round(255 * strength * (pick ? 0.92 * mid : pane === "gold" || pane === "unlit" ? 0 : 0.2));
       }
     }
   }

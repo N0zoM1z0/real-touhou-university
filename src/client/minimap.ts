@@ -34,7 +34,7 @@ interface MapPoi {
 
 const SHORT_INTERIOR_LABELS: Record<string, { label: string; dy?: number }> = {
   boundary_hall: { label: "Boundary Hall", dy: -8 },
-  misty_lake_library: { label: "Misty Library", dy: -8 },
+  misty_lake_library: { label: "Mansion Library", dy: -8 },
   seven_day_lab: { label: "7-Day Lab", dy: -8 },
   kappa_workshop: { label: "Kappa Lab", dy: -8 },
   tengu_press: { label: "Bunbunmaru", dy: -8 },

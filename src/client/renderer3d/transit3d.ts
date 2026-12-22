@@ -426,6 +426,7 @@ export class Transit3DLayer {
 
   private busesGroup = new THREE.Group();
   private cablesGroup = new THREE.Group();
+  private cableMat: THREE.MeshBasicMaterial | null = null;
   private gondolasGroup = new THREE.Group();
   private boatGroup = new THREE.Group();
   private catapultGroup = new THREE.Group();
@@ -914,15 +915,16 @@ export class Transit3DLayer {
           new THREE.Vector3((ax + bx) * 0.5, CABLE_TOWER_H - 0.84, (az + bz) * 0.5),
           new THREE.Vector3(bx, CABLE_TOWER_H, bz)
         );
-        tubeParts.push(new THREE.TubeGeometry(curve, 14, 0.024, 5, false));
+        tubeParts.push(new THREE.TubeGeometry(curve, 14, 0.013, 4, false));
       }
     }
     const merged = mergeBufferGeometries(tubeParts, false, false);
     for (const g of tubeParts) g.dispose();
     if (merged) {
       const cableMat = this.trackMat(
-        new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.55, metalness: 0.65 })
+        new THREE.MeshBasicMaterial({ color: 0xe8e4d8, transparent: true, opacity: 0.5, depthWrite: false })
       );
+      this.cableMat = cableMat;
       const mesh = new THREE.Mesh(this.trackGeo(merged), cableMat);
       freezeStaticTransforms(mesh);
       this.cablesGroup.add(mesh);
@@ -1249,6 +1251,7 @@ export class Transit3DLayer {
     }
 
     // Player-boarded aerial gondola
+    if (this.cableMat) this.cableMat.opacity = snap?.mode === "cablecar" ? 0.95 : 0.5;
     if (snap && snap.mode === "cablecar") {
       const li = Math.max(0, snap.rideLineIdx);
       this.playerGondola.root.visible = true;

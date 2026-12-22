@@ -9,6 +9,7 @@
  */
 import type { InteriorDef, InteriorProp } from "../../shared/interiors";
 import type { ArtObject, ArtPack, BakedZone, ViewRect } from "./types";
+import { paintPlanks } from "./floors";
 
 const T = 32;
 
@@ -38,22 +39,7 @@ function hash(x: number, y: number, s = 0): number {
 
 const SEVEN_ELEMENTS = ["#e04848", "#4898e0", "#54b868", "#e8d264", "#c88848", "#f6f0d8", "#9868d8"];
 
-function paintOakFloor(g: CanvasRenderingContext2D, px: number, py: number, gx: number, gy: number): void {
-  g.fillStyle = "#5c3b2c";
-  g.fillRect(px, py, T, T);
-  for (let row = 0; row < 4; row++) {
-    const ry = py + row * 8;
-    const tone = hash(gx, gy * 4 + row, 7);
-    g.fillStyle = tone < 85 ? "#664232" : tone > 175 ? "#543528" : "#5e3c2d";
-    g.fillRect(px, ry, T, 7);
-    g.fillStyle = "#42281e";
-    g.fillRect(px, ry + 7, T, 1);
-    const seamX = ((gx * 7 + row * 11) & 15) + 8;
-    g.fillRect(px + seamX, ry, 1, 7);
-    g.fillStyle = "#744e3c";
-    g.fillRect(px, ry, T, 1);
-  }
-}
+const OAK = { tones: ["#664232", "#5e3c2d", "#5c3b2c", "#543528"], seam: "#42281e", grain: "#4d3024" };
 
 function paintCrimsonCarpet(g: CanvasRenderingContext2D, px: number, py: number, gx: number, gy: number, isEdgeN: boolean, isEdgeS: boolean, isEdgeW: boolean, isEdgeE: boolean): void {
   g.fillStyle = "#7a1f2e";
@@ -291,7 +277,7 @@ export function createArtPack(): ArtPack {
             g.fillRect(px + 1, py + 1, T - 2, T - 2);
             continue;
           }
-          paintOakFloor(g, px, py, gx, gy);
+          paintPlanks(g, px, py, gx, gy, OAK);
           if (ch === "R") {
             paintCrimsonCarpet(
               g, px, py, gx, gy,

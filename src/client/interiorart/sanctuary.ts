@@ -10,6 +10,7 @@
  */
 import type { InteriorDef, InteriorProp } from "../../shared/interiors";
 import type { ArtObject, ArtPack, BakedZone, ViewRect } from "./types";
+import { paintPlanks, paintTatamiMat } from "./floors";
 
 const T = 32;
 
@@ -37,40 +38,9 @@ function hash(x: number, y: number, s = 0): number {
   return ((n ^ (n >>> 16)) >>> 0) & 255;
 }
 
-function paintHinokiFloor(g: CanvasRenderingContext2D, px: number, py: number, gx: number, gy: number): void {
-  g.fillStyle = "#b88450";
-  g.fillRect(px, py, T, T);
-  for (let row = 0; row < 4; row++) {
-    const ry = py + row * 8;
-    const tone = hash(gx, gy * 4 + row, 5);
-    g.fillStyle = tone < 85 ? "#c8935c" : tone > 175 ? "#a67342" : "#b88450";
-    g.fillRect(px, ry, T, 7);
-    g.fillStyle = "#7a4e28";
-    g.fillRect(px, ry + 7, T, 1);
-    const seam = ((gx * 11 + row * 7) & 15) + 7;
-    g.fillRect(px + seam, ry, 1, 7);
-  }
-}
+const HINOKI = { tones: ["#c8935c", "#bd8852", "#b88450", "#a67342"], seam: "#7a4e28", grain: "#9c6a3c" };
+const SHRINE_TATAMI = { rush: "#c9ba83", weave: "#bfb07a", cloth: "#98272b", thread: "#e2bc64" };
 
-function paintShrineTatami(g: CanvasRenderingContext2D, px: number, py: number, gx: number, gy: number): void {
-  g.fillStyle = "#c9ba83";
-  g.fillRect(px, py, T, T);
-  g.fillStyle = "#b9aa72";
-  if ((gx + gy) % 2 === 0) {
-    for (let y = 2; y < T - 2; y += 2) g.fillRect(px + 2, py + y, T - 4, 1);
-  } else {
-    for (let x = 2; x < T - 2; x += 2) g.fillRect(px + x, py + 2, 1, T - 4);
-  }
-  // Crimson-gold Hakurei brocade border
-  g.fillStyle = "#98272b";
-  g.fillRect(px, py, T, 2);
-  g.fillRect(px, py + T - 2, T, 2);
-  g.fillRect(px, py, 2, T);
-  g.fillRect(px + T - 2, py, 2, T);
-  g.fillStyle = "#e2bc64";
-  g.fillRect(px + 2, py + 1, T - 4, 1);
-  g.fillRect(px + 2, py + T - 2, T - 4, 1);
-}
 
 function drawShimenawa(g: CanvasRenderingContext2D, x: number, y: number, w: number): void {
   // Thick braided golden-straw shimenawa sagging gently in center
@@ -474,9 +444,9 @@ export function createArtPack(): ArtPack {
             g.fillStyle = "#3a1e14";
             g.fillRect(px, py, T, T);
           } else if (ch === "R") {
-            paintShrineTatami(g, px, py, gx, gy);
+            paintTatamiMat(g, px, py, gx, gy, SHRINE_TATAMI);
           } else {
-            paintHinokiFloor(g, px, py, gx, gy);
+            paintPlanks(g, px, py, gx, gy, HINOKI);
           }
           if (ch === "D") {
             g.fillStyle = "#9e2428";

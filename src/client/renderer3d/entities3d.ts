@@ -51,6 +51,7 @@ function isOpenAirStructure(sp?: string): boolean {
   return Boolean(
     sp &&
       (sp.endsWith("floating_torii.png") ||
+        sp.endsWith("gap_station.png") ||
         sp.endsWith("palanquin_anchor.png") ||
         sp.endsWith("dragon_statue.png") ||
         sp.endsWith("hisoutensoku_statue.png") ||
@@ -476,7 +477,6 @@ export class Entities3DLayer {
       // Collect all 13 Kappa Cable Towers for 4-draw-call instanced rendering (done via landmarks/entities!)
       if (sp.endsWith("kappa_cable_tower.png")) {
         cableTowerPositions.push({ wx, by: baseY, wz: wzBase });
-        this.collectLightAnchor(sp, wx, baseY, wzBase);
         continue;
       }
 
@@ -981,8 +981,6 @@ export class Entities3DLayer {
       this.lightAnchors.push({ x: wx, y: baseY + 0.65, z: wz, color: 0xc084fc, intensity: 1.1, kind: "cauldron" });
     } else if (sp.endsWith("outside_vending.png")) {
       this.lightAnchors.push({ x: wx, y: baseY + 1.0, z: wz + 0.25, color: 0x7dd3fc, intensity: 1.15, kind: "vending" });
-    } else if (sp.endsWith("kappa_cable_tower.png")) {
-      this.lightAnchors.push({ x: wx - 0.35, y: baseY + 1.55, z: wz + 0.15, color: 0x34d399, intensity: 0.9, kind: "lantern" });
     } else if (
       sp.endsWith("festival_dango_stall.png") ||
       sp.endsWith("kingyo_stall.png") ||
