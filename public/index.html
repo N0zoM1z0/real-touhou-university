@@ -257,6 +257,8 @@
     #toy-btn { display: none; position: fixed; right: calc(20px + var(--safe-r)); bottom: calc(66px + var(--safe-b)); z-index: 16; align-items: center; gap: 8px; padding: 8px 14px; border: 1px solid var(--ink); border-radius: 3px; background: var(--paper); color: var(--ink); font: 600 15px/1.2 var(--serif); box-shadow: var(--edge); cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
     #toy-btn.toy { background: #6b3fa0; color: #fff; }
     #toy-btn.wait { opacity: 0.72; }
+    #game, #game-3d { transition: filter 0.3s; }
+    .eyes-shut #game, .eyes-shut #game-3d { filter: brightness(0.03); }
     #toy-btn.on { display: flex; }
     #toy-btn .key { color: var(--ink-3, #8a7a68); }
     #toy-btn.toy .key { color: #e6d6f7; }

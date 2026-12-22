@@ -13,6 +13,7 @@ import { napping } from "./habits";
 import type { RemoteEntity } from "./net";
 import { playSfx } from "./sfx";
 import { RoughToys } from "./toys_rough";
+import { PartyToys } from "./toys_party";
 import type { SelfMoves, Signature, Stage } from "./signatures";
 import type { SpriteBank, SpriteRef } from "./sprites";
 import type { FlightReport, TransportController } from "./transport";
@@ -31,7 +32,7 @@ export interface ToyHost {
   readonly grid: TownGrid;
   readonly me: { x: number; y: number; dir: Dir; moving: boolean };
   readonly transport: TransportController;
-  readonly skins: ReadonlyArray<{ id: string; sprite: string }>;
+  readonly skins: ReadonlyArray<{ id: string; name: string; sprite: string }>;
   entities(): Map<number, RemoteEntity>;
   clockSec(now: number): number;
   /** Outdoors with both feet on the ground, and nothing open. */
@@ -65,6 +66,8 @@ export interface ToyHost {
   nameOf(id: number): string | null;
   places(): Iterable<{ name: string; x: number; y: number }>;
   namedThings(): Iterable<{ x: number; y: number }>;
+  /** Eyes shut, or open again. */
+  blind(on: boolean): void;
   /** A slip of paper at the foot of the screen, for as long as it matters. */
   slip(text: string | null, alarm?: boolean): void;
 }
@@ -174,25 +177,42 @@ export class ToyBox {
   private lastBooAt = -Infinity;
   private lastButton: string | null = null;
   private lastSlip: string | null = null;
+  private blinded = false;
   private noticeAt = 0;
   private stillSince = 0;
   private readonly noticed = new Set<number>();
   private creep: { since: number; tries: number; awake: boolean } | null = null;
 
   readonly rough: RoughToys;
+  readonly party: PartyToys;
+  /** Lanterns people are carrying, for the glow. */
+  readonly lights: Array<{ x: number; y: number; z: number }> = [];
+  lightCount = 0;
 
   constructor(private readonly host: ToyHost) {
-    this.rough = new RoughToys({
+    const lender = {
       host,
-      hop: (id, now) => this.hop(id, now),
-      react: (x, y, radius, max, lines, now) => this.react(x, y, 0, radius, max, lines, true, now, Math.floor(now / 1000)),
-      addFx: (ms, now, draw) => this.addFx(ms, now, draw),
+      hop: (id: number, now: number) => this.hop(id, now),
+      react: (x: number, y: number, radius: number, max: number, lines: readonly string[], now: number) => this.react(x, y, 0, radius, max, lines, true, now, Math.floor(now / 1000)),
+      addFx: (ms: number, now: number, draw: Parameters<Stage["fx"]>[1]) => this.addFx(ms, now, draw),
       art: pixelArt,
-      board: (ref, x, y, z, w, h, rot, alpha) => this.board(ref, "", x, y, z, w, h, rot, alpha),
-      person: (sheet, x, y, dir) => this.standing(sheet, x, y, 0, dir),
-      sprite: (path) => this.sprites?.get(path) ?? null,
-      where: (id) => this.where(id),
-    });
+      board: (ref: SpriteRef, x: number, y: number, z: number, w: number, h: number, rot?: number, alpha?: number) => this.board(ref, "", x, y, z, w, h, rot, alpha),
+      person: (sheet: string, x: number, y: number, dir: Dir) => this.standing(sheet, x, y, 0, dir),
+      standing: (sheet: string, x: number, y: number, z: number, dir: Dir, k: number, moving: boolean) => this.standing(sheet, x, y, z, dir, k, moving),
+      light: (x: number, y: number, z: number) => {
+        const l = (this.lights[this.lightCount++] ??= { x: 0, y: 0, z: 0 });
+        l.x = x;
+        l.y = y;
+        l.z = z;
+      },
+      sizeOf: (id: number, now: number) => this.rough.sizeOf(id, now),
+      disguised: () => this.look >= 0,
+      leafOff: () => this.wear(-1, performance.now()),
+      sprite: (path: string) => this.sprites?.get(path) ?? null,
+      where: (id: number) => this.where(id),
+    };
+    this.rough = new RoughToys(lender);
+    this.party = new PartyToys(lender);
   }
 
   private where(id: number): { x: number; y: number; z: number } | null {
@@ -208,7 +228,7 @@ export class ToyBox {
 
   /** Rooted to the spot, whatever the keys say. */
   holdsStill(): boolean {
-    return this.rough.frozen.has(0);
+    return this.rough.frozen.has(0) || this.party.blind;
   }
 
   sizeOf(id: number, now: number): number {
@@ -262,6 +282,12 @@ export class ToyBox {
         break;
       case "sig":
         this.perform(ev.id, ev.skin, ev.x, ev.y, ev.a ?? 0, now);
+        break;
+      case "seek":
+        this.party.onSeek(ev.a ?? 0, ev.id, ev.skin, ev.x, ev.y, now);
+        break;
+      case "tag":
+        this.party.onTag(ev.id, ev.to ?? 0, now);
         break;
       case "ice":
         this.rough.onIce(ev.id, ev.a === 1, ev.x, ev.y, now);
@@ -675,6 +701,7 @@ export class ToyBox {
     if (preset === "tanuki_leaves") {
       this.host.dialogue("Mamizou's Leaves", "A sign in a neat old hand. *Beginners' class. Take one leaf, put it on your head, think of furniture.*", [
         ...(this.look >= 0 ? [{ prompt: "Take the leaf off", answer: "", onSelect: () => this.wear(-1, performance.now()) }] : []),
+        ...this.party.options(),
         ...DISGUISES.flatMap((d, i) => (i === this.look ? [] : [{ prompt: d.name, answer: "", onSelect: () => { this.wear(i, performance.now()); this.host.toast("Stand still and nobody will know. X takes the leaf off.", 3600); } }])),
       ]);
       return true;
@@ -692,7 +719,7 @@ export class ToyBox {
 
   /** X, or the button. */
   use(now: number): boolean {
-    if (this.rough.use(now)) return true;
+    if (this.rough.use(now) || this.party.use(now)) return true;
     if (this.look >= 0) {
       this.wear(-1, now);
       return true;
@@ -736,11 +763,13 @@ export class ToyBox {
       this.residentsNotice(now);
     } else this.creep = null;
     const c = this.creep;
-    const slip = c && !this.host.transport.isActive() ? (c.awake ? "She is awake. Do not move." : "z z z  Meiling is asleep. Go.") : null;
+    const slip = c && !this.host.transport.isActive() ? (c.awake ? "She is awake. Do not move." : "z z z  Meiling is asleep. Go.") : this.party.slip(now);
     if (slip !== this.lastSlip) this.host.slip((this.lastSlip = slip), Boolean(c?.awake));
     for (let i = this.fx.length - 1; i >= 0; i--) if (now - this.fx[i]!.at >= this.fx[i]!.ms) this.fx.splice(i, 1);
     this.rough.tick(now, outdoors);
-    const toy = this.rough.label() ?? (this.look >= 0 ? "Leaf off" : this.umbrella && outdoors ? "Boo!" : null);
+    this.party.tick(now, outdoors);
+    if (this.party.blind !== this.blinded) this.host.blind((this.blinded = this.party.blind));
+    const toy = this.rough.label() ?? this.party.label() ?? (this.look >= 0 ? "Leaf off" : this.umbrella && outdoors ? "Boo!" : null);
     const label = toy ?? (outdoors && this.cast ? (this.cast[this.host.skins[this.host.mySkin()]?.id ?? ""]?.name ?? null) : null);
     const ready = toy !== null || now >= this.readyAt;
     const key = `${label}|${ready}`;
@@ -775,6 +804,7 @@ export class ToyBox {
   /** Everything the toys add to the world this frame; the first `count` entries of `list` are valid. */
   collect(now: number, myX: number, myY: number, sprites: SpriteBank): { list: ReadonlyArray<Billboard>; count: number } {
     this.boardCount = 0;
+    this.lightCount = 0;
     this.sprites = sprites;
     this.myX = this.host.transport.isActive() ? (this.host.transport.getCameraTarget()?.x ?? myX) : myX;
     this.myY = this.host.transport.isActive() ? (this.host.transport.getCameraTarget()?.y ?? myY) : myY;
@@ -796,6 +826,7 @@ export class ToyBox {
       this.astride(f.skin, f.x + (f.tx - f.x) * u, f.y + (f.ty - f.y) * u, flightZ(f.shape, u), Math.atan2(f.y - f.ty, f.tx - f.x), now);
     }
     this.rough.collect(now);
+    this.party.collect(now);
     if (Math.hypot(myX - VENT.x, myY - VENT.y) < 30) this.collectGeyser(now);
     for (const [id, at] of this.brollies) {
       const e = id ? this.host.entities().get(id) : null;

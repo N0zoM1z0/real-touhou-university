@@ -77,6 +77,8 @@ No quests, no points. Friends nearby see all of it.
 - **Tewi's shovel:** dig one pitfall and walk away. You will hear who found it, wherever you are.
 - **A telephone** rings at night. You do not own a telephone.
 - **A leaf on your head:** Mamizou's beginners' class turns you into a stone lantern, a jizo, a vending machine, a tanuki or somebody's umbrella. Residents notice, more or less.
+- **Hide and seek:** ask at Mamizou's leaves. Chen (or whoever is free) counts to nine and comes looking for a minute. Seekers see anything that moves and sniff at what they pass. With friends about, one of you can seek instead.
+- **The tiny night parade:** at 18:40 every campus evening Suika leaves the shrine with a lantern. Walk behind her and you get one too, along with whoever she passes on the long way round to Mystia's, where there is lamprey, singing and rather too many Suikas.
 
 ### Small Mischief
 - **Today's paper:** Aya prints a front page about what you really did today, slightly slandered.

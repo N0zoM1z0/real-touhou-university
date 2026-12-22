@@ -3012,6 +3012,7 @@ async function boot(): Promise<void> {
       transport.shakeMag = px;
       transport.shakeUntil = performance.now() + ms;
     },
+    blind: (on) => document.body.classList.toggle("eyes-shut", on),
     slip: (text, alarm) => {
       if (!toySlip) {
         toySlip = document.createElement("div");

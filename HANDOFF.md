@@ -149,6 +149,8 @@ tests/
 - Looks from `DISGUISE_BASE` (240) up are things. Use `lookSprite(skins, skinIdx)`, never `skins[i % n]`, to turn a look into a sprite.
 - `signatures.ts` (lazy, about 20 KB) holds the 28 powers. `show` is drawn on every screen from a position, a facing and a 6-bit seed; `act` runs only for the owner and moves only through `SelfMoves`, which picks free tiles. Tests throw every power from all over the map and fail on a landing in a wall.
 - `toys_rough.ts` holds the heavier toys. Ice: `slide` works out the whole run and flies it as `Flight.Ice`; a `bump` is only a message, and the other browser decides to move its own player, and only if that player asked to be frozen. Size is cosmetic, apart from the catapult's `reach`. Pitfalls belong to the server (`mayDig`, `springTraps` in `room.ts`): one each, ten minutes, never by a door, a stop, a post or the spawn; the hop is drawn, nobody is moved.
+- `shared/hideseek.ts` is the referee for hide and seek: one game at a time, driven by `room.ts` through `SeekField`. It decides who is found; taking the leaf off is up to the browser of whoever was.
+- `shared/parade.ts` is a function of the campus clock, so Suika is drawn by each browser and is not an entity. Whoever stands in the line has a lantern (`inParade`), with no message. Residents join through `NpcSystem.errands`, which overrides their day until it is deleted; use `isFree` before giving anybody one.
 - Lines are in `toy_lines.ts`, loaded on first use. `tests/toys.test.ts` wants a startled line for every playable look.
 
 ### Danmaku Thesis Determinism

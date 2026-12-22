@@ -8,6 +8,8 @@ import { LOG_ROUTE, RoughToys } from "../src/client/toys_rough";
 import { exitGap, YUKARI_GAPS } from "../src/client/transport";
 import { TownGrid } from "../src/shared/grid";
 import { BinOp, decodeSnapshot, Dir, type ServerJsonMsg } from "../src/shared/protocol";
+import { COUNT_MS, HideSeek, Seek, SEEK_MS, type Hider } from "../src/shared/hideseek";
+import { FEAST, FEAST_END, FEAST_START, inParade, isFeast, paradeAt, PARADE_GAP, PARADE_LENGTH, PARADE_START, paradePoint } from "../src/shared/parade";
 import { TownRoomEngine } from "../src/shared/room";
 import {
   DISGUISE_BASE, DISGUISES, disguiseOf, flightShape, flightZ, FROM_GAP, GAP_Z, GEYSER_PERIOD, geyserAt, lookSprite, napAt, TO_GAP, type ToyEvent,
@@ -140,7 +142,7 @@ describe("One key, one nature", () => {
     const flights: Array<{ x: number; y: number }> = [];
     const person = { id: 7, name: "Mystia", isNpc: true, sitting: false, talking: false, x: me.x + 2, y: me.y, dir: 0, skinIdx: 23, chatText: "", chatUntil: 0 };
     const host = {
-      grid, me, skins,
+      grid, me, skins, minute: () => 700, day: () => 1,
       transport: {
         isActive: () => false,
         getCameraTarget: () => null,
@@ -333,6 +335,177 @@ describe("Heavier toys", () => {
     expect(code(LOG_ROUTE.at(-1)!)).toBe("W");
     for (let i = 1; i < LOG_ROUTE.length; i++) expect(LOG_ROUTE[i]!.y).toBeLessThan(LOG_ROUTE[i - 1]!.y);
   });
+});
+
+describe("Hide and seek", () => {
+  function field(people: Hider[]) {
+    const told: Seek[] = [];
+    const tagged: number[] = [];
+    const seeker = { x: 0, y: 0 };
+    const sent: Array<{ x: number; y: number }> = [];
+    const game = new HideSeek(
+      { players: () => people, seekerAt: () => seeker, send: (_id, x, y) => sent.push({ x, y }), dismiss() {}, tell: (p) => told.push(p), tag: (_s, v) => tagged.push(v) },
+      () => 0.5
+    );
+    return { game, told, tagged, seeker, sent };
+  }
+  const hider = (id: number, x: number, y: number, disguised = true): Hider => ({ id, x, y, disguised, movedAt: -1e9 });
+
+  test("Chen sees people, sees anything move, and sniffs what she passes, but not a lantern that keeps still", () => {
+    const f = field([hider(1, 5, 0), hider(2, 0, 5), hider(3, 30, 0)]);
+    expect(f.game.start(9, true, 0, 0, 0)).toBe(true);
+    expect(f.game.start(9, true, 0, 0, 0)).toBe(false);
+    f.game.tick(COUNT_MS - 1);
+    expect(f.game.phase).toBe(Seek.Count);
+    f.game.tick(COUNT_MS);
+    // The third is out of range and is not playing
+    expect([...f.game.hiding]).toEqual([1, 2]);
+    f.game.tick(COUNT_MS + 100);
+    expect(f.tagged).toEqual([]);
+    // She heads for somewhere near one of them
+    expect(f.sent.length).toBeGreaterThan(1);
+    const people = (f.game as unknown as { field: { players(): Hider[] } }).field.players();
+    people[0]!.movedAt = COUNT_MS + 200;
+    f.game.tick(COUNT_MS + 210);
+    expect(f.tagged).toEqual([1]);
+    f.seeker.y = 4;
+    f.game.tick(COUNT_MS + 5000);
+    expect(f.tagged).toEqual([1, 2]);
+    expect(f.told).toEqual([Seek.Count, Seek.Go, Seek.AllFound]);
+    expect(f.game.busy).toBe(false);
+  });
+
+  test("lasting a minute wins, and a game with nobody hiding is over at once", () => {
+    const f = field([hider(1, 5, 0)]);
+    f.game.start(9, true, 0, 0, 0);
+    f.game.tick(COUNT_MS);
+    f.game.tick(COUNT_MS + SEEK_MS);
+    expect(f.told).toEqual([Seek.Count, Seek.Go, Seek.Hidden]);
+    const g = field([hider(1, 5, 0, false)]);
+    g.game.start(9, true, 0, 0, 0);
+    g.game.tick(COUNT_MS);
+    expect(g.told).toEqual([Seek.Count, Seek.Off]);
+  });
+
+  test("a friend can seek: only they can point, only close by, and only at somebody hiding", () => {
+    const c = campus();
+    c.put(c.sa, -30, -20);
+    c.sb.skinIdx = DISGUISE_BASE;
+    c.put(c.sb, -33, -22);
+    c.step();
+    c.play(c.a, { k: "seek", x: 0, y: 0, a: 2 });
+    c.step();
+    expect(c.b.heard.at(-1)).toMatchObject({ k: "seek", id: c.sa.id, a: Seek.Count });
+    c.step(COUNT_MS);
+    expect(c.a.heard.at(-1)).toMatchObject({ k: "seek", a: Seek.Go });
+    c.play(c.a, { k: "tag", x: 0, y: 0, to: c.sb.id });
+    c.play(c.b, { k: "tag", x: 0, y: 0, to: c.sb.id });
+    expect(c.b.heard.filter((e) => e.k === "tag")).toHaveLength(0);
+    c.put(c.sa, -32, -22);
+    c.step();
+    c.play(c.a, { k: "tag", x: 0, y: 0, to: c.sb.id });
+    c.step();
+    expect(c.b.heard.filter((e) => e.k === "tag")).toHaveLength(1);
+    expect(c.a.heard.at(-1)).toMatchObject({ k: "seek", a: Seek.AllFound });
+    // Found is found: nobody was moved, and nobody's leaf was taken off by the server
+    expect([c.sb.x, c.sb.y, c.sb.skinIdx]).toEqual([-33, -22, DISGUISE_BASE]);
+  });
+
+  test("alone, a resident comes looking", () => {
+    let now = 50_000;
+    const me = ear();
+    const room = new TownRoomEngine(WORLD, CONFIG, {}, () => now);
+    const s = room.onOpen(me.sock);
+    s.x = s.cellX = -30;
+    s.y = s.cellY = -20;
+    s.skinIdx = DISGUISE_BASE;
+    const ask = () => room.onMessage(me.sock, JSON.stringify({ t: "play", k: "seek", x: 0, y: 0, a: 1 }));
+    ask();
+    let ended: ToyEvent | undefined;
+    let closest = Infinity;
+    for (let i = 0; i < 1300 && !ended; i++) {
+      now += 66;
+      room.tick(0.066);
+      // Now and then everybody has something on, and says so
+      if (me.heard.at(-1)?.id === 0) {
+        me.heard.length = 0;
+        now += 2000;
+        ask();
+        i = 0;
+        continue;
+      }
+      const go = me.heard.find((e) => e.k === "seek");
+      const seeker = go && room.npcSystem.npcs.get(go.id);
+      if (seeker) closest = Math.min(closest, Math.hypot(seeker.x - s.x, seeker.y - s.y));
+      ended = me.heard.find((e) => e.k === "seek" && e.a! >= Seek.Hidden);
+    }
+    expect([Seek.Hidden, Seek.AllFound]).toContain(ended!.a!);
+    expect(closest).toBeLessThan(10);
+    expect(room.npcSystem.errands.size).toBe(0);
+  });
+});
+
+describe("The tiny night parade", () => {
+  const grid = new TownGrid(WORLD);
+
+  test("walks from the shrine to Mystia's on ground that can be walked on, a little at a time", () => {
+    let last = paradePoint(0);
+    for (let d = 0; d <= PARADE_LENGTH; d += 0.25) {
+      const p = paradePoint(d);
+      expect(grid.isWalkable(Math.round(p.x), Math.round(p.y)), `${p.x},${p.y}`).toBe(true);
+      expect(Math.hypot(p.x - last.x, p.y - last.y)).toBeLessThan(0.3);
+      last = p;
+    }
+    expect({ x: last.x, y: last.y }).toEqual(FEAST);
+    expect(paradeAt(PARADE_START - 1)).toBe(-1);
+    expect(paradeAt(PARADE_START)).toBe(0);
+    expect(isFeast(FEAST_START + 1)).toBe(true);
+    expect(paradeAt(FEAST_END)).toBe(-1);
+    // Over before the campus goes to bed
+    expect(FEAST_END).toBeLessThan(22 * 60);
+  });
+
+  test("a lantern goes to whoever is in the line, not to whoever is ahead of it", () => {
+    const m = PARADE_START + 30;
+    const d = paradeAt(m);
+    const tail = paradePoint(d - 3);
+    const ahead = paradePoint(d + 5);
+    expect(inParade(tail.x, tail.y, m)).toBe(true);
+    expect(inParade(ahead.x, ahead.y, m)).toBe(false);
+    expect(inParade(tail.x, tail.y, PARADE_START - 5)).toBe(false);
+  });
+
+  test("residents fall in behind her, keep up, sit down to eat, and then go home", () => {
+    // 18:35 on the campus clock
+    const start = ((PARADE_START - 5 - (7 * 60 + 50)) / 1440) * 960_000;
+    let now = 0;
+    const room = new TownRoomEngine(WORLD, CONFIG, {}, () => now);
+    // An empty campus does not bother
+    room.onOpen(ear().sock);
+    now = start;
+    const run = (sec: number) => {
+      for (let i = 0; i < sec * 15; i++) {
+        now += 1000 / 15;
+        room.tick(1 / 15);
+      }
+    };
+    run(3);
+    const errands = room.npcSystem.errands;
+    run(34);
+    expect(errands.size).toBeGreaterThan(2);
+    const minute = 7 * 60 + 50 + (now / 960_000) * 1440;
+    const inLine = [...errands.keys()].filter((id) => {
+      const n = room.npcSystem.npcs.get(id)!;
+      return inParade(n.x, n.y, minute);
+    });
+    expect(inLine.length).toBeGreaterThan(1);
+    run(20);
+    const seated = [...errands.keys()].map((id) => room.npcSystem.npcs.get(id)!).filter((n) => Math.hypot(n.x - FEAST.x, n.y - FEAST.y) < 6);
+    expect(seated.length).toBeGreaterThan(1);
+    run(60);
+    expect(errands.size).toBe(0);
+    expect(PARADE_GAP).toBeGreaterThan(1);
+  }, 30_000);
 });
 
 describe("Toys on the ground", () => {

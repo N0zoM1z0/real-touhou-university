@@ -32,7 +32,8 @@ import { campusMinute } from "./campus_clock";
 import { onDutyIndoors } from "./presence";
 import { BUS_STOPS } from "./bus_schedule";
 import { INTERIOR_DOORS } from "./interior_doors";
-import { isToyKind, type ToyAsk, type ToyEvent } from "./toys";
+import { HideSeek, Seek, SEEK_RANGE, type Hider } from "./hideseek";
+import { DISGUISE_BASE, isToyKind, type ToyAsk, type ToyEvent } from "./toys";
 import {
   BinOp,
   ClientJsonMsg,
@@ -299,6 +300,7 @@ export class TownRoomEngine {
   private watchEpoch = 1;
   /** Tick counter: area marks made since the previous tick ended carry the current value. */
   private tickNo = 1;
+  private lastTickAt = 0;
   private cellDirtyTick = new Uint32Array(CELL_GRID_SIZE);
 
   constructor(
@@ -1860,6 +1862,7 @@ export class TownRoomEngine {
     if (this.stateAt(state.id) === state) this.stateById[state.id] = undefined;
     this.activeIds.delete(state.id);
     this.traps.delete(state.id);
+    this.seekSeen.delete(state.id);
     if (state.sessionId && this.sessionIndex.get(state.sessionId) === sock) {
       this.sessionIndex.delete(state.sessionId);
     }
@@ -1885,7 +1888,7 @@ export class TownRoomEngine {
    */
   private relayToy(state: PlayerState, msg: ToyAsk, now: number): void {
     // A flight often belongs to something else that was just announced, so it has its own allowance
-    if (!isToyKind(msg.k) || msg.k === "fell" || now - (msg.k === "fly" ? state.lastFlightAt : state.lastToyAt) < TOY_INTERVAL_MS) return;
+    if (!isToyKind(msg.k) || msg.k === "fell" || (msg.k === "seek" && this.seek.busy) || now - (msg.k === "fly" ? state.lastFlightAt : state.lastToyAt) < TOY_INTERVAL_MS) return;
     const inMap = (x: unknown, y: unknown): boolean =>
       typeof x === "number" && typeof y === "number" && Number.isFinite(x) && Number.isFinite(y) && Math.abs(x) < 200 && Math.abs(y) < 200;
     if (!inMap(msg.x, msg.y)) return;
@@ -1925,6 +1928,16 @@ export class TownRoomEngine {
       state.events.push(JSON.stringify({ t: "play", ...ev, x, y } satisfies ServerJsonMsg));
       return;
     }
+    if (msg.k === "seek") {
+      state.lastToyAt = now;
+      if (state.roomId === OUTSIDE) this.startSeek(state, ev.a === 2, now);
+      return;
+    }
+    if (msg.k === "tag") {
+      state.lastToyAt = now;
+      this.seek.point(state.id, typeof msg.to === "number" ? msg.to | 0 : 0);
+      return;
+    }
     if (msg.k === "sig") {
       if (now - state.lastSignatureAt < SIGNATURE_INTERVAL_MS) return;
       state.lastSignatureAt = now;
@@ -1935,6 +1948,62 @@ export class TownRoomEngine {
     this.queueAoiEvent(state.roomId, ev.x, ev.y, json, state.sock);
     // A flight is worth watching from where it comes down, too
     if (ev.tx !== undefined && ev.ty !== undefined) this.queueAoiEvent(OUTSIDE, ev.tx, ev.ty, json, state.sock);
+  }
+
+  private readonly seekSeen = new Map<number, Hider>();
+  private readonly seek = new HideSeek({
+    players: () => {
+      const now = this.lastTickAt;
+      const out: Hider[] = [];
+      for (const c of this.clientList) {
+        if (c.spectating || c.roomId !== OUTSIDE) continue;
+        let h = this.seekSeen.get(c.id);
+        if (!h) this.seekSeen.set(c.id, (h = { id: c.id, x: c.x, y: c.y, disguised: false, movedAt: 0 }));
+        if (Math.abs(h.x - c.x) + Math.abs(h.y - c.y) > 0.02) h.movedAt = now;
+        h.x = c.x;
+        h.y = c.y;
+        h.disguised = c.skinIdx >= DISGUISE_BASE;
+        out.push(h);
+      }
+      return out;
+    },
+    seekerAt: (id) => this.victimAt(id, OUTSIDE),
+    send: (id, x, y) => this.npcSystem.errand(id, Math.round(x), Math.round(y), 3),
+    dismiss: (id) => this.npcSystem.errands.delete(id),
+    tell: (phase, seeker, x, y) => {
+      const q = (n: number) => Math.round(n * 10) / 10;
+      const json = JSON.stringify({ t: "play", k: "seek", id: seeker, skin: this.npcSystem.npcs.get(seeker)?.skinIdx ?? 0, x: q(x), y: q(y), a: phase } satisfies ServerJsonMsg);
+      for (const c of this.clientList) {
+        if (c.roomId === OUTSIDE && (c.id === seeker || this.seek.hiding.has(c.id) || Math.hypot(c.x - x, c.y - y) < SEEK_RANGE + 8)) c.events.push(json);
+      }
+    },
+    tag: (seeker, victim, x, y) => {
+      const json = JSON.stringify({ t: "play", k: "tag", id: seeker, skin: 0, x, y, to: victim } satisfies ServerJsonMsg);
+      const v = this.stateAt(victim);
+      v?.events.push(json);
+      this.queueAoiEvent(OUTSIDE, x, y, json, v?.sock);
+    },
+  });
+
+  /** Chen seeks if she is about; otherwise whoever is nearest and has nothing on. */
+  private startSeek(state: PlayerState, myself: boolean, now: number): void {
+    if (myself) {
+      this.seek.start(state.id, false, now, state.x, state.y);
+      return;
+    }
+    let best: number | null = null;
+    let bestD = 90;
+    for (const n of this.npcSystem.npcs.values()) {
+      // Nobody would see Koishi coming
+      if (!this.npcSystem.isFree(n) || n.charId === "koishi") continue;
+      const d = Math.hypot(n.x - state.x, n.y - state.y) - (n.charId === "chen" ? 25 : 0);
+      if (d >= bestD) continue;
+      best = n.id;
+      bestD = d;
+    }
+    if (best !== null) this.seek.start(best, true, now, state.x, state.y);
+    // Everybody has a class, a bus or a conversation. Say so, to whoever asked
+    else state.events.push(JSON.stringify({ t: "play", k: "seek", id: 0, skin: 0, x: state.x, y: state.y, a: Seek.Off } satisfies ServerJsonMsg));
   }
 
   /** One pitfall each, by who dug it. */
@@ -2062,6 +2131,8 @@ export class TownRoomEngine {
     this.updatePresence(now);
     this.npcSystem.tick(dt, now, this.grid, this.onNpcPeerChat, serverMs);
     if (this.traps.size > 0) this.springTraps(now);
+    this.lastTickAt = now;
+    if (this.seek.busy) this.seek.tick(now);
     if (this.indoorNpcs.list.length > 0) this.indoorNpcs.tick(dt, now, this.indoorHooks);
 
     // Encode each dirty entity ONCE per tick into the shared staging table (also marks dirty cells)

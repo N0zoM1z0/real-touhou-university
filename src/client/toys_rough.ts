@@ -22,6 +22,7 @@ export interface Lender {
   board(ref: SpriteRef, x: number, y: number, z: number, w: number, h: number, rot?: number, alpha?: number): void;
   person(sheet: string, x: number, y: number, dir: Dir): void;
   sprite(path: string): SpriteRef | null;
+  sizeOf(id: number, now: number): number;
   /** Where somebody is drawn; `id` 0 is us. */
   where(id: number): { x: number; y: number; z: number } | null;
 }

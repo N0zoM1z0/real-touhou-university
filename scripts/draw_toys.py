@@ -227,8 +227,104 @@ def tail() -> Image.Image:
     return p.outline()
 
 
+"""Suika Ibuki, 32x32, three steps in four directions (the layout of every other sheet). Horns first."""
+def suika() -> Image.Image:
+    sheet = Image.new("RGBA", (96, 128), (0, 0, 0, 0))
+    HAIR, HAIR_D, HAIR_L = (232, 142, 58), (184, 98, 40), (250, 182, 96)
+    SKINC, SKIN_D = (253, 222, 196), (232, 186, 158)
+    HORN, HORN_D = (206, 160, 104), (150, 106, 66)
+    WHITE, WHITE_D = (246, 244, 250), (204, 200, 218)
+    SKIRT, SKIRT_D = (112, 78, 158), (80, 54, 120)
+    BOW, BOW_D = (222, 58, 70), (160, 34, 52)
+    EYE = (96, 40, 30)
+    GOURD = (150, 74, 160)
+    for row, face in enumerate(("down", "left", "right", "up")):
+        for col in range(3):
+            p = Pad(32, 32)
+            step = col - 1
+            side = face in ("left", "right")
+            # Long hair behind, to the knees, swinging
+            p.oval(16 - (0 if not side else -3), 18, 6.6 if not side else 5, 9, lambda u, v: HAIR_D if abs(u) > 0.6 or v > 0.7 else HAIR)
+            for i in (-4, 0, 4):
+                p.box(15 + i + (2 if side else 0) + (step if i else 0), 26, 2, 2, HAIR_D)
+            # Legs
+            for i, x in enumerate((13, 17)):
+                lift = 1 if (step == -1 and i == 0) or (step == 1 and i == 1) else 0
+                p.box(x, 26, 2, 4 - lift, SKINC)
+                p.box(x, 29 - lift, 2, 1, (70, 44, 40))
+            # Skirt and top
+            for y in range(21, 27):
+                w = 4 + (y - 21) * 0.55
+                p.box(int(16 - w), y, int(2 * w), 1, SKIRT if y < 25 else SKIRT_D)
+            p.box(12, 17, 8, 4, WHITE)
+            p.box(12, 20, 8, 1, BOW_D)
+            # Arms, with the manacles she never bothers to take off
+            for x, s in ((10, -1), (20, 1)):
+                dy = step * s if not side else 0
+                p.box(x, 18 + dy, 2, 4, SKINC)
+                p.box(x, 21 + dy, 2, 1, (128, 128, 144))
+            if face == "up":
+                p.oval(16, 11, 7.2, 6.8, lambda u, v: HAIR_L if v < -0.45 else HAIR if abs(u) < 0.75 else HAIR_D)
+                p.box(12, 15, 8, 9, HAIR)
+                p.box(14, 15, 1, 9, HAIR_D)
+                p.box(18, 16, 1, 8, HAIR_D)
+                p.box(12, 13, 8, 2, BOW)
+                p.box(11, 12, 3, 4, BOW)
+                p.box(18, 12, 3, 4, BOW)
+                p.box(15, 13, 2, 2, BOW_D)
+            else:
+                p.oval(16, 11, 7.2, 6.8, lambda u, v: HAIR_L if v < -0.5 else HAIR)
+                if face == "down":
+                    p.box(11, 10, 10, 6, SKINC)
+                    p.box(12, 16, 8, 1, SKIN_D)
+                    p.box(10, 9, 12, 2, HAIR)
+                    for x in (11, 15, 19):
+                        p.box(x, 11, 1, 1, HAIR)
+                    p.box(12, 12, 2, 3, EYE)
+                    p.box(18, 12, 2, 3, EYE)
+                    p.box(12, 12, 1, 1, WHITE)
+                    p.box(18, 12, 1, 1, WHITE)
+                    # A little flushed, as ever
+                    p.box(11, 15, 2, 1, (244, 150, 140))
+                    p.box(19, 15, 2, 1, (244, 150, 140))
+                    p.box(15, 15, 2, 1, (180, 70, 70))
+                    p.box(9, 11, 2, 9, HAIR)
+                    p.box(21, 11, 2, 9, HAIR)
+                    p.box(15, 17, 2, 2, BOW)
+                else:
+                    p.box(9, 10, 7, 6, SKINC)
+                    p.box(9, 9, 9, 2, HAIR)
+                    p.box(10, 12, 2, 3, EYE)
+                    p.box(10, 12, 1, 1, WHITE)
+                    p.box(12, 15, 2, 1, (244, 150, 140))
+                    p.box(16, 10, 4, 9, HAIR)
+                    p.box(20, 11, 3, 5, BOW)
+                    p.box(20, 13, 2, 1, BOW_D)
+            # Horns: long, bent, one ribbon
+            if side:
+                for i in range(7):
+                    p.box(14 - i, 6 - i // 2 - (1 if i > 4 else 0), 2, 2, HORN if i % 3 else HORN_D)
+                p.box(10, 3, 1, 3, (90, 120, 220))
+            else:
+                for s in (-1, 1):
+                    for i in range(7):
+                        x = 16 + s * (5 + i) - (1 if s > 0 else 0)
+                        p.box(x, 6 - i // 2 - (1 if i > 4 else 0), 2, 2, HORN if i % 3 else HORN_D)
+                p.box(7, 3, 1, 3, (90, 120, 220))
+            # The gourd on its cord
+            gx = 23 if not side else 19
+            p.oval(gx, 23, 2.2, 2.4, GOURD)
+            p.oval(gx, 20, 1.4, 1.4, (182, 110, 190))
+            im = p.outline()
+            if face == "right":
+                im = im.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
+            sheet.alpha_composite(im, (col * 32, row * 32))
+    return sheet
+
+
 if __name__ == "__main__":
     for name, fn in (("kogasa_umbrella", shut), ("kogasa_open", opened), ("tanuki_leaves", tanuki), ("tanuki_tail", tail), ("miracle_mallet", mallet), ("tewi_shovel", shovel)):
         im = fn()
         im.save(OUT / f"{name}.png")
         print(name, im.size)
+    suika().save(OUT.parents[1] / "characters" / "suika.png")

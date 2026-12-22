@@ -1,3 +1,4 @@
+import { drawGlow } from "./glow_cache";
 import { disguiseOf, lookSprite } from "../shared/toys";
 import { STANDING, type ToyBox } from "./toys";
 import { drawFlyer } from "./transport";
@@ -1617,6 +1618,10 @@ export class TownRenderer {
       }
     }
     ctx.globalAlpha = 1;
+    for (let i = 0; i < toys.lightCount; i++) {
+      const l = toys.lights[i]!;
+      drawGlow(ctx, (l.x + 0.5 - grid.originX) * ts, (maxY - l.y + 0.5) * ts + 12 - l.z, 34, "warm_lantern", 0.42 + 0.06 * Math.sin(now * 0.006 + i));
+    }
   }
 
   private drawLabel(c: CharSlot): void {
