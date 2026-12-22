@@ -50,6 +50,8 @@ export class CampusLifeController {
   private present = 0;
   private headbutts = 0;
   private lastPill = "";
+  /** What the clock says while it is not going. */
+  private stopped: string | null = null;
   private readonly pill = document.getElementById("clock-pill");
 
   constructor(private cb: CampusLifeCallbacks) {
@@ -58,6 +60,13 @@ export class CampusLifeController {
       this.present = Number(m[1]);
       this.headbutts = Number(m[2]);
     }
+  }
+
+  stop(text: string | null): void {
+    if (text === this.stopped) return;
+    this.stopped = text;
+    this.lastPill = "";
+    this.pill?.classList.toggle("stopped", text !== null);
   }
 
   /** `quiet` suppresses announcements (boot, modal open) without losing track of the period. */
@@ -72,7 +81,7 @@ export class CampusLifeController {
       if (!first && !quiet) this.announce(p);
     }
     const day = WEEKDAYS[this.day % 7]!.kanji;
-    const text = formatCampusTime(this.minute, 5);
+    const text = this.stopped ?? formatCampusTime(this.minute, 5);
     if (text + day !== this.lastPill && this.pill) {
       this.lastPill = text + day;
       const time = document.createElement("b"), note = document.createElement("small");

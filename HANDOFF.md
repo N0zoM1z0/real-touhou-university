@@ -175,6 +175,9 @@ tests/
 - `shared/pranks.ts` and `client/pranks.ts` are the rope, the washbasin and the finger; `client/tabletop.ts` is the tiny campus. `client/squash.ts` flattens people, for these and for Hisoutensoku.
 - A jizo's place is worked out on each screen from where its owner has been. For the owner it only moves while they look the other way.
 - `shared/frost.ts` counts what Cirno is told (`praise`) and freezes the lake. While it is frozen, `TownRoomEngine.stands` and `ToyBox.ice` are the ground; use those and not `isWalkable` for anything that may happen on the lake, and `grid.isTaken` rather than `isBlocked`, which calls all water blocked. The server allows `THAW_GRACE_SEC` more, so that each browser can fish its own player out.
+- `shared/lost.ts` is the way through the depths (`stray`: where a door really leads, asked by server and browser alike). Its rooms, the corridor and the moon are written into `interiors.json` by `scripts/build_lost.py`; edit the script and run it again.
+- `shared/grove.ts` and `shared/moon.ts` are the bamboo (shoots, the shining stalk, the duel, all from the server clock) and the corridor's loop and light feet. `client/grove.ts`, `trial.ts`, `moonwalk.ts` and `canopy.ts` are lazy.
+- `shared/imperishable.ts` is the night that does not end: `longNight` and `places` are functions of the clock and the night's number, `LongNight` in `room.ts` is the referee and tells late arrivals how many hours are back. The clock only looks stopped: campus time, classes and buses go on underneath. Who sees what is `eyesOf`, decided in the browser, so it is a game and not a secret.
 - `toys.solids` are toy pictures that people can stand behind; both renderers sort them among the characters. `collect()` is for what flies above everybody.
 - Lines are in `toy_lines.ts`, loaded on first use. `tests/toys.test.ts` wants a startled line for every playable look.
 

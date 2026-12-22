@@ -13,8 +13,9 @@
  * from 1, or 0 when it goes home).
  * And a compliment for Cirno (`frost.ts`, `a` so far; with `at`, that was the ninth).
  * In the bamboo (`grove.ts`): up a shoot (`a` 1) and down (0), in and out of a hollow stalk, and something thrown.
- * And a beaker of whatever Eirin is trying out (`trial.ts`, `a` is which, or 0 when it wears off). */
-export const TOY_KINDS = ["fly", "hop", "spell", "boo", "poof", "sig", "ice", "bump", "size", "dig", "fell", "seek", "tag", "hitch", "horn", "crash", "giant", "ram", "sumo", "spud", "basin", "poke", "bench", "jizo", "praise", "shoot", "husk", "lob", "dose"] as const;
+ * And a beaker of whatever Eirin is trying out (`trial.ts`, `a` is which, or 0 when it wears off).
+ * And an hour of a night that has stopped (`imperishable.ts`, `a` found so far or 0 for a false one, `to` the night). */
+export const TOY_KINDS = ["fly", "hop", "spell", "boo", "poof", "sig", "ice", "bump", "size", "dig", "fell", "seek", "tag", "hitch", "horn", "crash", "giant", "ram", "sumo", "spud", "basin", "poke", "bench", "jizo", "praise", "shoot", "husk", "lob", "dose", "hour"] as const;
 export type ToyKind = (typeof TOY_KINDS)[number];
 
 /** What a player asks for. */

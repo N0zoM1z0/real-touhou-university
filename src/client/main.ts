@@ -3174,6 +3174,12 @@ async function boot(): Promise<void> {
     soak: (why) => riding.overboard(why),
     room: () => activeInterior?.id ?? "outside",
     shove: (dx, dy) => player.shove(dx, dy),
+    stopClock: (text) => campusLife.stop(text),
+    hail: (text) => {
+      player.chatText = text;
+      player.chatUntil = performance.now() + 3600;
+      net.sendChat(text);
+    },
     seatedAt: (x, y) => mySitting && !activeInterior && Math.hypot(player.x - x, player.y - y) < 0.8,
     tabletop: () => {
       let pokedAt = -Infinity;
@@ -3478,7 +3484,7 @@ async function boot(): Promise<void> {
     wasFlying = flying;
     if (net.myId && !activeInterior) {
       incident?.walk(player.x, player.y);
-      if (campusLife.minute < 360 && !dialogue.isOpen && !isAnyUiBusy() && !transport.isActive() && !busSystem.isRiding()) mischief?.haunt(player.x, player.y);
+      if (campusLife.minute < 360 && !toys.busyNight && !dialogue.isOpen && !isAnyUiBusy() && !transport.isActive() && !busSystem.isRiding()) mischief?.haunt(player.x, player.y);
     }
 
     const curGrid = activeGrid();

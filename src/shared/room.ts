@@ -14,6 +14,7 @@ import { BASIN_RANGE, FINGER_SELF, POKE_REST_MS, REACH, ROPE, ROPE_REST_MS, TABL
 import { BENCH_REST_MS, BENCHES, benchAt, benchOf, type BenchPose, type Gallop, gallopOf, JIZO, JIZO_MS, JIZO_REACH } from "./strays";
 import { Frost, PRAISE_REACH, THAW_GRACE_SEC } from "./frost";
 import { inGrove } from "./grove";
+import { LongNight } from "./imperishable";
 import { CORRIDOR, mayLoop, MOON, PERIOD } from "./moon";
 import { stray } from "./lost";
 import { packRam, RAM_REACH, RAM_REST_MS, ramOf } from "./ram";
@@ -1422,6 +1423,7 @@ export class TownRoomEngine {
         const c = this.npcSystem.byChar("cirno")[0];
         sock.sendText(this.frostJson(c?.x ?? 0, c?.y ?? 0));
       }
+      if (this.longNight.running((this.nowFn() - this.startTime) / 1000)) sock.sendText(this.hourJson({ id: 0, skinIdx: 0, x: 0, y: 0 }, this.longNight.got));
       for (const [i, at] of this.benchLeft) if (this.benchPose(i)) sock.sendText(this.benchJson(i, at));
       for (const [id, j] of this.jizo) sock.sendText(this.jizoJson(id, j.i, true));
       this.sendInitialSnapshot(state);
@@ -1939,6 +1941,7 @@ export class TownRoomEngine {
     if (msg.k === "poke") return this.poke(state, msg, now);
     if (msg.k === "bench") return this.bolt(state, now);
     if (msg.k === "praise") return this.praise(state, now);
+    if (msg.k === "hour") return this.claimHour(state, now);
     if (msg.k === "jizo") return this.offer(state, msg.a !== 0, now);
     if (msg.k === "spud") {
       if (state.roomId === OUTSIDE && !state.spectating && Math.hypot(state.x - BONFIRE.x, state.y - BONFIRE.y) <= SPUD_REACH) this.potato.take(state.id, now);
@@ -2118,6 +2121,27 @@ export class TownRoomEngine {
 
   private frostJson(x: number, y: number): string {
     return JSON.stringify({ t: "play", k: "praise", id: 0, skin: 0, x: Math.round(x), y: Math.round(y), a: 9, at: this.frost.at } satisfies ServerJsonMsg);
+  }
+
+  // ── The night that does not end ──
+
+  private readonly longNight = new LongNight();
+
+  private claimHour(state: PlayerState, now: number): void {
+    if (state.spectating || state.roomId !== OUTSIDE || now - state.lastToyAt < TOY_INTERVAL_MS) return;
+    state.lastToyAt = now;
+    const real = this.longNight.claim((now - this.startTime) / 1000, now, state.x, state.y, (x, y) => this.grid.isWalkable(x, y));
+    if (real === null) return;
+    const json = this.hourJson(state, real ? this.longNight.got : 0);
+    if (real) this.broadcastEvent(json);
+    else {
+      this.queueAoiEvent(OUTSIDE, state.x, state.y, json, state.sock);
+      state.events.push(json);
+    }
+  }
+
+  private hourJson(by: { id: number; skinIdx: number; x: number; y: number }, a: number): string {
+    return JSON.stringify({ t: "play", k: "hour", id: by.id, skin: by.skinIdx, x: Math.round(by.x), y: Math.round(by.y), a, to: this.longNight.night } satisfies ServerJsonMsg);
   }
 
   // ── Things that are not as still as they look ──

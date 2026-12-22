@@ -35,7 +35,7 @@ function swell(seed: number, dark: string, mid: string, light: string): HTMLCanv
   return c;
 }
 
-function moonDisc(r: number, fake: boolean): HTMLCanvasElement {
+export function moonDisc(r: number, fake: boolean): HTMLCanvasElement {
   const [c, g] = makeCanvas(r * 2 + 2, r * 2 + 2);
   const m = r + 1;
   ellipse(g, m, m, r, r, fake ? "#e8d27c" : "#e6dcb0");
