@@ -15,6 +15,7 @@ import { LEAP, MOON } from "../shared/moon";
 import { fakeMoonOn, longNight } from "../shared/imperishable";
 import type { Grove } from "./grove";
 import { Outings } from "./outings";
+import { crocOn } from "../shared/wani";
 import type { Imperishable } from "./imperishable";
 import type { Moonwalk } from "./moonwalk";
 import type { Trial } from "./trial";
@@ -256,7 +257,7 @@ export class ToyBox {
     this.lender = lender;
     this.rough = new RoughToys(lender);
     this.party = new PartyToys(lender);
-    this.outings = new Outings({ ...lender, hail: (text) => host.hail(text), soak: (why) => host.soak(why) });
+    this.outings = new Outings({ ...lender, hail: (text) => host.hail(text), soak: (why) => host.soak(why), frozen: (x, y) => this.slick(x, y), busyNight: () => this.busyNight });
   }
 
   private light(x: number, y: number, z: number, r: number, a: number): void {
@@ -440,6 +441,11 @@ export class ToyBox {
 
   /** Water that will hold somebody up, just now. */
   ice(x: number, y: number): boolean {
+    return this.slick(x, y) || this.outings.bears(x, y);
+  }
+
+  /** The slippery kind. */
+  slick(x: number, y: number): boolean {
     return this.frost !== null && this.frost.covers(x, y, performance.now());
   }
 
@@ -478,9 +484,11 @@ export class ToyBox {
   /** What our feet are doing, if it is not ordinary walking. */
   footing(): number {
     if (this.brawl?.wrestling) return Ride.Feet;
+    const { grid, me } = this.host;
+    // Onto a crocodile, or off one
+    for (let dx = -1; dx <= 1; dx++) if (this.outings.bears(me.x + dx, me.y) || crocOn(me.x + dx, me.y) >= 0) return Ride.Feet;
     if (!this.frost?.frozen(performance.now())) return 0;
     // From the last step on the bank, too
-    const { grid, me } = this.host;
     for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) if (grid.isWater(me.x + dx, me.y + dy)) return Ride.Feet;
     return 0;
   }
@@ -663,6 +671,7 @@ export class ToyBox {
       const mine = !e;
       this.hops.set(mine ? 0 : id, now);
       this.trial?.fright(mine ? 0 : id, now);
+      if (mine) this.outings.scare(now);
       playSfx("boing");
       if (!e) {
         this.host.shake(4, 200);

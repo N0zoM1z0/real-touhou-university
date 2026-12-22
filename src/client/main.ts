@@ -3213,6 +3213,7 @@ async function boot(): Promise<void> {
   dialogue.extraOptions.push((id) => toys.dare(id));
   dialogue.extraOptions.push((id) => toys.praise(id));
   dialogue.extraOptions.push((id) => toys.volunteer(id));
+  dialogue.extraOptions.push((id) => toys.outings.ask(id));
   for (const n of [0, 1]) dialogue.extraOptions.push((id) => lost?.ask(id)[n] ?? null);
   let toyHold = 0;
   toyBtn.addEventListener("pointerdown", () => {
@@ -3290,6 +3291,7 @@ async function boot(): Promise<void> {
     salute: (x, y) => easterEggs.triggerHisoutensoku(x, y, performance.now(), grid),
     person: (sheet, x, y, z) => toys.passing(sheet, x, y, z, Dir.Right),
     ice: (x, y) => toys.ice(x, y),
+    slick: (x, y) => toys.slick(x, y),
     engaged: (id) => activeInterior?.id === MOON || Boolean(toys.brawl?.engaged(id)),
     loose: () => Boolean(net.myId) && !activeInterior && !dialogue.isOpen && !isAnyUiBusy() && !transport.isActive() && !busSystem.isRiding() && !mySitting && !editor?.enabled && !toys.holdsStill(),
     hail: (line) => {

@@ -77,6 +77,7 @@ export class Toys3DLayer {
       }
     }
     for (const b of toys?.solids ?? []) {
+      if ((b.alpha ?? 1) < 0.4) continue;
       const slot = (this.slots[used] ??= this.make());
       used++;
       slot.mesh.visible = true;
@@ -86,8 +87,13 @@ export class Toys3DLayer {
         slot.key = key;
         this.textures.applySpriteRefUV(slot.geo, b.ref);
       }
-      slot.mesh.position.set(tileToWorldX(b.x), 0.02 + b.z / TILE_PX, tileToWorldZ(b.y) - 0.05);
-      slot.mesh.rotation.set(0, yaw, -b.rot);
+      if (b.flat) {
+        slot.mesh.position.set(tileToWorldX(b.x), 0.06 + Math.max(0, b.z) / TILE_PX / 4, tileToWorldZ(b.y));
+        slot.mesh.rotation.set(-Math.PI / 2, 0, -b.rot);
+      } else {
+        slot.mesh.position.set(tileToWorldX(b.x), 0.02 + b.z / TILE_PX, tileToWorldZ(b.y) - 0.05);
+        slot.mesh.rotation.set(0, yaw, -b.rot);
+      }
       slot.mesh.scale.set(b.w / TILE_PX, b.h / TILE_PX, 1);
     }
     for (let i = used; i < this.slots.length; i++) this.slots[i]!.mesh.visible = false;

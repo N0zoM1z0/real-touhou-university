@@ -16,6 +16,7 @@ import { Frost, PRAISE_REACH, THAW_GRACE_SEC } from "./frost";
 import { inGrove } from "./grove";
 import { LongNight } from "./imperishable";
 import { Lunch } from "./somen";
+import { crocOn, crocsOut, mayTell, SULK_SEC } from "./wani";
 import { CORRIDOR, mayLoop, MOON, PERIOD } from "./moon";
 import { stray } from "./lost";
 import { packRam, RAM_REACH, RAM_REST_MS, ramOf } from "./ram";
@@ -1980,7 +1981,11 @@ export class TownRoomEngine {
       if (!at || Math.hypot(at.x - state.x, at.y - state.y) > BOO_REACH) return;
       ev.to = msg.to! | 0;
     }
-    if ((msg.k === "shoot" || msg.k === "husk" || msg.k === "lob" || msg.k === "bend") && (state.roomId !== OUTSIDE || state.spectating || !inGrove(state.x, state.y))) return;
+    if ((msg.k === "shoot" || msg.k === "husk" || msg.k === "lob" || msg.k === "bend" || msg.k === "nerve") && (state.roomId !== OUTSIDE || state.spectating || !inGrove(state.x, state.y))) return;
+    if (msg.k === "wani") {
+      if (state.roomId !== OUTSIDE || state.spectating || !mayTell(state.x, state.y) || now - this.toldAt < SULK_SEC * 1000) return;
+      this.toldAt = now;
+    }
     if (msg.k === "horn") ev.a = hornOf(state.kit);
     if (msg.k === "giant") {
       state.lastToyAt = now;
@@ -2106,9 +2111,14 @@ export class TownRoomEngine {
 
   private readonly frost = new Frost();
 
-  /** Ground, or ice, which is ground for the time being. */
+  /** When somebody last told the crocodiles the truth. */
+  private toldAt = -Infinity;
+
+  /** Ground, or ice, or a crocodile, which are ground for the time being. */
   private stands(x: number, y: number, now: number): boolean {
-    return this.grid.isWalkable(x, y) || (this.grid.isWater(x, y) && this.frost.frozen((now - this.startTime) / 1000, THAW_GRACE_SEC));
+    if (this.grid.isWalkable(x, y)) return true;
+    const clock = (now - this.startTime) / 1000;
+    return this.grid.isWater(x, y) && (this.frost.frozen(clock, THAW_GRACE_SEC) || (crocOn(x, y) >= 0 && crocsOut(clock, 5)));
   }
 
   private praise(state: PlayerState, now: number): void {

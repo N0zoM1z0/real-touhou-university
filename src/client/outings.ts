@@ -5,6 +5,9 @@
 import type { ToyEvent, ToyKind } from "../shared/toys";
 import { stalkBy } from "../shared/whip";
 import { FLUME, lunchAt } from "../shared/somen";
+import { crocsOut, ROW_Y } from "../shared/wani";
+import { CANDLES, darkEnough } from "../shared/courage";
+import type { DialogueOption } from "./dialogue";
 import type { Solid } from "./strays";
 import type { PartyLender } from "./toys_party";
 
@@ -22,6 +25,12 @@ export interface Outing {
   holds?(): boolean;
   /** This resident is busy with us, and not where they usually stand. */
   hides?(id: number): boolean;
+  /** Somebody asked about it. */
+  talk?(): void;
+  /** Something to stand on where there is only water. */
+  bears?(x: number, y: number): boolean;
+  /** We have had a fright. */
+  scare?(now: number, by: null): void;
   readonly solids?: ReadonlyArray<Solid>;
 }
 
@@ -29,6 +38,10 @@ export interface OutingLender extends PartyLender {
   /** Out loud, for everybody. */
   hail(text: string): void;
   soak(why: string): void;
+  /** Is this water ice just now? */
+  frozen(x: number, y: number): boolean;
+  /** The clock has stopped, and everybody has something better to do. */
+  busyNight(): boolean;
 }
 
 interface Entry {
@@ -36,12 +49,35 @@ interface Entry {
   /** Worth fetching before anybody does anything? */
   near(x: number, y: number, clock: number): boolean;
   load(l: OutingLender): Promise<Outing>;
+  /** Who knows about it, and what to ask them. */
+  who?: string;
+  prompt?: string;
+  when?(l: OutingLender, clock: number): boolean;
 }
 
 const ENTRIES: readonly Entry[] = [
   { kinds: ["bend"], near: (x, y) => stalkBy(x, y) >= 0, load: (l) => import("./whip").then((m) => new m.Whip(l)) },
   { kinds: ["somen"], near: (x, y, clock) => lunchAt(clock) !== null && Math.hypot(x - 38, y - FLUME.y) < 26, load: (l) => import("./somen").then((m) => new m.Somen(l)) },
+  {
+    kinds: ["gift"], near: () => hasErrand(), load: (l) => import("./treasures").then((m) => new m.Treasures(l)),
+    who: "kaguya", prompt: "About those five things you wanted",
+  },
+  { kinds: ["wani"], near: (x, y, clock) => crocsOut(clock) && Math.hypot(x + 12.5, y - ROW_Y) < 26, load: (l) => import("./wani").then((m) => new m.Wani(l)) },
+  {
+    kinds: ["nerve"], near: () => false, load: (l) => import("./courage").then((m) => new m.Courage(l)),
+    who: "mokou", prompt: "I heard there is a test of courage",
+    when: (l, clock) => l.host.room() === "outside" && darkEnough(clock) && !l.busyNight() && Math.hypot(l.host.me.x - CANDLES[0]!.x, l.host.me.y - CANDLES[0]!.y) < 12,
+  },
 ];
+
+/** Something of Kaguya's is still to be found. */
+function hasErrand(): boolean {
+  try {
+    return localStorage.getItem("rtu.five") !== null;
+  } catch {
+    return false;
+  }
+}
 
 /** "9 steps north-west". */
 export function bearing(dx: number, dy: number): string {
@@ -61,6 +97,22 @@ export class Outings {
 
   private fetch(i: number): Promise<Outing | null> {
     return (this.loading[i] ??= ENTRIES[i]!.load(this.l).then((o) => (this.up[i] = o)).catch(() => (this.loading[i] = null)));
+  }
+
+  /** For whoever is being talked to. */
+  ask(charId: string): DialogueOption | null {
+    const i = ENTRIES.findIndex((e) => e.who === charId);
+    const e = ENTRIES[i];
+    if (!e || (e.when && !e.when(this.l, this.l.host.clockSec(performance.now())))) return null;
+    return { prompt: e.prompt!, answer: "", onSelect: () => void this.fetch(i).then((o) => o?.talk?.()) };
+  }
+
+  bears(x: number, y: number): boolean {
+    return this.up.some((o) => o?.bears?.(x, y));
+  }
+
+  scare(now: number): void {
+    for (const o of this.up) o?.scare?.(now, null);
   }
 
   /** False if it is nothing of ours. */

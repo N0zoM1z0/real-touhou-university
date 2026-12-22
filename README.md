@@ -60,6 +60,11 @@ Every interior features hand-crafted 16-bit Touhou pixel-art packs (`src/client/
 - **Eirin's trial:** four beakers, no labels. Hiccups are catching; a fright cures them.
 - **The corridor and the pond:** Eientei's corridor has no far end, and the way out is behind you. At night the moon in the pond is the way to the moon, where `X` leaps and a bump sends people a long way.
 - **Imperishable Night:** one night in three the moon is a fake and the clock stops at eleven. Five hours are missing. One of a human and a youkai sees where each might be, the other sees which is real, and it swaps every hour, so talk. Alone, a resident comes along. The last one brings the sunrise to the whole campus.
+- **Bent bamboo:** hold on to a stalk with friends and it comes down. Whoever lets go first stays; everybody else leaves by air.
+- **Nagashi somen:** from 11:30 noodles float down a split bamboo behind the clinic. Upstream eats first, and Yuyuko got there early.
+- **Five impossible requests:** ask Kaguya, find something *like* each of her five treasures lying about the campus, and balance it all on your head on the way back.
+- **Eight crocodiles:** by day they line up from the angling pier to the path to Cirno's islet. Bubbles mean that one is about to dive. Do not tell them why you are counting.
+- **A test of courage:** ask Mokou after dark. Eight candles, three nerves; look at whatever rustles. Friends can hide in the bamboo and shake it.
 - **Bumps go both ways:** run into a friend on a ride and both of you feel it, by weight. A scooter leaves Genjii where he was, the saucer lifts people and puts them down again, Unzan flicks them away, and the barrow at a run scoops up whoever is in front of it.
 - **Water-skiing:** press `E` near a friend in a rowboat.
 - **Nitori's garage:** beside the kappa workshop. Seven paints, six charms and six horns (`N` to honk), and everybody else sees and hears them.

@@ -936,14 +936,17 @@ export class TownRenderer {
         const bx = (b.x + 0.5 - originX) * ts;
         const foot = (maxY - b.y + 0.5) * ts + 14;
         const paint = (g: CanvasRenderingContext2D): void => {
-          sprites.drawShadow(g, bx, foot - 14, Dir.Down, 0);
+          if (!b.flat) sprites.drawShadow(g, bx, foot - 14, Dir.Down, 0);
           g.save();
-          g.translate(Math.round(bx), Math.round(foot - b.z));
+          g.globalAlpha = b.alpha ?? 1;
+          g.translate(Math.round(bx), Math.round(foot - b.z - (b.flat ? 14 : 0)));
           g.rotate(b.rot);
           g.drawImage(b.ref.img, b.ref.sx, b.ref.sy, b.ref.w, b.ref.h, -b.w / 2, -b.h / 2, b.w, b.h);
           g.restore();
         };
-        this.pushDraw(foot, 24, null, { id: "stray", kind: "prop", x: b.x, y: b.y, sortY: foot, _paint: paint } as unknown as SortedPlacement, null, -1, i);
+        // Whatever lies flat is under everybody's feet
+        const depth = b.flat ? foot - 40 : foot;
+        this.pushDraw(depth, 24, null, { id: "stray", kind: "prop", x: b.x, y: b.y, sortY: depth, _paint: paint } as unknown as SortedPlacement, null, -1, i);
       }
 
       for (let cx = cx0; cx <= cx1; cx++) {
