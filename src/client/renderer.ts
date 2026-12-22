@@ -788,6 +788,7 @@ export class TownRenderer {
       c.headroom = 0;
       c.bouncePx = toys ? toys.hopPx(r.id, now) + (toys.riding?.fx.hopPx(r.id, now) ?? 0) : 0;
       c.entityId = r.id;
+      c.alpha = 1;
       if (disguiseOf(r.skinIdx)) {
         c.name = "";
         c.headroom = thingHeadroom(sprites, c.sprite);
@@ -801,7 +802,6 @@ export class TownRenderer {
           c.name = "";
         }
       }
-      c.alpha = 1;
       if (!interior && isUnnoticed(r.name, r.isNpc)) {
         c.alpha = unnoticedAlpha;
         c.name = "";

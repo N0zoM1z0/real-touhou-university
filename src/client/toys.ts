@@ -11,6 +11,7 @@ import {
 import type { DialogueOption } from "./dialogue";
 import { napping } from "./habits";
 import type { RemoteEntity } from "./net";
+import type { Grove } from "./grove";
 import { playSfx } from "./sfx";
 import { RoughToys } from "./toys_rough";
 import { PartyToys } from "./toys_party";
@@ -265,7 +266,7 @@ export class ToyBox {
 
   /** Rooted to the spot, whatever the keys say. */
   holdsStill(): boolean {
-    return this.rough.frozen.has(0) || this.party.blind;
+    return this.rough.frozen.has(0) || this.party.blind || (this.grove?.aloft ?? false);
   }
 
   sizeOf(id: number, now: number): number {
@@ -349,6 +350,25 @@ export class ToyBox {
     }).catch(() => void (this.frostLoading = false));
   }
   private frostLoading = false;
+
+  // ── The bamboo ──
+
+  private grove: Grove | null = null;
+  private groveLoading = false;
+  private readonly groveSoon: ToyEvent[] = [];
+  private onGrove(ev: ToyEvent | null, now: number): void {
+    if (this.grove) {
+      if (ev) this.grove.on(ev, now);
+      return;
+    }
+    if (ev && this.groveSoon.length < 32) this.groveSoon.push(ev);
+    if (this.groveLoading) return;
+    this.groveLoading = true;
+    void import("./grove").then((m) => {
+      this.grove = new m.Grove(this.lender);
+      for (const e of this.groveSoon.splice(0)) this.grove.on(e, performance.now());
+    }).catch(() => void (this.groveLoading = false));
+  }
 
   /** Water that will hold somebody up, just now. */
   ice(x: number, y: number): boolean {
@@ -440,6 +460,11 @@ export class ToyBox {
       case "praise":
         this.onFrost(ev, now);
         break;
+      case "shoot":
+      case "husk":
+      case "lob":
+        this.onGrove(ev, now);
+        break;
       case "bench":
       case "jizo":
         this.onStray(ev, now);
@@ -485,7 +510,7 @@ export class ToyBox {
   }
 
   hopPx(id: number, now: number): number {
-    return this.jumpPx(id, now) + (this.floats.size > 0 ? this.floatPx(id, now) : 0);
+    return this.jumpPx(id, now) + (this.grove?.z(id, now) ?? 0) + (this.floats.size > 0 ? this.floatPx(id, now) : 0);
   }
 
   private floatPx(id: number, now: number): number {
@@ -501,6 +526,8 @@ export class ToyBox {
 
   /** How solid somebody looks. */
   alphaOf(id: number, now: number): number {
+    const hidden = this.grove?.alpha(id) ?? 1;
+    if (hidden < 1) return hidden;
     const f = this.fades.get(id);
     if (!f) return 1;
     if (now >= f.until) {
@@ -852,6 +879,7 @@ export class ToyBox {
   // ── Interactions ──
 
   interact(preset: string | undefined, now: number): boolean {
+    if (preset?.startsWith("bamboo_") && this.grove?.interact(now)) return true;
     if (this.rough.interact(preset) || this.riding?.interact(preset, this.host.dialogue)) return true;
     if (preset === "kogasa_umbrella") {
       this.host.dialogue(
@@ -911,7 +939,7 @@ export class ToyBox {
 
   /** X, or the button. */
   use(now: number): boolean {
-    if (this.rough.use(now) || this.party.use(now)) return true;
+    if (this.rough.use(now) || this.party.use(now) || this.grove?.use(now)) return true;
     if (this.look >= 0) {
       this.wear(-1, now);
       return true;
@@ -955,7 +983,7 @@ export class ToyBox {
       this.residentsNotice(now);
     } else this.creep = null;
     const c = this.creep;
-    const slip = c && !this.host.transport.isActive() ? (c.awake ? "She is awake. Do not move." : "z z z  Meiling is asleep. Go.") : (this.brawl?.slip(now) ?? this.party.slip(now));
+    const slip = c && !this.host.transport.isActive() ? (c.awake ? "She is awake. Do not move." : "z z z  Meiling is asleep. Go.") : (this.brawl?.slip(now) ?? this.grove?.slip(now) ?? this.party.slip(now));
     if (slip !== this.lastSlip) this.host.slip((this.lastSlip = slip), Boolean(c?.awake));
     for (let i = this.fx.length - 1; i >= 0; i--) if (now - this.fx[i]!.at >= this.fx[i]!.ms) this.fx.splice(i, 1);
     this.rough.tick(now, outdoors);
@@ -964,8 +992,10 @@ export class ToyBox {
     this.pranks?.tick(now);
     this.strays?.frame(now, outdoors);
     this.frost?.tick(now, outdoors);
+    if (outdoors && !this.grove && this.host.me.x > 2 && this.host.me.y < -4) this.onGrove(null, now);
+    this.grove?.tick(now, outdoors);
     if (this.party.blind !== this.blinded) this.host.blind((this.blinded = this.party.blind));
-    const toy = this.rough.label() ?? this.party.label() ?? (this.look >= 0 ? "Leaf off" : this.umbrella && outdoors ? "Boo!" : null);
+    const toy = this.rough.label() ?? this.party.label() ?? (outdoors ? this.grove?.label() : null) ?? (this.look >= 0 ? "Leaf off" : this.umbrella && outdoors ? "Boo!" : null);
     const label = toy ?? (outdoors && this.cast ? (this.cast[this.host.skins[this.host.mySkin()]?.id ?? ""]?.name ?? null) : null);
     const ready = toy !== null || now >= this.readyAt;
     const key = `${label}|${ready}`;
@@ -1027,6 +1057,7 @@ export class ToyBox {
     this.pranks?.collect(now);
     this.strays?.collect(now);
     this.frost?.collect(now);
+    this.grove?.collect(now);
     this.riding?.collect(this.put, myX, myY);
     const night = nightAmount(this.host.minute());
     if (night > 0.05) this.riding?.fx.lamps((x, y, z, r) => this.light(x, y, z, r, 0.4 * night));

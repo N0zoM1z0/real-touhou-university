@@ -13,6 +13,7 @@ import { BONFIRE, HotPotato, SPUD_REACH, type SpudBody } from "./potato";
 import { BASIN_RANGE, FINGER_SELF, POKE_REST_MS, REACH, ROPE, ROPE_REST_MS, TABLE, unlucky } from "./pranks";
 import { BENCH_REST_MS, BENCHES, benchAt, benchOf, type BenchPose, type Gallop, gallopOf, JIZO, JIZO_MS, JIZO_REACH } from "./strays";
 import { Frost, PRAISE_REACH, THAW_GRACE_SEC } from "./frost";
+import { inGrove } from "./grove";
 import { stray } from "./lost";
 import { packRam, RAM_REACH, RAM_REST_MS, ramOf } from "./ram";
 import { SumoReferee } from "./sumo";
@@ -1962,6 +1963,7 @@ export class TownRoomEngine {
       if (!at || Math.hypot(at.x - state.x, at.y - state.y) > BOO_REACH) return;
       ev.to = msg.to! | 0;
     }
+    if ((msg.k === "shoot" || msg.k === "husk" || msg.k === "lob") && (state.roomId !== OUTSIDE || state.spectating || !inGrove(state.x, state.y))) return;
     if (msg.k === "horn") ev.a = hornOf(state.kit);
     if (msg.k === "giant") {
       state.lastToyAt = now;
