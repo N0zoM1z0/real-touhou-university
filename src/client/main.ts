@@ -1,5 +1,6 @@
 import { Ride, RIDE_COUNT, RIDES, rideSpec } from "../shared/rides";
 import { Riding } from "./riding";
+import { showPhoto } from "./photo_finish";
 import { formatCampusTime } from "../shared/campus_clock";
 import { DISGUISE_BASE, Flight } from "../shared/toys";
 import { ToyBox } from "./toys";
@@ -3095,6 +3096,7 @@ async function boot(): Promise<void> {
     toys.use(performance.now());
   });
   const trickBtn = document.getElementById("trick-btn") as HTMLButtonElement;
+  let lapSlip: HTMLDivElement | null = null;
   const riding: Riding = new Riding({
     grid,
     player,
@@ -3114,6 +3116,23 @@ async function boot(): Promise<void> {
     hop: (id) => toys.hop(id, performance.now()),
     send: (ask) => net.sendToy(ask),
     myId: () => net.myId,
+    lapSlip: (text) => {
+      if (!lapSlip) {
+        lapSlip = document.createElement("div");
+        lapSlip.className = "ride-slip";
+        document.body.appendChild(lapSlip);
+      }
+      lapSlip.style.display = text ? "block" : "none";
+      if (text) lapSlip.textContent = text;
+    },
+    photo: (title, line) => showPhoto(title, line, (ctx, w, h) => {
+      const c = renderer.getActiveCanvas();
+      const k = Math.min(devicePixelRatio || 1, c.width / w, c.height / h);
+      const [sw, sh] = [w * k, h * k];
+      const [sx, sy] = [(c.width - sw) / 2, (c.height - sh) / 2];
+      if (!renderer.captureActiveFrame(ctx, sx, sy, sw, sh, 0, 0, w, h)) ctx.drawImage(c, sx, sy, sw, sh, 0, 0, w, h);
+    }),
+    person: (sheet, x, y, z) => toys.passing(sheet, x, y, z, Dir.Right),
     hail: (line) => {
       player.chatText = line;
       player.chatUntil = performance.now() + 3600;
@@ -3608,6 +3627,7 @@ async function boot(): Promise<void> {
     renderOpts.selectedEntityId = editor?.selectedEntityId ?? null;
     // The Thesis Office covers the whole screen, so the campus behind it is not drawn
     if (!thesis?.isOpen) renderer.render(renderOpts);
+    riding.circuit.drawn();
 
     if (perfOn) profiler.to(FramePhase.Hud, performance.now());
     minimap?.render(now);

@@ -446,7 +446,28 @@ def sheet(paint) -> Image.Image:
     return im
 
 
+def circuit_sign() -> Image.Image:
+    """The start of the campus circuit: a chequered board on two posts, and somebody's lost hat."""
+    p = Pad(40, 44)
+    for x in (6, 31):
+        p.box(x, 10, 3, 33, WOOD_D)
+        p.box(x, 10, 1, 33, WOOD_L)
+    p.box(2, 6, 36, 20, WOOD)
+    p.box(2, 6, 36, 1, WOOD_L)
+    p.box(2, 25, 36, 1, WOOD_D)
+    for y in range(3):
+        for x in range(8):
+            p.box(4 + x * 4, 8 + y * 4, 4, 4, WHITE if (x + y) % 2 else INK)
+    p.box(9, 22, 22, 2, RED)
+    # The hat
+    p.box(25, 5, 13, 2, INK)
+    p.box(28, 1, 7, 4, INK)
+    p.box(28, 4, 7, 1, WHITE)
+    return p.outline()
+
+
 if __name__ == "__main__":
+    circuit_sign().save(OUT.parent / "touhou" / "props" / "circuit_sign.png", optimize=True)
     OUT.mkdir(parents=True, exist_ok=True)
     for name, paint in RIDES.items():
         sheet(paint).save(OUT / f"{name}.png", optimize=True)

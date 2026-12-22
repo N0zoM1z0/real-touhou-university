@@ -365,26 +365,32 @@
     64,
     45
   ],
-  "touhou/props/eientei_mortar.png": [
+  "touhou/props/circuit_sign.png": [
     261,
+    812,
+    40,
+    44
+  ],
+  "touhou/props/eientei_mortar.png": [
+    303,
     812,
     50,
     40
   ],
   "touhou/props/miracle_mallet.png": [
-    313,
+    355,
     812,
     40,
     40
   ],
   "touhou/props/mushroom_grove.png": [
-    355,
+    397,
     812,
     52,
     36
   ],
   "touhou/props/tanuki_tail.png": [
-    409,
+    451,
     812,
     22,
     18

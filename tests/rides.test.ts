@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import REAL_CONFIG from "../public/content/config.json";
 import REAL_WORLD from "../public/content/world/walkable.json";
+import { clockText, GATES, ghostAt, Lap, LapEvent, readBest } from "../src/client/circuit";
 import { Convoy, type Head } from "../src/client/convoy";
 import { Drive, DriveEvent, STEAM_GREEN, type DriveWorld } from "../src/client/drive";
 import { LocalPlayer } from "../src/client/player";
@@ -373,5 +374,68 @@ describe("rides", () => {
     expect(news[0]).toBe("1");
     expect(news.at(-1)).toBe("0");
     for (let i = 0; i < 30; i++) push(Ride.Foot);
+  });
+});
+
+describe("campus circuit", () => {
+  /** Along the gates at `v` tiles a second. */
+  const lapTo = (lap: Lap, stops: ReadonlyArray<readonly [number, number]>, from: { t: number; x: number; y: number }, v = 7): LapEvent[] => {
+    const seen: LapEvent[] = [];
+    for (const [tx, ty] of stops) {
+      const d = Math.hypot(tx - from.x, ty - from.y);
+      const n = Math.max(1, Math.ceil(d / (v / 60)));
+      const [sx, sy] = [from.x, from.y];
+      for (let i = 1; i <= n; i++) {
+        from.t += 1000 / 60;
+        from.x = sx + ((tx - sx) * i) / n;
+        from.y = sy + ((ty - sy) * i) / n;
+        const e = lap.update(from.t, from.x, from.y, true);
+        if (e !== LapEvent.None) seen.push(e);
+      }
+    }
+    return seen;
+  };
+  const LOOP = [[-14, -6], [-1, -5], [-1, 16], [-27, 16], [-27, -6], [-14, -6]] as const;
+  const FULL = [LapEvent.Start, LapEvent.Gate, LapEvent.Gate, LapEvent.Gate, LapEvent.Finish];
+
+  test("counts either way about, keeps the time, and leaves a ghost on the same road", () => {
+    for (const stops of [LOOP, [...LOOP].reverse()]) {
+      const lap = new Lap();
+      const at = { t: 1000, x: -18, y: -6 };
+      if (stops !== LOOP) at.x = -10;
+      expect(lapTo(lap, stops, at)).toEqual(FULL);
+      expect(lap.time).toBeGreaterThan(10_000);
+      expect(lap.time).toBeLessThan(16_000);
+      const best = { ms: lap.time, path: lap.path };
+      expect(readBest(JSON.stringify(best))).toEqual(best);
+      const half = ghostAt(best, lap.time / 2)!;
+      expect(half.y).toBeGreaterThan(12);
+      expect(ghostAt(best, lap.time + 5000)).toBeNull();
+    }
+  });
+
+  test("a gate left out, a warp or getting off is not a lap", () => {
+    const cut = new Lap();
+    expect(lapTo(cut, [[-14, -6], [-1, -5], [-1, 5], [-1, -5], [-14, -6]], { t: 0, x: -18, y: -6 })).toEqual([LapEvent.Start, LapEvent.Gate]);
+    const warp = new Lap();
+    const at = { t: 0, x: -18, y: -6 };
+    lapTo(warp, [[-14, -6], [-1, -5], [-1, 5]], at);
+    expect(warp.update(at.t + 16, -14, 16, true)).toBe(LapEvent.Lost);
+    const off = new Lap();
+    const on = { t: 0, x: -18, y: -6 };
+    lapTo(off, [[-14, -6]], on);
+    expect(off.update(on.t + 16, on.x, on.y, false)).toBe(LapEvent.Lost);
+    expect(off.running).toBe(false);
+  });
+
+  test("every gate can be reached, the times read well, and spoiled records are ignored", () => {
+    const grid = new TownGrid(REAL_WORLD);
+    for (const g of GATES) expect(grid.isWalkable(g.x, g.y)).toBe(true);
+    for (let i = 0; i < GATES.length; i++) {
+      const [a, b] = [GATES[i]!, GATES[(i + 1) % GATES.length]!];
+      expect(grid.findPath(a.x, a.y, b.x, b.y, 0, false, grid.width * grid.height)).not.toBeNull();
+    }
+    expect([clockText(41_360), clockText(61_000), clockText(9_990)]).toEqual(["0:41.3", "1:01.0", "0:09.9"]);
+    for (const bad of [null, "", "{", "[]", '{"ms":1,"path":[]}', '{"ms":9000,"path":[1]}', '{"ms":9000,"path":[1,"x"]}']) expect(readBest(bad)).toBeNull();
   });
 });

@@ -4,9 +4,10 @@
  */
 import type { TownGrid } from "../shared/grid";
 import type { VehicleKind } from "../shared/protocol";
-import { LOAD_MAX, Ride, rideSpec, TRICK_BOOST, TRICK_STALL } from "../shared/rides";
+import { LOAD_MAX, Ride, RIDES, rideSpec, TRICK_BOOST, TRICK_STALL } from "../shared/rides";
 import { Flight, type ToyAsk, type ToyEvent } from "../shared/toys";
 import { Convoy, type Head } from "./convoy";
+import { Circuit, clockText } from "./circuit";
 import { DriveEvent, TILT } from "./drive";
 import type { RemoteEntity } from "./net";
 import type { LocalPlayer } from "./player";
@@ -30,6 +31,9 @@ export interface RidingHost {
   myId(): number;
   /** Out loud. */
   hail(text: string): void;
+  lapSlip(text: string | null): void;
+  photo(title: string, line: string): void;
+  person(sheet: string, x: number, y: number, z: number): void;
 }
 
 const OUCH = ["Hey! Watch it!", "There's a bell for that!", "My tea!", "Keine is going to hear about this.", "This is a footpath!", "…Did that have a licence plate?", "Slow DOWN!", "I felt the wind of that."];
@@ -62,7 +66,15 @@ export class Riding {
   private lostAt = 0;
   private cheeredAt = 0;
 
+  readonly circuit: Circuit;
+
   constructor(private readonly host: RidingHost) {
+    this.circuit = new Circuit(pixelArt, {
+      slip: (text) => host.lapSlip(text),
+      say: (text) => host.hail(text),
+      sound: (kind) => playSfx(kind === "start" ? "classbell" : kind === "finish" ? "shutter" : kind === "gate" ? "coin" : "step"),
+      photo: (title, line) => host.photo(title, line),
+    });
     this.fx = new RideFx(pixelArt, (x, y) => host.grid.isWater(x, y));
     host.player.driveWorld = { land: (x, y) => host.grid.isWalkable(x, y), water: (x, y) => host.grid.isWater(x, y) };
     host.player.onDrive = (events) => this.happened(events);
@@ -97,6 +109,19 @@ export class Riding {
   }
 
   private settling = 0;
+
+  /** The sign at the line. */
+  interact(preset: string | undefined, open: (title: string, text: string, options: Array<{ prompt: string; answer: string; onSelect?: () => void }>) => void): boolean {
+    if (preset !== "circuit_sign") return false;
+    const rows = RIDES.map((r, i) => ({ r, best: i > 0 ? this.circuit.bestOf(i) : null })).filter((o) => o.best);
+    const list = rows.sort((a, b) => a.best!.ms - b.best!.ms).map((o) => `${o.r.name} ${clockText(o.best!.ms)}`).join(", ");
+    open("Campus Circuit", rows.length ? `Your best times: ${list}.` : "Once round Misty Lake, either way about, on anything that moves. No times yet. The board looks hopeful.", [
+      { prompt: "Where does it go?", answer: "Over the line in front of this sign on any ride and the clock starts. Then the Shrine Bridge, the north shore and the west bridge, in that order or the other, and back here. *Short cuts over water are allowed*, says the notice. It was written by a witch." },
+      { prompt: "Who is the ghost?", answer: "You, on your best lap so far on that ride. It never gets tired and it never looks back." },
+      { prompt: "Who takes the picture?", answer: "Aya. She will not say where she stands." },
+    ]);
+    return true;
+  }
 
   // ── Holding on to somebody ──
 
@@ -417,10 +442,15 @@ export class Riding {
     for (const p of this.convoy.places) if (p.ride === Ride.Tow) this.fx.rope(board, p.fx, p.fy, p.id === 0 ? myX : p.x, p.id === 0 ? myY : p.y);
     this.fx.collect(board);
     this.fx.gauge(board, myX, myY, this.ride, this.charge);
+    this.circuit.collect(board, (sheet, x, y, z) => this.host.person(sheet, x, y, z), this.now, myX, myY);
   }
+
+  private now = 0;
 
   frame(now: number, dt: number, renderX: number, renderY: number, outdoors: boolean): void {
     const { player } = this.host;
+    this.now = now;
+    this.circuit.update(now, player.x, player.y, outdoors && !this.towed && !this.host.transport.isActive() ? this.host.ride() : 0);
     if (outdoors) {
       const away = this.host.transport.isActive();
       this.fx.track(now, dt, 0, renderX, renderY, player.dir, away ? 0 : this.drawnRide, this.trick);

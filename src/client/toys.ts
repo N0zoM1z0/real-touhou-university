@@ -695,7 +695,7 @@ export class ToyBox {
   // ── Interactions ──
 
   interact(preset: string | undefined, now: number): boolean {
-    if (this.rough.interact(preset)) return true;
+    if (this.rough.interact(preset) || this.riding?.interact(preset, this.host.dialogue)) return true;
     if (preset === "kogasa_umbrella") {
       this.host.dialogue(
         "Lost Umbrella",
@@ -870,6 +870,11 @@ export class ToyBox {
   }
 
   /** Somebody on their feet, feet at `z`. */
+  /** Somebody flying past. */
+  passing(sheet: string, x: number, y: number, z: number, dir: Dir): void {
+    this.standing(sheet, x, y, z, dir, 1, true);
+  }
+
   private standing(sheet: string, x: number, y: number, z: number, dir: Dir, k = 1, moving = false): void {
     this.board(null, sheet, x, y, z + 16 * k, 32 * k, 32 * k, 0, 1, STANDING);
     const b = this.boards[this.boardCount - 1]!;

@@ -48,6 +48,8 @@ src/
 │   ├── transport.ts            # Kappa Catapult, 4 Aerial Cable Car lines (8 cabins), Misty Lake Rowboat, Yukari Gaps
 │   ├── drive.ts                # How rides handle: velocity, grip, bounces, the Space trick (no DOM, tested)
 │   ├── convoy.ts               # Who is behind whom, and where that puts them (no DOM, tested)
+│   ├── circuit.ts              # The timed lap: gates, ghost, records in localStorage (`rtu.lap.<ride>`)
+│   ├── photo_finish.ts         # Aya's print of the finish
 │   ├── riding.ts               # The local rider: bumps, splashes, hints
 │   ├── ride_fx.ts              # Trails, skid marks, lean, lamps; same for local and remote riders
 │   ├── ride_sound.ts           # One quiet voice pitched by speed

@@ -47,6 +47,7 @@ Every interior features hand-crafted 16-bit Touhou pixel-art packs (`src/client/
   - **Unidentified ride:** a saucer, a kettle, a bathtub, a carp, a cardboard box or the moon. Everybody sees something else, the rider included. `Space` blinks, round corners, without slowing.
   - **Genjii:** hopeless on land, where `Space` gets you a story about the old days. The fastest thing on campus in water.
   - **Orin's barrow:** `E` collects a resident who is not busy, up to six, and they are asleep before the first corner. Friends climb in by themselves.
+- **Campus circuit:** cross the line by the sign south of Misty Lake on any ride and the clock starts. Through the four gates, either way about, short cuts over water allowed. Each ride keeps its best time and a ghost of it, and Aya photographs the finish.
 - **Trains:** press `E` beside a friend on a ride to get on behind them. The next one hooks a cushion on behind you, and so on. `Space` cheers, `R` lets go.
 - **Yukari Gap Rift Swirl-Warp** *(3 secret blinking rifts)* + **4 Yakumo Gap Express Stations**.
 
