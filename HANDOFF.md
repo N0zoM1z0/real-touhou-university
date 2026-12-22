@@ -48,6 +48,9 @@ src/
 │   ├── outdoor_fx.ts           # Viewport-culled 60fps biome particles & landmark atmospheric FX
 │   ├── easter_eggs.ts          # Time Stop, Myouren Bell, Hisoutensoku Salute, Hakurei Omikuji, Mochi Rhythm, Tewi traps
 │   ├── campus_life.ts          # Clock pill, bells, timetable & Keine's homeroom (`rtu.homeroom`)
+│   ├── handbook.ts             # Student Handbook panel; holds the former HUD pills under their old ids
+│   ├── arrival.ts              # First-visit admission letter and gap (lazy chunk)
+│   ├── portraits.ts            # Pixel portraits painted from sprites for characters without an illustration
 │   ├── thesis.ts               # Danmaku Thesis Office UI (lazy chunk, full screen)
 │   ├── thesis_art.ts           # Baked bullet sprites, stage painter and diploma
 │   ├── unnoticed.ts            # Koishi's visibility rule (shared by 2D, 3D and the camera)

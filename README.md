@@ -43,6 +43,10 @@ Every interior features hand-crafted 16-bit Touhou pixel-art packs (`src/client/
 - **4 Personal Ride Modes (`B` key):** Foot → Marisa's Magic Broom (+65%) → Kappa Steam Scooter (+80%) → Hakurei Yin-Yang Hover-Orb (+95%).
 - **Yukari Gap Rift Swirl-Warp** *(3 secret blinking rifts)* + **4 Yakumo Gap Express Stations**.
 
+### Arriving
+- **Admission letter:** newcomers sign their name, choose a look and step onto the bridge through one of Yukari's gaps.
+- **Student Handbook (`H`):** student card, thesis, photo, stamps, sky, 3D and the rest live here, so the screen stays clear.
+
 ### The Living Timetable
 - **Campus clock (`T`):** one shared 16-minute campus day with class periods, school bells and a timetable. Everyone on a server sees the same time; solo visitors can start at any hour with `?time=17:30`.
 - **Natural sky:** dawn, noon, golden hour and lantern-lit night follow the clock in 2D and 3D, with shadows that swing as the sun crosses campus.
@@ -87,12 +91,13 @@ All 28 characters feature custom 16-bit 3×4 (`96×128`) sprite sheets, distinct
 | :--- | :--- |
 | `WASD` / Arrows / Click ground | Move / A* click-to-walk (or steer Lotus Rowboat / aim Catapult) |
 | `E` / Click NPC, door, bench, stop, or vehicle | Talk, enter hall, sit, wave down bus, board pier/cable car/catapult, or open landmark/station |
-| `B` / HUD Ride button | Cycle **Foot** → **Magic Broom** → **Kappa Scooter** → **Yin-Yang Hover-Orb** |
+| `B` / Handbook | Cycle **Foot** → **Magic Broom** → **Kappa Scooter** → **Yin-Yang Hover-Orb** |
 | `R` | Dismount personal ride or exit active transport |
-| `I` / HUD Weather button | Cycle **Natural Sky** → **Scarlet Mist** → **Full Moon Night** → **Cherry Snow** |
+| `I` / Handbook | Cycle **Natural Sky** → **Scarlet Mist** → **Full Moon Night** → **Cherry Snow** |
 | `G` / `Shift+G` (or `↻` / touch long-press) | Cast **Spell-Card Firework** / Cycle between 4 Touhou patterns |
+| `H` / HUD Handbook | Open the Student Handbook |
 | `T` / HUD clock | Open the campus timetable |
-| `P` / HUD Photo button | Open/close **Aya's Bunbunmaru Newspaper** live viewfinder (`SPACE` to snap!) |
+| `P` / Handbook | Open/close **Aya's Bunbunmaru Newspaper** live viewfinder (`SPACE` to snap!) |
 | `F` *(while boating)* | Cast fishing line from the **Lotus Rowboat** into Misty Lake |
 | `Space` | Ring **Next-Stop Bell** (bus), **Oar Dash** (boat), **Launch** (catapult), **Snap** (camera), **Reel** (fishing), **Pound** (mochi), or **Bomb** (Danmaku) |
 | `M` | Toggle minimap (click to expand interactive click-to-walk map with live buses, 4 cable lines & scenic pins) |

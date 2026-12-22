@@ -159,3 +159,14 @@ describe("homeroom and Koishi", () => {
     expect(story.headline).toContain("EXTRA STUDENT");
   });
 });
+
+describe("portraits", () => {
+  test("every character has an illustration or a pixel scene", async () => {
+    const { SCENES } = await import("../src/client/portraits");
+    const dir = `${import.meta.dir}/../public/content/dialogues`;
+    for (const f of new Bun.Glob("*.json").scanSync(dir)) {
+      const d = await Bun.file(`${dir}/${f}`).json();
+      expect(Boolean(d.portrait) || f.replace(".json", "") in SCENES).toBe(true);
+    }
+  });
+});

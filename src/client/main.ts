@@ -19,6 +19,7 @@ import { Dir, vecToDir, VehicleKind } from "../shared/protocol";
 import { TileMapData } from "../shared/tiles";
 import type { ActivityController } from "./activities";
 import type { ThesisOffice } from "./thesis";
+import { Handbook } from "./handbook";
 import { setAmbientEnabled, setAmbientPreset } from "./ambient";
 import { appUrl } from "./base";
 import { DialogueController } from "./dialogue";
@@ -313,6 +314,11 @@ async function boot(): Promise<void> {
     const rawState = safeLocalGet("regame.state");
     if (rawState) savedState = JSON.parse(rawState);
   } catch {}
+  // A newcomer gets an admission letter. Handoffs, deep links, card captures and embeds go straight in
+  const newcomer =
+    !myName && !savedState && !isCardMode && window.top === window && !hash.has("thesis") && !hash.has("skin") &&
+    !["edit", "ch", "perf"].some((k) => new URLSearchParams(location.search).has(k));
+  const arrivalLoading = newcomer ? import("./arrival").catch(() => null) : null;
   if (!Number.isFinite(mySkinIdx) || mySkinIdx < 0 || mySkinIdx >= config.playableSkins.length) {
     mySkinIdx = Math.floor(Math.random() * config.playableSkins.length);
   }
@@ -656,6 +662,8 @@ async function boot(): Promise<void> {
     ]);
   };
   document.getElementById("clock-pill")?.addEventListener("click", openTimetable);
+  document.getElementById("timetable-btn")?.addEventListener("click", openTimetable);
+  document.getElementById("thesis-btn")?.addEventListener("click", () => void openThesis());
   const weatherBtn = document.getElementById("weather-btn");
   const spellBtn = document.getElementById("spell-btn");
   const spellCycleBtn = document.getElementById("spell-cycle-btn");
@@ -672,7 +680,7 @@ async function boot(): Promise<void> {
     }
   };
   const syncPassportBtn = () => {
-    if (passportBtn) passportBtn.textContent = `📖 ${passport.getCount()}/${passport.getTotal()}`;
+    if (passportBtn) passportBtn.textContent = `🎴 Stamps ${passport.getCount()}/${passport.getTotal()}`;
   };
 
   const passport = new PassportController({
@@ -2450,6 +2458,7 @@ async function boot(): Promise<void> {
   window.addEventListener("wheel", (ev) => { if (ev.ctrlKey) blockZoom(ev); }, gestureOpts);
 
   let lastModalDismissAt = 0;
+  const handbook = new Handbook(config.playableSkins, () => mySkinIdx, (idx) => hud.setSkin(idx));
   window.addEventListener("keydown", (e) => {
     if (hud.isModalOpen) {
       if (e.key === "Escape") {
@@ -2482,6 +2491,16 @@ async function boot(): Promise<void> {
     if (!dialogue.isOpen && !editor?.enabled && !e.metaKey && !e.ctrlKey && !e.altKey) {
       if (e.key === "i" || e.key === "I") {
         if (!e.repeat) triggerWeatherCycle();
+        e.preventDefault();
+        return;
+      }
+      if (e.key === "h" || e.key === "H") {
+        if (!e.repeat) handbook.toggle();
+        e.preventDefault();
+        return;
+      }
+      if (e.key === "Escape" && handbook.isOpen) {
+        handbook.close();
         e.preventDefault();
         return;
       }
@@ -3331,6 +3350,15 @@ async function boot(): Promise<void> {
       bootCurtain.classList.add("gone");
       bootCurtain = null;
       takeThesisLink();
+      void arrivalLoading?.then((m) => m?.openArrival(
+        config.playableSkins,
+        mySkinIdx,
+        (name, skin) => {
+          hud.setName(name);
+          hud.setSkin(skin);
+        },
+        () => showSysToast("📖 Welcome! Your Student Handbook is up here. Say hello to anyone you meet.", 5200)
+      ));
       // Stream non-spawn world atlas strictly after first frame is revealed
       loadWorldAtlas();
       // Interior art packs (code-split procedural painters) load in idle time so doors open instantly

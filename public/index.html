@@ -384,12 +384,38 @@
     body.embedded .pill { padding: 4px 7px; font-size: 11px; }
     body.embedded #edit-btn, body.embedded #music-btn { display: none; }
     #clock-pill { border-color: rgba(253, 230, 138, 0.55); color: #fef9c3; font-weight: 600; font-variant-numeric: tabular-nums; }
+    #handbook-btn { border-color: rgba(253, 230, 138, 0.55); color: #fde68a; }
+    #handbook {
+      display: none; position: fixed; z-index: 21;
+      top: calc(46px + env(safe-area-inset-top, 0px)); left: calc(10px + env(safe-area-inset-left, 0px));
+      width: min(388px, calc(100vw - 20px)); max-height: calc(100dvh - 120px); overflow-y: auto;
+      background: rgba(24, 24, 27, 0.97); border: 1px solid rgba(253, 230, 138, 0.4); border-radius: 10px;
+      padding: 12px 14px; font-family: system-ui, sans-serif; color: #e4e4e7;
+    }
+    #handbook.open { display: block; }
+    .hb-head { display: flex; justify-content: space-between; align-items: center; font-size: 14px; color: #fde68a; }
+    #handbook-close { background: none; border: 0; color: #a1a1aa; font-size: 17px; padding: 2px 6px; cursor: pointer; }
+    #handbook h4 { font-size: 12px; font-weight: 600; color: #a8a29e; margin: 12px 0 6px; }
+    .hb-row { display: flex; flex-wrap: wrap; gap: 6px; }
+    #handbook .pill { font-size: 12.5px; padding: 7px 10px; }
+    .hb-pair { display: inline-flex; gap: 5px; }
+    .hb-keys { margin-top: 12px; font-size: 12px; color: #a8a29e; }
+    .hb-keys b { color: #e4e4e7; }
+    .faces { display: grid; grid-template-columns: repeat(auto-fill, minmax(42px, 1fr)); gap: 4px; margin-top: 8px; }
+    .faces button {
+      height: 42px; border: 1px solid rgba(120, 113, 108, 0.45); border-radius: 6px; cursor: pointer; padding: 0;
+      background: rgba(120, 113, 108, 0.18) no-repeat 50% 0 / 120px 160px; image-rendering: pixelated;
+    }
+    .faces button:hover { background-color: rgba(253, 230, 138, 0.22); }
+    .faces button[aria-pressed="true"] { border-color: #e11d48; box-shadow: 0 0 0 2px #e11d48; }
+    @media (max-width: 480px) { .hud-top { gap: 4px; } .hud-top .pill { padding: 5px 6px; font-size: 11px; } .key { display: none; } }
+    @media (pointer: coarse) { #handbook .pill { padding: 10px 12px; } }
     #weather-btn { border-color: rgba(251, 191, 36, 0.35); color: #fef3c7; }
     #spell-btn { border-color: rgba(244, 114, 182, 0.38); color: #fbcfe8; border-top-right-radius: 0; border-bottom-right-radius: 0; }
     #spell-cycle-btn { border-color: rgba(244, 114, 182, 0.38); color: #f9a8d4; border-left: none; border-top-left-radius: 0; border-bottom-left-radius: 0; margin-left: -5px; padding: 5px 6px; }
     #photo-btn { border-color: rgba(248, 113, 113, 0.38); color: #fecaca; }
     #passport-btn { border-color: rgba(250, 204, 21, 0.4); color: #fde68a; }
-    body.card-capture .hud-top, body.card-capture .hud-bottom, body.card-capture .dpad, body.card-capture #talk-prompt, body.card-capture #editor-bar, body.card-capture #perf-hud, body.card-capture #district-banner, body.card-capture #minimap-wrap, body.card-capture #cam3d-bar { display: none !important; }
+    body.card-capture .hud-top, body.card-capture .hud-bottom, body.card-capture .dpad, body.card-capture #talk-prompt, body.card-capture #editor-bar, body.card-capture #perf-hud, body.card-capture #district-banner, body.card-capture #minimap-wrap, body.card-capture #cam3d-bar, body.card-capture #handbook { display: none !important; }
   </style>
 </head>
 <body>
@@ -404,25 +430,42 @@
   <div class="hud-top">
     <span id="status" class="pill">entering Gensokyo…</span>
     <button id="clock-pill" class="pill" type="button" title="Campus timetable (T)">🕗 --:--</button>
-    <button id="name-btn" class="pill" type="button">Name: Scholar</button>
-    <button id="skin-btn" class="pill" type="button">Char: Reimu</button>
-    <button id="ride-btn" class="pill" type="button">Ride: Foot (B)</button>
-    <button id="music-btn" class="pill" type="button">BGM: Off</button>
-    <button id="weather-btn" class="pill" type="button" title="Cycle Gensokyo Incident Weather (I)">⛅ Sky (I)</button>
-    <button id="spell-btn" class="pill" type="button" title="Cast Spell-Card Firework (G) · Shift+G or tap ↻ to switch style">🎇 Spell (G)</button>
-    <button id="spell-cycle-btn" class="pill" type="button" title="Switch Spell-Card Pattern (Shift+G)" aria-label="Switch Spell-Card Pattern">↻</button>
-    <button id="photo-btn" class="pill" type="button" title="Aya's Bunbunmaru Newspaper Photo Mode (P)">📷 Photo (P)</button>
-    <button id="view3d-btn" class="pill" type="button" aria-pressed="false" title="Active: 2D Pixel Campus — Click or press V for HD-2D 3D mode">🗺 2D (V)</button>
-    <button id="passport-btn" class="pill" type="button" title="Gensokyo Campus Stamp Rally Passport">📖 0/12</button>
-    <button id="verify-btn" class="pill" type="button" style="display:none">Verify X</button>
+    <button id="handbook-btn" class="pill" type="button" aria-expanded="false" aria-controls="handbook" title="Student Handbook (H)">📖 Handbook<span class="key"> (H)</span></button>
     <button id="map-btn" class="pill" type="button">Map (M)</button>
-    <button id="edit-btn" class="pill" type="button">Edit (F2)</button>
     <button id="exit-room-btn" class="pill" type="button">Exit Hall ↩</button>
     <button id="dismount-btn" class="pill" type="button">Dismount (R)</button>
     <button id="stand-btn" class="pill" type="button">Stand Up 🪑 (E)</button>
     <span id="boost-pill" class="pill"></span>
     <button id="fs-btn" class="pill" type="button" title="Fullscreen">⛶</button>
     <button id="newtab-btn" class="pill" type="button">Open Full Tab ↗</button>
+  </div>
+
+  <div id="handbook" role="dialog" aria-label="Student Handbook">
+    <div class="hb-head"><b>📖 Student Handbook</b><button id="handbook-close" type="button" aria-label="Close handbook">✕</button></div>
+    <h4>Your student card</h4>
+    <div class="hb-row">
+      <button id="name-btn" class="pill" type="button">Name: Scholar</button>
+      <button id="skin-btn" class="pill" type="button">Char: Reimu</button>
+      <button id="ride-btn" class="pill" type="button">Ride: Foot (B)</button>
+      <button id="verify-btn" class="pill" type="button" style="display:none">Verify X</button>
+    </div>
+    <div id="handbook-faces"></div>
+    <h4>Things to do</h4>
+    <div class="hb-row">
+      <button id="thesis-btn" class="pill" type="button" title="Write a spell card and defend it">📜 Danmaku Thesis</button>
+      <button id="timetable-btn" class="pill" type="button">🔔 Timetable (T)</button>
+      <button id="photo-btn" class="pill" type="button" title="Aya's Bunbunmaru Newspaper Photo Mode (P)">📷 Photo (P)</button>
+      <button id="passport-btn" class="pill" type="button" title="Gensokyo Campus Stamp Rally Passport">🎴 Stamps 0/12</button>
+      <span class="hb-pair"><button id="spell-btn" class="pill" type="button" title="Cast Spell-Card Firework (G)">🎇 Spell (G)</button><button id="spell-cycle-btn" class="pill" type="button" title="Switch Spell-Card Pattern (Shift+G)" aria-label="Switch Spell-Card Pattern">↻</button></span>
+    </div>
+    <h4>Campus</h4>
+    <div class="hb-row">
+      <button id="weather-btn" class="pill" type="button" title="Cycle Gensokyo Incident Weather (I)">⛅ Sky (I)</button>
+      <button id="view3d-btn" class="pill" type="button" aria-pressed="false" title="Active: 2D Pixel Campus — Click or press V for HD-2D 3D mode">🗺 2D (V)</button>
+      <button id="music-btn" class="pill" type="button">BGM: Off</button>
+      <button id="edit-btn" class="pill" type="button">Edit (F2)</button>
+    </div>
+    <p class="hb-keys"><b>WASD</b> walk · <b>E</b> talk or use · <b>Enter</b> chat · <b>B</b> ride · <b>M</b> map</p>
   </div>
 
   <div id="perf-hud"></div>

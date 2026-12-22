@@ -1,5 +1,6 @@
 import { appUrl } from "./base";
 import { MarkdownLine, markdownVisibleLength, parseMarkdownLines, renderMarkdownToDom } from "./markdown";
+import { pixelPortrait } from "./portraits";
 
 export interface DialogueOption {
   prompt: string;
@@ -61,6 +62,15 @@ export class DialogueController {
     this.cache.delete(dialogueFile);
   }
 
+  /** Characters without an illustration get a pixel portrait, painted from their own sprite. */
+  private async setPixelPortrait(charId: string): Promise<void> {
+    const gen = this.openGen;
+    const url = await pixelPortrait(charId);
+    if (!url || !this.portraitEl || gen !== this.openGen || !this.isOpen) return;
+    this.portraitEl.src = url;
+    this.portraitEl.style.display = "block";
+  }
+
   private setPortrait(portraitPath?: string): void {
     if (!this.portraitEl) return;
     if (portraitPath) {
@@ -96,6 +106,7 @@ export class DialogueController {
     const greetings = data?.greetings?.length ? data.greetings : ["Lovely breeze over Misty Lake today!"];
     const greet = greetings[Math.floor(Math.random() * greetings.length)];
     this.open(speaker, greet, data?.options ?? [], npcId, data?.portrait);
+    if (!data?.portrait && dialogueFile) void this.setPixelPortrait(dialogueFile.replace(/\.json$/, ""));
   }
 
   openLandmark(
