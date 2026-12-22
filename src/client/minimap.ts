@@ -6,7 +6,7 @@
  */
 import { TownGrid, Vec2 } from "../shared/grid";
 import { INTERIOR_DOORS } from "../shared/interior_doors";
-import { TILE_BY_CODE, TileMapData } from "../shared/tiles";
+import { TileMapData } from "../shared/tiles";
 import { buzz } from "./haptics";
 import { RemoteEntity } from "./net";
 import { LocalPlayer } from "./player";
@@ -34,7 +34,7 @@ interface MapPoi {
 
 const SHORT_INTERIOR_LABELS: Record<string, { label: string; dy?: number }> = {
   boundary_hall: { label: "Boundary Hall", dy: -8 },
-  misty_lake_library: { label: "Misty Library", dy: -8 },
+  misty_lake_library: { label: "Mansion Library", dy: -8 },
   seven_day_lab: { label: "7-Day Lab", dy: -8 },
   kappa_workshop: { label: "Kappa Lab", dy: -8 },
   tengu_press: { label: "Bunbunmaru", dy: -8 },
@@ -62,8 +62,30 @@ export interface MinimapCallbacks {
   onWalkTo(dest: Vec2, label: string): boolean;
 }
 
+/** Flat washes, as if printed in five inks */
+const WASH: Readonly<Record<string, string>> = {
+  W: "#a9c3c9", S: "#b9c4ae", G: "#c3cfa4", F: "#c3cfa4", Y: "#cdc697", X: "#a3b79b", C: "#9db08a", N: "#e4e2d2",
+  P: "#ddd0ab", D: "#e8dcbb", Q: "#efe2c4", K: "#e5d3ae", A: "#d9c49a", H: "#d9c49a", V: "#d9c49a", B: "#c9977b", R: "#b5563f",
+};
+const INK = "#2b2020";
+const INK_SOFT = "#6b5a4c";
+const HALL = "#4a3a30";
+const MAP_FONT = '"Shippori Mincho", "Noto Serif CJK JP", Georgia, serif';
+
 const DASH_EXPANDED = [4, 3];
 const DASH_MINI = [2, 2];
+
+function inkLabel(g: CanvasRenderingContext2D, text: string, x: number, y: number, size: number, color: string): void {
+  g.font = `600 ${size}px ${MAP_FONT}`;
+  g.textAlign = "center";
+  g.textBaseline = "middle";
+  g.lineJoin = "round";
+  g.lineWidth = 3;
+  g.strokeStyle = "#f7efdc";
+  g.strokeText(text, x, y);
+  g.fillStyle = color;
+  g.fillText(text, x, y);
+}
 
 export class MinimapController {
   private wrap = document.getElementById("minimap-wrap")!;
@@ -115,11 +137,9 @@ export class MinimapController {
       const tile = this.clientToTile(e.clientX, e.clientY);
       const poi = this.findNearbyPoi(tile.x, tile.y, 3.2);
       if (poi) {
-        const icon =
-          poi.kind === "enter" ? "⛩" : poi.kind === "transit" ? "✦" : poi.kind === "scenic" ? "🌸" : poi.kind === "cable" ? "🚠" : "🧹";
-        this.hoverText = `${icon} ${poi.fullLabel} — click to walk`;
+        this.hoverText = `Walk to ${poi.fullLabel}`;
       } else {
-        this.hoverText = `Tile (${tile.x}, ${tile.y}) — click anywhere to walk`;
+        this.hoverText = "Walk here";
       }
       this.footerEl.textContent = this.hoverText;
     });
@@ -174,10 +194,10 @@ export class MinimapController {
     this.wrap.classList.toggle("open", this.isOpen);
     this.wrap.classList.toggle("expanded", this.isOpen && this.isExpanded);
     if (this.mapBtn) {
-      this.mapBtn.textContent = this.isOpen ? "Map (M) ✓" : "Map (M)";
+      this.mapBtn.setAttribute("aria-expanded", String(this.isOpen));
     }
-    this.titleEl.textContent = this.isExpanded ? "Touhou University Map" : "Map • Tap to Expand";
-    this.toggleSizeBtn.textContent = this.isExpanded ? "⤡ Mini" : "⤢";
+    this.titleEl.textContent = this.isExpanded ? "Campus guide" : "Map";
+    this.toggleSizeBtn.textContent = this.isExpanded ? "⤡" : "⤢";
     this.toggleSizeBtn.title = this.isExpanded ? "Shrink to corner minimap" : "Expand interactive map";
     this.resetFooter();
   }
@@ -188,8 +208,8 @@ export class MinimapController {
       return;
     }
     this.footerEl.textContent = this.cb.isIndoors()
-      ? "Exit building first to walk across the town map"
-      : "Tap anywhere on the map to walk there • Hover icons for names";
+      ? "Step outside first to walk across the campus"
+      : "Choose a place to walk there";
   }
 
   private clientToTile(clientX: number, clientY: number): Vec2 {
@@ -218,7 +238,7 @@ export class MinimapController {
   private handleExpandedClick(clientX: number, clientY: number): void {
     if (this.cb.isIndoors()) {
       buzz("warning");
-      this.footerEl.textContent = "Exit the current building first to navigate outdoors!";
+      this.footerEl.textContent = "Step outside first to walk across the campus";
       return;
     }
     const grid = this.cb.getGrid();
@@ -388,7 +408,7 @@ export class MinimapController {
     const grid = this.cb.getGrid();
     const mw = grid.width * scale;
     const mh = grid.height * scale;
-    const isExp = scale >= 4;
+    const isExp = this.isExpanded;
     let bg = isExp ? this.bgExpanded : this.bgCompact;
     if (!bg) {
       bg = document.createElement("canvas");
@@ -400,203 +420,85 @@ export class MinimapController {
 
     this.rebuildPois();
     const bctx = bg.getContext("2d", { alpha: false })!;
-    bctx.fillStyle = "#1e293b";
+    bctx.fillStyle = "#e4e2d2";
     bctx.fillRect(0, 0, mw, mh);
 
-    // Terrain tiles
     const td = this.cb.getTileData();
     if (td) {
       for (let py = 0; py < td.height; py++) {
         const row = td.rows[td.height - 1 - py];
         if (!row) continue;
         for (let lx = 0; lx < td.width; lx++) {
-          const def = TILE_BY_CODE[row[lx] ?? "W"] ?? TILE_BY_CODE.W;
-          bctx.fillStyle = def.color;
+          bctx.fillStyle = WASH[row[lx] ?? "N"] ?? "#efe2c4";
           bctx.fillRect(lx * scale, py * scale, scale, scale);
         }
       }
     }
+    const X = (x: number) => (x - grid.originX + 0.5) * scale;
+    const Y = (y: number) => (grid.height - 1 - (y - grid.originY) + 0.5) * scale;
 
-    // Building footprints
-    bctx.fillStyle = "rgba(28, 25, 23, 0.74)";
+    const halls = new Set(INTERIOR_DOORS.map((d) => d.buildingId));
     for (const b of this.cb.getBuildings()) {
-      for (const [fx, fy] of b.footprint ?? [[0, 0]]) {
-        const lx = b.x + fx - grid.originX;
-        const py = grid.height - 1 - (b.y + fy - grid.originY);
-        bctx.fillRect(lx * scale, py * scale, scale, scale);
-      }
+      bctx.fillStyle = halls.has(b.id) ? HALL : "rgba(107, 90, 76, 0.45)";
+      for (const [fx, fy] of b.footprint ?? [[0, 0]]) bctx.fillRect(X(b.x + fx) - scale / 2, Y(b.y + fy) - scale / 2, scale, scale);
     }
 
-    // Subtle district watermarks in expanded mode
-    if (scale >= 4) {
-      bctx.save();
-      bctx.font = "bold 9px ui-monospace, monospace";
-      bctx.textAlign = "center";
-      bctx.fillStyle = "rgba(255, 255, 255, 0.32)";
-      const watermarks: Array<[string, number, number]> = [
-        ["SCARLET QUARTER", -22, 22],
-        ["YOUKAI MOUNTAIN", 28, 20],
-        ["MISTY LAKE", -18, 0],
-        ["HAKUREI & VILLAGE", -14, -20],
-        ["BAMBOO & EIENTEI", 32, -19],
-      ];
-      for (const [text, wx, wy] of watermarks) {
-        const px = (wx - grid.originX + 0.5) * scale;
-        const py = (grid.height - 1 - (wy - grid.originY) + 0.5) * scale;
-        bctx.fillText(text, px, py);
-      }
-      bctx.restore();
-    }
-
-    // Grand Campus Loop Bus route polyline & 9 bus stop markers!
-    bctx.save();
-    bctx.strokeStyle = "rgba(239, 68, 68, 0.72)";
-    bctx.lineWidth = scale >= 4 ? 2.4 : 1.1;
-    bctx.setLineDash(scale >= 4 ? [5, 3] : [2, 2]);
+    // Transport stays in quiet ink; red is only ever you
+    bctx.strokeStyle = INK_SOFT;
+    bctx.lineWidth = isExp ? 1.6 : 0.8;
+    bctx.setLineDash(isExp ? [2, 4] : [1, 2]);
     bctx.beginPath();
     for (let i = 0; i <= BUS_ROUTE_POINTS.length; i++) {
       const [rx, ry] = BUS_ROUTE_POINTS[i % BUS_ROUTE_POINTS.length]!;
-      const px = (rx - grid.originX + 0.5) * scale;
-      const py = (grid.height - 1 - (ry - grid.originY) + 0.5) * scale;
-      if (i === 0) bctx.moveTo(px, py);
-      else bctx.lineTo(px, py);
+      if (i === 0) bctx.moveTo(X(rx), Y(ry));
+      else bctx.lineTo(X(rx), Y(ry));
     }
     bctx.stroke();
     bctx.setLineDash([]);
-    for (const s of BUS_STOPS) {
-      const sx = (s.x - grid.originX + 0.5) * scale;
-      const sy = (grid.height - 1 - (s.y - grid.originY) + 0.5) * scale;
-      bctx.fillStyle = "#fef08a";
-      bctx.strokeStyle = "#b91c1c";
-      bctx.lineWidth = scale >= 4 ? 1.4 : 0.7;
-      bctx.beginPath();
-      bctx.arc(sx, sy, scale >= 4 ? 3.2 : 1.4, 0, Math.PI * 2);
-      bctx.fill();
-      bctx.stroke();
-    }
-
-    // 4-Line Kappa Aerial Steam Cable Car network lines & 13 station towers!
-    for (const line of CABLE_LINES) {
-      bctx.strokeStyle = line.color;
-      bctx.globalAlpha = scale >= 4 ? 0.78 : 0.55;
-      bctx.lineWidth = scale >= 4 ? 1.8 : 0.9;
-      bctx.beginPath();
-      for (let i = 0; i < line.stations.length; i++) {
-        const st = line.stations[i]!;
-        const px = (st.x - grid.originX + 0.5) * scale;
-        const py = (grid.height - 1 - (st.y - grid.originY) + 0.5) * scale;
-        if (i === 0) bctx.moveTo(px, py);
-        else bctx.lineTo(px, py);
-      }
-      bctx.stroke();
-    }
-    bctx.globalAlpha = 1;
-    for (const tw of PHYSICAL_CABLE_TOWERS) {
-      const tx = (tw.x - grid.originX + 0.5) * scale;
-      const ty = (grid.height - 1 - (tw.y - grid.originY) + 0.5) * scale;
-      const isHub = findCableLinesAtTower(tw.x, tw.y).length > 1;
-      const sz = scale >= 4 ? (isHub ? 3.8 : 3.0) : 1.4;
-      bctx.fillStyle = isHub ? "#fef08a" : "#e0f2fe";
-      bctx.strokeStyle = isHub ? "#0284c7" : "#0f172a";
-      bctx.lineWidth = scale >= 4 ? (isHub ? 1.5 : 1.1) : 0.6;
-      bctx.fillRect(tx - sz, ty - sz, sz * 2, sz * 2);
-      bctx.strokeRect(tx - sz, ty - sz, sz * 2, sz * 2);
-    }
-    bctx.restore();
-
-    // Curated POI icons (clean, readable, non-dense)
-    for (const poi of this.pois) {
-      const cx = (poi.x - grid.originX + 0.5) * scale;
-      const cy = (grid.height - 1 - (poi.y - grid.originY) + 0.5) * scale;
-
-      if (poi.kind === "ride") {
-        // Cyan circle for Broom / Scooter dock
-        const r = scale >= 4 ? 3.5 : 1.7;
-        bctx.fillStyle = "#06b6d4";
+    if (isExp) {
+      bctx.strokeStyle = "rgba(93, 127, 150, 0.75)";
+      bctx.lineWidth = 1.3;
+      for (const line of CABLE_LINES) {
         bctx.beginPath();
-        bctx.arc(cx, cy, r, 0, Math.PI * 2);
-        bctx.fill();
-        if (scale >= 4) {
-          bctx.strokeStyle = "#ecfeff";
-          bctx.lineWidth = 1;
-          bctx.stroke();
-        }
-      } else if (poi.kind === "transit") {
-        // Yakumo Gap Express purple circle with crisp white "G"
-        const r = scale >= 4 ? 5.5 : 2.3;
-        bctx.fillStyle = "#9333ea";
-        bctx.beginPath();
-        bctx.arc(cx, cy, r, 0, Math.PI * 2);
-        bctx.fill();
-        bctx.strokeStyle = "#ffffff";
-        bctx.lineWidth = scale >= 4 ? 1.2 : 0.7;
+        line.stations.forEach((st, i) => (i === 0 ? bctx.moveTo(X(st.x), Y(st.y)) : bctx.lineTo(X(st.x), Y(st.y))));
         bctx.stroke();
-        if (scale >= 4) {
-          bctx.fillStyle = "#ffffff";
-          bctx.font = "bold 7.5px sans-serif";
-          bctx.textAlign = "center";
-          bctx.textBaseline = "middle";
-          bctx.fillText("G", cx, cy + 0.5);
-        }
-      } else if (poi.kind === "scenic") {
-        // Rose-pink sakura diamond for scenic district highlights (labeled in expanded mode only!)
-        if (scale >= 4) {
-          bctx.fillStyle = "#f472b6";
-          bctx.strokeStyle = "#18181b";
-          bctx.lineWidth = 1.1;
-          bctx.beginPath();
-          bctx.moveTo(cx, cy - 4.5);
-          bctx.lineTo(cx + 4.5, cy);
-          bctx.lineTo(cx, cy + 4.5);
-          bctx.lineTo(cx - 4.5, cy);
-          bctx.closePath();
-          bctx.fill();
-          bctx.stroke();
-
-          const ly = cy + (poi.labelDy ?? -8);
-          bctx.font = "bold 7.5px system-ui, sans-serif";
-          bctx.textAlign = "center";
-          bctx.textBaseline = "middle";
-          const tw = bctx.measureText(poi.shortLabel).width;
-          bctx.fillStyle = "rgba(15, 23, 42, 0.78)";
-          bctx.fillRect(cx - tw / 2 - 2.5, ly - 4.5, tw + 5, 9);
-          bctx.fillStyle = "#fbcfe8";
-          bctx.fillText(poi.shortLabel, cx, ly);
-        } else {
-          bctx.fillStyle = "#f472b6";
-          bctx.fillRect(cx - 1.2, cy - 1.2, 2.4, 2.4);
-        }
-      } else if (poi.kind === "enter") {
-        // Gold house/door badge for enterable buildings
-        if (scale >= 4) {
-          bctx.fillStyle = "#f59e0b";
-          bctx.strokeStyle = "#18181b";
-          bctx.lineWidth = 1.2;
-          bctx.beginPath();
-          bctx.moveTo(cx, cy - 5.5);
-          bctx.lineTo(cx + 5, cy - 1);
-          bctx.lineTo(cx + 4, cy + 4.5);
-          bctx.lineTo(cx - 4, cy + 4.5);
-          bctx.lineTo(cx - 5, cy - 1);
-          bctx.closePath();
-          bctx.fill();
-          bctx.stroke();
-
-          // Compact readable label pill (offset per building to avoid overlap)
-          const ly = cy + (poi.labelDy ?? -8);
-          bctx.font = "bold 8.5px system-ui, sans-serif";
-          bctx.textAlign = "center";
-          bctx.textBaseline = "middle";
-          const tw = bctx.measureText(poi.shortLabel).width;
-          bctx.fillStyle = "rgba(15, 23, 42, 0.82)";
-          bctx.fillRect(cx - tw / 2 - 3, ly - 5, tw + 6, 10);
-          bctx.fillStyle = "#fef08a";
-          bctx.fillText(poi.shortLabel, cx, ly);
-        } else {
-          bctx.fillStyle = "#f59e0b";
-          bctx.fillRect(cx - 1.5, cy - 1.5, 3, 3);
-        }
       }
+      bctx.fillStyle = "#5d7f96";
+      for (const tw of PHYSICAL_CABLE_TOWERS) bctx.fillRect(X(tw.x) - 2.5, Y(tw.y) - 2.5, 5, 5);
+      bctx.strokeStyle = INK_SOFT;
+      bctx.fillStyle = "#f7efdc";
+      bctx.lineWidth = 1.5;
+      for (const s of BUS_STOPS) {
+        bctx.beginPath();
+        bctx.arc(X(s.x), Y(s.y), 3.2, 0, Math.PI * 2);
+        bctx.fill();
+        bctx.stroke();
+      }
+    }
+
+    for (const poi of this.pois) {
+      const cx = X(poi.x), cy = Y(poi.y);
+      if (poi.kind === "transit") {
+        bctx.fillStyle = "#6b3f8c";
+        bctx.beginPath();
+        bctx.arc(cx, cy, isExp ? 3.6 : 1.6, 0, Math.PI * 2);
+        bctx.fill();
+      } else if (poi.kind === "scenic" && isExp) {
+        bctx.fillStyle = "#b98a3a";
+        bctx.beginPath();
+        bctx.moveTo(cx, cy - 4);
+        bctx.lineTo(cx + 4, cy);
+        bctx.lineTo(cx, cy + 4);
+        bctx.lineTo(cx - 4, cy);
+        bctx.closePath();
+        bctx.fill();
+      }
+    }
+    if (isExp) {
+      // The sheet is drawn at 9 px a tile and shrunk to fit, so small screens get fewer, larger words
+      const small = window.innerWidth < 640;
+      if (!small) for (const poi of this.pois) if (poi.kind === "scenic") inkLabel(bctx, poi.shortLabel, X(poi.x), Y(poi.y) + (poi.labelDy ?? -8) * 1.35, 12, INK_SOFT);
+      for (const poi of this.pois) if (poi.kind === "enter") inkLabel(bctx, poi.shortLabel, X(poi.x), Y(poi.y) + (poi.labelDy ?? -8) * (small ? 2.4 : 1.7), small ? 23 : 14, INK);
     }
 
     if (isExp) this.dirtyExpanded = false;
@@ -611,7 +513,7 @@ export class MinimapController {
     this.lastRenderAt = now;
 
     const grid = this.cb.getGrid();
-    const scale = this.isExpanded ? 5 : 2;
+    const scale = this.isExpanded ? 9 : 2;
     const mw = grid.width * scale;
     const mh = grid.height * scale;
     let bg = this.isExpanded ? this.bgExpanded : this.bgCompact;
@@ -632,7 +534,7 @@ export class MinimapController {
     // Active walking path line (outdoors only, remaining waypoints)
     if (!this.cb.isIndoors() && player.pathIdx < player.path.length) {
       ctx.save();
-      ctx.strokeStyle = "rgba(254, 240, 138, 0.88)";
+      ctx.strokeStyle = "#c81e3a";
       ctx.lineWidth = scale >= 4 ? 2 : 1.2;
       ctx.setLineDash(scale >= 4 ? DASH_EXPANDED : DASH_MINI);
       ctx.beginPath();
@@ -651,7 +553,7 @@ export class MinimapController {
       const end = player.path[player.path.length - 1];
       const ex = (end.x - grid.originX + 0.5) * scale;
       const ey = (grid.height - 1 - (end.y - grid.originY) + 0.5) * scale;
-      ctx.fillStyle = "#4ade80";
+      ctx.fillStyle = "#c81e3a";
       ctx.beginPath();
       ctx.arc(ex, ey, scale >= 4 ? 3.5 : 1.8, 0, Math.PI * 2);
       ctx.fill();
@@ -662,7 +564,7 @@ export class MinimapController {
       const px = (this.destPin.x - grid.originX + 0.5) * scale;
       const py = (grid.height - 1 - (this.destPin.y - grid.originY) + 0.5) * scale;
       const rem = (this.destPin.until - now) / 1800;
-      ctx.strokeStyle = this.destPin.ok ? "#4ade80" : "#f87171";
+      ctx.strokeStyle = this.destPin.ok ? "#c81e3a" : "#6b5a4c";
       ctx.lineWidth = 1.6;
       ctx.beginPath();
       ctx.arc(px, py, (scale >= 4 ? 5 : 2.5) + (1 - rem) * 6, 0, Math.PI * 2);
@@ -676,7 +578,7 @@ export class MinimapController {
       const entities = this.cb.getEntities();
       const npcS = scale >= 4 ? 2.4 : 1.5;
       const humanR = scale >= 4 ? 3.8 : 2;
-      ctx.fillStyle = "rgba(148, 163, 184, 0.55)";
+      ctx.fillStyle = "rgba(43, 32, 32, 0.5)";
       let humans = 0;
       for (const r of entities.values()) {
         if (!r.isNpc) {
@@ -698,10 +600,10 @@ export class MinimapController {
           ctx.moveTo(cx + humanR, cy);
           ctx.arc(cx, cy, humanR, 0, Math.PI * 2);
         }
-        ctx.fillStyle = "#38bdf8";
+        ctx.fillStyle = "#2f5d7c";
         ctx.fill();
         if (scale >= 4) {
-          ctx.strokeStyle = "#0c4a6e";
+          ctx.strokeStyle = "#f7efdc";
           ctx.lineWidth = 1;
           ctx.stroke();
         }
@@ -714,8 +616,8 @@ export class MinimapController {
         for (const b of buses) {
           const bx = (b.x - grid.originX + 0.5) * scale;
           const by = (grid.height - 1 - (b.y - grid.originY) + 0.5) * scale;
-          ctx.fillStyle = b.livery === "hakurei" ? "#ef4444" : "#14b8a6";
-          ctx.strokeStyle = "#fef08a";
+          ctx.fillStyle = INK_SOFT;
+          ctx.strokeStyle = "#f7efdc";
           ctx.lineWidth = scale >= 4 ? 1.6 : 0.9;
           ctx.beginPath();
           ctx.rect(bx - br, by - br * 0.75, br * 2, br * 1.5);
@@ -732,8 +634,8 @@ export class MinimapController {
           const pose = sampleCableCabinAt(clockSec, line.index, ci);
           const gx = (pose.x - grid.originX + 0.5) * scale;
           const gy = (grid.height - 1 - (pose.y - grid.originY) + 0.5) * scale;
-          ctx.fillStyle = line.color;
-          ctx.strokeStyle = "#ffffff";
+          ctx.fillStyle = "#5d7f96";
+          ctx.strokeStyle = "#f7efdc";
           ctx.lineWidth = scale >= 4 ? 1.1 : 0.6;
           ctx.beginPath();
           ctx.arc(gx, gy, cr, 0, Math.PI * 2);
@@ -748,13 +650,13 @@ export class MinimapController {
     const plx = (pinPos.x - grid.originX + 0.5) * scale;
     const ppy = (grid.height - 1 - (pinPos.y - grid.originY) + 0.5) * scale;
     const pulse = 0.5 + 0.5 * Math.sin(now * 0.008);
-    ctx.strokeStyle = `rgba(250, 204, 21, ${(0.35 + pulse * 0.45).toFixed(2)})`;
+    ctx.strokeStyle = `rgba(200, 30, 58, ${(0.25 + pulse * 0.5).toFixed(2)})`;
     ctx.lineWidth = 1.5;
     ctx.beginPath();
     ctx.arc(plx, ppy, (scale >= 4 ? 6.5 : 3.2) + pulse * 2, 0, Math.PI * 2);
     ctx.stroke();
 
-    ctx.fillStyle = "#facc15";
+    ctx.fillStyle = "#c81e3a";
     ctx.beginPath();
     ctx.arc(plx, ppy, scale >= 4 ? 4.2 : 2.3, 0, Math.PI * 2);
     ctx.fill();

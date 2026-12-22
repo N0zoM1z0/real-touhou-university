@@ -578,37 +578,20 @@ export class BunbunmaruCameraController {
   private showPreviewModal(dataUrl: string, story: BunbunmaruStory): void {
     const overlay = document.createElement("div");
     overlay.id = "bunbunmaru-preview-modal";
-    overlay.style.cssText =
-      "position:fixed;inset:0;z-index:48;display:flex;align-items:center;justify-content:center;" +
-      "background:rgba(8,8,12,0.8);backdrop-filter:blur(5px);padding:12px;font-family:system-ui,sans-serif;";
+    overlay.className = "sheet-back";
+    overlay.style.zIndex = "48";
+    overlay.setAttribute("role", "dialog");
+    overlay.setAttribute("aria-label", "Bunbunmaru front page");
 
+    // The page speaks for itself: no frame, only what to do with it
     const card = document.createElement("div");
-    card.style.cssText =
-      "width:min(460px,95vw);max-height:92vh;overflow-y:auto;background:rgba(24,22,20,0.98);" +
-      "border:1.5px solid rgba(254,240,138,0.55);border-radius:14px;padding:14px 16px;color:#f5f5f4;" +
-      "box-shadow:0 24px 64px rgba(0,0,0,0.8);text-align:center;";
-
+    card.className = "front-page";
     card.innerHTML = `
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;text-align:left;">
-        <div>
-          <div style="font-size:14.5px;font-weight:800;color:#fde68a;">📰 Bunbunmaru Shimbun · Hot Off the Press!</div>
-          <div style="font-size:11px;color:#d6d3d1;">Issue #${story.issueNo} · Ready to download & share!</div>
-        </div>
-        <button id="bb-prev-close" type="button" style="background:rgba(255,255,255,0.09);border:1px solid rgba(255,255,255,0.2);color:#fff;border-radius:6px;padding:4px 9px;font-size:12px;cursor:pointer;">✕</button>
-      </div>
-      ${
-        dataUrl
-          ? `<img src="${dataUrl}" alt="Bunbunmaru Shimbun Scoop" style="width:100%;max-height:60vh;object-fit:contain;border-radius:8px;border:1px solid rgba(255,255,255,0.18);margin-bottom:11px;background:#f4ebd6;" />`
-          : `<div style="padding:24px;color:#fca5a5;font-size:12px;">Preview unavailable in this browser context.</div>`
-      }
-      <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">
-        ${
-          dataUrl
-            ? `<a id="bb-download-btn" href="${dataUrl}" download="bunbunmaru-scoop-${story.issueNo}.png" style="text-decoration:none;background:linear-gradient(135deg,#dc2626,#b91c1c);border:1.5px solid #fecaca;color:#fff;font-weight:700;font-size:12.5px;padding:8px 14px;border-radius:8px;cursor:pointer;">⬇ Download PNG</a>`
-            : ""
-        }
-        <button id="bb-again-btn" type="button" style="background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.22);color:#fef9c3;font-weight:600;font-size:12.5px;padding:8px 13px;border-radius:8px;cursor:pointer;">📷 Snap Another</button>
-        <button id="bb-done-btn" type="button" style="background:rgba(255,255,255,0.07);border:1px solid rgba(255,255,255,0.18);color:#d6d3d1;font-size:12.5px;padding:8px 12px;border-radius:8px;cursor:pointer;">Close (ESC)</button>
+      ${dataUrl ? `<img src="${dataUrl}" alt="Bunbunmaru News, issue ${story.issueNo}" />` : `<p class="sheet paper">Aya's camera could not print this one in your browser.</p>`}
+      <div class="row">
+        ${dataUrl ? `<a id="bb-download-btn" class="btn red" href="${dataUrl}" download="bunbunmaru-scoop-${story.issueNo}.png">Keep a copy</a>` : ""}
+        <button id="bb-again-btn" class="btn" type="button">Take another</button>
+        <button id="bb-done-btn" class="btn" type="button">Close</button>
       </div>
     `;
 
@@ -619,7 +602,6 @@ export class BunbunmaruCameraController {
     overlay.addEventListener("pointerdown", (ev) => {
       if (ev.target === overlay) this.close();
     });
-    card.querySelector("#bb-prev-close")?.addEventListener("click", () => this.close());
     card.querySelector("#bb-done-btn")?.addEventListener("click", () => this.close());
     card.querySelector("#bb-again-btn")?.addEventListener("click", () => this.openViewfinder());
 

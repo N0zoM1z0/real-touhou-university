@@ -48,7 +48,7 @@ export class Fx3DLayer {
   private rabbits: RabbitVisual[] = [];
   private kois: KoiVisual[] = [];
   private dolls: DollVisual[] = [];
-  private myons: THREE.Mesh[] = [];
+  private myons: THREE.Object3D[] = [];
   private crows: CrowVisual[] = [];
   private periscopeGroup: THREE.Group;
   private wakasagiRing: THREE.Mesh;
@@ -257,15 +257,21 @@ export class Fx3DLayer {
     const geo = this.trackGeo(new THREE.SphereGeometry(0.16, 10, 8));
     const mat = this.trackMat(
       new THREE.MeshBasicMaterial({
-        color: 0xe0f2fe,
+        color: 0xeef8ff,
         transparent: true,
-        opacity: 0.82,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false,
+        opacity: 0.88,
       })
     );
     while (this.myons.length < count) {
-      const m = new THREE.Mesh(geo, mat);
+      // A half-phantom is mostly tail: beads that shrink behind the head
+      const m = new THREE.Group();
+      m.rotation.order = "YXZ";
+      for (const [z, y, r] of [[0, 0, 1], [0.15, 0.03, 0.78], [0.29, 0.08, 0.55], [0.41, 0.15, 0.36], [0.5, 0.24, 0.2]] as const) {
+        const bead = new THREE.Mesh(geo, mat);
+        bead.position.set(0, y, z);
+        bead.scale.setScalar(r);
+        m.add(bead);
+      }
       this.group.add(m);
       this.myons.push(m);
     }
@@ -477,7 +483,10 @@ export class Fx3DLayer {
           0.95 + Math.sin(fxNowMs * 0.003 + m.phase) * 0.32,
           tileToWorldZ(m.y)
         );
-        vis.scale.setScalar(0.75 + 0.25 * Math.sin(fxNowMs * 0.005 + m.phase));
+        // World z runs south, so the heading is (-sin, -cos) of the orbit angle; local +z trails behind
+        const way = m.speed >= 0 ? 1 : -1;
+        vis.rotation.y = Math.atan2(Math.sin(m.angle) * way, Math.cos(m.angle) * way);
+        vis.scale.setScalar(0.92 + 0.12 * Math.sin(fxNowMs * 0.005 + m.phase));
       }
 
       // High-altitude flapping Tengu Crows gliding over Youkai Mountain

@@ -1,2 +1,0 @@
-function J(x){let k=(x??"").trim().replace(/\/+$/,"");if(!k||k==="/")return"";return k.startsWith("/")?k:`/${k}`}function K(x,k){if(k)try{let G=new URL(k,"http://localhost");return J(G.pathname)}catch{return J(k)}let C=x.replace(/\/(?:play|index\.html)?\/?$/,"");return J(C)}function M(x,k){let C=J(x),G=k.replace(/^\/+/,"");return C?`${C}/${G}`:`/${G}`}var N=(()=>{let x=typeof document<"u"?document.querySelector("base")?.getAttribute("href"):null,k=typeof location<"u"?location.pathname:"/";return K(k,x)})();function Y(x){return M(N,x)}
-export{N as eb,Y as fb};

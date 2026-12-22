@@ -558,7 +558,7 @@ export class EasterEggController {
         const perfectPct = Math.round((score / (TOTAL_BEATS * 2)) * 100);
         const passed = score >= 8;
         statusEl.textContent = passed
-          ? `✨ Master Mochi (${score}/${TOTAL_BEATS * 2}) · +40s Lunar Speed Boost!`
+          ? `✨ Master Mochi (${score}/${TOTAL_BEATS * 2}) · light on your feet for 40s`
           : `🍡 Squishy Mochi (${score}/${TOTAL_BEATS * 2} pts — try again!)`;
         hitBtn.textContent = "🔄 Pound Another Batch (SPACE)";
 
@@ -581,7 +581,7 @@ export class EasterEggController {
         if (passed) {
           this.cb.onBoost(40_000, "🍡 Lunar Mochi");
           this.cb.onBubble(`🍡 ぺったん! Pounded ${perfectPct}% Lunar Mochi!`);
-          this.cb.onToast(`🍡 Eientei Master Mochi (${score}/${TOTAL_BEATS * 2})! 40s Lunar Speed Boost!`, 3500);
+          this.cb.onToast(`🍡 Eientei Master Mochi (${score}/${TOTAL_BEATS * 2}). Light on your feet for 40s.`, 3500);
         } else {
           this.cb.onBubble("🍡 ぺったん… chewy Lunar Mochi!");
         }

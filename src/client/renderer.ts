@@ -1,3 +1,4 @@
+import { accessoryOf, accessoryOffset, accessorySprite, dozing, PARASOL_HEADROOM, perchOf } from "./habits";
 import { isUnnoticed } from "./unnoticed";
 import { decodeNpcBusSeat } from "../shared/bus_schedule";
 import { decodeNpcCable } from "../shared/cable_schedule";
@@ -37,6 +38,10 @@ interface CharSlot {
   talking: boolean;
   thought: boolean;
   vehicle: VehicleKind;
+  /** Baseline to sort by when it is not the feet (0 = the feet). */
+  sortY: number;
+  /** Extra room above the head for a parasol, so the name does not sit on it. */
+  headroom: number;
   sitting: boolean;
   scale: number;
   /** Vertical pixel hop offset (e.g. Tewi pitfall bounce) so ground shadow & Y-sort stay planted! */
@@ -99,6 +104,7 @@ const CROWD_LOD_LABELS = 24;
 // Skip the spawn pop-in animation when many characters appear at once (room change, teleport)
 const POP_IN_MAX = 20;
 const CIURA_GAPS = [701, 301, 132, 57, 23, 10, 4, 1] as const;
+const LABEL_FONT = "700 7px ui-monospace, Menlo, monospace";
 const TYPING_FRAMES = ["✎ •", "✎ ••", "✎ •••"];
 
 /** Where a sprite meets the ground, measured up from its bottom edge. */
@@ -160,6 +166,7 @@ export class TownRenderer {
   private frameNo = 0;
   private labelBudget = 0;
   private bubbleBudget = 0;
+  private dialogueOpen = false;
   private bubbleBytes = 0;
   private labelCutoffSq = Infinity;
   private lodScratch = new Float64Array(256);
@@ -736,6 +743,8 @@ export class TownRenderer {
       c.thought = r.thought;
       c.vehicle = r.vehicle;
       c.sitting = r.sitting;
+      c.sortY = 0;
+      c.headroom = 0;
       c.bouncePx = 0;
       c.entityId = r.id;
       c.alpha = 1;
@@ -749,6 +758,18 @@ export class TownRenderer {
       } else {
         const inv = 1 - Math.max(0, age);
         c.scale = 1 - inv * inv * inv;
+      }
+      if (!interior) {
+        const perch = perchOf(c.sprite, r.isNpc, r.moving);
+        if (perch) {
+          // Up on the roof: drawn just in front of the building, and heard from there
+          c.px = (perch.bx + 0.5 - originX) * ts + perch.dx;
+          const foot = (maxY - perch.by + 0.5) * ts + 16;
+          c.py = foot - perch.up;
+          c.sortY = foot + 1;
+          c.sitting = true;
+        }
+        if (!c.chat) c.chat = dozing(c.sprite, r.isNpc, r.moving || r.talking, now);
       }
       if (c.scale < 0.99) poppingIn++;
     }
@@ -775,8 +796,11 @@ export class TownRenderer {
       lc.isLocal = true;
       lc.isNpc = false;
       lc.talking = dialogueOpen;
+      this.dialogueOpen = dialogueOpen;
       lc.thought = myTyping;
       lc.vehicle = myVehicle;
+      lc.sortY = 0;
+      lc.headroom = 0;
       lc.sitting = mySitting;
       lc.scale = 1;
       lc.entityId = 0;
@@ -789,7 +813,9 @@ export class TownRenderer {
     for (let i = 0; i < this.activeChars.length; i++) {
       const c = this.activeChars[i];
       // Seated characters render cleanly IN FRONT of bench backrests / café chairs (layer 20, bottomY = py + 14)
-      if (c.sitting) {
+      if (c.sortY > 0) {
+        this.pushDraw(c.sortY, 25, c, null, null, -1, c.entityId);
+      } else if (c.sitting) {
         this.pushDraw(c.py + 18, 25, c, null, null, -1, c.entityId);
       } else {
         this.pushDraw(c.py + 11, 15, c, null, null, -1, c.entityId);
@@ -919,6 +945,7 @@ export class TownRenderer {
         ctx.setTransform(worldScale, 0, 0, worldScale, worldTx, worldTy);
       }
     }
+    const sun = !interior && weather !== null && weather !== undefined && weather.sunlit(now);
     for (let i = 0; i < this.activeChars.length; i++) {
       const c = this.activeChars[i];
       if (!c.sitting && c.alpha > 0.4) sprites.drawShadow(ctx, c.px, c.py, c.dir, c.vehicle);
@@ -951,6 +978,12 @@ export class TownRenderer {
           ctx.setTransform(worldScale, 0, 0, worldScale, worldTx, worldTy);
         } else {
           sprites.drawCharacter(ctx, c.sprite, c.px, drawPy, c.dir, c.moving, c.parity, c.phase, c.vehicle, c.sitting, false);
+        }
+        const acc = interior ? null : accessoryOf(c.sprite, c.isNpc, c.moving, c.talking, c.vehicle !== 0 || c.sitting, sun);
+        if (acc) {
+          if (acc === "parasol") c.headroom = PARASOL_HEADROOM;
+          const at = accessoryOffset(acc, c.dir, now);
+          ctx.drawImage(accessorySprite(acc), Math.round(c.px + at.x), Math.round(drawPy + at.y));
         }
         ctx.globalAlpha = 1;
       } else {
@@ -1054,7 +1087,7 @@ export class TownRenderer {
     if (!slot) {
       slot = {
         px: 0, py: 0, sprite: "", dir: Dir.Down, moving: false, parity: 0, phase: 0,
-        name: "", chat: "", isLocal: false, isNpc: false, talking: false, thought: false, vehicle: 0, sitting: false, scale: 1,
+        name: "", chat: "", isLocal: false, isNpc: false, talking: false, thought: false, vehicle: 0, sitting: false, sortY: 0, headroom: 0, scale: 1,
         bouncePx: 0, entityId: 0, distSq: 0, alpha: 1,
       };
       this.charPool.push(slot);
@@ -1151,14 +1184,16 @@ export class TownRenderer {
       // Allow all currently visible characters to repaint seamlessly on the same frame after an atlas reset
       this.labelBudget = Math.max(this.labelBudget, this.activeChars.length);
     }));
-    this.measureCtx.font = "bold 7px monospace";
-    const w = Math.ceil(this.measureCtx.measureText(name).width) + 6;
+    this.measureCtx.font = LABEL_FONT;
+    const w = Math.ceil(this.measureCtx.measureText(name).width) + 4;
     const h = 10;
     const label = atlas.add(w, h, (g) => {
-      g.fillStyle = "rgba(0,0,0,0.62)";
-      g.fillRect(0, 0, w, h);
-      g.font = "bold 7px monospace";
+      g.font = LABEL_FONT;
       g.textAlign = "center";
+      g.lineJoin = "round";
+      g.lineWidth = 2;
+      g.strokeStyle = "#2b2020";
+      g.strokeText(name, w / 2, 7.5);
       g.fillStyle = color;
       g.fillText(name, w / 2, 7.5);
     });
@@ -1411,9 +1446,9 @@ export class TownRenderer {
     const g = c.getContext("2d")!;
     g.scale(LABEL_SCALE, LABEL_SCALE);
 
-    const fill = style === "typing" ? "rgba(254, 252, 232, 0.96)" : "rgba(255, 255, 255, 0.96)";
-    const stroke = style === "typing" ? "rgba(202, 138, 4, 0.85)" : "rgba(24, 24, 27, 0.78)";
-    const r = 3;
+    const fill = "#f7efdc";
+    const stroke = "#2b2020";
+    const r = 1;
     g.fillStyle = fill;
     g.strokeStyle = stroke;
     g.lineWidth = 0.9;
@@ -1437,7 +1472,7 @@ export class TownRenderer {
     if (style !== "chat") {
       g.font = baseFont;
       g.textAlign = "center";
-      g.fillStyle = style === "typing" ? "#854d0e" : "#18181b";
+      g.fillStyle = "#2b2020";
       g.fillText(text, 1 + w / 2, 1 + padY + lineH - 2, maxInnerW + 2);
     } else {
       g.textAlign = "left";
@@ -1515,11 +1550,16 @@ export class TownRenderer {
     if (!c.name) return;
     // Crowd LOD: far characters skip nameplates unless they are chatting / typing / talking
     if (!c.isLocal && !c.chat && !c.thought && !c.talking && c.distSq > this.labelCutoffSq) return;
-    const color = c.isLocal ? "#fde68a" : c.isNpc ? "#a5f3fc" : "#ffffff";
+    const color = c.isLocal ? "#fde68a" : c.isNpc ? "#fffaf0" : "#c9ecff";
     const ns = this.getNameLabel(c.name, color);
     if (!ns || !this.labelAtlas) return;
-    const yName = Math.round((c.py - c.bouncePx - (c.sitting ? 29 : 22)) * 2) * 0.5;
+    const yName = Math.round((c.py - c.bouncePx - (c.sitting ? 29 : 22) - c.headroom) * 2) * 0.5;
     this.ctx.drawImage(this.labelAtlas.canvas, ns.sx, ns.sy, ns.sw, ns.sh, Math.round((c.px - ns.w / 2) * 2) * 0.5, yName - 7, ns.w, ns.h);
+  }
+
+  /** The pair in the open dialogue needs no bubbles: the sheet below shows what they say. */
+  private inOwnTalk(c: CharSlot): boolean {
+    return this.dialogueOpen && (c.isLocal || (c.isNpc && c.distSq < 110 * 110));
   }
 
   private drawBubble(c: CharSlot, now: number): void {
@@ -1530,11 +1570,11 @@ export class TownRenderer {
       // Live animated typing bubble for human players composing a chat message
       const frame = TYPING_FRAMES[Math.floor(now / 320) % TYPING_FRAMES.length];
       bs = this.getBubbleSprite(frame, "typing");
-    } else if (c.talking || c.thought) {
-      bs = this.getBubbleSprite(c.talking ? "💬" : "•••", "icon");
+    } else if (c.thought || (c.talking && !this.inOwnTalk(c))) {
+      bs = this.getBubbleSprite("•••", "icon");
     }
     if (!bs) return;
-    const yName = Math.round((c.py - c.bouncePx - (c.sitting ? 29 : 22)) * 2) * 0.5;
+    const yName = Math.round((c.py - c.bouncePx - (c.sitting ? 29 : 22) - c.headroom) * 2) * 0.5;
     this.ctx.drawImage(bs.canvas, Math.round((c.px - bs.w / 2) * 2) * 0.5, yName - 8 - bs.h, bs.w, bs.h);
   }
 }

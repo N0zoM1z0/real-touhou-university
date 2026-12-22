@@ -48,7 +48,7 @@ export function createCampus3DRenderer(options: CreateCampus3DOptions): Renderer
     preserveDrawingBuffer: false,
   });
   renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMapping = THREE.NeutralToneMapping;
   renderer.toneMappingExposure = 1.08;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
@@ -232,8 +232,9 @@ export function createCampus3DRenderer(options: CreateCampus3DOptions): Renderer
       dpr,
       weather ? weather.natural : null
     );
-    terrain.update(dt, fxNow, visualWeather, fog.color, fog.density);
-    entities3d.update(now, fxNow, camYaw, local.clickRing, tileData);
+    terrain.update(dt, fxNow, visualWeather, fog.color, fog.density, camYaw, weather ? weather.lakeMist(fxNow) : 0);
+    if (weather) entities3d.dragonEyeMat.color.set(weather.dragonEye());
+    entities3d.update(now, fxNow, camYaw, local.clickRing, tileData, weather ? weather.darkness(fxNow) : 0);
     const charCullR = camera3d.getPreset() === "overview" ? 36 : 26;
     characters3d.update(opts, camYaw, fxNow, charCullR);
 

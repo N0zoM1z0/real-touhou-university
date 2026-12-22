@@ -61,7 +61,7 @@ def main() -> None:
     for p in sorted((SPRITES / "characters").glob("*.png")):
         spawn_entries.append((f"characters/{p.name}", p))
     # Include common spawn-area props in Tier-1 atlas for instant bridge reveal
-    for pname in ("torii_gate.png", "sakura_tree.png", "paper_lantern_post.png", "stone_lantern.png", "wooden_bench.png", "lotus_boat.png"):
+    for pname in ("torii_gate.png", "sakura_tree.png", "donation_box.png", "shrine_water_basin.png", "ema_wish_rack.png", "paper_lantern_post.png", "stone_lantern.png", "wooden_bench.png", "lotus_boat.png"):
         p = SPRITES / "touhou" / "props" / pname
         if p.exists():
             spawn_entries.append((f"touhou/props/{p.name}", p))

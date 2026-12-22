@@ -27,6 +27,8 @@ export interface IndoorNpc {
   id: number;
   def: InteriorNpcDef;
   roomId: string;
+  /** Off duty: out on campus instead (see presence.ts). */
+  absent: boolean;
   name: string;
   skinIdx: number;
   x: number;
@@ -101,6 +103,7 @@ export class IndoorNpcSystem {
           id,
           def,
           roomId: room.roomId,
+          absent: false,
           name: def.name,
           skinIdx: skinIndexOf(def.sprite),
           x: post.x,
@@ -136,6 +139,26 @@ export class IndoorNpcSystem {
     }
   }
 
+  /** Go off duty or come back to the post. The caller removes the entity from view and checks nobody is in the room. */
+  setAbsent(npc: IndoorNpc, absent: boolean, hooks: IndoorNpcHooks, now: number): void {
+    if (npc.absent === absent) return;
+    npc.absent = absent;
+    const grid = hooks.gridFor(npc.roomId);
+    grid.release(npc.cellX, npc.cellY, npc.id);
+    npc.moving = false;
+    npc.talkWithId = 0;
+    npc.talkUntil = 0;
+    if (absent) return;
+    const post = grid.claim(npc.def.x, npc.def.y, npc.id) ? { x: npc.def.x, y: npc.def.y } : (grid.findNearestWalkable(npc.def.x, npc.def.y, 6, npc.id) ?? npc.def);
+    grid.claim(post.x, post.y, npc.id);
+    npc.x = npc.fromX = npc.toX = npc.cellX = post.x;
+    npc.y = npc.fromY = npc.toY = npc.cellY = post.y;
+    npc.routeIdx = Math.max(0, npc.route.length - 1);
+    npc.dir = npc.homeDir;
+    npc.waitUntil = now + 2_000;
+    hooks.sync(npc, this.flagsOf(npc));
+  }
+
   /** Expand authored waypoints into a closed tile loop starting at `post`. */
   private expandPatrol(grid: TownGrid, post: Vec2, waypoints: Vec2[]): { route: Vec2[]; waypointAt: Set<number> } {
     const route: Vec2[] = [];
@@ -168,7 +191,7 @@ export class IndoorNpcSystem {
   /** Start/stop a conversation. Returns false if the NPC does not exist. */
   setPlayerTalk(npcId: number, playerId: number, playerX: number, playerY: number, active: boolean, now: number, hooks: IndoorNpcHooks): boolean {
     const npc = this.npcs.get(npcId);
-    if (!npc) return false;
+    if (!npc || npc.absent) return false;
     if (active) {
       npc.talkWithId = playerId;
       npc.talkUntil = now + TALK_TIMEOUT_MS;
@@ -222,6 +245,7 @@ export class IndoorNpcSystem {
   tick(dt: number, now: number, hooks: IndoorNpcHooks): void {
     for (let i = 0; i < this.list.length; i++) {
       const npc = this.list[i];
+      if (npc.absent) continue;
       let changed = false;
 
       if (npc.talkWithId !== 0) {

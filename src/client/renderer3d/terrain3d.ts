@@ -1,5 +1,7 @@
 import * as THREE from "three";
 import type { TileMapData } from "../../shared/tiles";
+import { EDGE_TILES, treetopSprite } from "../ground_art";
+import { MIST_BANDS, mistSprite, mistX } from "../lake_mist";
 import type { TileMapRenderer } from "../tilemap";
 import type { IncidentWeather } from "../weather";
 import { BRIDGE_Y, GROUND_Y, tileToWorldX, tileToWorldZ, WATER_Y } from "./coords";
@@ -69,13 +71,22 @@ const WATER_FRAG = /* glsl */ `
   }
 `;
 
+/** The baked ground reaches this colour at the map edge, so the land beyond continues it. */
+const MIST = 0xe2ebec;
+const FOREST_RINGS = 14;
+
+/** Tile code by column and row from the north-west corner. */
+function getOutsideCode(data: TileMapData, gx: number, gz: number): string {
+  return getCode(data, gx, data.height - 1 - gz);
+}
+
 function isWaterOrBridge(code: string): boolean {
   return code === "W" || code === "B" || code === "R";
 }
 
 function getCode(data: TileMapData, lx: number, ly: number): string {
-  if (lx < 0 || ly < 0 || lx >= data.width || ly >= data.height) return "W";
-  return data.rows[ly]?.[lx] ?? "W";
+  if (lx < 0 || ly < 0 || lx >= data.width || ly >= data.height) return "N";
+  return data.rows[ly]?.[lx] ?? "N";
 }
 
 /**
@@ -83,7 +94,7 @@ function getCode(data: TileMapData, lx: number, ly: number): string {
  *  - Crisp baked 16-bit terrain texture mapped onto 3D ground tiles
  *  - Vertical stone embankment quay walls dropping into sunken Misty Lake
  *  - Elevated 3D Vermilion Shrine Bridges with crimson rails, golden finials & pilings
- *  - Animated shader Misty Lake water plane & surrounding Gensokyo mountain horizon
+ *  - Animated shader Misty Lake water plane, and the misty forest that hides the campus from outside
  */
 export class Terrain3DLayer {
   readonly group = new THREE.Group();
@@ -106,10 +117,17 @@ export class Terrain3DLayer {
   private tmpWaterB = new THREE.Color();
   private tmpWaterC = new THREE.Color();
 
-  private ownedGeos: THREE.BufferGeometry[] = [];
-  private ownedMats: THREE.Material[] = [];
+  private horizonInst: THREE.InstancedMesh | null = null;
+  private horizonTex: THREE.Texture | null = null;
+  private treeYaw = { value: 0 };
+  private horizonGeos: THREE.BufferGeometry[] = [];
+  private horizonMats: THREE.Material[] = [];
   private railGeos: THREE.BufferGeometry[] = [];
   private railMats: THREE.Material[] = [];
+  private readonly mistTex: THREE.CanvasTexture;
+  private readonly mistMat: THREE.MeshBasicMaterial;
+  private readonly mistInst: THREE.InstancedMesh;
+  private readonly mistDummy = new THREE.Object3D();
 
   constructor() {
     this.group.name = "Terrain3D";
@@ -137,7 +155,7 @@ export class Terrain3DLayer {
         uFogDensity: { value: 0.0085 },
       },
     });
-    const waterGeo = new THREE.PlaneGeometry(420, 420);
+    const waterGeo = new THREE.PlaneGeometry(1, 1);
     waterGeo.rotateX(-Math.PI / 2);
     this.waterMesh = new THREE.Mesh(waterGeo, this.waterMat);
     this.waterMesh.position.set(0, WATER_Y, 0);
@@ -146,71 +164,137 @@ export class Terrain3DLayer {
     this.group.add(this.railGroup);
     this.group.add(this.horizonGroup);
 
-    this.buildHorizonMountains();
+    this.mistTex = new THREE.CanvasTexture(mistSprite());
+    this.mistTex.colorSpace = THREE.SRGBColorSpace;
+    this.mistTex.magFilter = THREE.NearestFilter;
+    this.mistMat = new THREE.MeshBasicMaterial({ map: this.mistTex, transparent: true, depthWrite: false, side: THREE.DoubleSide });
+    this.mistInst = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), this.mistMat, MIST_BANDS.length);
+    this.mistInst.frustumCulled = false;
+    this.mistInst.renderOrder = 6;
+    this.group.add(this.mistInst);
+
   }
 
-  private buildHorizonMountains(): void {
-    // Merge all 23 distant Gensokyo mountain peaks & snow caps into ONE single vertex-colored mesh (-22 draw calls!)
-    const peaks: Array<[number, number, number, number, boolean]> = [
-      // North-East: Youkai Mountain range
-      [48, -54, 28, 22, true],
-      [66, -42, 24, 18, true],
-      [26, -60, 26, 17, false],
-      // North: Boundary mist peaks
-      [0, -64, 30, 16, false],
-      [-26, -62, 28, 18, true],
-      // North-West: Scarlet Mountain backdrop
-      [-58, -50, 28, 21, true],
-      [-70, -24, 24, 15, false],
-      // West: Forest of Magic hills
-      [-72, 6, 26, 12, false],
-      [-64, 34, 24, 11, false],
-      // South-East: Bamboo Hills behind Eientei
-      [68, 26, 26, 13, false],
-      [54, 54, 24, 12, false],
-      // South: Distant hills past Human Village
-      [14, 62, 28, 11, false],
-      [-28, 60, 26, 12, false],
-      // Fill NE/NW scenic horizon gaps with gentle forested ridges
-      [38, -56, 26, 13, false],
-      [74, -10, 26, 14, false],
-      [-42, -56, 26, 14, false],
-      [-48, 52, 24, 11, false],
-      [38, 58, 25, 11, false],
-    ];
+  /** The same bands as the 2D lake, standing up to face the camera and lying a little back. */
+  private updateMist(tSec: number, camYaw: number, amount: number, tint: THREE.Color): void {
+    this.mistMat.opacity = 0.8 * amount;
+    this.mistMat.color.setHex(0xffffff).lerp(tint, 0.35);
+    const d = this.mistDummy;
+    for (let i = 0; i < MIST_BANDS.length; i++) {
+      const b = MIST_BANDS[i]!;
+      d.position.set(tileToWorldX(mistX(i, tSec)), WATER_Y + 0.55, tileToWorldZ(b.y));
+      d.rotation.set(-0.5, camYaw, 0, "YXZ");
+      d.scale.set(b.w, b.h, 1);
+      d.updateMatrix();
+      this.mistInst.setMatrixAt(i, d.matrix);
+    }
+    this.mistInst.instanceMatrix.needsUpdate = true;
+  }
+
+  /** Beyond the last tile: pale ground, treetops that fade with distance, and Youkai Mountain to the north-east. */
+  private buildHiddenForest(data: TileMapData): void {
+    const x0 = tileToWorldX(data.origin.x) - 0.5, x1 = x0 + data.width;
+    const z1 = tileToWorldZ(data.origin.y) + 0.5, z0 = z1 - data.height;
+    const far = 170;
+
+    this.waterMesh.scale.set(data.width - EDGE_TILES * 2, 1, data.height - EDGE_TILES * 2);
+    this.waterMesh.position.set((x0 + x1) / 2, WATER_Y, (z0 + z1) / 2);
 
     const parts: THREE.BufferGeometry[] = [];
-    for (const [px, pz, radius, height, snowCap] of peaks) {
-      const rotY = (px * 0.13 + pz * 0.07) % Math.PI;
-      const geo = new THREE.ConeGeometry(radius, height, 6).toNonIndexed();
-      geo.rotateY(rotY);
-      geo.translate(px, WATER_Y + height * 0.48, pz);
-      geo.computeVertexNormals();
-      fillGeometryColor(geo, snowCap ? 0x5c7c92 : 0x4b745d);
+    const slab = (ax: number, bx: number, az: number, bz: number) => {
+      const geo = new THREE.PlaneGeometry(bx - ax, bz - az).toNonIndexed();
+      geo.rotateX(-Math.PI / 2);
+      geo.translate((ax + bx) / 2, GROUND_Y, (az + bz) / 2);
+      fillGeometryColor(geo, MIST);
       parts.push(geo);
-
-      if (snowCap) {
-        const capH = height * 0.34;
-        const capR = radius * 0.35;
-        const capGeo = new THREE.ConeGeometry(capR, capH, 6).toNonIndexed();
-        capGeo.rotateY(rotY);
-        capGeo.translate(px, WATER_Y + height * 0.82, pz);
-        capGeo.computeVertexNormals();
-        fillGeometryColor(capGeo, 0xe6eff5);
-        parts.push(capGeo);
-      }
+    };
+    slab(x0 - far, x1 + far, z0 - far, z0);
+    slab(x0 - far, x1 + far, z1, z1 + far);
+    slab(x0 - far, x0, z0, z1);
+    slab(x1, x1 + far, z0, z1);
+    for (const [px, pz, radius, height] of [[56, -66, 30, 24], [78, -52, 26, 19], [32, -72, 28, 16], [88, -28, 26, 13]] as const) {
+      const geo = new THREE.ConeGeometry(radius, height, 7).toNonIndexed();
+      geo.rotateY(px * 0.13);
+      geo.translate(px, height * 0.46, pz);
+      geo.computeVertexNormals();
+      fillGeometryColor(geo, 0x9db4b8);
+      parts.push(geo);
     }
-
     const merged = mergeBufferGeometries(parts, true, false);
     for (const p of parts) p.dispose();
     if (merged) {
-      const mtnMat = new THREE.MeshLambertMaterial({ vertexColors: true });
-      this.ownedGeos.push(merged);
-      this.ownedMats.push(mtnMat);
-      const mesh = new THREE.Mesh(merged, mtnMat);
+      const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
+      this.horizonGeos.push(merged);
+      this.horizonMats.push(mat);
+      const mesh = new THREE.Mesh(merged, mat);
       freezeStaticTransforms(mesh);
       this.horizonGroup.add(mesh);
     }
+
+    // One instanced canopy; colour carries the distance
+    const trees: Array<{ x: number; z: number; out: number; r: number }> = [];
+    const rand = (a: number, b: number, k: number) => {
+      const v = Math.sin(a * 127.1 + b * 311.7 + k * 74.7) * 43758.5453;
+      return v - Math.floor(v);
+    };
+    for (let gz = -FOREST_RINGS; gz < data.height + FOREST_RINGS; gz++) {
+      for (let gx = -FOREST_RINGS; gx < data.width + FOREST_RINGS; gx++) {
+        const out = -Math.min(gx, gz, data.width - 1 - gx, data.height - 1 - gz);
+        if (out < 1 - EDGE_TILES || getOutsideCode(data, gx, gz) !== "N") continue;
+        if (rand(gx, gz, 1) > (out <= 1 ? 0.95 : 0.8 - out * 0.03)) continue;
+        trees.push({
+          x: x0 + gx + 0.2 + rand(gx, gz, 2) * 0.6,
+          z: z0 + gz + 0.2 + rand(gx, gz, 3) * 0.6,
+          out: out + EDGE_TILES - 1,
+          r: 0.72 + rand(gx, gz, 4) * 0.5,
+        });
+      }
+    }
+    if (trees.length === 0) return;
+    const tex = new THREE.CanvasTexture(treetopSprite());
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.magFilter = tex.minFilter = THREE.NearestFilter;
+    tex.generateMipmaps = false;
+    this.horizonTex = tex;
+    const canopy = new THREE.PlaneGeometry(2.1, 2.1);
+    canopy.translate(0, 1.0, 0);
+    // Lit like the ground they stand on, whichever way they face
+    canopy.setAttribute("normal", new THREE.Float32BufferAttribute([0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0], 3));
+    const mat = new THREE.MeshLambertMaterial({ map: tex, alphaTest: 0.5 });
+    mat.onBeforeCompile = (shader) => {
+      shader.uniforms.uYaw = this.treeYaw;
+      shader.vertexShader = shader.vertexShader
+        .replace("#include <common>", "#include <common>\nuniform float uYaw;")
+        .replace("#include <begin_vertex>", "vec3 transformed = vec3(position.x * cos(uYaw), position.y, -position.x * sin(uYaw));");
+    };
+    const inst = new THREE.InstancedMesh(canopy, mat, trees.length);
+    const dummy = new THREE.Object3D();
+    const near = new THREE.Color(0x5a8a66), mist = new THREE.Color(MIST), c = new THREE.Color();
+    trees.forEach((t, i) => {
+      dummy.position.set(t.x, GROUND_Y - 0.12, t.z);
+      dummy.scale.set(t.r, t.r * (0.95 + (i % 5) * 0.09), t.r);
+      dummy.updateMatrix();
+      inst.setMatrixAt(i, dummy.matrix);
+      inst.setColorAt(i, c.copy(near).lerp(mist, Math.min(0.96, (t.out / (FOREST_RINGS * 0.6)) ** 0.8)));
+    });
+    this.horizonGeos.push(canopy);
+    this.horizonMats.push(mat);
+    this.horizonInst = inst;
+    inst.frustumCulled = false;
+    freezeStaticTransforms(inst);
+    this.horizonGroup.add(inst);
+  }
+
+  private clearHorizon(): void {
+    this.horizonGroup.clear();
+    this.horizonInst?.dispose();
+    this.horizonInst = null;
+    this.horizonTex?.dispose();
+    this.horizonTex = null;
+    for (const g of this.horizonGeos) g.dispose();
+    for (const m of this.horizonMats) m.dispose();
+    this.horizonGeos.length = 0;
+    this.horizonMats.length = 0;
   }
 
   private clearBuilt(): void {
@@ -267,6 +351,8 @@ export class Terrain3DLayer {
     this.builtKey = geomKey;
 
     this.clearBuilt();
+    this.clearHorizon();
+    this.buildHiddenForest(data);
 
     const landPos: number[] = [];
     const landNorm: number[] = [];
@@ -564,7 +650,9 @@ export class Terrain3DLayer {
     }
   }
 
-  update(dt: number, fxNowMs: number, weather: IncidentWeather, fogColor: THREE.Color, fogDensity: number): void {
+  update(dt: number, fxNowMs: number, weather: IncidentWeather, fogColor: THREE.Color, fogDensity: number, camYaw = 0, lakeMist = 0): void {
+    this.updateMist(fxNowMs * 0.001, camYaw, lakeMist, fogColor);
+    this.treeYaw.value = camYaw;
     this.waterMat.uniforms.uTime!.value = fxNowMs * 0.001;
     this.waterMat.uniforms.uFogColor!.value.copy(fogColor);
     this.waterMat.uniforms.uFogDensity!.value = fogDensity;
@@ -605,7 +693,10 @@ export class Terrain3DLayer {
     this.terrainTex.dispose();
     this.waterMesh.geometry.dispose();
     this.waterMat.dispose();
-    for (const g of this.ownedGeos) g.dispose();
-    for (const m of this.ownedMats) m.dispose();
+    this.mistInst.geometry.dispose();
+    this.mistInst.dispose();
+    this.mistMat.dispose();
+    this.mistTex.dispose();
+    this.clearHorizon();
   }
 }

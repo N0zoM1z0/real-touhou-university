@@ -12,6 +12,7 @@
  */
 import type { InteriorDef, InteriorProp } from "../../shared/interiors";
 import type { ArtObject, ArtPack, BakedZone, ViewRect } from "./types";
+import { paintPlanks } from "./floors";
 
 const T = 32;
 
@@ -53,30 +54,9 @@ function hash(x: number, y: number, s = 0): number {
 
 // --- Floor painters ---
 
-function paintPlankFloor(
-  g: CanvasRenderingContext2D,
-  px: number,
-  py: number,
-  gx: number,
-  gy: number,
-  base: string,
-  hi: string,
-  lo: string,
-  seam: string,
-): void {
-  g.fillStyle = base;
-  g.fillRect(px, py, T, T);
-  for (let row = 0; row < 4; row++) {
-    const ry = py + row * 8;
-    const tone = hash(gx, gy * 4 + row, 7);
-    g.fillStyle = tone < 85 ? hi : tone > 175 ? lo : base;
-    g.fillRect(px, ry, T, 7);
-    g.fillStyle = seam;
-    g.fillRect(px, ry + 7, T, 1);
-    const sx = ((gx * 11 + row * 13) & 15) + 7;
-    g.fillRect(px + sx, ry, 1, 7);
-  }
-}
+const SHED = { tones: ["#7d6652", "#6d5846", "#675241", "#5d4a3a"], seam: "#3d3026", grain: "#54432f" };
+const PRESS = { tones: ["#a8784e", "#9d6e46", "#966842", "#845a36"], seam: "#583a22", grain: "#7b5230" };
+const LAB = { tones: ["#6c4832", "#633f2b", "#5c3b28", "#4c3020"], seam: "#2c1a12", grain: "#48301f" };
 
 function paintKappaSlate(g: CanvasRenderingContext2D, px: number, py: number, gx: number, gy: number, metalBay: boolean): void {
   if (metalBay) {
@@ -94,7 +74,7 @@ function paintKappaSlate(g: CanvasRenderingContext2D, px: number, py: number, gx
     g.fillRect(px + 3, py + T - 5, 2, 2);
     g.fillRect(px + T - 5, py + T - 5, 2, 2);
   } else {
-    paintPlankFloor(g, px, py, gx, gy, "#6d5846", "#7d6652", "#5d4a3a", "#3d3026");
+    paintPlanks(g, px, py, gx, gy, SHED);
   }
 }
 
@@ -847,14 +827,14 @@ export function createArtPack(): ArtPack {
             if (ch === "R") {
               paintRunnerCarpet(g, px, py, gx, gy, "#9e262a", "#e6c46a", "#f6efe0");
             } else {
-              paintPlankFloor(g, px, py, gx, gy, "#966842", "#a8784e", "#845a36", "#583a22");
+              paintPlanks(g, px, py, gx, gy, PRESS);
             }
           } else {
             // seven_day_lab
             if (ch === "R") {
               paintRunnerCarpet(g, px, py, gx, gy, "#342254", "#d8b454", "#ffe084");
             } else {
-              paintPlankFloor(g, px, py, gx, gy, "#5c3b28", "#6c4832", "#4c3020", "#2c1a12");
+              paintPlanks(g, px, py, gx, gy, LAB);
             }
           }
           if (ch === "D") {

@@ -9,6 +9,7 @@
  *  - Shared Live Hieda Chronicle / Incident Guestbook (Markdown-enabled)
  *  - Hourai Herbal Tea & Mystia's Grilled Lamprey speed boost
  */
+import { sealLabel } from "./seal";
 import { InteriorDef, InteriorStation, RoomActivityState } from "../shared/interiors";
 import { buzz } from "./haptics";
 import { parseMarkdownLines, renderMarkdownToDom } from "./markdown";
@@ -437,7 +438,7 @@ export class ActivityController {
     }
 
     this.isOpen = true;
-    this.titleEl.textContent = `${station.icon} ${station.label}`;
+    sealLabel(this.titleEl, `${station.icon} ${station.label}`);
     this.modal.classList.add("open");
 
     if (station.kind === "whiteboard" || station.kind === "guestbook") {
@@ -542,7 +543,7 @@ export class ActivityController {
   private showSimpleNotice(title: string, text: string): void {
     this.isOpen = true;
     this.isSimpleCard = true;
-    this.titleEl.textContent = title;
+    sealLabel(this.titleEl, title);
     this.bodyEl.innerHTML = "";
     const p = document.createElement("p");
     p.className = "act-desc";
@@ -558,7 +559,7 @@ export class ActivityController {
 
   private renderJukeboxModal(station: InteriorStation, statusMsg: string): void {
     this.isOpen = true;
-    this.titleEl.textContent = `${station.icon} ${station.label}`;
+    sealLabel(this.titleEl, `${station.icon} ${station.label}`);
     this.bodyEl.innerHTML = "";
 
     const p = document.createElement("p");
@@ -1497,10 +1498,9 @@ export class ActivityController {
       const lit = seals.has(d.id);
       const card = document.createElement("div");
       card.style.cssText =
-        `padding:8px;border-radius:8px;border:1px solid ${lit ? "rgba(192,132,252,0.75)" : "rgba(148,163,184,0.22)"};` +
-        `background:${lit ? "rgba(139,92,246,0.18)" : "rgba(15,23,42,0.45)"};font-size:12px;line-height:1.35`;
-      card.innerHTML = `<div style="font-weight:700;color:${lit ? "#e9d5ff" : "#94a3b8"}">${lit ? "✦" : "○"} [${d.mark}] ${d.name}</div>` +
-        `<div style="opacity:0.78;font-size:11px;margin-top:2px">${lit ? "Seal awakened!" : d.where}</div>`;
+        `padding:8px;border:1px solid ${lit ? "#6b3f8c" : "#c9b48a"};background:${lit ? "#ebdcf0" : "#efe2c4"};line-height:1.35`;
+      card.innerHTML = `<div style="font-weight:700;color:${lit ? "#6b3f8c" : "#6b5a4c"}">${lit ? "✦" : "○"} [${d.mark}] ${d.name}</div>` +
+        `<div style="font-size:14px;margin-top:2px">${lit ? "Seal awakened!" : d.where}</div>`;
       grid.appendChild(card);
     }
 

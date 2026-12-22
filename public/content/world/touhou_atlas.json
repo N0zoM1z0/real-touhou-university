@@ -83,285 +83,273 @@
     160,
     140
   ],
-  "touhou/gap_station.png": [
-    492,
-    338,
-    147,
-    140
-  ],
   "touhou/alice_dollhouse.png": [
-    641,
+    492,
     338,
     137,
     140
   ],
   "touhou/saigyou_gazebo.png": [
-    780,
+    631,
     338,
     132,
     136
   ],
   "touhou/myouren_bell_pavilion.png": [
-    2,
-    486,
+    765,
+    338,
     122,
     132
   ],
   "touhou/dragon_statue.png": [
-    126,
-    486,
+    889,
+    338,
     89,
     132
   ],
   "touhou/phantasm_gate.png": [
-    217,
+    2,
     486,
     124,
     128
   ],
   "touhou/mystia_izakaya.png": [
-    343,
+    128,
     486,
     164,
     123
   ],
   "touhou/kourindou.png": [
-    509,
+    294,
     486,
     164,
     122
   ],
   "touhou/hakurei_onsen.png": [
-    675,
+    460,
     486,
     141,
     121
   ],
   "touhou/sunflower_arbor.png": [
-    818,
+    603,
     486,
     131,
     120
   ],
   "touhou/floating_torii.png": [
-    2,
-    620,
+    736,
+    486,
     120,
     120
   ],
   "touhou/hieda_history_hall.png": [
-    124,
-    620,
+    858,
+    486,
     164,
     119
   ],
+  "touhou/props/bamboo_grove.png": [
+    2,
+    616,
+    112,
+    118
+  ],
   "touhou/palanquin_anchor.png": [
-    290,
-    620,
+    116,
+    616,
     85,
     113
   ],
   "touhou/scarlet_gatehouse.png": [
-    377,
-    620,
+    203,
+    616,
     148,
     111
   ],
   "touhou/props/kappa_cable_tower.png": [
-    527,
-    620,
+    353,
+    616,
     63,
     108
   ],
+  "touhou/gap_station.png": [
+    418,
+    616,
+    128,
+    104
+  ],
   "touhou/props/cedar_tree.png": [
-    592,
-    620,
+    548,
+    616,
     49,
     84
   ],
   "touhou/props/bamboo_cluster.png": [
-    643,
-    620,
+    599,
+    616,
     68,
     82
   ],
   "touhou/props/festival_dango_stall.png": [
-    713,
-    620,
+    669,
+    616,
     70,
     79
   ],
   "touhou/props/kingyo_stall.png": [
-    785,
-    620,
+    741,
+    616,
     73,
     77
   ],
   "touhou/props/outside_vending.png": [
-    860,
-    620,
+    816,
+    616,
     47,
     77
   ],
   "touhou/props/onbashira_pillar.png": [
-    909,
-    620,
+    865,
+    616,
     31,
     76
   ],
   "touhou/props/kappa_catapult.png": [
-    942,
-    620,
+    898,
+    616,
     76,
     75
   ],
   "touhou/props/boat_pier.png": [
     2,
-    742,
+    736,
     68,
     74
   ],
-  "touhou/props/shrine_water_basin.png": [
-    72,
-    742,
-    66,
-    74
-  ],
   "touhou/props/autumn_maple.png": [
-    140,
-    742,
+    72,
+    736,
     68,
     69
   ],
   "touhou/props/fishing_deck.png": [
-    210,
-    742,
+    142,
+    736,
     67,
     67
   ],
-  "touhou/props/ema_wish_rack.png": [
-    279,
-    742,
-    56,
-    66
-  ],
   "touhou/props/kappa_waterwheel.png": [
-    337,
-    742,
+    211,
+    736,
     60,
     64
   ],
   "touhou/props/geyser_vent.png": [
-    399,
-    742,
+    273,
+    736,
     55,
     64
   ],
   "touhou/props/tea_parasol_set.png": [
-    456,
-    742,
+    330,
+    736,
     46,
     64
   ],
   "touhou/props/touhou_bus_stop.png": [
-    504,
-    742,
+    378,
+    736,
     29,
     64
   ],
   "touhou/props/suzunaan_bookstall.png": [
-    535,
-    742,
+    409,
+    736,
     63,
     63
   ],
   "touhou/props/marisa_broom_rack.png": [
-    600,
-    742,
+    474,
+    736,
     56,
     60
   ],
   "touhou/props/witch_cauldron.png": [
-    658,
-    742,
+    532,
+    736,
     55,
     60
   ],
   "touhou/props/terakoya_desk.png": [
-    715,
-    742,
+    589,
+    736,
     51,
     59
   ],
   "touhou/props/yukari_gap_rift.png": [
-    768,
-    742,
+    642,
+    736,
     39,
     56
   ],
   "touhou/props/wooden_signpost.png": [
-    809,
-    742,
+    683,
+    736,
     28,
     56
   ],
   "touhou/props/cirno_ice_sculpture.png": [
-    839,
-    742,
+    713,
+    736,
     39,
     54
   ],
   "touhou/props/flower_sunflower_patch.png": [
-    880,
-    742,
+    754,
+    736,
     52,
     53
   ],
-  "touhou/props/donation_box.png": [
-    934,
-    742,
-    46,
-    53
-  ],
   "touhou/props/autumn_bonfire.png": [
-    2,
-    818,
+    808,
+    736,
     64,
     52
   ],
   "touhou/props/garden_fence.png": [
-    68,
-    818,
+    874,
+    736,
     57,
     52
   ],
   "touhou/props/notice_board.png": [
-    127,
-    818,
+    933,
+    736,
     40,
     52
   ],
   "touhou/props/stone_jizo_statue.png": [
-    169,
-    818,
+    975,
+    736,
     26,
     48
   ],
   "touhou/props/ice_floe.png": [
-    197,
-    818,
+    2,
+    812,
     64,
     45
   ],
   "touhou/props/eientei_mortar.png": [
-    263,
-    818,
+    68,
+    812,
     50,
     40
   ],
   "touhou/props/mushroom_grove.png": [
-    315,
-    818,
+    120,
+    812,
     52,
     36
   ]

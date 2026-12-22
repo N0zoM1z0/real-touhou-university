@@ -1,6 +1,7 @@
 import { appUrl } from "./base";
 import { MarkdownLine, markdownVisibleLength, parseMarkdownLines, renderMarkdownToDom } from "./markdown";
 import { pixelPortrait } from "./portraits";
+import { plain, sealLabel } from "./seal";
 
 export interface DialogueOption {
   prompt: string;
@@ -21,6 +22,8 @@ export interface DialogueJson {
 export class DialogueController {
   isOpen = false;
   activeNpcId = 0;
+  /** An opening line that replaces the usual greeting (somebody meeting their own face). */
+  greetingFor: ((charId: string) => string | null) | null = null;
   /** Extra questions for a character, e.g. about this week's incident. */
   readonly extraOptions: Array<(charId: string) => DialogueOption | null> = [];
 
@@ -30,6 +33,8 @@ export class DialogueController {
 
   private box: HTMLElement;
   private speakerEl: HTMLElement;
+  private postEl: HTMLElement;
+  private liveEl: HTMLElement;
   private portraitEl: HTMLImageElement | null;
   private textEl: HTMLElement;
   private optionsEl: HTMLElement;
@@ -49,6 +54,8 @@ export class DialogueController {
     this.onCloseCb = onClose;
     this.box = document.getElementById("dialogue")!;
     this.speakerEl = document.getElementById("dlg-speaker")!;
+    this.postEl = document.getElementById("dlg-post")!;
+    this.liveEl = document.getElementById("dlg-live")!;
     this.portraitEl = document.getElementById("dlg-portrait") as HTMLImageElement | null;
     this.textEl = document.getElementById("dlg-text")!;
     this.optionsEl = document.getElementById("dlg-options")!;
@@ -109,8 +116,8 @@ export class DialogueController {
     }
     const speaker = data?.speakerName || fallbackName;
     const greetings = data?.greetings?.length ? data.greetings : ["Lovely breeze over Misty Lake today!"];
-    const greet = greetings[Math.floor(Math.random() * greetings.length)];
     const charId = dialogueFile?.replace(/\.json$/, "") ?? "";
+    const greet = this.greetingFor?.(charId) ?? greetings[Math.floor(Math.random() * greetings.length)]!;
     const extra = charId ? this.extraOptions.flatMap((f) => f(charId) ?? []) : [];
     this.open(speaker, greet, [...extra, ...(data?.options ?? [])], npcId, data?.portrait);
     if (!data?.portrait && charId) void this.setPixelPortrait(charId);
@@ -131,12 +138,7 @@ export class DialogueController {
     const count = this.landmarkCounts.get(id) ?? 0;
     const idx = count % facts.length;
     this.landmarkCounts.set(id, count + 1);
-    const step = idx + 1;
-    const isSecretReveal = facts.length >= 3 && idx === facts.length - 1;
-    const label = isSecretReveal
-      ? `${speaker} [${step}/${facts.length}] ✨`
-      : `${speaker} [${step}/${facts.length}]`;
-    this.open(label, facts[idx], options, 0, portrait);
+    this.open(`${speaker}${speaker.includes(" — ") ? " · " : " — "}${idx + 1} of ${facts.length}`, facts[idx], options, 0, portrait);
   }
 
   open(
@@ -152,13 +154,17 @@ export class DialogueController {
     }
     this.isOpen = true;
     this.activeNpcId = npcId;
-    this.speakerEl.textContent = speaker;
+    // "Prof. Reimu Hakurei — Boundary & Incident Studies": the post goes on its own line
+    const [name, ...post] = plain(speaker).split(" — ");
+    this.speakerEl.textContent = name!;
+    this.postEl.textContent = post.join(" — ");
     this.setPortrait(portrait);
     this.options = options;
     this.selectedIdx = 0;
     this.startTyping(text);
     this.renderOptions();
     this.box.classList.add("open");
+    document.body.classList.add("talking");
   }
 
   /** Speak as a character outside a server conversation. */
@@ -176,14 +182,17 @@ export class DialogueController {
     this.typing = false;
     this.setPortrait(undefined);
     this.box.classList.remove("open");
+    document.body.classList.remove("talking");
     if (prevNpc) this.onCloseCb(prevNpc);
   }
 
   tick(now: number): void {
     if (!this.isOpen || !this.typing) return;
-    if (now - this.lastTick < 18) return;
+    // By the clock, not by the frame: a slow device reads at the same pace
+    const chars = Math.floor((now - this.lastTick) / 9);
+    if (chars < 2) return;
     this.lastTick = now;
-    this.shownChars = Math.min(this.fullVisibleLen, this.shownChars + 2);
+    this.shownChars = Math.min(this.fullVisibleLen, this.shownChars + chars);
     renderMarkdownToDom(this.textEl, this.fullLines, this.shownChars);
     if (this.shownChars >= this.fullVisibleLen) {
       this.typing = false;
@@ -243,7 +252,8 @@ export class DialogueController {
   }
 
   private startTyping(text: string): void {
-    this.fullLines = parseMarkdownLines(text);
+    this.fullLines = parseMarkdownLines(plain(text));
+    this.liveEl.textContent = plain(text);
     this.fullVisibleLen = markdownVisibleLength(this.fullLines);
     this.shownChars = 0;
     this.typing = this.fullVisibleLen > 0;
@@ -278,7 +288,11 @@ export class DialogueController {
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "dlg-opt" + (i === this.selectedIdx ? " selected" : "");
-      btn.textContent = `${i + 1}. ${opt.prompt}`;
+      const words = document.createElement("span");
+      sealLabel(words, opt.prompt);
+      const key = document.createElement("kbd");
+      if (i < 9) key.textContent = String(i + 1);
+      btn.append(words, key);
       btn.addEventListener("click", () => {
         this.selectedIdx = i;
         this.choose(i);

@@ -28,6 +28,7 @@ src/
 │   ├── skits.ts                # Two-sided skits keyed by character pair + per-character small talk
 │   ├── incidents.ts            # Weekly mystery generator, suspects and their duel cards
 │   ├── spellcard.ts            # Danmaku Thesis: card format, share-link codec, deterministic simulator, marking
+│   ├── presence.ts             # Duty hours of everybody with an indoor post: one copy of each character at a time
 │   ├── indoorNpc.ts            # Indoor NPC patrol & ambient chat simulation
 │   ├── grid.ts                 # TownGrid walkability, occupancy claims & bounded A* pathfinding
 │   ├── interiors.ts            # 13 interior zone schemas + runtime loader (`registerInteriors`)
@@ -86,6 +87,10 @@ scripts/                        # Offline Python 3 + Pillow generators & QA tool
 ├── generate_batch1_sprites.py  # Generates 14 bespoke 16-bit Touhou scenic landmark sprites
 ├── generate_touhou_interiors.py# Generates public/content/world/interiors.json (13 zones / 11 buildings)
 ├── generate_tileset.py         # Generates public/content/world/tileset.png (512x32, 16 tiles)
+├── derive_walkable.py          # Recomputes walkable.json from tiles + footprints; run after every layout edit
+├── draw_places.py              # Gap Stations and bamboo groves
+├── subset_fonts.py             # Cuts Shippori Mincho down to the characters the game shows
+├── clean_cutouts.py            # Clears matte colour left inside sprite cut-outs; run before pack_atlases.py
 ├── generate_touhou_characters.py / process_touhou_characters.py / regame_char_pipeline.py
 ├── generate_touhou_dialogues.py# Generates 28 character dialogue JSON trees in public/content/dialogues/
 ├── pack_atlases.py             # Packs sprites into two-tier WebP atlases (`spawn_atlas`, `touhou_atlas`)
@@ -125,6 +130,15 @@ tests/
 - Weather mode `clear` means *natural sky*. Use `weather.visualMode()` when you only need day or night, and `weather.natural` to blend palettes.
 - 2D cast shadows are baked silhouettes drawn with one sheared `drawImage` each; add flat or floating sprites to `FLAT_OR_AFLOAT` in `renderer.ts`.
 
+### Residents: One of Each, With Habits
+- Characters with an indoor post exist as two entities (indoor and outdoor), but only one is ever *present*. `presence.ts` holds the hours; `TownRoomEngine.updatePresence` flips both sides in one call, and only while no player can see either. Skip `absent` NPCs in any new loop over `npcSystem.npcs` or `indoorNpcs.list`.
+- `tests/presence.test.ts` runs a whole campus day and fails on a doubled or missing character. A new indoor post needs an entry in `INDOOR_HOURS`. Keine must stay outside until homeroom ends at 10:15.
+- `beat` on a fixed NPC in `config.json` is a list of tiles to potter between (Reimu's sweeping). Vampires (`SUN_SHY` in `npc.ts`) keep to the lakeside by day and never ride by daylight at boot.
+- `src/client/habits.ts` is drawing only, shared by 2D and 3D: roof perches, the parasol, the broom, Meiling's nap. A perched character keeps their tile on the server, so `main.ts` leaves that tile unclaimed and sends clicks on the roof to it.
+- There is no shared pool of chatter. A character says their own lines (`skits.ts`) or nothing. Signs are written in the voice of whoever would have put them up; no brochure copy.
+- `generate_touhou_interiors.py` still reproduces `interiors.json` byte for byte. Change indoor text in both.
+- The dragon statue's eyes follow `weather.dragonEye()`: white clear, blue rain or snow, grey cloud, red incident. In clear weather they are wrong about three days in ten, on purpose.
+
 ### Danmaku Thesis Determinism
 - A link is `#thesis=<card>[.<replay>]`. The replay is only trusted after `runReplay` clears the card in the reader's browser.
 - `SpellSim` must stay bit-for-bit reproducible: 60 Hz steps, the quantized sine table, no `Math.sin`, `Math.atan2` or `Math.random` inside it. Any change to movement, spawning or hit sizes breaks every shared proof, so bump `CARD_VERSION` and keep the old path.
@@ -150,6 +164,15 @@ tests/
 ### World & Road Invariants
 - Every tile across the 3-tile-wide 216-tile Grand Campus Bus Loop must remain dry/paved (`K | H | V | A | B`) and walkable (`#` in `walkable.json`).
 - `Boat` navigation (`isBoatWater` in `src/client/transport.ts`) permits water (`W`), bridge deck (`B`), and bridge rail (`R`) so rowboats pass cleanly under all four campus bridges.
+- **Paper and ink (`public/index.html`):** all panels share the tokens in `:root` and the `.paper` class. No emoji on screen: strings may start with one, and `src/client/seal.ts` turns it into a kanji seal or drops it. Use `sealLabel`/`setValue`, `showNotice`/`showPlace` (`notices.ts`) and `openSheet` (`sheet.ts`) for anything new.
+- **Fonts:** Shippori Mincho (OFL) is cut down to the characters in use. After adding a new kanji or kana, run `scripts/subset_fonts.py`; `tests/ui.test.ts` tells you when.
+- **Places:** sunflowers belong to Yuuka's garden, sakura to the shrine, gazebo and Boundary Hall, maples to the mountain. Bamboo stands two tiles deep along the avenues; keep a rabbit's tile and the trail at y = -21 free. `scripts/draw_places.py` draws the Gap Stations and groves (then run `pack_atlases.py`).
+- **Arrival:** `walkable.json` `spawn` is the foot of the Hakurei approach, and first-time players face north.
+- **Lake mist (`lake_mist.ts`):** one list of bands for both renderers, thickest at first light.
+- **Indoor floors (`interiorart/floors.ts`):** `paintPlanks` for boards, `paintTatamiMat` for staggered 1x2 mats.
+- **Hidden forest (`N`):** the outer two rings of `tiles.json`. Never walkable; everything outside the map counts as `N`. `src/client/ground_art.ts` paints its treetops and mist, `terrain3d.ts` continues it as instanced treetops, and `LocalPlayer.turnAround` walks you back out. Water (`W`) exists only inside the map.
+- **Baked ground (`src/client/ground_art.ts`):** village earth, the borders where one ground creeps over another (`RANK`) and the forest edge are painted once per chunk. Keep per-frame ground work at zero.
+- **Lit windows (`src/client/window_light.ts`):** a new building needs its window boxes listed in `LIT`; both renderers use the same overlay.
 - **Layout Polish Note:** `public/content/world/entities.json` and `public/content/world/walkable.json` include post-generation zero-overlap refinements (relocating benches, lanterns, and trees off bus lanes and neighbor bounding boxes). If you ever re-run `python3 scripts/generate_touhou_world.py`, re-verify zero bench/bus/facade overlaps and run `bun test` before committing.
 
 ---

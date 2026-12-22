@@ -1,16 +1,15 @@
 import { TILE_BY_CODE, TileMapData } from "../shared/tiles";
+import { drawCreep, drawEarth, drawForestEdge } from "./ground_art";
 
 const CHUNK_TILES = 16;
 const MAX_CHUNKS = 64;
 const MAX_REBUILDS_PER_FRAME = 3;
 
 function isRoadCode(c: string): boolean {
-  return c === "A" || c === "H" || c === "V" || c === "X" || c === "Y";
+  return c === "A" || c === "H" || c === "V";
 }
 
-function isGrassCode(c: string): boolean {
-  return c === "G" || c === "F";
-}
+const tileIndex = (code: string): number => (TILE_BY_CODE[code] ?? TILE_BY_CODE.W!).index;
 
 interface ChunkEntry {
   canvas: HTMLCanvasElement;
@@ -73,15 +72,10 @@ export class TileMapRenderer {
     this.rev++;
     const cx0 = Math.round(gx);
     const cy0 = Math.round(gy);
-    // Also invalidate cardinal neighbors so 4-neighbor auto-tile borders update across 16x16 chunk edges
-    const coords = [
-      [cx0, cy0],
-      [cx0 - 1, cy0],
-      [cx0 + 1, cy0],
-      [cx0, cy0 - 1],
-      [cx0, cy0 + 1],
-    ];
-    for (const [tx, ty] of coords) {
+    // Also invalidate the ring around it: borders, rounded corners and treetops reach across chunk edges
+    for (let i = 0; i < 25; i++) {
+      const tx = cx0 + (i % 5) - 2;
+      const ty = cy0 + Math.floor(i / 5) - 2;
       const lx = tx - this.data.origin.x;
       const ly = ty - this.data.origin.y;
       if (lx < 0 || ly < 0 || lx >= this.data.width || ly >= this.data.height) continue;
@@ -106,6 +100,7 @@ export class TileMapRenderer {
     const endX = Math.min(this.data.width, startX + CHUNK_TILES);
     const endPy = Math.min(this.data.height, startPy + CHUNK_TILES);
     const hasAtlas = this.tileset.complete && this.tileset.naturalWidth > 0;
+    const at = (x: number, y: number) => this.data.rows[y]?.[x] ?? "N";
 
     for (let py = startPy; py < endPy; py++) {
       const ly = this.data.height - 1 - py;
@@ -133,8 +128,9 @@ export class TileMapRenderer {
           ctx.fillStyle = def.color;
           ctx.fillRect(dx, dy, ts, ts);
         }
+        if (code === "K") drawEarth(ctx, dx, dy, lx, py);
 
-        // Deterministic (lx, ly) micro-variants break up repetition on 1,515 grass & 1,202 brick tiles (0 runtime cost!)
+        // Deterministic (lx, ly) micro-variants break up repetition on the grass (0 runtime cost!)
         const h = ((lx * 374761393 + ly * 668265263) ^ (lx * 1274126177)) >>> 0;
         if (code === "G") {
           const v = h & 15;
@@ -161,22 +157,20 @@ export class TileMapRenderer {
             ctx.fillStyle = "rgba(45, 90, 35, 0.08)";
             ctx.fillRect(dx + 3 + ((h >> 6) % 12), dy + 4 + ((h >> 11) % 12), 10, 6);
           }
-        } else if (code === "K") {
-          const v = h & 7;
-          if (v === 0 || v === 1) {
-            // Weathered Gensokyo stone-slate tone accent
-            const bx = (h >> 4) % 3;
-            const by = (h >> 7) % 4;
-            ctx.fillStyle = v === 0 ? "rgba(130, 58, 42, 0.22)" : "rgba(218, 152, 118, 0.16)";
-            ctx.fillRect(dx + bx * 10 + 1, dy + by * 8 + 1, 9, 6);
-          }
         }
 
-        // Automatic 4-neighbor pixel-art edge transitions (curbs, grass borders, plaza trim, water shadow)
-        const nCode = this.data.rows[ly + 1]?.[lx] ?? "W";
-        const sCode = this.data.rows[ly - 1]?.[lx] ?? "W";
+        // Automatic 4-neighbor pixel-art edge transitions (curbs, plaza trim, water shadow)
+        const nCode = this.data.rows[ly + 1]?.[lx] ?? "N";
+        const sCode = this.data.rows[ly - 1]?.[lx] ?? "N";
         const wCode = row[lx - 1] ?? "W";
         const eCode = row[lx + 1] ?? "W";
+
+        // Avenues wider than one tile are one surface: cover the kerb drawn into the tile where two lanes meet
+        if (hasAtlas && code === "V") {
+          const sx = def.index * ts;
+          if (wCode === "V") ctx.drawImage(this.tileset, sx + 5, 0, 5, ts, dx, dy, 5, ts);
+          if (eCode === "V") ctx.drawImage(this.tileset, sx + ts - 10, 0, 5, ts, dx + ts - 5, dy, 5, ts);
+        }
 
         if (isRoadCode(code)) {
           // Crisp granite curb + dark gutter where asphalt meets non-road
@@ -196,21 +190,6 @@ export class TileMapRenderer {
             ctx.fillStyle = "#5c6066"; ctx.fillRect(dx + ts - 3, dy, 1, ts);
             ctx.fillStyle = "#cfc7b8"; ctx.fillRect(dx + ts - 2, dy, 2, ts);
           }
-        } else if (isGrassCode(code)) {
-          // Soft tufted border where lawn meets brick, stone plaza, or gravel path
-          if (!isGrassCode(nCode)) {
-            ctx.fillStyle = "#589140"; ctx.fillRect(dx, dy, ts, 2);
-            ctx.fillStyle = "#94d474"; ctx.fillRect(dx, dy + 2, ts, 1);
-          }
-          if (!isGrassCode(sCode)) {
-            ctx.fillStyle = "#589140"; ctx.fillRect(dx, dy + ts - 2, ts, 2);
-          }
-          if (!isGrassCode(wCode)) {
-            ctx.fillStyle = "#589140"; ctx.fillRect(dx, dy, 2, ts);
-          }
-          if (!isGrassCode(eCode)) {
-            ctx.fillStyle = "#589140"; ctx.fillRect(dx + ts - 2, dy, 2, ts);
-          }
         } else if (code === "Q") {
           // Limestone plaza border trim against brick/grass
           ctx.fillStyle = "#a89d8b";
@@ -228,8 +207,10 @@ export class TileMapRenderer {
             ctx.fillStyle = "rgba(216, 240, 255, 0.45)"; ctx.fillRect(dx + 2, dy + ts - 2, ts - 4, 1);
           }
         }
+        if (hasAtlas) drawCreep(ctx, this.tileset, tileIndex, at, lx, ly, py, dx, dy);
       }
     }
+    drawForestEdge(ctx, startX, startPy, CHUNK_TILES, this.data.width, this.data.height, at);
     entry.dirty = false;
     entry.rendered = true;
   }

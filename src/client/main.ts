@@ -1,3 +1,5 @@
+import { clickThroughPerch, perchOf } from "./habits";
+import { lookalikeLine } from "./lookalike";
 import { TownGrid, Vec2, WorldData } from "../shared/grid";
 import {
   allInteriorDoors,
@@ -16,7 +18,7 @@ import {
   RoomActivityState,
 } from "../shared/interiors";
 import { Dir, vecToDir, VehicleKind } from "../shared/protocol";
-import { TileMapData } from "../shared/tiles";
+import { getTileCode, type TileMapData } from "../shared/tiles";
 import type { ActivityController } from "./activities";
 import type { ThesisOffice } from "./thesis";
 import type { IncidentDesk } from "./incident";
@@ -50,7 +52,10 @@ import { WeatherController } from "./weather";
 import { SpellFireworksController } from "./spell_fx";
 import { BunbunmaruCameraController } from "./camera_mode";
 import { FishingController, GENSOKYO_CATCHES } from "./fishing";
+import { showNotice, showPlace } from "./notices";
 import { PassportController } from "./passport";
+import { setValue } from "./seal";
+import { closeSheet, isSheetOpen } from "./sheet";
 import { AmbientCrittersController } from "./critters";
 
 function loadImage(src: string): Promise<HTMLImageElement> {
@@ -290,6 +295,8 @@ async function boot(): Promise<void> {
     if (!skins.some((s) => s.sprite === fn.sprite)) skins.push({ id: fn.id, name: fn.name, sprite: fn.sprite });
   }
 
+  const spriteOfSkin = (i: number): string => skins[i]?.sprite ?? "";
+
   const hash = new URLSearchParams(location.hash.replace(/^#/, ""));
   let myName = hash.get("name") || safeLocalGet("regame.name");
   let mySkinIdx = hash.has("skin") ? Number(hash.get("skin")) : Number(safeLocalGet("regame.skin") || "-1");
@@ -348,7 +355,7 @@ async function boot(): Promise<void> {
   let activeRoomState: RoomActivityState | null = null;
   let hasSavedSpawn = false;
   let initialSpawn: Vec2 = grid.randomWalkableNear(walkableData.spawn.x, walkableData.spawn.y, 4);
-  let initialDir: Dir = Dir.Down;
+  let initialDir: Dir = Dir.Up; // A first arrival faces the shrine, up the approach
   let returnOutdoorPos: Vec2 = { x: initialSpawn.x, y: initialSpawn.y };
 
   if (savedState && typeof savedState === "object") {
@@ -399,6 +406,14 @@ async function boot(): Promise<void> {
   const basePlayerSpeed = config.tuning?.playerSpeed ?? 4.2;
   const player = new LocalPlayer(initialSpawn, basePlayerSpeed);
   player.dir = initialDir;
+  let turnedToastAt = -Infinity;
+  player.isHiddenForest = (x, y) => !activeInterior && tilemap !== null && getTileCode(tilemap.getData(), x, y) === "N";
+  player.onTurnedAround = () => {
+    const at = performance.now();
+    if (at - turnedToastAt < 6000) return;
+    turnedToastAt = at;
+    showSysToast("🌫 You were sure you were walking away.", 2800);
+  };
 
   const canvas = document.getElementById("game") as HTMLCanvasElement;
   const renderer = new CampusRendererHost(canvas, (activeInteriorGrid ?? grid).tileToPixel(player.x, player.y));
@@ -549,12 +564,10 @@ async function boot(): Promise<void> {
     }
   }
 
-  const districtEl = document.getElementById("district-banner");
   let lastDistrict = "";
   let lastDistrictInteriorId = "";
   let lastDistrictTx = NaN;
   let lastDistrictTy = NaN;
-  let districtHideAt = 0;
   let lastPromptScanAt = 0;
 
   const transport = new TransportController({
@@ -564,20 +577,11 @@ async function boot(): Promise<void> {
       player.pending = null;
       net.sendTransport(mode, x, y);
       persistPlayerState(true);
-      if (summary && districtEl) {
-        districtEl.textContent = summary;
-        districtEl.classList.add("show");
-        districtHideAt = performance.now() + 3200;
-      }
+      if (summary) showNotice(summary, 3200);
       if (mode === "catapult" && summary) passport.award("catapult_ace");
       else if (mode === "gap") passport.award("gap_traveler");
     },
-    onToast: (text) => {
-      if (!districtEl) return;
-      districtEl.textContent = text;
-      districtEl.classList.add("show");
-      districtHideAt = performance.now() + 2400;
-    },
+    onToast: (text) => showNotice(text, 2400),
     onBoatFish: () => {
       if (!activeInterior && !isBatch3ModalOpen()) {
         fishing.open("Misty Lake Lotus Rowboat");
@@ -595,27 +599,13 @@ async function boot(): Promise<void> {
       player.pending = null;
       net.sendTransport("bus", x, y);
       persistPlayerState(true);
-      if (summary && districtEl) {
-        districtEl.textContent = summary;
-        districtEl.classList.add("show");
-        districtHideAt = performance.now() + 3000;
-      }
+      if (summary) showNotice(summary, 3000);
     },
-    onToast: (text) => {
-      if (!districtEl) return;
-      districtEl.textContent = text;
-      districtEl.classList.add("show");
-      districtHideAt = performance.now() + 2400;
-    },
+    onToast: (text) => showNotice(text, 2400),
   });
 
   const easterEggs = new EasterEggController({
-    onToast: (text, durationMs = 3000) => {
-      if (!districtEl) return;
-      districtEl.textContent = text;
-      districtEl.classList.add("show");
-      districtHideAt = performance.now() + durationMs;
-    },
+    onToast: (text, durationMs = 3000) => showNotice(text, durationMs),
     onBubble: (text) => {
       player.chatText = text;
       player.chatUntil = performance.now() + 4800;
@@ -635,12 +625,7 @@ async function boot(): Promise<void> {
   });
 
   // --- Batch 3 Signature Touhou Gameplay Systems ---
-  const showSysToast = (text: string, durationMs = 3000) => {
-    if (!districtEl) return;
-    districtEl.textContent = text;
-    districtEl.classList.add("show");
-    districtHideAt = performance.now() + durationMs;
-  };
+  const showSysToast = (text: string, durationMs = 3000) => showNotice(text, durationMs);
   renderer.setCallbacks({ onToast: showSysToast });
   const weather = new WeatherController();
   const spellFx = new SpellFireworksController();
@@ -670,10 +655,7 @@ async function boot(): Promise<void> {
   });
   const openTimetable = () => {
     if (isAnyUiBusy() || transport.isActive() || busSystem.isRiding()) return;
-    const t = campusLife.timetable();
-    dialogue.open(t.speaker, t.text, [
-      { prompt: "📜 Danmaku Thesis Office", answer: "", onSelect: () => { dialogue.close(); void openThesis(); } },
-    ]);
+    campusLife.openTimetable(() => void openThesis());
   };
   document.getElementById("clock-pill")?.addEventListener("click", openTimetable);
   document.getElementById("timetable-btn")?.addEventListener("click", openTimetable);
@@ -685,16 +667,13 @@ async function boot(): Promise<void> {
   const passportBtn = document.getElementById("passport-btn");
 
   const syncWeatherBtn = () => {
-    if (weatherBtn) weatherBtn.textContent = weather.getMeta().shortLabel;
+    setValue(weatherBtn, weather.getMeta().shortLabel);
   };
   const syncSpellBtn = () => {
-    if (spellBtn) {
-      const st = spellFx.getStyle();
-      spellBtn.textContent = `${st.icon} ${st.shortName} (G)`;
-    }
+    setValue(spellBtn, spellFx.getStyle().shortName);
   };
   const syncPassportBtn = () => {
-    if (passportBtn) passportBtn.textContent = `🎴 Stamps ${passport.getCount()}/${passport.getTotal()}`;
+    setValue(passportBtn, `${passport.getCount()}/${passport.getTotal()}`);
   };
 
   const passport = new PassportController({
@@ -829,10 +808,10 @@ async function boot(): Promise<void> {
     },
   });
 
-  const isBatch3ModalOpen = () => fishing.isOpen() || passport.isOpen() || cameraMode.isOpen();
+  const isBatch3ModalOpen = () => fishing.isOpen() || isSheetOpen() || cameraMode.isOpen();
   const closeBatch3Modals = () => {
     fishing.close();
-    passport.close();
+    closeSheet();
     cameraMode.close();
   };
 
@@ -1101,6 +1080,7 @@ async function boot(): Promise<void> {
   }
 
   const dialogue = new DialogueController((npcId) => net.sendTalk(npcId, false));
+  dialogue.greetingFor = (id) => lookalikeLine(id, skins[mySkinIdx]?.id ?? "");
 
   function ensureActivities(): Promise<ActivityController> {
     if (activities) return Promise.resolve(activities);
@@ -1655,12 +1635,7 @@ async function boot(): Promise<void> {
       player.chatUntil = performance.now() + 4800;
       net.sendChat(text);
     };
-    const showBannerToast = (text: string, durationMs = 2800) => {
-      if (!districtEl) return;
-      districtEl.textContent = text;
-      districtEl.classList.add("show");
-      districtHideAt = performance.now() + durationMs;
-    };
+    const showBannerToast = (text: string, durationMs = 2800) => showNotice(text, durationMs);
     const grantOutdoorBoost = (durationMs: number, label: string) => {
       boostUntil = performance.now() + durationMs;
       boostLabel = label;
@@ -1683,7 +1658,7 @@ async function boot(): Promise<void> {
           {
             prompt: mySitting && seatedEntityId === target.entity.id
               ? "🚶 Step out of the Hot Spring"
-              : "♨ Hop in & Soak (Onsen Glow Speed Boost!)",
+              : "♨ Get in",
             answer: "",
             onSelect: () => {
               if (mySitting && seatedEntityId === target.entity.id) {
@@ -1694,7 +1669,7 @@ async function boot(): Promise<void> {
               playSfx("splash");
               grantOutdoorBoost(35000, "♨ Onsen Glow");
               sayOutdoorBubble("♨ Aah~ Warm Gensokyo spring water!");
-              showBannerToast("♨ Soaking at Hakurei Onsen! (Speed Boost active • WASD/E to step out)", 3200);
+              showBannerToast("♨ Hakurei Onsen. WASD or E to get out.", 3200);
             },
           },
           {
@@ -1744,7 +1719,7 @@ async function boot(): Promise<void> {
             },
           },
           {
-            prompt: "🌻 Water the Sunflowers (Sunlit Grace Speed Boost!)",
+            prompt: "🌻 Water the sunflowers",
             answer: "",
             onSelect: () => {
               playSfx("splash");
@@ -1878,13 +1853,13 @@ async function boot(): Promise<void> {
         "Sweet roasted aroma drifts through the crimson maple leaves. Foil-wrapped yaki-imo glow warmly in the embers!",
         [
           {
-            prompt: "🍠 Enjoy a Steaming Yaki-Imo (Autumn Warmth Speed Boost!)",
+            prompt: "🍠 Take a sweet potato",
             answer: "",
             onSelect: () => {
               playSfx("chat");
               grantOutdoorBoost(30000, "🍠 Autumn Warmth");
               sayOutdoorBubble("🍠 Hot roasted sweet potato — hofuhofu!");
-              showBannerToast("🍠 Minoriko Aki waves! (Autumn Harvest Speed Boost active!)", 3000);
+              showBannerToast("🍠 Too hot to hold, and gone in four bites.", 3000);
             },
           },
           {
@@ -1915,10 +1890,10 @@ async function boot(): Promise<void> {
             onSelect: () => {
               playSfx("gap");
               const outcomes = [
-                { boost: true, msg: "✨ Sparkling Starlight Brew! (Arcane Speed Boost active!)", bub: "✨ Starlight sparkles everywhere, ze!" },
+                { boost: true, msg: "✨ It tastes like a clear night. Your feet feel light.", bub: "✨ Starlight sparkles everywhere, ze!" },
                 { boost: false, msg: "🍄 Poof! Mild eyebrow levitation — Eientei Complaint #MED-05!", bub: "🍄 Whoa, my eyebrows floated?!" },
                 { boost: false, msg: "🌈 Violet mushroom confetti bursts safely over the glade!", bub: "🌈 Glowing Forest of Magic sparks!" },
-                { boost: true, msg: "⚡ Marisa's Turbo Broom Polish! (Arcane Speed Boost active!)", bub: "⚡ Smells like ozone & starlight!" },
+                { boost: true, msg: "⚡ That was broom polish. Your feet feel light.", bub: "⚡ Smells like ozone & starlight!" },
               ];
               const o = outcomes[Math.floor(Math.random() * outcomes.length)]!;
               if (o.boost) grantOutdoorBoost(25000, "🧪 Arcane Pep");
@@ -1945,10 +1920,10 @@ async function boot(): Promise<void> {
         "Retro Japanese beverage machine that drifted clean through the Hakurei Barrier.",
       ];
       const drinks = [
-        { label: "🧊 Cirno's 9% Frozen Ramune (30s Crisp Speed Boost)", boost: "🧊 9% Ramune", dur: 30000, bub: "🧊 Brain-freeze refreshing! (9/9)" },
-        { label: "🍵 Hourai Moonlit Cold Brew (35s Lunar Speed Boost)", boost: "🍵 Hourai Brew", dur: 35000, bub: "🍵 Smooth lunar cold brew~" },
-        { label: "🥒 Nitori's Kappa Cucumber Soda (30s Hydro Speed Boost)", boost: "🥒 Kappa Soda", dur: 30000, bub: "🥒 Crisp cucumber fizz!" },
-        { label: "🫖 Scarlet Mansion Iced Darjeeling (30s Tea Speed Boost)", boost: "🫖 Darjeeling", dur: 30000, bub: "🫖 Sakuya-grade iced tea~" },
+        { label: "🧊 Cirno's Frozen Ramune", boost: "🧊 9% Ramune", dur: 30000, bub: "🧊 Brain-freeze refreshing! (9/9)" },
+        { label: "🍵 Hourai Cold Brew", boost: "🍵 Hourai Brew", dur: 35000, bub: "🍵 Smooth lunar cold brew~" },
+        { label: "🥒 Kappa Cucumber Soda", boost: "🥒 Kappa Soda", dur: 30000, bub: "🥒 Crisp cucumber fizz!" },
+        { label: "🫖 Scarlet Iced Darjeeling", boost: "🫖 Darjeeling", dur: 30000, bub: "🫖 Sakuya-grade iced tea~" },
       ];
       const dispense = (d: (typeof drinks)[number]) => {
         playSfx("cablecar");
@@ -2205,7 +2180,6 @@ async function boot(): Promise<void> {
     getName: () => myName,
     getSkinIdx: () => mySkinIdx,
     getSkinName: (i) => config.playableSkins[i]?.name ?? "Default",
-    skinCount: () => config.playableSkins.length,
     onNameChange: (name) => {
       myName = name;
       safeLocalSet("regame.name", name);
@@ -2329,8 +2303,8 @@ async function boot(): Promise<void> {
           renderer.snapCamera(px.x, px.y);
         }
         hasConnectedOnce = true;
-        hud.nameBtn.textContent = spectating ? "Spectating" : `Name: ${myName}`;
-        hud.skinBtn.textContent = `Char: ${skins[mySkinIdx]?.name ?? "Reimu"}`;
+        setValue(hud.nameBtn, spectating ? "Spectating" : myName);
+        setValue(hud.skinBtn, skins[mySkinIdx]?.name ?? "Reimu");
       },
       onStatus: (c, h, r, n) => hud.setStatus(c, h, r, n),
       getViewTiles: () => renderer.viewTiles(grid.tileSize),
@@ -2884,7 +2858,8 @@ async function boot(): Promise<void> {
       player.handleTileClick(clickedTile, curGrid, net.myId, net.npcs, interiorEntities(activeInterior), interactWith);
       return;
     }
-    player.handleTileClick(clickedTile, grid, net.myId, net.npcs, interactables, interactWith);
+    const target = renderer.is3DActive() ? clickedTile : clickThroughPerch(clickedTile, net.npcs.values(), spriteOfSkin);
+    player.handleTileClick(target, grid, net.myId, net.npcs, interactables, interactWith);
   };
   canvas.addEventListener("pointerup", finishEditorOrClick);
   const onCanvasPointerCancel = () => {
@@ -3037,38 +3012,27 @@ async function boot(): Promise<void> {
       }
     }
 
-    if (districtEl) {
-      if (activeInterior) {
-        if (activeInterior.id !== lastDistrictInteriorId) {
-          lastDistrictInteriorId = activeInterior.id;
-          const dist = `${activeInterior.title} • ${activeInterior.subtitle}`;
-          lastDistrict = dist;
-          lastDistrictTx = NaN;
-          lastDistrictTy = NaN;
-          districtEl.textContent = dist;
-          districtEl.classList.add("show");
-          districtHideAt = now + 3400;
-        }
-      } else {
-        lastDistrictInteriorId = "";
-        const tx = Math.round(player.x);
-        const ty = Math.round(player.y);
-        if (tx !== lastDistrictTx || ty !== lastDistrictTy) {
-          lastDistrictTx = tx;
-          lastDistrictTy = ty;
-          const dist = detectDistrict(tx, ty);
-          if (dist !== lastDistrict) {
-            lastDistrict = dist;
-            districtEl.textContent = dist;
-            districtEl.classList.add("show");
-            districtHideAt = now + 2400;
-          }
-          passport.recordDistrict(dist);
-        }
+    if (activeInterior) {
+      if (activeInterior.id !== lastDistrictInteriorId) {
+        lastDistrictInteriorId = activeInterior.id;
+        lastDistrict = activeInterior.id;
+        lastDistrictTx = NaN;
+        lastDistrictTy = NaN;
+        showPlace(activeInterior.title, activeInterior.subtitle, 3400);
       }
-      if (districtHideAt > 0 && now >= districtHideAt) {
-        districtHideAt = 0;
-        districtEl.classList.remove("show");
+    } else {
+      lastDistrictInteriorId = "";
+      const tx = Math.round(player.x);
+      const ty = Math.round(player.y);
+      if (tx !== lastDistrictTx || ty !== lastDistrictTy) {
+        lastDistrictTx = tx;
+        lastDistrictTy = ty;
+        const dist = detectDistrict(tx, ty);
+        if (dist !== lastDistrict) {
+          lastDistrict = dist;
+          showPlace(dist);
+        }
+        passport.recordDistrict(dist);
       }
     }
 
@@ -3126,7 +3090,7 @@ async function boot(): Promise<void> {
 
     const campusClockSec = net.getBusClockSec(now);
     if (net.myId) campusLife.tick(campusClockSec, bootStage !== "shown");
-    weather.setCampusMinute(campusLife.minute);
+    weather.setCampusMinute(campusLife.minute, campusLife.day);
     unnoticed.tick(dt, net.entities.values(), player.x, player.y, player.dir, cameraMode.isOpen());
     if (net.myId && !activeInterior && !dialogue.isOpen && !transport.isActive() && !busSystem.isRiding()) {
       const keine = keineNpc();
@@ -3163,7 +3127,7 @@ async function boot(): Promise<void> {
       if (player.hasActiveMotion()) {
         curGrid.clearOccupants();
         for (const e of net.entities.values()) {
-          if (e.sitting) continue;
+          if (e.sitting || (!activeInterior && perchOf(spriteOfSkin(e.skinIdx), e.isNpc, e.moving))) continue;
           const dx = e.tx - player.x;
           const dy = e.ty - player.y;
           if (dx * dx + dy * dy <= 576) {
@@ -3235,7 +3199,7 @@ async function boot(): Promise<void> {
         } else if (mySitting) {
           nearbyStation = null;
           player.nearbyTarget = null;
-          hud.setTalkPrompt("Stand Up 🪑 (E / WASD)", "stand", true);
+          hud.setTalkPrompt("Stand up", "stand", true);
         } else {
           nearbyStation = null;
           nearbyPortal = null;

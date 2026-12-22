@@ -9,12 +9,14 @@
  *                 visible lantern, stall, bonfire, vending machine, cauldron, mushroom & bus headlight!
  *   - `snow`    : Perfect Cherry Blossom Snow (春雪異変) — pale twilight veil + swirling snow & sakura
  */
+import { MIST_BANDS, mistAmount, mistSprite, mistX } from "./lake_mist";
 import { goldenAmount, nightAmount, sunLean } from "../shared/campus_clock";
 import type { TownGrid } from "../shared/grid";
 import { Dir } from "../shared/protocol";
 import type { LiveBus } from "./bus";
 import type { ViewRect } from "./interiorart/types";
 import type { FxDrawSlot } from "./outdoor_fx";
+import { windowLight } from "./window_light";
 import { drawGlow, drawGlowEllipse, type GlowTint } from "./glow_cache";
 import { safeLocalGet, safeLocalSet } from "./stored";
 
@@ -32,25 +34,25 @@ export interface WeatherMeta {
 export const WEATHER_MODES: ReadonlyArray<WeatherMeta> = [
   {
     id: "clear",
-    shortLabel: "⛅ Sky (I)",
+    shortLabel: "Clear",
     title: "Natural Sky",
     toast: "⛅ Incident Resolved — the sky follows the campus clock again.",
   },
   {
     id: "scarlet",
-    shortLabel: "🌫 Scarlet (I)",
+    shortLabel: "Scarlet mist",
     title: "Scarlet Mist Incident (紅霧異変)",
     toast: "🌫 Scarlet Mist Incident (紅霧異変) — Remilia dimmed the sun over Misty Lake!",
   },
   {
     id: "night",
-    shortLabel: "🌕 Full Moon (I)",
+    shortLabel: "Endless night",
     title: "Imperishable Full Moon Night (永夜異変)",
     toast: "🌕 Imperishable Night (永夜異変) — Campus lanterns & Misty Lake moonbeams glow!",
   },
   {
     id: "snow",
-    shortLabel: "❄ Snow (I)",
+    shortLabel: "Spring snow",
     title: "Perfect Cherry Blossom Snow (春雪異変)",
     toast: "❄ Spring Snow Incident (春雪異変) — Petals & snow swirl across Gensokyo!",
   },
@@ -87,6 +89,9 @@ const WARM_LIGHT_PROPS: Readonly<Record<string, WarmLightSpec>> = {
   "touhou/props/yukari_gap_rift.png": { r: 62, yFrac: 0.5, tint: "violet_gap" },
 };
 
+/** Left and right eye in dragon_statue.png. */
+export const DRAGON_EYES = [[38, 28], [47, 28]] as const;
+
 export class WeatherController {
   mode: IncidentWeather = "clear";
   private prevMode: IncidentWeather = "clear";
@@ -96,11 +101,39 @@ export class WeatherController {
   private naturalNight = 0;
   private naturalGolden = 0;
   private lean = 0;
+  private mist = 0;
+  private day = 0;
 
-  setCampusMinute(minute: number): void {
+  setCampusMinute(minute: number, day = 0): void {
+    this.day = day;
     this.naturalNight = nightAmount(minute);
     this.naturalGolden = goldenAmount(minute);
     this.lean = sunLean(minute);
+    this.mist = mistAmount(minute);
+  }
+
+  /** How deep the night is right now, 0..1, from the clock or an incident. */
+  darkness(now: number): number {
+    return this.nightWeight(now);
+  }
+
+  /** Is there a sun to hide from? */
+  sunlit(now: number): boolean {
+    return this.mode !== "scarlet" && this.nightWeight(now) < 0.4;
+  }
+
+  /** The dragon statue's eyes: white clear, blue rain, grey cloud, red for trouble. Right about seven days in ten. */
+  dragonEye(): string {
+    if (this.mode === "scarlet" || this.mode === "night") return "#ff3b30";
+    if (this.mode === "snow") return "#5aa9ff";
+    if (this.mist > 0.8) return "#8f97a3";
+    const luck = Math.abs(Math.sin((this.day + 1) * 127.1) * 43758.5453) % 1;
+    return luck < 0.7 ? "#ffffff" : luck < 0.85 ? "#5aa9ff" : "#8f97a3";
+  }
+
+  /** Mist on the lake, 0..1. Incidents bring their own. */
+  lakeMist(now: number): number {
+    return 0.3 + (this.mist - 0.3) * this.weightOf("clear", now);
   }
 
   get natural(): { night: number; golden: number } | null {
@@ -200,6 +233,22 @@ export class WeatherController {
     ctx.restore();
   }
 
+  private drawLakeMist(ctx: CanvasRenderingContext2D, now: number, view: ViewRect, grid: TownGrid): void {
+    const alpha = this.lakeMist(now);
+    const maxY = grid.originY + grid.height - 1;
+    ctx.save();
+    ctx.globalAlpha = 0.95 * alpha;
+    for (let i = 0; i < MIST_BANDS.length; i++) {
+      const b = MIST_BANDS[i]!;
+      const w = b.w * TS, h = b.h * TS;
+      const x = Math.round((mistX(i, now * 0.001) + 0.5 - grid.originX) * TS - w / 2);
+      const y = Math.round((maxY - b.y + 0.5) * TS - h / 2);
+      if (x + w < view.minX || x > view.maxX || y + h < view.minY || y > view.maxY) continue;
+      ctx.drawImage(mistSprite(), x, y, w, h);
+    }
+    ctx.restore();
+  }
+
   /** Draw atmospheric wash, drifting Scarlet Mist, Cherry Snow, and Imperishable Night lantern/bus light blooms! */
   drawOverWorld(
     ctx: CanvasRenderingContext2D,
@@ -210,11 +259,15 @@ export class WeatherController {
     drawCount: number,
     buses?: ReadonlyArray<LiveBus>,
   ): void {
+    this.drawLakeMist(ctx, now, view, grid);
     const scarletW = this.weightOf("scarlet", now);
     const nightW = this.nightWeight(now);
     const goldW = this.weightOf("clear", now) * this.naturalGolden;
     const snowW = this.weightOf("snow", now);
-    if (scarletW <= 0.01 && nightW <= 0.01 && snowW <= 0.01 && goldW <= 0.01) return;
+    if (scarletW <= 0.01 && nightW <= 0.01 && snowW <= 0.01 && goldW <= 0.01) {
+      this.drawDragonEyes(ctx, drawPool, drawCount);
+      return;
+    }
 
     const t = now * 0.001;
     const vx = view.minX - 24;
@@ -251,9 +304,20 @@ export class WeatherController {
 
     // 2. Imperishable Full Moon Night (永夜異変) — cozy twilight wash + cached additive lantern & bus headlight blooms!
     if (nightW > 0.01) {
-      ctx.fillStyle = "#0f1742";
-      ctx.globalAlpha = 0.46 * nightW;
+      // Multiplying by indigo keeps the colours; a flat veil only greys them
+      ctx.globalCompositeOperation = "multiply";
+      ctx.fillStyle = "#465296";
+      ctx.globalAlpha = 0.94 * nightW;
       ctx.fillRect(vx, vy, vw, vh);
+      ctx.globalCompositeOperation = "source-over";
+      // Then the windows come on, and light spills out over each doorstep
+      ctx.globalAlpha = nightW;
+      for (let i = 0; i < drawCount; i++) {
+        const ent = drawPool[i]?.ent;
+        if (!ent || !ent.sprite || !ent._img || ent._drawX === undefined || ent._drawY === undefined) continue;
+        const lit = windowLight(ent.sprite, ent._img);
+        if (lit) ctx.drawImage(lit, ent._drawX, ent._drawY);
+      }
       ctx.globalAlpha = 1;
 
       // Additive warm illumination over every visible glowing campus prop & bus headlight (ZERO createRadialGradient!)
@@ -261,6 +325,11 @@ export class WeatherController {
       for (let i = 0; i < drawCount; i++) {
         const ent = drawPool[i]?.ent;
         if (!ent || !ent.sprite || ent._drawX === undefined || ent._drawY === undefined || ent._w === undefined || ent._h === undefined) {
+          continue;
+        }
+        if (ent._img && windowLight(ent.sprite, ent._img)) {
+          const moonlit = ent.sprite === "touhou/eientei_clinic.png";
+          drawGlowEllipse(ctx, ent._drawX + ent._w * 0.5, ent._drawY + ent._h + 6, ent._w * 0.42, 34, moonlit ? "moon_gold" : "warm_lantern", 0.3 * nightW);
           continue;
         }
         const light = WARM_LIGHT_PROPS[ent.sprite];
@@ -318,5 +387,16 @@ export class WeatherController {
     }
 
     ctx.restore();
+    this.drawDragonEyes(ctx, drawPool, drawCount);
+  }
+
+  /** Last of all, so they shine through the dark. */
+  private drawDragonEyes(ctx: CanvasRenderingContext2D, drawPool: ReadonlyArray<FxDrawSlot>, drawCount: number): void {
+    for (let i = 0; i < drawCount; i++) {
+      const ent = drawPool[i]?.ent;
+      if (ent?.sprite !== "touhou/dragon_statue.png" || ent._drawX === undefined || ent._drawY === undefined) continue;
+      ctx.fillStyle = this.dragonEye();
+      for (const [ex, ey] of DRAGON_EYES) ctx.fillRect(ent._drawX + ex, ent._drawY + ey, 3, 2);
+    }
   }
 }

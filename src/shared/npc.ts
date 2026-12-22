@@ -28,6 +28,7 @@ import {
   sampleCableCabinAt,
 } from "./cable_schedule";
 import { campusMinute, isAfterDark } from "./campus_clock";
+import { isIndoors } from "./presence";
 import { WorldStore } from "./ecs";
 import { TownGrid, Vec2, WorldData } from "./grid";
 import {
@@ -66,7 +67,7 @@ export interface NpcPoi {
 
 export interface NpcConfigData {
   playableSkins: Array<{ id: string; name: string; sprite: string }>;
-  fixedNpcs: Array<{ id: string; name: string; x: number; y: number; facing: [number, number]; sprite: string; dialogue: string }>;
+  fixedNpcs: Array<{ id: string; name: string; x: number; y: number; facing: [number, number]; sprite: string; dialogue: string; beat?: Array<[number, number]> }>;
   wanderingNpcs: Array<{ id: string; name: string; sprite: string; dialogue: string }>;
   pois?: NpcPoi[];
   tuning?: {
@@ -78,44 +79,9 @@ export interface NpcConfigData {
   };
 }
 
-const AMBIENT_PEER_CHAT_LINES = [
-  "Heading to Misty Lake Library before Patchouli locks the stacks!",
-  "Did you see Marisa's Master Spark test over Seven-Day Lab?",
-  "Yakumo Gap Express was on time—slightly BEFORE I stepped in!",
-  "Grabbing grilled lamprey skewers at Mystia's Night Sparrow!",
-  "Watch your hitbox inside Boundary Hall's Danmaku Practicum!",
-  "Crossing Vermilion Bridge—lovely sakura breeze over Misty Lake.",
-  "Studying for Dean Keine's History exam at Hieda Hall.",
-  "Nitori hooked up a genuine th08-web terminal in Kappa Workshop!",
-  "Wait—did Cirno really freeze the southern pier again?!",
-  "Meet you at Eientei Clinic for Hourai Herbal Tea!",
-  "Aya already printed tomorrow's Bunbunmaru headline...",
-  "Reimu moved the Hakurei repair box back to the shrine again!",
-  "Passing through the Bamboo Forest—stay on the lantern path!",
-  "Have you climbed to the Boundary Hall Spire Overlook yet?",
-];
-
-const BUS_ONBOARD_BANTER_LINES = [
-  "Window seat on the loop bus—best view of Misty Lake!",
-  "Way more relaxing than dodging danmaku on foot~",
-  "Look! You can see Boundary Hall right out the window!",
-  "Nitori's steam engine purrs like a charm~",
-  "Next stop coming up—don't forget your spell cards!",
-  "はくれい号、快適すぎる〜 (This ride is so comfy!)",
-  "かっぱ号の蒸気エンジン、速いね！(Kappa steam bus is fast!)",
-  "Crossing the Scarlet Lake Bridge on wheels feels classy!",
-];
-
-const CABLE_ONBOARD_BANTER_LINES = [
-  "Misty Lake sparkles like a sapphire from up here!",
-  "Look down—you can see the Campus Bus rolling below!",
-  "わーい！幻想郷が一望できるよ〜 (What a panoramic sky view!)",
-  "Nitori's steam gondola beats climbing Youkai Mountain on foot!",
-  "空中散歩、最高だね〜 (Best aerial stroll across campus!)",
-  "Careful not to drop your grimoire over Boundary Hall!",
-  "Even better than flying a broom—and zero wind in my hair~",
-  "カッパのロープウェイ、揺れが心地いい〜 (So cozy up in the sky!)",
-];
+/** Vampires. By day they stay where the lake keeps the light soft. */
+const SUN_SHY: ReadonlySet<string> = new Set(["remilia", "flandre"]);
+const LAKESIDE = "Scarlet Clock Tower";
 
 export type NpcBusState = "none" | "walk_to_stop" | "wait_at_stop" | "riding" | "walk_to_poi";
 export type NpcCableState = "none" | "walk_to_tower" | "wait_at_tower" | "riding" | "walk_to_poi";
@@ -139,6 +105,10 @@ export interface ServerNpc {
   skinIdx: number;
   dialogue: string;
   stationary: boolean;
+  /** Indoors right now, as somebody else's entity: not on the grid, not in anybody's view. */
+  absent: boolean;
+  /** Tiles a stationary character walks between at work (Reimu and her broom). */
+  beat: ReadonlyArray<Vec2>;
   homeX: number;
   homeY: number;
   x: number;
@@ -188,12 +158,10 @@ function charIdOf(dialogue: string | undefined): string {
   return (dialogue ?? "").replace(/\.json$/, "");
 }
 
-/** Small talk for a character with no skit for this pairing. Shared gossip never has them talk about themselves. */
+/** Something this character would mutter to anybody, or nothing. There is no shared pool: silence beats filler. */
 export function smallTalkFor(charId: string, rnd: () => number = Math.random): string {
   const own = SMALL_TALK[charId];
-  if (own && rnd() < 0.6) return own[Math.floor(rnd() * own.length)]!;
-  const pool = AMBIENT_PEER_CHAT_LINES.filter((l) => !charId || !l.toLowerCase().includes(charId));
-  return pool[Math.floor(rnd() * pool.length)]!;
+  return own ? own[Math.floor(rnd() * own.length)]! : "";
 }
 
 export class NpcSystem {
@@ -217,7 +185,7 @@ export class NpcSystem {
     return this.npcs.size;
   }
 
-  init(world: WorldData, config: NpcConfigData, grid: TownGrid, now = performance.now()): void {
+  init(world: WorldData, config: NpcConfigData, grid: TownGrid, now = performance.now(), minute = campusMinute(0)): void {
     this.npcSpeed = config.tuning?.npcSpeed ?? 2.2;
     this.npcList.length = 0;
     this.cachedMetaList = null;
@@ -255,6 +223,8 @@ export class NpcSystem {
         skinIdx,
         dialogue: fn.dialogue,
         stationary: true,
+        absent: false,
+        beat: (fn.beat ?? []).map(([x, y]) => ({ x, y })),
         homeX: pos.x,
         homeY: pos.y,
         x: pos.x,
@@ -307,8 +277,10 @@ export class NpcSystem {
     for (const w of config.wanderingNpcs) {
       if (npcId > MAX_NPC_ID) break;
       const skinIdx = Math.max(0, skins.findIndex((s) => s.sprite === w.sprite));
-      let cell: Vec2 | null = null;
-      for (let attempt = 0; attempt < 60; attempt++) {
+      const lakeside = SUN_SHY.has(charIdOf(w.dialogue)) ? config.pois?.find((p) => p.name === LAKESIDE) : undefined;
+      let cell: Vec2 | null = lakeside ? grid.randomWalkableNear(lakeside.x, lakeside.y, 4, npcId) : null;
+      if (cell && grid.isBlocked(cell.x, cell.y)) cell = null;
+      for (let attempt = 0; attempt < 60 && !cell; attempt++) {
         const cand = grid.walkableList[Math.floor(Math.random() * grid.walkableList.length)];
         if (!cand || grid.isBlocked(cand.x, cand.y)) continue;
         const sdx = cand.x - spawnX;
@@ -343,6 +315,8 @@ export class NpcSystem {
         skinIdx,
         dialogue: w.dialogue,
         stationary: false,
+        absent: false,
+        beat: [],
         homeX: cell.x,
         homeY: cell.y,
         x: cell.x,
@@ -391,7 +365,7 @@ export class NpcSystem {
 
     // Seed initial live bus passengers & stop commuters so campus transit feels alive immediately on boot!
     if (this.busEnabled && this.pois.length > 0) {
-      const wanderers = this.npcList.filter((n) => !n.stationary);
+      const wanderers = this.npcList.filter((n) => !n.stationary && !SUN_SHY.has(n.charId) && !isIndoors(n.charId, minute));
       // Skip wanderers[0] so deterministic tests inspecting the first wandering NPC remain unaffected.
       if (wanderers.length >= 6) {
         for (let bIdx = 0; bIdx < BUS_COUNT; bIdx++) {
@@ -432,7 +406,7 @@ export class NpcSystem {
 
     // Seed initial live Aerial Cable Car passengers across the 4 lines so sky gondolas feel alive immediately!
     if (this.cableEnabled && this.pois.length > 0) {
-      const wanderers = this.npcList.filter((n) => !n.stationary && n.busState === "none");
+      const wanderers = this.npcList.filter((n) => !n.stationary && !SUN_SHY.has(n.charId) && !isIndoors(n.charId, minute) && n.busState === "none");
       // Skip wanderers[0] (overall index 0) and seed 3 aerial riders on lines 0, 1, 2!
       const seedSpecs: Array<{ wIdx: number; lineIdx: number; cabinIdx: number }> = [
         { wIdx: 3, lineIdx: 0, cabinIdx: 0 },
@@ -492,6 +466,7 @@ export class NpcSystem {
 
     for (let i = 0; i < this.npcList.length; i++) {
       const npc = this.npcList[i];
+      if (npc.absent) continue;
       if (npc.busState === "riding") {
         npc.busState = "none";
         npc.busIdx = -1;
@@ -542,6 +517,48 @@ export class NpcSystem {
     }
   }
 
+  byChar(charId: string): ServerNpc[] {
+    return this.npcList.filter((n) => n.charId === charId);
+  }
+
+  /** Step off the map (into a hall, as the indoor NPC) or back onto it at `at`. The caller makes sure nobody is watching. */
+  setAbsent(npc: ServerNpc, absent: boolean, grid: TownGrid, now: number, at?: Vec2): void {
+    if (npc.absent === absent) return;
+    npc.absent = absent;
+    npc.skit = null;
+    npc.path.length = 0;
+    npc.pathIdx = 0;
+    npc.moving = false;
+    npc.stepProgress = 0;
+    npc.busState = "none";
+    npc.busIdx = npc.busSeat = -1;
+    npc.cableState = "none";
+    npc.cableLineIdx = npc.cableCabinIdx = -1;
+    const partner = npc.talkWithId > 0 ? this.npcs.get(npc.talkWithId) : undefined;
+    if (partner && partner.talkWithId === npc.id) {
+      partner.talkWithId = 0;
+      partner.talkUntil = 0;
+      this.syncToStore(partner, now);
+    }
+    npc.talkWithId = 0;
+    npc.talkUntil = 0;
+    if (absent) {
+      grid.release(npc.fromX, npc.fromY, npc.id);
+      grid.release(npc.toX, npc.toY, npc.id);
+      this.aoi.remove(npc.id);
+      this.store.removeEntity(npc.id);
+      return;
+    }
+    const want = npc.stationary || !at ? { x: npc.homeX, y: npc.homeY } : at;
+    const cell = grid.claim(want.x, want.y, npc.id) ? want : (this.claimSidewalkNear(grid, want.x, want.y, npc.id) ?? want);
+    npc.x = npc.fromX = npc.toX = cell.x;
+    npc.y = npc.fromY = npc.toY = cell.y;
+    npc.dir = npc.stationary ? npc.restDir : Dir.Down;
+    npc.pauseUntil = now + 1_000 + Math.random() * 2_000;
+    this.store.set(npc.id, "identity", { name: npc.name, skinIdx: npc.skinIdx, isNpc: true });
+    this.syncToStore(npc, now);
+  }
+
   toMetaList(): PlayerMeta[] {
     if (!this.cachedMetaList) {
       const out: PlayerMeta[] = new Array(this.npcList.length);
@@ -564,7 +581,7 @@ export class NpcSystem {
     grid?: TownGrid
   ): boolean {
     const npc = this.npcs.get(npcId);
-    if (!npc) return false;
+    if (!npc || npc.absent) return false;
     if (active) {
       if (npc.busState === "riding" || npc.cableState === "riding") return false;
       // If interrupting peer NPC chat, release the peer NPC too
@@ -614,17 +631,19 @@ export class NpcSystem {
   /** Where to go next: usually somewhere that suits the hour, sometimes to see a friend, otherwise anywhere. */
   private pickPoi(npc: ServerNpc, minute: number): NpcPoi {
     const roll = Math.random();
-    if (roll < 0.26) {
+    // Akyuu is not built for hiking, and vampires do not visit by daylight
+    const keepsClose = npc.charId === "akyuu" || (SUN_SHY.has(npc.charId) && !isAfterDark(minute));
+    if (roll < 0.26 && !keepsClose) {
       const friends = skitPartners(npc.charId);
       if (friends.length > 0) {
         const want = friends[Math.floor(Math.random() * friends.length)]!;
         for (const other of this.npcList) {
-          if (other.charId === want && other.busState !== "riding" && other.cableState !== "riding") {
+          if (other.charId === want && !other.absent && other.busState !== "riding" && other.cableState !== "riding") {
             return { name: other.name, x: Math.round(other.x), y: Math.round(other.y) };
           }
         }
       }
-    } else if (roll < 0.86) {
+    } else if (keepsClose || roll < 0.86) {
       const stops = routineStops(npc.charId, minute);
       if (stops && stops.length > 0) {
         const poi = this.poiByName.get(stops[Math.floor(Math.random() * stops.length)]!);
@@ -732,8 +751,7 @@ export class NpcSystem {
     poi: NpcPoi,
     grid: TownGrid,
     now: number,
-    clockSec: number,
-    onPeerChat?: (id: number, name: string, text: string, x: number, y: number) => void
+    clockSec: number
   ): Vec2[] | "wait_here" | null {
     if (!this.cableEnabled || now < npc.cableCooldownUntil) return null;
     const directDist = Math.hypot(poi.x - npc.fromX, poi.y - npc.fromY);
@@ -787,15 +805,6 @@ export class NpcSystem {
     npc.cableFinalPoiX = poi.x;
     npc.cableFinalPoiY = poi.y;
 
-    if (onPeerChat && now > npc.chatCooldownUntil && Math.random() < 0.35) {
-      npc.chatCooldownUntil = now + 18_000;
-      const line =
-        Math.random() < 0.5
-          ? `Taking the Kappa Cable Car over to ${best.dest.shortName}!`
-          : `ロープウェイで${best.dest.shortName}へ行こう〜 (Sky ride time!)`;
-      onPeerChat(npc.id, npc.name, line, npc.x, npc.y);
-    }
-
     if (alreadyAtTower) {
       npc.cableState = "wait_at_tower";
       npc.cableStateUntil = now + (getCableLinePeriod(best.lineIdx) + 8) * 1000;
@@ -831,8 +840,7 @@ export class NpcSystem {
     poi: NpcPoi,
     grid: TownGrid,
     now: number,
-    clockSec: number,
-    onPeerChat?: (id: number, name: string, text: string, x: number, y: number) => void
+    clockSec: number
   ): Vec2[] | "wait_here" | null {
     if (!this.busEnabled || now < npc.busCooldownUntil) return null;
     const orig = findNearestBusStop(npc.fromX, npc.fromY);
@@ -871,15 +879,6 @@ export class NpcSystem {
     npc.busFinalPoiX = poi.x;
     npc.busFinalPoiY = poi.y;
     npc.busFinalPoiName = poi.name;
-
-    if (onPeerChat && now > npc.chatCooldownUntil && Math.random() < 0.32) {
-      npc.chatCooldownUntil = now + 18_000;
-      const line =
-        Math.random() < 0.5
-          ? `Catching the bus to ${dest.stop.shortName}!`
-          : `Heading to ${orig.stop.shortName} Stop—way faster than walking~`;
-      onPeerChat(npc.id, npc.name, line, npc.x, npc.y);
-    }
 
     if (alreadyAtStop) {
       npc.busState = "wait_at_stop";
@@ -931,6 +930,7 @@ export class NpcSystem {
       if (--stepsLeft <= 0 || ((stepsLeft & 255) === 0 && deadline !== Infinity && performance.now() > deadline)) break;
       const npc = list[(start + k) % n];
 
+        if (npc.absent) continue;
         if (npc.skit) this.tickSkit(npc, now, onPeerChat);
         if (npc.talkWithId !== 0) {
           if (npc.talkUntil > 0 && now >= npc.talkUntil) {
@@ -942,7 +942,7 @@ export class NpcSystem {
           }
           continue;
         }
-        if (npc.stationary) continue;
+        if (npc.stationary && npc.beat.length === 0) continue;
 
         // ── State A2: Currently RIDING inside a swaying Kappa Aerial Cable Car! ──
         if (npc.cableState === "riding" && cablePoses && npc.cableLineIdx >= 0 && npc.cableLineIdx < CABLE_LINES.length) {
@@ -979,22 +979,15 @@ export class NpcSystem {
               npc.stepProgress = 0;
               npc.pauseUntil = now + 450 + Math.random() * 600;
               this.syncToStore(npc, now);
-              if (onPeerChat && destSt && Math.random() < 0.45) {
-                const msg =
-                  Math.random() < 0.5
-                    ? `Landed at ${destSt.shortName} Deck! What a view~`
-                    : `到着〜！(${destSt.shortName} Deck!)`;
-                onPeerChat(npc.id, npc.name, msg, npc.x, npc.y);
-              }
               continue;
             }
           }
 
           // Occasional scenic aerial Touhou banter right from the sky gondola!
-          if (onPeerChat && cabin.speed > 1.5 && now >= npc.cableBanterCooldownUntil && Math.random() < dt * 0.065) {
+          if (onPeerChat && cabin.speed > 1.5 && now >= npc.cableBanterCooldownUntil && Math.random() < dt * 0.03) {
             npc.cableBanterCooldownUntil = now + 16_000 + Math.random() * 14_000;
-            const line = CABLE_ONBOARD_BANTER_LINES[Math.floor(Math.random() * CABLE_ONBOARD_BANTER_LINES.length)]!;
-            onPeerChat(npc.id, npc.name, line, npc.x, npc.y);
+            const line = smallTalkFor(npc.charId);
+            if (line) onPeerChat(npc.id, npc.name, line, npc.x, npc.y);
           }
 
           this.syncToStore(npc, now);
@@ -1034,13 +1027,6 @@ export class NpcSystem {
                   npc.dir = cabin.dir;
                   npc.cableBanterCooldownUntil = now + 5_000 + Math.random() * 8_000;
                   this.syncToStore(npc, now);
-                  if (onPeerChat && Math.random() < 0.48) {
-                    const destSt = findCableStationById(npc.cableLineIdx, npc.cableDestId);
-                    const msg = destSt
-                      ? `Hopping on the gondola to ${destSt.shortName}!`
-                      : "ゴンドラ出発〜！(Up, up and away!)";
-                    onPeerChat(npc.id, npc.name, msg, npc.x, npc.y);
-                  }
                   boarded = true;
                   break;
                 }
@@ -1091,22 +1077,15 @@ export class NpcSystem {
               npc.stepProgress = 0;
               npc.pauseUntil = now + 450 + Math.random() * 600;
               this.syncToStore(npc, now);
-              if (onPeerChat && destStop && Math.random() < 0.42) {
-                const msg =
-                  Math.random() < 0.5
-                    ? `Made it to ${destStop.shortName}! Thanks, driver~`
-                    : `ついた〜！(${destStop.shortName}!)`;
-                onPeerChat(npc.id, npc.name, msg, npc.x, npc.y);
-              }
               continue;
             }
           }
 
           // Occasional lively onboard Touhou banter while cruising
-          if (onPeerChat && bus.speed > 2 && now >= npc.busBanterCooldownUntil && Math.random() < dt * 0.055) {
+          if (onPeerChat && bus.speed > 2 && now >= npc.busBanterCooldownUntil && Math.random() < dt * 0.03) {
             npc.busBanterCooldownUntil = now + 18_000 + Math.random() * 14_000;
-            const line = BUS_ONBOARD_BANTER_LINES[Math.floor(Math.random() * BUS_ONBOARD_BANTER_LINES.length)]!;
-            onPeerChat(npc.id, npc.name, line, npc.x, npc.y);
+            const line = smallTalkFor(npc.charId);
+            if (line) onPeerChat(npc.id, npc.name, line, npc.x, npc.y);
           }
 
           this.syncToStore(npc, now);
@@ -1152,14 +1131,6 @@ export class NpcSystem {
                   }
                   npc.busBanterCooldownUntil = now + 5_500 + Math.random() * 9_000;
                   this.syncToStore(npc, now);
-                  if (onPeerChat && Math.random() < 0.45) {
-                    const destStop = findBusStopById(npc.busDestStopId);
-                    const busLabel = bi === 0 ? "Hakurei #1" : "Kappa #2";
-                    const msg = destStop
-                      ? `All aboard ${busLabel}! Off to ${destStop.shortName}~`
-                      : `のりまーす！(Boarding ${busLabel}!)`;
-                    onPeerChat(npc.id, npc.name, msg, npc.x, npc.y);
-                  }
                   boarded = true;
                   break;
                 }
@@ -1302,7 +1273,7 @@ export class NpcSystem {
             if (now < other.chatCooldownUntil) continue;
             const skit = this.pickSkit(npc, other, dark, now);
             // Faculty at their posts and people three tiles away are only bothered when there is something to say
-            if (!skit && (other.stationary || oi >= PEER_NEAR)) continue;
+            if (!skit && (other.stationary || oi >= PEER_NEAR || !SMALL_TALK[npc.charId])) continue;
 
             let dur = 4500 + Math.random() * 3500;
             if (skit) {
@@ -1334,7 +1305,13 @@ export class NpcSystem {
         this.repathCursor = (start + k + 1) % n;
 
         let path: Vec2[] | null = null;
-        if (npc.busState === "walk_to_poi") {
+        if (npc.stationary) {
+          const next = npc.beat[(Math.random() * npc.beat.length) | 0]!;
+          npc.pauseUntil = now + 4_000 + Math.random() * 7_000;
+          if ((next.x === npc.fromX && next.y === npc.fromY) || grid.isBlocked(next.x, next.y, npc.id)) continue;
+          path = grid.findPath(npc.fromX, npc.fromY, next.x, next.y, npc.id, true, 400);
+          if (!path || path.length === 0) continue;
+        } else if (npc.busState === "walk_to_poi") {
           // Walk from disembark bus stop curb to final campus POI destination
           npc.busState = "none";
           const poiTarget = grid.randomWalkableNear(npc.busFinalPoiX, npc.busFinalPoiY, 3, npc.id);
@@ -1353,16 +1330,16 @@ export class NpcSystem {
           // Multi-modal transit choice: balance between Kappa Aerial Cable Cars & Grand Campus Loop Bus!
           const preferCable = Math.random() < 0.52;
           const firstPlan = preferCable
-            ? this.tryPlanCableTrip(npc, poi, grid, now, clockSec, onPeerChat)
-            : this.tryPlanBusTrip(npc, poi, grid, now, clockSec, onPeerChat);
+            ? this.tryPlanCableTrip(npc, poi, grid, now, clockSec)
+            : this.tryPlanBusTrip(npc, poi, grid, now, clockSec);
           if (firstPlan === "wait_here") {
             continue;
           } else if (firstPlan) {
             path = firstPlan;
           } else {
             const secondPlan = preferCable
-              ? this.tryPlanBusTrip(npc, poi, grid, now, clockSec, onPeerChat)
-              : this.tryPlanCableTrip(npc, poi, grid, now, clockSec, onPeerChat);
+              ? this.tryPlanBusTrip(npc, poi, grid, now, clockSec)
+              : this.tryPlanCableTrip(npc, poi, grid, now, clockSec);
             if (secondPlan === "wait_here") {
               continue;
             } else if (secondPlan) {

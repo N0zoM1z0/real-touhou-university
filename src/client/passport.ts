@@ -11,6 +11,7 @@
  */
 import type { ViewRect } from "./interiorart/types";
 import { playSfx } from "./sfx";
+import { closeSheet, openSheet } from "./sheet";
 import { safeLocalGet, safeLocalSet } from "./stored";
 
 export type StampId =
@@ -70,7 +71,7 @@ export const CAMPUS_STAMPS: ReadonlyArray<StampDef> = [
 ];
 
 export const PASSPORT_TRAILS: ReadonlyArray<TrailDef> = [
-  { id: "none", icon: "—", name: "No Aura Trail", requiredStamps: 0, desc: "Classic clean footsteps." },
+  { id: "none", icon: "—", name: "Nothing", requiredStamps: 0, desc: "Just your own footsteps." },
   {
     id: "yuyuko",
     icon: "🌸",
@@ -121,8 +122,7 @@ export class PassportController {
   private readonly stamps = new Set<StampId>();
   private readonly visitedDistricts = new Set<string>();
   private activeTrail: TrailId = "none";
-  private modalEl: HTMLDivElement | null = null;
-  private keyHandler: ((e: KeyboardEvent) => void) | null = null;
+  private page: HTMLDivElement | null = null;
 
   // Zero-alloc pooled trail particles
   private readonly particles: TrailParticle[] = [];
@@ -253,142 +253,57 @@ export class PassportController {
 
     if (unlockedTrail) {
       this.cb.onToast(
-        `📖 Stamp #${count}: ${def?.title ?? id}! ✨ UNLOCKED ${unlockedTrail.icon} ${unlockedTrail.name}!`,
+        `🎴 ${def?.title ?? id}: stamp ${count}. ${unlockedTrail.name} now follows you around.`,
         4600,
       );
     } else if (def) {
       this.cb.onToast(
-        `📖 New Campus Stamp: ${def.icon} ${def.title} (${count}/${CAMPUS_STAMPS.length})!`,
+        `🎴 New stamp: ${def.title} (${count} of ${CAMPUS_STAMPS.length})`,
         3600,
       );
     }
-    if (this.modalEl) this.renderModalContents();
+    this.render();
     return true;
   }
 
   isOpen(): boolean {
-    return this.modalEl !== null;
+    return this.page !== null;
   }
 
   close(): void {
-    if (this.keyHandler) {
-      window.removeEventListener("keydown", this.keyHandler, true);
-      this.keyHandler = null;
-    }
-    if (this.modalEl) {
-      this.modalEl.remove();
-      this.modalEl = null;
-    }
+    if (this.page) closeSheet();
   }
 
   open(): void {
-    this.close();
-    const overlay = document.createElement("div");
-    overlay.id = "passport-modal";
-    overlay.style.cssText =
-      "position:fixed;inset:0;z-index:46;display:flex;align-items:center;justify-content:center;" +
-      "background:rgba(10,8,14,0.74);backdrop-filter:blur(4px);padding:12px;font-family:system-ui,sans-serif;";
-
-    const card = document.createElement("div");
-    card.id = "passport-card";
-    card.style.cssText =
-      "width:min(540px,96vw);max-height:88vh;overflow-y:auto;" +
-      "background:linear-gradient(180deg,rgba(28,22,26,0.98),rgba(18,16,22,0.98));" +
-      "border:1.5px solid rgba(251,191,36,0.52);border-radius:14px;padding:16px 18px;color:#f4f4f5;" +
-      "box-shadow:0 24px 60px rgba(0,0,0,0.76);";
-
-    overlay.appendChild(card);
-    document.body.appendChild(overlay);
-    this.modalEl = overlay;
-
-    overlay.addEventListener("pointerdown", (ev) => {
-      if (ev.target === overlay) this.close();
-    });
-
-    this.keyHandler = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        e.preventDefault();
-        e.stopPropagation();
-        this.close();
-      }
-    };
-    window.addEventListener("keydown", this.keyHandler, true);
-    this.renderModalContents();
+    const body = document.createElement("div");
+    openSheet({ label: "Stamp card", className: "stamp-card", body, onClose: () => { this.page = null; } });
+    this.page = body;
+    this.render();
   }
 
-  private renderModalContents(): void {
-    const card = this.modalEl?.querySelector<HTMLDivElement>("#passport-card");
-    if (!card) return;
+  private render(): void {
+    if (!this.page) return;
     const count = this.stamps.size;
-    const total = CAMPUS_STAMPS.length;
-    const pct = Math.round((count / total) * 100);
-
-    const trailButtons = PASSPORT_TRAILS.map((t) => {
-      const unlocked = this.isTrailUnlocked(t.id);
-      const active = this.activeTrail === t.id;
-      const border = active
-        ? "1.5px solid #facc15"
-        : unlocked
-          ? "1px solid rgba(255,255,255,0.22)"
-          : "1px dashed rgba(255,255,255,0.14)";
-      const bg = active ? "rgba(250,204,21,0.18)" : unlocked ? "rgba(255,255,255,0.06)" : "rgba(0,0,0,0.32)";
-      const label = unlocked ? `${t.icon} ${t.name}${active ? " ✓" : ""}` : `🔒 ${t.name} (${t.requiredStamps} Stamps)`;
-      return `<button type="button" data-trail="${t.id}" ${unlocked ? "" : "disabled"} style="text-align:left;background:${bg};border:${border};color:${unlocked ? "#fef9c3" : "#71717a"};border-radius:8px;padding:7px 9px;font-size:11.5px;cursor:${unlocked ? "pointer" : "not-allowed"};">
-        <div style="font-weight:700;">${label}</div>
-        <div style="font-size:10.5px;color:${unlocked ? "#d4d4d8" : "#52525b"};margin-top:2px;">${t.desc}</div>
-      </button>`;
-    }).join("");
-
-    const stampGrid = CAMPUS_STAMPS.map((s) => {
+    const cells = CAMPUS_STAMPS.map((s, i) => {
       const got = this.stamps.has(s.id);
-      const extraHint = s.id === "all_districts" && !got
-        ? ` (${this.visitedDistricts.size}/${CAMPUS_DISTRICTS.length} districts)`
-        : "";
-      return `<div style="display:flex;align-items:center;gap:9px;background:${got ? "rgba(127,29,29,0.24)" : "rgba(0,0,0,0.34)"};border:1px solid ${got ? "rgba(248,113,113,0.48)" : "rgba(255,255,255,0.1)"};border-radius:9px;padding:8px 9px;">
-        <div style="width:32px;height:32px;flex:0 0 32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px;${
-          got
-            ? "background:rgba(220,38,38,0.22);border:2px solid #ef4444;color:#fca5a5;transform:rotate(-8deg);"
-            : "background:rgba(255,255,255,0.04);border:1.5px dashed #52525b;color:#52525b;"
-        }">${got ? s.hanko : "?"}</div>
-        <div style="min-width:0;">
-          <div style="font-size:12px;font-weight:700;color:${got ? "#fef3c7" : "#a1a1aa"};">${s.icon} ${s.title}</div>
-          <div style="font-size:10.5px;color:${got ? "#e4e4e7" : "#71717a"};line-height:1.3;">${s.hint}${extraHint}</div>
-        </div>
-      </div>`;
+      const hint = s.id === "all_districts" && !got ? `${s.hint} (${this.visitedDistricts.size}/${CAMPUS_DISTRICTS.length})` : s.hint;
+      // Nobody presses a stamp perfectly straight
+      const tilt = ((i * 37) % 23) - 11;
+      return `<div><span class="hanko${got ? " got" : ""}" style="transform:rotate(${got ? tilt : 0}deg)" role="img" aria-label="${got ? "stamped" : "not yet"}">${got ? s.hanko : ""}</span><b>${s.title}</b>${got ? "" : `<small>${hint}</small>`}</div>`;
     }).join("");
-
-    card.innerHTML = `
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
-        <div>
-          <div style="font-size:15.5px;font-weight:800;color:#fde68a;">📖 Gensokyo Campus Stamp Rally (幻想郷スタンプ帳)</div>
-          <div style="font-size:11.5px;color:#d4d4d8;">Collect campus hanko stamps to unlock cosmetic Touhou player aura trails!</div>
-        </div>
-        <button id="pass-close-btn" type="button" style="background:rgba(255,255,255,0.09);border:1px solid rgba(255,255,255,0.2);color:#f4f4f5;border-radius:6px;padding:4px 9px;font-size:12px;cursor:pointer;">✕ Close</button>
-      </div>
-      <div style="display:flex;align-items:center;gap:10px;margin:8px 0 12px;">
-        <div style="flex:1;height:10px;border-radius:999px;background:rgba(255,255,255,0.1);overflow:hidden;">
-          <div style="height:100%;width:${pct}%;background:linear-gradient(90deg,#ef4444,#f59e0b,#facc15);transition:width 0.25s;"></div>
-        </div>
-        <strong style="font-size:12.5px;color:#fde047;">${count} / ${total} Stamps</strong>
-      </div>
-      <div style="font-size:11.5px;font-weight:700;color:#fca5a5;margin-bottom:6px;letter-spacing:0.03em;">✨ UNLOCKABLE PLAYER AURA TRAILS</div>
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:6px;margin-bottom:14px;">
-        ${trailButtons}
-      </div>
-      <div style="font-size:11.5px;font-weight:700;color:#fde68a;margin-bottom:6px;letter-spacing:0.03em;">💮 CAMPUS HANKO STAMP CARD</div>
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:7px;">
-        ${stampGrid}
-      </div>
-    `;
-
-    card.querySelector<HTMLButtonElement>("#pass-close-btn")?.addEventListener("click", () => this.close());
-    card.querySelectorAll<HTMLButtonElement>("button[data-trail]").forEach((btn) => {
+    const trails = PASSPORT_TRAILS.map((t) => {
+      const free = this.isTrailUnlocked(t.id);
+      return `<button type="button" data-trail="${t.id}" aria-pressed="${this.activeTrail === t.id}" ${free ? "" : "disabled"}><b>${t.name}</b><small>${free ? t.desc : `at ${t.requiredStamps} stamps`}</small></button>`;
+    }).join("");
+    this.page.innerHTML = `<h2>Stamp card</h2><p class="sub">Real Touhou University, ${count} of ${CAMPUS_STAMPS.length} stamped</p>
+      <div class="stamps">${cells}</div>
+      <h2 style="font-size:18px;margin-top:20px">What follows you around</h2><div class="trails">${trails}</div>`;
+    this.page.querySelectorAll<HTMLButtonElement>("button[data-trail]").forEach((btn) => {
       btn.addEventListener("click", () => {
-        const id = btn.dataset.trail as TrailId | undefined;
-        if (id && this.setTrail(id)) {
-          playSfx("chat");
-          this.renderModalContents();
-        }
+        if (!this.setTrail(btn.dataset.trail as TrailId)) return;
+        playSfx("chat");
+        this.render();
+        this.page?.querySelector<HTMLButtonElement>(`[data-trail="${this.activeTrail}"]`)?.focus();
       });
     });
   }

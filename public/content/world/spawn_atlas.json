@@ -167,38 +167,56 @@
     96,
     128
   ],
-  "touhou/props/torii_gate.png": [
+  "touhou/props/shrine_water_basin.png": [
     394,
+    262,
+    66,
+    74
+  ],
+  "touhou/props/torii_gate.png": [
+    462,
     262,
     82,
     72
   ],
   "touhou/props/sakura_tree.png": [
-    478,
+    546,
     262,
     68,
     66
   ],
+  "touhou/props/ema_wish_rack.png": [
+    616,
+    262,
+    56,
+    66
+  ],
   "touhou/props/paper_lantern_post.png": [
-    548,
+    674,
     262,
     21,
     56
   ],
+  "touhou/props/donation_box.png": [
+    697,
+    262,
+    46,
+    53
+  ],
   "touhou/props/stone_lantern.png": [
-    571,
+    745,
     262,
     21,
     52
   ],
   "touhou/props/lotus_boat.png": [
-    594,
+    768,
     262,
     64,
     43
   ],
   "touhou/props/wooden_bench.png": [
-    660,
+    834,
     262,
     56,
     38

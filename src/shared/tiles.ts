@@ -22,15 +22,17 @@ export const BOSTON_TILES: TileDef[] = [
   { code: "G", index: 4,  name: "Gensokyo Meadow",    walkable: true,  color: "#70b258" },
   { code: "F", index: 5,  name: "Sakura Meadow",      walkable: true,  color: "#7cc064" },
   { code: "P", index: 6,  name: "Shrine Gravel",      walkable: true,  color: "#e2ceaa" },
-  { code: "K", index: 7,  name: "Stone Flagstone",    walkable: true,  color: "#c6ae98" },
+  { code: "K", index: 7,  name: "Village Earth",      walkable: true,  color: "#c4ab8b" },
   { code: "Q", index: 8,  name: "Boundary Plaza",     walkable: true,  color: "#ded6c6" },
   { code: "A", index: 9,  name: "Village Slate",      walkable: true,  color: "#848890" },
   { code: "H", index: 10, name: "Avenue Horiz",       walkable: true,  color: "#888c94" },
   { code: "V", index: 11, name: "Avenue Vert",        walkable: true,  color: "#888c94" },
-  { code: "X", index: 12, name: "Stone Crossing H",   walkable: true,  color: "#b4b8bc" },
-  { code: "Y", index: 13, name: "Stone Crossing V",   walkable: true,  color: "#b4b8bc" },
-  { code: "C", index: 14, name: "Bamboo Moss",        walkable: true,  color: "#528e56" },
+  { code: "X", index: 12, name: "Magic Forest Moss", walkable: true,  color: "#3a7468" },
+  { code: "Y", index: 13, name: "Maple Turf",        walkable: true,  color: "#5f9a4e" },
+  { code: "C", index: 14, name: "Bamboo Moss",        walkable: true,  color: "#2e5c3e" },
   { code: "D", index: 15, name: "Temple Sand",        walkable: true,  color: "#eadab6" },
+  // Painted by the client over the moss tile: treetops that thin into the barrier's mist
+  { code: "N", index: 14, name: "Hidden Forest",      walkable: false, color: "#3a5c4b" },
 ];
 
 export const TILE_BY_CODE: Record<string, TileDef> = Object.fromEntries(
@@ -40,8 +42,8 @@ export const TILE_BY_CODE: Record<string, TileDef> = Object.fromEntries(
 export function getTileCode(data: TileMapData, gx: number, gy: number): string {
   const lx = Math.round(gx) - data.origin.x;
   const ly = Math.round(gy) - data.origin.y;
-  if (lx < 0 || ly < 0 || lx >= data.width || ly >= data.height) return "W";
-  return data.rows[ly]?.[lx] ?? "W";
+  if (lx < 0 || ly < 0 || lx >= data.width || ly >= data.height) return "N";
+  return data.rows[ly]?.[lx] ?? "N";
 }
 
 export function setTileCode(data: TileMapData, gx: number, gy: number, code: string): boolean {

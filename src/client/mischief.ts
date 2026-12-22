@@ -2,6 +2,7 @@
  * Small mischief around campus: today's diary for Aya's front page, Reimu's donation ledger, Cirno's remedial class,
  * Yukari's lost property at Kourindou, and the Seven Wonders. Loaded in idle time; everything runs through dialogues.
  */
+import { setValue } from "./seal";
 import type { BunbunmaruStory } from "./camera_mode";
 import type { DialogueOption } from "./dialogue";
 import {
@@ -68,7 +69,7 @@ export class Mischief {
 
   private sync(): void {
     const n = bits(this.wonders);
-    if (this.btn) this.btn.textContent = `🕯 Wonders ${n === WONDERS.length ? 7 : n}/7`;
+    setValue(this.btn, `${n === WONDERS.length ? 7 : n}/7`);
   }
 
   /** Something worth printing happened. */
@@ -170,7 +171,7 @@ export class Mischief {
     const it = LOST_PROPERTY[i]!;
     const who = "Rinnosuke — Lost Property";
     this.cb.say("rinnosuke", who, `Lady Yukari left this behind. ${it.look}\n\n“${it.claim}”`, it.options.map((o, k) => ({
-      prompt: `Actually, that's ${o[0]!.toLowerCase()}${o.slice(1)}`,
+      prompt: o,
       answer: "",
       onSelect: () => {
         const more: DialogueOption[] = [];
@@ -182,7 +183,7 @@ export class Mischief {
           if (bits(this.lost) < LOST_PROPERTY.length) more.push({ prompt: "What else have you got?", answer: "", onSelect: () => this.lostProperty() });
           this.cb.say("rinnosuke", who, it.after, more);
         } else {
-          this.cb.say("rinnosuke", who, "Hm. No. My ability tells me the name of a thing, and that is not it. I shall put it back under *mysteries*.", [
+          this.cb.say("rinnosuke", who, "I have just tried that. Nothing happened, or something did and it was too polite to say so. I shall put it back under *mysteries*.", [
             { prompt: "Show me another", answer: "", onSelect: () => this.lostProperty() },
           ]);
         }

@@ -2,6 +2,7 @@ import { VehicleKind } from "../shared/protocol";
 import { appUrl, BASE_PATH } from "./base";
 import { buzz } from "./haptics";
 import { playSfx } from "./sfx";
+import { sealLabel, setValue } from "./seal";
 import { detectWebView, escapeWebView } from "./webview";
 
 export interface HudCallbacks {
@@ -17,7 +18,6 @@ export interface HudCallbacks {
   getName(): string;
   getSkinIdx(): number;
   getSkinName(idx: number): string;
-  skinCount(): number;
   onNameChange(name: string): void;
   onSkinChange(skinIdx: number): void;
   onChat(text: string): void;
@@ -29,12 +29,23 @@ export interface HudCallbacks {
   onDisconnectForHandoff(): void;
 }
 
+const PROMPT_VERBS = {
+  npc: { words: "Talk to", button: "Talk" },
+  world: { words: "Look at", button: "Look" },
+  enter: { words: "Enter", button: "Enter" },
+  station: { words: "", button: "Use" },
+  ride: { words: "Ride", button: "Ride" },
+  sit: { words: "Sit on", button: "Sit" },
+  stand: { words: "", button: "Stand" },
+} as const;
+
 export class HudController {
   readonly statusEl = document.getElementById("status")!;
   readonly nameBtn = document.getElementById("name-btn")!;
   readonly skinBtn = document.getElementById("skin-btn")!;
   readonly chatInput = document.getElementById("chat-input") as HTMLTextAreaElement;
   readonly promptEl = document.getElementById("talk-prompt")!;
+  readonly actionBtn = document.getElementById("action-btn") as HTMLButtonElement;
   readonly exitRoomBtn = document.getElementById("exit-room-btn")!;
   readonly rideBtn = document.getElementById("ride-btn");
   readonly dismountBtn = document.getElementById("dismount-btn")!;
@@ -63,14 +74,14 @@ export class HudController {
   }
 
   setSkin(idx: number): void {
-    this.skinBtn.textContent = `Char: ${this.cb.getSkinName(idx)}`;
+    setValue(this.skinBtn, this.cb.getSkinName(idx));
     this.cb.onSkinChange(idx);
   }
 
   setName(name: string): void {
     const clean = name.trim().slice(0, 24);
     if (!clean) return;
-    this.nameBtn.textContent = `Name: ${clean}`;
+    setValue(this.nameBtn, clean);
     this.cb.onNameChange(clean);
   }
 
@@ -105,15 +116,15 @@ export class HudController {
       newTabBtn.style.display = "inline-flex";
     }
 
-    this.nameBtn.textContent = `Name: ${cb.getName()}`;
-    this.skinBtn.textContent = `Char: ${cb.getSkinName(cb.getSkinIdx())}`;
+    setValue(this.nameBtn, cb.getName());
+    setValue(this.skinBtn, cb.getSkinName(cb.getSkinIdx()));
     this.rideBtn?.addEventListener("click", () => cb.onRideCycleClick?.());
 
     musicBtn.addEventListener("click", async () => {
       if (cb.cardMode) return;
       if (!cb.audioSrc) {
         this.musicOn = !this.musicOn;
-        musicBtn.textContent = this.musicOn ? "BGM: On ♪" : "BGM: Off";
+        setValue(musicBtn, this.musicOn ? "On ♪" : "Off");
         cb.onMusicChange?.(this.musicOn);
         return;
       }
@@ -125,15 +136,15 @@ export class HudController {
       if (this.musicOn) {
         this.audio.pause();
         this.musicOn = false;
-        musicBtn.textContent = "BGM: Off";
+        setValue(musicBtn, "Off");
       } else {
         try {
           await this.audio.play();
           this.musicOn = true;
-          musicBtn.textContent = "BGM: On ♪";
+          setValue(musicBtn, "On ♪");
         } catch {
           this.musicOn = false;
-          musicBtn.textContent = "BGM: Off";
+          setValue(musicBtn, "Off");
         }
       }
       cb.onMusicChange?.(this.musicOn);
@@ -186,12 +197,11 @@ export class HudController {
       }
     });
 
-    this.skinBtn.addEventListener("click", () => this.setSkin((cb.getSkinIdx() + 1) % cb.skinCount()));
-
     const showTempHint = (hint: string) => {
       this.statusHoldUntil = performance.now() + 5000;
       this.lastStatusText = hint;
       this.statusEl.textContent = hint;
+      this.statusEl.hidden = false;
     };
 
     newTabBtn.addEventListener("click", () => {
@@ -211,7 +221,7 @@ export class HudController {
     // Spawn-style Fullscreen button relay: tries native Fullscreen API, falls back to Open Full Tab if blocked in X card
     if (fsBtn) {
       const syncFsLabel = () => {
-        fsBtn.textContent = document.fullscreenElement ? "✕ Full" : "⛶";
+        fsBtn.textContent = document.fullscreenElement ? "✕" : "⛶";
       };
       document.addEventListener("fullscreenchange", syncFsLabel);
       fsBtn.addEventListener("click", () => {
@@ -230,7 +240,7 @@ export class HudController {
 
     const autoSizeChat = () => {
       this.chatInput.style.height = "auto";
-      this.chatInput.style.height = `${Math.min(86, Math.max(29, this.chatInput.scrollHeight))}px`;
+      this.chatInput.style.height = `${Math.min(86, Math.max(32, this.chatInput.scrollHeight))}px`;
     };
     this.chatInput.addEventListener("focus", () => {
       this.typingTouchUntil = performance.now() + 8000;
@@ -270,6 +280,7 @@ export class HudController {
     });
 
     this.promptEl.addEventListener("click", () => cb.onTalkPromptClick());
+    this.actionBtn.addEventListener("click", () => cb.onTalkPromptClick());
     this.exitRoomBtn.addEventListener("click", () => cb.onExitBuildingClick());
     this.dismountBtn.addEventListener("click", () => cb.onDismountClick());
     this.standBtn.addEventListener("click", () => cb.onStandClick());
@@ -342,7 +353,7 @@ export class HudController {
         });
         const res = await resp.json().catch(() => ({ ok: false, error: `HTTP ${resp.status}` }));
         if (resp.ok && res.ok && res.handle) {
-          this.nameBtn.textContent = `Name: ${res.handle}`;
+          setValue(this.nameBtn, res.handle);
           cb.onNameChange(res.handle);
           if (typeof res.token === "string" && res.token) cb.onTokenChange?.(res.token);
           buzz("success");
@@ -367,13 +378,14 @@ export class HudController {
 
   setStatus(connected: boolean, humans: number, rttMs: number, note?: string): void {
     if (performance.now() < this.statusHoldUntil) return;
-    const chPrefix = this.channel >= 2 ? `Ch ${this.channel} • ` : "";
-    const text =
-      note ?? (connected ? `${chPrefix}${humans} online${rttMs > 0 ? ` • ${Math.round(rttMs)}ms` : ""}` : "reconnecting…");
+    // Alone and connected is the normal state, and says nothing
+    const parts = [this.channel >= 2 ? `Channel ${this.channel}` : "", humans > 1 ? `${humans} here` : ""];
+    const text = note ?? (connected ? parts.filter(Boolean).join(" · ") : "Reconnecting…");
     const offline = Boolean(note) || !connected;
     if (text !== this.lastStatusText) {
       this.lastStatusText = text;
       this.statusEl.textContent = text;
+      this.statusEl.hidden = !text;
     }
     if (offline !== this.lastStatusOffline) {
       this.lastStatusOffline = offline;
@@ -387,28 +399,22 @@ export class HudController {
     engaged = false
   ): void {
     const show = Boolean(label);
-    const text = label
-      ? kind === "enter"
-        ? `Enter ${label} (E)`
-        : kind === "ride"
-          ? `Ride ${label} (E)`
-          : kind === "sit"
-            ? `Sit on ${label} (E)`
-            : kind === "stand"
-              ? `${label}`
-              : kind === "station"
-                ? `${label} (E)`
-                : kind === "world"
-                  ? `Examine ${label} (E)`
-                  : `Talk to ${label} (E)`
-      : "";
+    const verb = PROMPT_VERBS[kind];
+    const text = label ? (verb.words ? `${verb.words} ${label}` : label) : "";
     if (show && text !== this.lastPromptText) {
       this.lastPromptText = text;
-      this.promptEl.textContent = text;
+      sealLabel(this.promptEl, text);
+      const key = document.createElement("span");
+      key.className = "key";
+      key.textContent = "E";
+      this.promptEl.append(key);
+      this.actionBtn.textContent = verb.button;
+      this.actionBtn.setAttribute("aria-label", text);
     }
     if (show !== this.lastPromptShow) {
       this.lastPromptShow = show;
       this.promptEl.classList.toggle("show", show);
+      this.actionBtn.disabled = !show;
     }
     const nextEngaged = show && (engaged || kind === "enter" || kind === "station" || kind === "ride" || kind === "sit" || kind === "stand");
     if (nextEngaged !== this.lastPromptEngaged) {
@@ -436,22 +442,12 @@ export class HudController {
   }
 
   setVehicle(vehicle: VehicleKind): void {
-    if (this.rideBtn) {
-      this.rideBtn.textContent =
-        vehicle === 1
-          ? "Ride: Broom 🧹 (B)"
-          : vehicle === 2
-            ? "Ride: Scooter ⚙ (B)"
-            : vehicle === 3
-              ? "Ride: Yin-Yang ☯ (B)"
-              : "Ride: Foot (B)";
-    }
+    setValue(this.rideBtn, vehicle === 1 ? "Broom" : vehicle === 2 ? "Kappa scooter" : vehicle === 3 ? "Yin-yang orb" : "Foot");
     if (vehicle === 0) {
       this.dismountBtn.style.display = "none";
       return;
     }
-    this.dismountBtn.textContent =
-      vehicle === 3 ? "Dismiss Orb ☯ (R)" : vehicle === 2 ? "Park Scooter ⚙ (R)" : "Park Broom 🧹 (R)";
+    this.dismountBtn.firstChild!.textContent = vehicle === 3 ? "Dismiss orb" : vehicle === 2 ? "Park scooter" : "Park broom";
     this.dismountBtn.style.display = "inline-flex";
   }
 
@@ -459,7 +455,7 @@ export class HudController {
     const text = label ?? "";
     if (text === this.lastBoostText) return;
     this.lastBoostText = text;
-    this.boostPill.textContent = text;
+    sealLabel(this.boostPill, text);
     this.boostPill.style.display = text ? "inline-flex" : "none";
   }
 }

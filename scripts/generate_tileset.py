@@ -171,24 +171,15 @@ def make_tileset() -> None:
         setp(6, lx, ly, (118, 158, 88))
         setp(6, lx + 1, ly, (96, 136, 72))
 
-    # 7: K — Human Village Cobblestone Lane (cozy warm Kyoto granite pavers)
-    fill(7, (198, 176, 150))
+    # 7: K — Village Earth (the client paints larger tones, stones and tufts over it, see ground_art.ts)
+    fill(7, (196, 171, 139))
     for y in range(TS):
         for x in range(TS):
-            row = y // 8
-            off = (row % 2) * 8
-            if y % 8 == 0 or (x + off) % 16 == 0:
-                setp(7, x, y, (138, 122, 104))
-                if h(x, y, 27) < 42:
-                    setp(7, x, y, (108, 134, 88))  # subtle moss in mortar
-            elif y % 8 == 1:
-                setp(7, x, y, (216, 196, 170))
-            else:
-                tone = h(row, (x + off) // 16, 8)
-                if tone < 80:
-                    setp(7, x, y, (186, 164, 140))
-                elif tone > 180:
-                    setp(7, x, y, (208, 186, 162))
+            v = h(x // 2, y // 2, 8)
+            if v < 46:
+                setp(7, x, y, (187, 161, 128))
+            elif v > 214:
+                setp(7, x, y, (205, 181, 149))
 
     # 8: Q — Boundary Hall Carved Granite Terrace
     fill(8, (224, 214, 194))
@@ -315,28 +306,28 @@ def make_tileset() -> None:
         setp(13, lx, ly + 1, (max(0, col[0] - 32), max(0, col[1] - 20), max(0, col[2] - 12)))
 
     # 14: C — Bamboo Forest of the Lost Jade Moss Floor
-    fill(14, (74, 136, 80))
+    fill(14, (46, 92, 62))
     for y in range(TS):
         for x in range(TS):
             v = h(x, y, 16)
             if v < 30:
-                setp(14, x, y, (60, 116, 66))
+                setp(14, x, y, (37, 78, 54))
             elif v < 52:
-                setp(14, x, y, (92, 154, 94))
+                setp(14, x, y, (58, 108, 70))
             elif v < 62:
-                setp(14, x, y, (118, 174, 106))
+                setp(14, x, y, (74, 122, 74))
     for lx, ly in ((6, 12), (20, 7), (14, 24), (25, 19)):
-        setp(14, lx, ly, (152, 194, 114))
-        setp(14, lx + 1, ly + 1, (124, 168, 92))
+        setp(14, lx, ly, (150, 150, 92))
+        setp(14, lx + 1, ly + 1, (112, 118, 74))
 
     # 15: D — Raked Zen Shrine Sand (Hakurei / Moriya / Eientei courtyards)
     fill(15, (234, 218, 182))
     for y in range(TS):
         for x in range(TS):
-            if y % 4 == 0:
-                setp(15, x, y, (214, 196, 160))
-            elif y % 4 == 1:
-                setp(15, x, y, (244, 230, 196))
+            if y % 8 == 3:
+                setp(15, x, y, (224, 207, 171))
+            elif y % 8 == 4:
+                setp(15, x, y, (239, 225, 190))
             elif h(x, y, 17) < 18:
                 setp(15, x, y, (222, 204, 168))
 

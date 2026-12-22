@@ -4,6 +4,7 @@ import path from "node:path";
 import { LocalPlayer, PendingInteract } from "../src/client/player";
 import { markdownVisibleLength, parseInlineMarkdown, parseMarkdownLines } from "../src/client/markdown";
 import type { RemoteEntity } from "../src/client/net";
+import { CAMPUS_DAY_SEC, DAY_MINUTES, START_MINUTE } from "../src/shared/campus_clock";
 import { MarzulloClock } from "../src/shared/clock";
 import { runGasMetered, WorldStore } from "../src/shared/ecs";
 import { ElderClock } from "../src/shared/elder";
@@ -399,7 +400,7 @@ describe("6. TownRoomEngine Validation, Oversize, Duplicate-Tab & Reset", () => 
     let wanderingTotal = 0;
     let wanderingMoved = 0;
     for (const npc of room.npcSystem.npcs.values()) {
-      if (npc.stationary) continue;
+      if (npc.stationary || npc.absent) continue;
       wanderingTotal++;
       if (visitedTiles.get(npc.id)!.size > 1) wanderingMoved++;
     }
@@ -408,7 +409,7 @@ describe("6. TownRoomEngine Validation, Oversize, Duplicate-Tab & Reset", () => 
     expect(wanderingMoved).toBeGreaterThanOrEqual(Math.floor(wanderingTotal * 0.8));
 
     // Verify reloadWalkable relocates out-of-bounds and river-trapped NPCs cleanly
-    const wandering = Array.from(room.npcSystem.npcs.values()).filter((n) => !n.stationary);
+    const wandering = Array.from(room.npcSystem.npcs.values()).filter((n) => !n.stationary && !n.absent);
     wandering[0].x = wandering[0].fromX = wandering[0].toX = wandering[0].homeX = 99;
     wandering[0].y = wandering[0].fromY = wandering[0].toY = wandering[0].homeY = 99;
     wandering[1].x = wandering[1].fromX = wandering[1].homeX = 5;
@@ -422,7 +423,7 @@ describe("6. TownRoomEngine Validation, Oversize, Duplicate-Tab & Reset", () => 
       expect(room.grid.inBounds(npc.fromX, npc.fromY)).toBe(true);
       expect(room.grid.isWalkable(npc.fromX, npc.fromY)).toBe(true);
       expect(room.grid.isWalkable(npc.homeX, npc.homeY)).toBe(true);
-      expect(room.grid.getOccupant(npc.fromX, npc.fromY)).toBe(npc.id);
+      if (!npc.absent) expect(room.grid.getOccupant(npc.fromX, npc.fromY)).toBe(npc.id);
       expect(npc.moving).toBe(false);
     }
   });
@@ -497,8 +498,8 @@ describe("7. LocalPlayer Snap-Back & Footprint Conservation Regression Tests", (
     // Spawn (0, 0) on Harvard Bridge must be bridge deck ('B') and walkable
     expect(getTileCode(tiles, 0, 0)).toBe("B");
     expect(TILE_BY_CODE[getTileCode(tiles, 0, 0)].walkable).toBe(true);
-    // Out of bounds returns water ('W')
-    expect(getTileCode(tiles, 999, 999)).toBe("W");
+    // Beyond the map lies the hidden forest
+    expect(getTileCode(tiles, 999, 999)).toBe("N");
     // Round-trip setTileCode
     expect(setTileCode(tiles, 0, 0, "K")).toBe(true);
     expect(getTileCode(tiles, 0, 0)).toBe("K");
@@ -1621,6 +1622,9 @@ describe("12. Tweetcraft-Inspired Scaling, Piggyback & Watchdog Tests", () => {
 // ============================================================================
 // 13. Crowd-Scale Engine: AOI Convergence, Meta Push, Idle Skip & Event Batching
 // ============================================================================
+/** The crowd tests measure a world where only players move, and Reimu sweeps the path by the spawn. */
+const STILL_FACULTY = REAL_CONFIG.fixedNpcs.map((n) => ({ ...n, beat: undefined }));
+
 describe("13. Crowd-Scale Engine (channels of hundreds of players)", () => {
   /** Minimal client model that rebuilds its world view purely from server frames. */
   interface ModelClient {
@@ -1688,6 +1692,7 @@ describe("13. Crowd-Scale Engine (channels of hundreds of players)", () => {
       ...REAL_CONFIG,
       tuning: { ...(REAL_CONFIG.tuning ?? {}), maxPlayers: 500, aoiRadius: 20, maxSnapshotEntities: 16, farUpdateDivisor: 3 },
       wanderingNpcs: [],
+      fixedNpcs: STILL_FACULTY,
     };
     const room = new TownRoomEngine(REAL_WORLD, config, {}, () => fakeNow);
     // Indoor NPCs stay at their posts (patrols never "settle"; they're covered by their own test)
@@ -1820,11 +1825,11 @@ describe("13. Crowd-Scale Engine (channels of hundreds of players)", () => {
       const expected: number[] = [];
       if (c.roomId === "outside") {
         for (const npc of room.npcSystem.npcs.values()) {
-          if (Math.abs(npc.x - acx) <= c.aoiRx && Math.abs(npc.y - acy) <= c.aoiRy) expected.push(npc.id);
+          if (!npc.absent && Math.abs(npc.x - acx) <= c.aoiRx && Math.abs(npc.y - acy) <= c.aoiRy) expected.push(npc.id);
         }
       }
       for (const npc of room.indoorNpcs.list) {
-        if (npc.roomId === c.roomId && Math.abs(npc.x - acx) <= c.aoiRx && Math.abs(npc.y - acy) <= c.aoiRy) expected.push(npc.id);
+        if (!npc.absent && npc.roomId === c.roomId && Math.abs(npc.x - acx) <= c.aoiRx && Math.abs(npc.y - acy) <= c.aoiRy) expected.push(npc.id);
       }
       for (const other of live) {
         if (other === viewer || other.st.roomId !== c.roomId) continue;
@@ -1926,7 +1931,7 @@ describe("13. Crowd-Scale Engine (channels of hundreds of players)", () => {
     let fakeNow = 400_000;
     const room = new TownRoomEngine(
       REAL_WORLD,
-      { ...REAL_CONFIG, tuning: { ...(REAL_CONFIG.tuning ?? {}), maxPlayers: 100, aoiRadius: 12 }, wanderingNpcs: [] },
+      { ...REAL_CONFIG, tuning: { ...(REAL_CONFIG.tuning ?? {}), maxPlayers: 100, aoiRadius: 12 }, wanderingNpcs: [], fixedNpcs: STILL_FACULTY },
       {},
       () => fakeNow
     );
@@ -1966,7 +1971,7 @@ describe("13. Crowd-Scale Engine (channels of hundreds of players)", () => {
     let fakeNow = 500_000;
     const room = new TownRoomEngine(
       REAL_WORLD,
-      { ...REAL_CONFIG, tuning: { ...(REAL_CONFIG.tuning ?? {}), maxPlayers: 100, aoiRadius: 20, farUpdateDivisor: 3 }, wanderingNpcs: [] },
+      { ...REAL_CONFIG, tuning: { ...(REAL_CONFIG.tuning ?? {}), maxPlayers: 100, aoiRadius: 20, farUpdateDivisor: 3 }, wanderingNpcs: [], fixedNpcs: STILL_FACULTY },
       {},
       () => fakeNow
     );
@@ -2749,13 +2754,15 @@ describe("17. Multi-zone interiors (MIT Building 10 complex)", () => {
   test("indoor NPCs: visible only in their zone, talkable in the same zone, patrols move, ambient lines reach nearby players", () => {
     let now = 3_000_000;
     const room = new TownRoomEngine(REAL_WORLD, { ...REAL_CONFIG, wanderingNpcs: [] }, {}, () => now);
+    // Ran and Chen clock in at nine
+    now += ((9 * 60 + 5 - START_MINUTE) / DAY_MINUTES) * CAMPUS_DAY_SEC * 1000;
+    const out = sockModel();
+    const so = room.onOpen(out.sock);
     const guide = room.indoorNpcs.list.find((n) => n.def.id === "in_chen")!;
     const patrolNpc = room.indoorNpcs.list.find((n) => n.def.id === "in_ran")!;
     expect(guide.roomId).toBe("boundary_hall");
     expect(room.interiorGrid("boundary_hall")!.getOccupant(guide.cellX, guide.cellY)).toBe(guide.id);
 
-    const out = sockModel();
-    const so = room.onOpen(out.sock);
     const inside = sockModel();
     const si = room.onOpen(inside.sock);
     const def = corridor();
@@ -3067,7 +3074,7 @@ describe("Kappa Aerial Cable Car Network & Autonomous NPC Sky Riders", () => {
     const st0 = line2.stations[0]!;
     const st2 = line2.stations[2]!;
     const waiter = Array.from(room.npcSystem.npcs.values()).find(
-      (n) => !n.stationary && n.busState === "none" && n.cableState === "none"
+      (n) => !n.stationary && !n.absent && n.busState === "none" && n.cableState === "none"
     )!;
     room.grid.release(waiter.fromX, waiter.fromY, waiter.id);
     const waitCell = room.grid.randomWalkableNear(st0.dropX, st0.dropY, 2, waiter.id);

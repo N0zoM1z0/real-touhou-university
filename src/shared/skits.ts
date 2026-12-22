@@ -59,7 +59,7 @@ export const SKITS: ReadonlyArray<Skit> = [
   { a: "akyuu", b: "kosuzu", lines: [["a", "Kosuzu, what is that humming?"], ["b", "A rare book!"], ["a", "Books don't hum."], ["b", "The rare ones do!"]] },
   { a: "akyuu", b: "keine", lines: [["b", "Your chronicle disagrees with my syllabus."], ["a", "I remember it perfectly."], ["b", "I ate that part of history."], ["a", "Then please cite your lunch."]] },
   { a: "chen", b: "keine", when: "day", lines: [["b", "Chen, your homework?"], ["a", "A cat ate it!"], ["b", "You are the cat."], ["a", "I know! I'm really sorry!"]] },
-  { a: "alice", b: "rinnosuke", lines: [["b", "This is a ritual tablet from the Outside. It shows the owner's soul."], ["a", "It's a phone."], ["b", "Ah. A brittle soul, then."]] },
+  { a: "alice", b: "rinnosuke", lines: [["b", "A telephone, for speaking with people far away."], ["a", "Does it work?"], ["b", "I have sat with it for a week. Neither of us has called."]] },
   { a: "remilia", b: "rinnosuke", when: "night", lines: [["a", "I'll take the most fearsome item you have."], ["b", "An alarm clock."], ["a", "…Wrap it. Slowly."]] },
 
   // Nobody is quite sure about this one

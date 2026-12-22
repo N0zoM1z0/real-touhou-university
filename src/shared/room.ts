@@ -28,6 +28,8 @@ import {
 } from "./interiors";
 import { DEFAULT_CHANNEL_POLICY } from "./channels";
 import { MAX_NPC_ID, NpcConfigData, NpcSystem } from "./npc";
+import { campusMinute } from "./campus_clock";
+import { onDutyIndoors } from "./presence";
 import {
   BinOp,
   ClientJsonMsg,
@@ -311,6 +313,7 @@ export class TownRoomEngine {
     this.buildRooms();
     this.npcSystem.init(world, config, this.grid, this.startTime);
     this.initIndoorNpcs(this.startTime);
+    this.updatePresence(this.startTime, true);
     this.flushDirtyStaging();
   }
 
@@ -433,6 +436,66 @@ export class TownRoomEngine {
       this.store.set(npc.id, "identity", { name: npc.name, skinIdx: npc.skinIdx, isNpc: true });
     }
     this.npcMetaJson = null;
+  }
+
+  private presenceAt = -Infinity;
+
+  /**
+   * Put everybody with an indoor post on one side of the door or the other (`presence.ts`). Both sides change in the
+   * same call, and only while no player can see either, so nobody pops out of the air and nobody is ever doubled.
+   */
+  private updatePresence(now: number, force = false): void {
+    if (!force && now - this.presenceAt < 1000) return;
+    this.presenceAt = now;
+    const minute = campusMinute((now - this.startTime) / 1000);
+    for (const [charId, posts] of this.indoorPosts()) {
+      const duty = posts.map((n) => onDutyIndoors(n.roomId, charId, minute));
+      const busy = duty.includes(true);
+      const outs = this.npcSystem.byChar(charId);
+      if (posts.every((n, i) => n.absent === !duty[i]) && outs.every((n) => n.absent === busy)) continue;
+      const door = posts.find((n) => !n.absent && this.roomById.get(n.roomId)?.def)?.roomId ?? posts[0]!.roomId;
+      const at = this.roomById.get(door)?.def?.returnDoor;
+      if (!force) {
+        const seen =
+          posts.some((n, i) => n.absent !== !duty[i] && (this.roomSockets.get(n.roomId)?.size ?? 0) > 0) ||
+          outs.some((n) => {
+            if (n.absent === busy) return false;
+            const x = n.absent && !n.stationary && at ? at.x : n.absent ? n.homeX : n.x;
+            const y = n.absent && !n.stationary && at ? at.y : n.absent ? n.homeY : n.y;
+            return this.clientList.some((c) => c.roomId === OUTSIDE && this.inAoi(c, x, y, AOI_HYSTERESIS));
+          });
+        if (seen) continue;
+      }
+      for (const n of outs) {
+        if (busy && !n.absent) this.forgetNpc(n.id);
+        this.npcSystem.setAbsent(n, busy, this.grid, now, at);
+      }
+      posts.forEach((n, i) => {
+        if (!duty[i] && !n.absent) this.forgetNpc(n.id);
+        this.indoorNpcs.setAbsent(n, !duty[i], this.indoorHooks, now);
+        if (duty[i]) this.store.set(n.id, "identity", { name: n.name, skinIdx: n.skinIdx, isNpc: true });
+      });
+    }
+  }
+
+  private indoorPosts(): Map<string, IndoorNpc[]> {
+    const out = new Map<string, IndoorNpc[]>();
+    for (const n of this.indoorNpcs.list) {
+      const id = (n.def.dialogue ?? "").replace(/\.json$/, "");
+      if (!id) continue;
+      const list = out.get(id);
+      if (list) list.push(n);
+      else out.set(id, [n]);
+    }
+    return out;
+  }
+
+  /** Take an NPC out of view and out of the snapshot tables. */
+  private forgetNpc(id: number): void {
+    this.aoi.remove(id);
+    this.markEncodedArea(id);
+    if (id < this.stagingCap) this.entityEncoded[id] = 0;
+    this.store.removeEntity(id);
   }
 
   private isIndoorNpcId(id: number): boolean {
@@ -980,6 +1043,7 @@ export class TownRoomEngine {
     for (const npc of this.indoorNpcs.list) this.gridFor(npc.roomId).release(npc.cellX, npc.cellY, npc.id);
     this.buildRooms();
     this.initIndoorNpcs(now);
+    this.updatePresence(now, true);
     for (const c of inside) {
       if (this.roomById.has(c.roomId)) {
         this.movePlayerToRoom(c.sock, c, c.roomId, c.x, c.y, c.dir, now);
@@ -1012,8 +1076,9 @@ export class TownRoomEngine {
     this.initIndoorNpcs(this.nowFn());
     this.entityEncoded.fill(0);
     this.npcMetaJson = null;
-    this.npcSystem.init(this.world, this.config, this.grid, this.nowFn());
+    this.npcSystem.init(this.world, this.config, this.grid, this.nowFn(), campusMinute((this.nowFn() - this.startTime) / 1000));
     for (const npc of this.indoorNpcs.list) this.gridFor(npc.roomId).claim(npc.cellX, npc.cellY, npc.id);
+    this.updatePresence(this.nowFn(), true);
     for (let i = 0; i < this.clientList.length; i++) {
       const c = this.clientList[i];
       c.talkingToNpcId = 0;
@@ -1205,6 +1270,8 @@ export class TownRoomEngine {
   }
 
   onOpen(sock: RoomSocket): PlayerState {
+    // An empty room does not tick: catch up on the hour before the first person looks around
+    if (this.clients.size === 0) this.updatePresence(this.nowFn(), true);
     const id = this.allocPlayerId();
     const spectating = this.activeHumanCount >= this.maxPlayers;
     if (!spectating) this.activeHumanCount++;
@@ -1856,6 +1923,7 @@ export class TownRoomEngine {
     }
 
     const serverMs = now - this.startTime;
+    this.updatePresence(now);
     this.npcSystem.tick(dt, now, this.grid, this.onNpcPeerChat, serverMs);
     if (this.indoorNpcs.list.length > 0) this.indoorNpcs.tick(dt, now, this.indoorHooks);
 
