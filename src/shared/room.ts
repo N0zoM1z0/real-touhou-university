@@ -9,7 +9,9 @@
  *    onto that tick's binary snapshot frame (one WS frame per client per tick)
  *  - Player metadata pushed when an entity first enters a client's AOI (no O(N) join broadcasts)
  */
-import { RAM_REACH, RAM_REST_MS } from "./ram";
+import { BONFIRE, HotPotato, SPUD_REACH, type SpudBody } from "./potato";
+import { packRam, RAM_REACH, RAM_REST_MS, ramOf } from "./ram";
+import { SumoReferee } from "./sumo";
 import { WorldStore } from "./ecs";
 import { TownGrid, WorldData } from "./grid";
 import { FIRST_INDOOR_NPC_ID, IndoorNpc, IndoorNpcHooks, IndoorNpcSystem } from "./indoorNpc";
@@ -95,6 +97,8 @@ const TOY_INTERVAL_MS = 250;
 const SIGNATURE_INTERVAL_MS = 2500;
 const BOO_REACH = 3;
 const BOO_REST_MS = 5000;
+/** Whoever "carries" a resident who is in the ring. */
+const WRESTLING = -9;
 const TRAP_MS = 600_000;
 /** Min gap between full room resyncs for one client (rejected enter/portal spam must not force crowd-sized work). */
 const ROOM_RESYNC_MIN_MS = 500;
@@ -1905,6 +1909,11 @@ export class TownRoomEngine {
       this.ram(state, msg, now);
       return;
     }
+    if (msg.k === "sumo") return;
+    if (msg.k === "spud") {
+      if (state.roomId === OUTSIDE && !state.spectating && Math.hypot(state.x - BONFIRE.x, state.y - BONFIRE.y) <= SPUD_REACH) this.potato.take(state.id, now);
+      return;
+    }
     // A flight often belongs to something else that was just announced, so it has its own allowance
     if (!isToyKind(msg.k) || msg.k === "fell" || msg.k === "crash" || (msg.k === "horn" && state.ride === 0) || (msg.k === "hitch" && this.hitch(state, msg, now)) || (msg.k === "seek" && this.seek.busy) || now - (msg.k === "fly" ? state.lastFlightAt : state.lastToyAt) < TOY_INTERVAL_MS) return;
     const inMap = (x: unknown, y: unknown): boolean =>
@@ -1981,16 +1990,89 @@ export class TownRoomEngine {
   private ram(state: PlayerState, msg: ToyAsk, now: number): void {
     const to = typeof msg.to === "number" ? msg.to | 0 : 0;
     if (state.spectating || state.roomId !== OUTSIDE || to === state.id || typeof msg.a !== "number" || !Number.isFinite(msg.a)) return;
-    if (state.ride === Ride.Foot || state.ride >= Ride.Ski) return;
+    const hands = this.sumo.engaged(state.id, to);
+    if (!hands && (state.ride === Ride.Foot || state.ride >= Ride.Ski)) return;
     const at = this.victimAt(to, OUTSIDE);
     if (!at || Math.hypot(at.x - state.x, at.y - state.y) > RAM_REACH) return;
     const pair = state.id * 1048576 + to;
     if (now - (this.rammedAt.get(pair) ?? -Infinity) < RAM_REST_MS * 0.9) return;
     if (this.rammedAt.size > 512) this.rammedAt.clear();
     this.rammedAt.set(pair, now);
+    let a = Math.floor(msg.a) & 255;
+    const r = ramOf(a);
+    // Nobody runs faster than that on their own feet
+    if (hands && r.speed > 9) a = packRam(r.dx * 9, r.dy * 9);
+    this.tellRam(state.id, state.skinIdx, state.x, state.y, to, a, state.ride, state.sock);
+    if (hands) {
+      const p = ramOf(a);
+      if (this.npcSystem.npcs.has(to)) this.sumo.shoved(p.dx * p.speed, p.dy * p.speed);
+    } else this.sumo.bumped(state.id, to, now);
+    this.potato.bumped(state.id, to, now);
+  }
+
+  private tellRam(id: number, skin: number, x: number, y: number, to: number, a: number, ride: number, except?: RoomSocket): void {
     const q = (n: number) => Math.round(n * 10) / 10;
-    const ev: ToyEvent = { k: "ram", id: state.id, skin: state.skinIdx, x: q(state.x), y: q(state.y), a: Math.floor(msg.a) & 255, to, ride: state.ride };
-    this.queueAoiEvent(OUTSIDE, state.x, state.y, JSON.stringify({ t: "play", ...ev } satisfies ServerJsonMsg), state.sock);
+    const ev: ToyEvent = { k: "ram", id, skin, x: q(x), y: q(y), a, to, ride };
+    this.queueAoiEvent(OUTSIDE, x, y, JSON.stringify({ t: "play", ...ev } satisfies ServerJsonMsg), except);
+  }
+
+  private readonly sumo: SumoReferee = new SumoReferee({
+    at: (id) => this.victimAt(id, OUTSIDE),
+    open: (x, y) => this.grid.isWalkable(x, y),
+    resident: (id) => this.npcSystem.npcs.has(id),
+    enlist: (id) => {
+      const npc = this.npcSystem.npcs.get(id);
+      if (!npc) return true;
+      if (!this.npcSystem.pickUp(id, WRESTLING, this.grid)) return false;
+      return true;
+    },
+    place: (id, x, y, tx) => this.npcSystem.carryTo(id, x, y, tx < x ? Dir.Left : Dir.Right, this.lastTickAt),
+    dismiss: (id) => this.npcSystem.putDown(id, this.grid, this.lastTickAt),
+    ram: (by, to, vx, vy) => {
+      const npc = this.npcSystem.npcs.get(by)!;
+      this.tellRam(by, npc.skinIdx, npc.x, npc.y, to, packRam(vx, vy), 0);
+    },
+    tell: (phase, a, b, x, y) => this.tellGame("sumo", phase, a, b, x, y),
+  });
+
+  private readonly potato = new HotPotato({
+    at: (id) => this.bodyOf(id),
+    around: (x, y, r) => {
+      const out: SpudBody[] = [];
+      for (const c of this.clientList) if (Math.abs(c.x - x) < r && Math.abs(c.y - y) < r && !this.sumo.has(c.id)) {
+        const b = this.bodyOf(c.id);
+        if (b) out.push(b);
+      }
+      for (const n of this.npcSystem.npcs.values()) if (Math.abs(n.x - x) < r && Math.abs(n.y - y) < r && !this.npcSystem.carried.has(n.id)) {
+        const b = this.bodyOf(n.id);
+        if (b) out.push(b);
+      }
+      return out;
+    },
+    send: (id, x, y, pace) => {
+      const npc = this.npcSystem.npcs.get(id);
+      if (npc && (this.npcSystem.errands.has(id) || this.npcSystem.isFree(npc)) && !this.commuters.has(id)) this.npcSystem.errand(id, x, y, pace);
+    },
+    dismiss: (id) => {
+      if (!this.commuters.has(id)) this.npcSystem.errands.delete(id);
+    },
+    tell: (phase, holder, from, x, y, coolAt) => this.tellGame("spud", phase, holder, from, x, y, coolAt ? (coolAt - this.startTime) / 1000 : undefined),
+  });
+
+  private bodyOf(id: number): SpudBody | null {
+    const at = this.victimAt(id, OUTSIDE);
+    if (!at) return null;
+    const npc = this.npcSystem.npcs.get(id);
+    return { id, x: at.x, y: at.y, resident: Boolean(npc), who: npc?.charId ?? "" };
+  }
+
+  /** What a referee has to say, to everybody within sight. */
+  private tellGame(k: "sumo" | "spud", a: number, id: number, to: number, x: number, y: number, at?: number): void {
+    const q = (n: number) => Math.round(n * 10) / 10;
+    const skin = this.npcSystem.npcs.get(id)?.skinIdx ?? this.stateAt(id)?.skinIdx ?? 0;
+    const ev: ToyEvent = { k, id, skin, x: q(x), y: q(y), a, to };
+    if (at !== undefined) ev.at = q(at);
+    this.queueAoiEvent(OUTSIDE, x, y, JSON.stringify({ t: "play", ...ev } satisfies ServerJsonMsg));
   }
 
   private readonly commuters = new Commuters(this.npcSystem, {
@@ -2194,6 +2276,7 @@ export class TownRoomEngine {
     const tell = now - this.carriedToldAt > 4000;
     if (tell) this.carriedToldAt = now;
     for (const [id, by] of [...carried]) {
+      if (by === WRESTLING) continue;
       const state = this.stateAt(by);
       if (!state || state.spectating || state.roomId !== OUTSIDE || state.ride !== Ride.Barrow) {
         this.unload(id, now);
@@ -2282,6 +2365,8 @@ export class TownRoomEngine {
     if (this.traps.size > 0) this.springTraps(now);
     this.lastTickAt = now;
     if (this.seek.busy) this.seek.tick(now);
+    this.sumo.tick(now, dt);
+    this.potato.tick(now);
     if (this.indoorNpcs.list.length > 0) this.indoorNpcs.tick(dt, now, this.indoorHooks);
 
     // Encode each dirty entity ONCE per tick into the shared staging table (also marks dirty cells)

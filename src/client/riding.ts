@@ -54,6 +54,8 @@ export interface RidingHost {
   person(sheet: string, x: number, y: number, z: number): void;
   /** Outdoors with both feet on the ground, and nothing open. */
   loose(): boolean;
+  /** In Suika's ring with them. */
+  engaged(id: number): boolean;
 }
 
 const CHEERS = ["Wheee!", "Faster!", "Again! Again!", "I regret nothing!", "Is this safe? Never mind!", "Choo choo!"];

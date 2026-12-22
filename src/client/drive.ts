@@ -177,8 +177,8 @@ export class Drive {
       this.boost = green ? 0.85 : 0.3 + c * 0.2;
     } else {
       this.power = c;
-      v = ride === Ride.Orb ? 7 + c * 7 : ride === Ride.Barrow || ride === Ride.Bowl ? 7 + c * 3 : ride === Ride.Motorcycle ? 11 + c * 6 : 8 + c * 6;
-      this.boost = ride === Ride.Orb ? 0.4 : 0.3 + c * 0.7;
+      v = ride === Ride.Feet ? 5 + c * 2.8 : ride === Ride.Orb ? 7 + c * 7 : ride === Ride.Barrow || ride === Ride.Bowl ? 7 + c * 3 : ride === Ride.Motorcycle ? 11 + c * 6 : 8 + c * 6;
+      this.boost = ride === Ride.Feet ? 0.22 : ride === Ride.Orb ? 0.4 : 0.3 + c * 0.7;
     }
     if (ride === Ride.Unzan) {
       // The fist is a flight, and flights are not ours

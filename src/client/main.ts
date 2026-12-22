@@ -1904,6 +1904,11 @@ async function boot(): Promise<void> {
             },
           },
           {
+            prompt: "The big one at the very bottom",
+            answer: "",
+            onSelect: () => net.sendToy({ k: "spud", x: player.x, y: player.y }),
+          },
+          {
             prompt: "ℹ️ About Aki Sisters' Bonfire",
             answer: facts[Math.floor(Math.random() * facts.length)]!,
           },
@@ -3162,6 +3167,7 @@ async function boot(): Promise<void> {
     intent: () => player.intent(),
     salute: (x, y) => easterEggs.triggerHisoutensoku(x, y, performance.now(), grid),
     person: (sheet, x, y, z) => toys.passing(sheet, x, y, z, Dir.Right),
+    engaged: (id) => Boolean(toys.brawl?.engaged(id)),
     loose: () => Boolean(net.myId) && !activeInterior && !dialogue.isOpen && !isAnyUiBusy() && !transport.isActive() && !busSystem.isRiding() && !mySitting && !editor?.enabled && !toys.holdsStill(),
     hail: (line) => {
       player.chatText = line;
@@ -3269,7 +3275,7 @@ async function boot(): Promise<void> {
 
     // Tea and skewers. On a ride this is only the pace of click-to-walk: the rest is in `drive.ts`
     const hasBoost = now < boostUntil;
-    player.ride = activeInterior || mySitting || transport.isActive() || busSystem.isRiding() || editor?.enabled || riding.towed ? 0 : myVehicle;
+    player.ride = activeInterior || mySitting || transport.isActive() || busSystem.isRiding() || editor?.enabled || riding.towed ? 0 : myVehicle || toys.footing();
     const boostMult = hasBoost ? (player.ride !== 0 ? 1.2 : 1.4) : 1.0;
     player.speed = (player.ride !== 0 ? rideSpec(player.ride).top : basePlayerSpeed) * boostMult;
     player.haste = hasBoost ? 1.2 : 1;
@@ -3623,7 +3629,7 @@ async function boot(): Promise<void> {
     renderOpts.objectList = objectList;
     riding.frame(now, dt, renderX, renderY, !activeInterior);
     trickBtn.classList.toggle("on", player.ride !== 0 || riding.towed);
-    hornBtn.classList.toggle("on", player.ride !== 0 || riding.towed);
+    hornBtn.classList.toggle("on", myVehicle !== 0);
     renderOpts.renderX = renderX;
     renderOpts.renderY = renderY;
     renderOpts.myName = myName;

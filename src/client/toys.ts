@@ -14,6 +14,8 @@ import type { RemoteEntity } from "./net";
 import { playSfx } from "./sfx";
 import { RoughToys } from "./toys_rough";
 import { PartyToys } from "./toys_party";
+import type { Brawl } from "./brawl";
+import { Ride } from "../shared/rides";
 import type { Riding } from "./riding";
 import { nightAmount } from "../shared/campus_clock";
 import type { SelfMoves, Signature, Stage } from "./signatures";
@@ -187,6 +189,10 @@ export class ToyBox {
 
   readonly rough: RoughToys;
   readonly party: PartyToys;
+  /** Sumo and the hot potato, once there has been any. */
+  brawl: Brawl | null = null;
+  private readonly brawlSoon: ToyEvent[] = [];
+  private readonly lender: ConstructorParameters<typeof PartyToys>[0];
   /** Set once the campus is up; both renderers read its pictures through us. */
   riding: Riding | null = null;
   /** Lanterns people are carrying, for the glow. */
@@ -210,6 +216,7 @@ export class ToyBox {
       sprite: (path: string) => this.sprites?.get(path) ?? null,
       where: (id: number) => this.where(id),
     };
+    this.lender = lender;
     this.rough = new RoughToys(lender);
     this.party = new PartyToys(lender);
   }
@@ -266,6 +273,25 @@ export class ToyBox {
     void import("./toy_lines").then((l) => fn((this.lines = l))).catch(() => {});
   }
 
+  private onBrawl(ev: ToyEvent, now: number): void {
+    if (this.brawl) {
+      if (ev.k === "sumo") this.brawl.onSumo(ev, now);
+      else this.brawl.onSpud(ev, now);
+      return;
+    }
+    this.brawlSoon.push(ev);
+    if (this.brawlSoon.length > 1) return;
+    void import("./brawl").then((m) => {
+      this.brawl = new m.Brawl(this.lender);
+      for (const e of this.brawlSoon.splice(0)) this.onBrawl(e, performance.now());
+    }).catch(() => void this.brawlSoon.splice(0));
+  }
+
+  /** What our feet are doing, if it is not ordinary walking. */
+  footing(): number {
+    return this.brawl?.wrestling ? Ride.Feet : 0;
+  }
+
   // ── From other people ──
 
   onEvent(ev: ToyEvent, now: number): void {
@@ -303,6 +329,10 @@ export class ToyBox {
         break;
       case "giant":
         this.riding?.onGiant(ev, now);
+        break;
+      case "sumo":
+      case "spud":
+        this.onBrawl(ev, now);
         break;
       case "ram":
         this.riding?.scrum.onRam(ev, now);
@@ -787,11 +817,12 @@ export class ToyBox {
       this.residentsNotice(now);
     } else this.creep = null;
     const c = this.creep;
-    const slip = c && !this.host.transport.isActive() ? (c.awake ? "She is awake. Do not move." : "z z z  Meiling is asleep. Go.") : this.party.slip(now);
+    const slip = c && !this.host.transport.isActive() ? (c.awake ? "She is awake. Do not move." : "z z z  Meiling is asleep. Go.") : (this.brawl?.slip(now) ?? this.party.slip(now));
     if (slip !== this.lastSlip) this.host.slip((this.lastSlip = slip), Boolean(c?.awake));
     for (let i = this.fx.length - 1; i >= 0; i--) if (now - this.fx[i]!.at >= this.fx[i]!.ms) this.fx.splice(i, 1);
     this.rough.tick(now, outdoors);
     this.party.tick(now, outdoors);
+    this.brawl?.tick(now, outdoors);
     if (this.party.blind !== this.blinded) this.host.blind((this.blinded = this.party.blind));
     const toy = this.rough.label() ?? this.party.label() ?? (this.look >= 0 ? "Leaf off" : this.umbrella && outdoors ? "Boo!" : null);
     const label = toy ?? (outdoors && this.cast ? (this.cast[this.host.skins[this.host.mySkin()]?.id ?? ""]?.name ?? null) : null);
@@ -851,6 +882,7 @@ export class ToyBox {
     }
     this.rough.collect(now);
     this.party.collect(now);
+    this.brawl?.collect(now);
     this.riding?.collect(this.put, myX, myY);
     const night = nightAmount(this.host.minute());
     if (night > 0.05) this.riding?.fx.lamps((x, y, z, r) => this.light(x, y, z, r, 0.4 * night));

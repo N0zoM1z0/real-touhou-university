@@ -1556,6 +1556,6 @@ export class NpcSystem {
         (now < npc.thoughtUntil ? FLAG_THOUGHT : 0);
     }
     this.aoi.update(npc.id, npc.x, npc.y);
-    this.store.setPose(npc.id, npc.x, npc.y, packDir(npc.dir, this.carried.has(npc.id) ? Ride.Tow : (this.mounts.get(npc.id) ?? 0)), flags, npc.skinIdx);
+    this.store.setPose(npc.id, npc.x, npc.y, packDir(npc.dir, (this.carried.get(npc.id) ?? 0) > 0 ? Ride.Tow : (this.mounts.get(npc.id) ?? 0)), flags, npc.skinIdx);
   }
 }

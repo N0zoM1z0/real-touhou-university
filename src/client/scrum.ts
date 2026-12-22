@@ -24,6 +24,8 @@ export interface ScrumHost {
   shake(px: number, ms: number): void;
   /** Outdoors with both feet on the ground, and nothing open. */
   loose(): boolean;
+  /** In Suika's ring with them. */
+  engaged(id: number): boolean;
 }
 
 const OUCH = ["Hey! Watch it!", "There's a bell for that!", "My tea!", "Keine is going to hear about this.", "This is a footpath!", "…Did that have a licence plate?", "Slow DOWN!", "I felt the wind of that."];
@@ -75,7 +77,7 @@ export class Scrum {
     if (boat) {
       const v = transport.boatSpeed();
       if (Math.hypot(v.x, v.y) >= 1.6) this.meet(now, boat.x, boat.y, v.x, v.y, Ride.Boat);
-    } else if (player.driving && d.speed >= RAM_MIN) this.meet(now, d.x, d.y, d.vx, d.vy, this.host.ride());
+    } else if (player.driving && d.speed >= RAM_MIN) this.meet(now, d.x, d.y, d.vx, d.vy, player.ride);
   }
 
   private meet(now: number, x: number, y: number, vx: number, vy: number, ride: number): void {
@@ -87,7 +89,7 @@ export class Scrum {
       let nx = e.x - x;
       let ny = e.y - y;
       const dist = Math.hypot(nx, ny);
-      if (dist > reach || nx * vx + ny * vy < 0 || this.spared(e.id)) continue;
+      if (dist > reach || nx * vx + ny * vy < 0 || this.spared(e.id) || (ride === Ride.Feet && !this.host.engaged(e.id))) continue;
       const v = Math.hypot(vx, vy);
       nx = dist > 0.05 ? nx / dist : vx / v;
       ny = dist > 0.05 ? ny / dist : vy / v;
@@ -105,12 +107,12 @@ export class Scrum {
       } else {
         const { back } = shareRam(into, ride, e.vehicle);
         // People give way; rides do not
-        const k = e.vehicle === 0 ? Math.min(back * 0.35, into * 0.5) : back;
+        const k = e.vehicle === 0 && ride !== Ride.Feet ? Math.min(back * 0.35, into * 0.5) : back;
         if (ride === Ride.Boat) transport.shoveBoat(-nx * k, -ny * k);
         else {
           d.vx -= nx * k;
           d.vy -= ny * k;
-          if (e.vehicle !== 0) d.boost = Math.max(d.boost, 0.2);
+          if (e.vehicle !== 0 || ride === Ride.Feet) d.boost = Math.max(d.boost, 0.2);
         }
       }
       if (!fresh) return;
@@ -162,8 +164,8 @@ export class Scrum {
       return;
     }
     if (transport.isActive()) return;
-    const ride = host.ride();
-    if (ride !== 0 && ride < Ride.Ski) {
+    const ride = player.ride || host.ride();
+    if (ride === Ride.Feet || (ride !== 0 && ride < Ride.Ski)) {
       if (ride === Ride.Genjii) {
         player.chatText = pick(UNMOVED, now / 3000);
         player.chatUntil = now + 3400;
