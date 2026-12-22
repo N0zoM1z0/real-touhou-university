@@ -70,6 +70,10 @@ Every interior features hand-crafted 16-bit Touhou pixel-art packs (`src/client/
 - **Cirno's remedial class**, where only the ⑨ answer passes, and **Yukari's lost property**, confidently misidentified by Rinnosuke.
 - **The Seven Wonders of Campus**, between midnight and six, campus time. There are six.
 
+### The Campus Score
+- **Original music, played live by the browser** with no audio files: switch on BGM in the Handbook. Each district has its own melody and instrument, and they blend as you walk.
+- The band follows the hour, from a sleepy music box after midnight to full swing during clubs, and joins in when you defend a thesis.
+
 ### Signature Touhou Gameplay Systems
 - **Dynamic Gensokyo Incident Weather & Day/Night Cycle (`I`):** Smoothly cross-fade between the **Natural Sky**, **Scarlet Mist Incident (紅霧異変)**, **Imperishable Full Moon Night (永夜異変)** (with Misty Lake Full Moon reflection, boosted fireflies, and additive halos on lanterns, stalls, bonfires, vending machine, and bus headlights), and **Perfect Cherry Blossom Snow (春雪異変)** — persisted locally.
 - **Outdoor Spell-Card Fireworks (`G` / `Shift+G` / `↻`):** Declare celebratory mini-danmaku rings across 4 canonical patterns (*Hakurei Ofuda Ring*, *Mini Master Spark Stars*, *Cirno's ⑨ Frost Ring*, *Yukari Gap Petals*) while nearby outdoor NPCs react with local cheer bubbles.

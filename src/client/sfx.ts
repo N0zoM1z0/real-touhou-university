@@ -40,10 +40,16 @@ let graphConnected = false;
 let activeVoices = 0;
 let disconnectTimer: ReturnType<typeof setTimeout> | null = null;
 let ambientActive = false;
+let musicActive = false;
 
 /** The interior ambience bed is playing (keeps the shared AudioContext from being suspended). */
 export function setAmbientActive(on: boolean): void {
   ambientActive = on;
+}
+
+/** The campus score is playing (same effect as `setAmbientActive`). */
+export function setMusicActive(on: boolean): void {
+  musicActive = on;
 }
 
 /** Expose the singleton AudioContext (for CafeJukebox) so we never spawn multiple OS audio threads. */
@@ -53,7 +59,7 @@ export function getSharedAudioContext(): AudioContext | null {
 
 /** Suspend the shared AudioContext when nothing is playing (saves mobile CPU/battery). */
 export function suspendAudioIfIdle(): void {
-  if (activeVoices === 0 && !ambientActive && ctx && ctx.state === "running") {
+  if (activeVoices === 0 && !ambientActive && !musicActive && ctx && ctx.state === "running") {
     ctx.suspend().catch(() => {});
   }
 }

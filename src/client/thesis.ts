@@ -258,6 +258,11 @@ export class ThesisOffice {
     this.cb.onClose();
   }
 
+  /** A card is being fought right now. */
+  get isFighting(): boolean {
+    return this.isOpen && (this.mode === "ready" || this.mode === "defend");
+  }
+
   private get current(): SpellCard {
     return this.guest?.card ?? this.card;
   }

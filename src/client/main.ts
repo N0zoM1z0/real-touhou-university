@@ -21,6 +21,7 @@ import type { ActivityController } from "./activities";
 import type { ThesisOffice } from "./thesis";
 import type { IncidentDesk } from "./incident";
 import type { Mischief } from "./mischief";
+import type { CampusMusic } from "./campus_music";
 import { Handbook } from "./handbook";
 import { setAmbientEnabled, setAmbientPreset } from "./ambient";
 import { appUrl } from "./base";
@@ -277,6 +278,10 @@ async function boot(): Promise<void> {
   let sceneInFrame = false;
   let mischief: Mischief | null = null;
   let wasFlying = false;
+  let music: CampusMusic | null = null;
+  let musicWanted = false;
+  let followMusic: ((x: number, y: number) => void) | null = null;
+  let musicFollowAt = 0;
   let thesisLoading: Promise<ThesisOffice> | null = null;
   rebuildWorldIndex();
 
@@ -1117,7 +1122,10 @@ async function boot(): Promise<void> {
           },
           openThesisOffice: () => void openThesis(),
         });
-        ctrl.jukebox.onStateChange = (playing) => hud.setMusicDucked(playing);
+        ctrl.jukebox.onStateChange = (playing) => {
+          hud.setMusicDucked(playing);
+          music?.setDucked(playing || document.hidden);
+        };
         activities = ctrl;
         if (activeInterior) ctrl.setRoomState(activeInterior, activeRoomState);
         return ctrl;
@@ -1184,6 +1192,7 @@ async function boot(): Promise<void> {
     void openThesis(link);
   };
   window.addEventListener("hashchange", takeThesisLink);
+  document.addEventListener("visibilitychange", () => music?.setDucked(document.hidden || (activities?.jukebox.mode ?? 0) !== 0));
 
   // Pre-warm interior renderer + props atlas + interiors + activities right after world atlas finishes
   let interiorPrewarmScheduled = false;
@@ -2174,13 +2183,14 @@ async function boot(): Promise<void> {
     onMusicChange: (on) => {
       setAmbientEnabled(on);
       if (!config.audio) {
-        void ensureActivities().then((ctrl) => {
-          if (on) {
-            if (ctrl.jukebox.mode === 0) ctrl.jukebox.cycle();
-          } else {
-            ctrl.jukebox.stop();
-          }
-        });
+        musicWanted = on;
+        if (!on) activities?.jukebox.stop();
+        void import("./campus_music").then(({ CampusMusic: Score, districtBlend }) => {
+          music ??= Score.create();
+          followMusic = (x, y) => music?.follow(districtBlend(config.districts ?? [], x, y), campusLife.minute, Boolean(activeInterior), Boolean(thesis?.isFighting));
+          musicFollowAt = 0;
+          music?.setEnabled(musicWanted);
+        }).catch(() => showSysToast("🎼 The band could not be found (failed to load).", 3200));
       }
     },
     onRideCycleClick: () => {
@@ -3123,6 +3133,11 @@ async function boot(): Promise<void> {
       if (keine) campusLife.checkHomeroom(Math.hypot(keine.x - player.x, keine.y - player.y));
     }
 
+    if (musicWanted && followMusic && now >= musicFollowAt) {
+      musicFollowAt = now + 250;
+      const at = activeInterior ? returnOutdoorPos : player;
+      followMusic(at.x, at.y);
+    }
     const flying = transport.mode === "catapult_fly";
     if (flying && !wasFlying) mischief?.note("catapult");
     wasFlying = flying;

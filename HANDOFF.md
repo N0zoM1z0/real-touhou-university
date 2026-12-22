@@ -48,6 +48,7 @@ src/
 │   ├── glow_cache.ts           # Pre-baked 64x64 offscreen radial glow texture cache (zero per-frame gradient allocs)
 │   ├── outdoor_fx.ts           # Viewport-culled 60fps biome particles & landmark atmospheric FX
 │   ├── easter_eggs.ts          # Time Stop, Myouren Bell, Hisoutensoku Salute, Hakurei Omikuji, Mochi Rhythm, Tewi traps
+│   ├── campus_music.ts         # Generative district score: shared tempo & progression, blended by position and hour
 │   ├── campus_life.ts          # Clock pill, bells, timetable & Keine's homeroom (`rtu.homeroom`)
 │   ├── handbook.ts             # Student Handbook panel; holds the former HUD pills under their old ids
 │   ├── arrival.ts              # First-visit admission letter and gap (lazy chunk)
@@ -93,6 +94,7 @@ scripts/                        # Offline Python 3 + Pillow generators & QA tool
 tests/
 ├── engine.test.ts              # Unit, property, crowd-scale & Batch 1–4 gameplay tests
 ├── mischief.test.ts            # Front pages, quizzes and wonder sites
+├── campus_music.test.ts        # Themes stay in key, blends sum to one
 ├── incidents.test.ts           # 600 weeks solvable, every duel clearable
 ├── solver.ts                   # Look-ahead player used by the spell-card tests
 ├── spellcard.test.ts           # Link codec, simulator, a solver that clears every reference card
