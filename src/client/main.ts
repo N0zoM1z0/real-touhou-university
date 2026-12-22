@@ -18,6 +18,7 @@ import {
 import { Dir, vecToDir, VehicleKind } from "../shared/protocol";
 import { TileMapData } from "../shared/tiles";
 import type { ActivityController } from "./activities";
+import type { ThesisOffice } from "./thesis";
 import { setAmbientEnabled, setAmbientPreset } from "./ambient";
 import { appUrl } from "./base";
 import { DialogueController } from "./dialogue";
@@ -267,6 +268,8 @@ async function boot(): Promise<void> {
   let minimapLoading: Promise<MinimapController> | null = null;
   let activities: ActivityController | null = null;
   let activitiesLoading: Promise<ActivityController> | null = null;
+  let thesis: ThesisOffice | null = null;
+  let thesisLoading: Promise<ThesisOffice> | null = null;
   rebuildWorldIndex();
 
   const skins = [...config.playableSkins];
@@ -648,7 +651,9 @@ async function boot(): Promise<void> {
   const openTimetable = () => {
     if (isAnyUiBusy() || transport.isActive() || busSystem.isRiding()) return;
     const t = campusLife.timetable();
-    dialogue.open(t.speaker, t.text, t.options);
+    dialogue.open(t.speaker, t.text, [
+      { prompt: "📜 Danmaku Thesis Office", answer: "", onSelect: () => { dialogue.close(); void openThesis(); } },
+    ]);
   };
   document.getElementById("clock-pill")?.addEventListener("click", openTimetable);
   const weatherBtn = document.getElementById("weather-btn");
@@ -860,7 +865,7 @@ async function boot(): Promise<void> {
   syncPassportBtn();
 
   const isAnyUiBusy = () =>
-    hud.isModalOpen || Boolean(activities?.isOpen) || easterEggs.isModalOpen() || isBatch3ModalOpen();
+    hud.isModalOpen || Boolean(activities?.isOpen) || Boolean(thesis?.isOpen) || easterEggs.isModalOpen() || isBatch3ModalOpen();
 
   weatherBtn?.addEventListener("click", () => {
     if (isAnyUiBusy()) return;
@@ -1090,6 +1095,7 @@ async function boot(): Promise<void> {
             boostLabel = label;
             persistPlayerState(true);
           },
+          openThesisOffice: () => void openThesis(),
         });
         ctrl.jukebox.onStateChange = (playing) => hud.setMusicDucked(playing);
         activities = ctrl;
@@ -1099,6 +1105,35 @@ async function boot(): Promise<void> {
     }
     return activitiesLoading;
   }
+
+  async function openThesis(link?: string): Promise<void> {
+    thesisLoading ??= import("./thesis").then(({ ThesisOffice: Office }) => (thesis = new Office({
+      skins,
+      author: () => ({ name: myName || "Anonymous", skin: Math.max(0, mySkinIdx) }),
+      announce: (text) => {
+        player.chatText = text;
+        player.chatUntil = performance.now() + 6000;
+        net.sendChat(text);
+      },
+      onClose: () => { lastModalDismissAt = performance.now(); },
+    })));
+    try {
+      const office = await thesisLoading;
+      player.path.length = 0;
+      if (!office.open(link)) showSysToast("📜 That thesis link is damaged. Ask its author for a fresh copy.", 4200);
+    } catch {
+      thesisLoading = null;
+      showSysToast("📜 The Thesis Office is closed (could not load). Try again in a moment.", 4200);
+    }
+  }
+  /** `#thesis=...`: a shared spell card. The hash is dropped so a refresh returns to campus. */
+  const takeThesisLink = () => {
+    const link = new URLSearchParams(location.hash.slice(1)).get("thesis");
+    if (!link) return;
+    try { history.replaceState(history.state, "", location.pathname + location.search); } catch {}
+    void openThesis(link);
+  };
+  window.addEventListener("hashchange", takeThesisLink);
 
   // Pre-warm interior renderer + props atlas + interiors + activities right after world atlas finishes
   let interiorPrewarmScheduled = false;
@@ -2996,6 +3031,7 @@ async function boot(): Promise<void> {
     const locked =
       dialogue.isOpen ||
       Boolean(activities?.isOpen) ||
+      Boolean(thesis?.isOpen) ||
       easterEggs.isModalOpen() ||
       isBatch3ModalOpen() ||
       hud.isModalOpen ||
@@ -3282,7 +3318,8 @@ async function boot(): Promise<void> {
     renderOpts.editMode = !activeInterior && Boolean(editor?.enabled);
     renderOpts.hoverTile = editor?.hoverTile ?? null;
     renderOpts.selectedEntityId = editor?.selectedEntityId ?? null;
-    renderer.render(renderOpts);
+    // The Thesis Office covers the whole screen, so the campus behind it is not drawn
+    if (!thesis?.isOpen) renderer.render(renderOpts);
 
     if (perfOn) profiler.to(FramePhase.Hud, performance.now());
     minimap?.render(now);
@@ -3293,6 +3330,7 @@ async function boot(): Promise<void> {
       window.clearTimeout(stallTimer2);
       bootCurtain.classList.add("gone");
       bootCurtain = null;
+      takeThesisLink();
       // Stream non-spawn world atlas strictly after first frame is revealed
       loadWorldAtlas();
       // Interior art packs (code-split procedural painters) load in idle time so doors open instantly

@@ -26,6 +26,7 @@ src/
 │   ├── campus_clock.ts         # Campus time, periods and daylight curves as pure functions of the server clock
 │   ├── routines.ts             # Where each wandering character goes, by time of day (POI names)
 │   ├── skits.ts                # Two-sided skits keyed by character pair + per-character small talk
+│   ├── spellcard.ts            # Danmaku Thesis: card format, share-link codec, deterministic simulator, marking
 │   ├── indoorNpc.ts            # Indoor NPC patrol & ambient chat simulation
 │   ├── grid.ts                 # TownGrid walkability, occupancy claims & bounded A* pathfinding
 │   ├── interiors.ts            # 13 interior zone schemas + runtime loader (`registerInteriors`)
@@ -47,6 +48,8 @@ src/
 │   ├── outdoor_fx.ts           # Viewport-culled 60fps biome particles & landmark atmospheric FX
 │   ├── easter_eggs.ts          # Time Stop, Myouren Bell, Hisoutensoku Salute, Hakurei Omikuji, Mochi Rhythm, Tewi traps
 │   ├── campus_life.ts          # Clock pill, bells, timetable & Keine's homeroom (`rtu.homeroom`)
+│   ├── thesis.ts               # Danmaku Thesis Office UI (lazy chunk, full screen)
+│   ├── thesis_art.ts           # Baked bullet sprites, stage painter and diploma
 │   ├── unnoticed.ts            # Koishi's visibility rule (shared by 2D, 3D and the camera)
 │   ├── weather.ts              # 4 Gensokyo Incident Weather modes, Misty Lake Full Moon reflection & night light blooms
 │   ├── spell_fx.ts             # 4 switchable Spell-Card Fireworks patterns (zero-alloc pool) + local NPC cheers
@@ -82,6 +85,7 @@ scripts/                        # Offline Python 3 + Pillow generators & QA tool
 
 tests/
 ├── engine.test.ts              # Unit, property, crowd-scale & Batch 1–4 gameplay tests
+├── spellcard.test.ts           # Link codec, simulator, a solver that clears every reference card
 └── campus_life.test.ts         # Clock, skits, routines, homeroom, Koishi + a simulated campus day
 ```
 
@@ -109,6 +113,11 @@ tests/
 - Weather mode `clear` means *natural sky*. Use `weather.visualMode()` when you only need day or night, and `weather.natural` to blend palettes.
 - 2D cast shadows are baked silhouettes drawn with one sheared `drawImage` each; add flat or floating sprites to `FLAT_OR_AFLOAT` in `renderer.ts`.
 
+### Danmaku Thesis Determinism
+- A link is `#thesis=<card>[.<replay>]`. The replay is only trusted after `runReplay` clears the card in the reader's browser.
+- `SpellSim` must stay bit-for-bit reproducible: 60 Hz steps, the quantized sine table, no `Math.sin`, `Math.atan2` or `Math.random` inside it. Any change to movement, spawning or hit sizes breaks every shared proof, so bump `CARD_VERSION` and keep the old path.
+- `PARAM_RANGE` is the wire format. Append only.
+
 ### Transport Mode Server Handshake
 - `ClientJsonMsg` includes `{ t: "transport", mode: "catapult" | "cablecar" | "gap" | "boat" | "bus", toX, toY }` handled authoritatively in `TownRoomEngine.onMessage()` (`src/shared/room.ts`) with walkability validation and 600ms rate limiting.
 
@@ -122,6 +131,7 @@ tests/
 - Core session: `regame.name`, `regame.skin`, `regame.tok`, `regame.state` (plus `sessionStorage`: `regame.sid`, `regame.ch`)
 - Batch 3 persistence: `rtu.weather`, `rtu.spellStyle`, `rtu.catchdex`, `rtu.passport`
 - Campus life: `rtu.homeroom`
+- Thesis draft and its proof: `rtu.thesis`
 
 ### World & Road Invariants
 - Every tile across the 3-tile-wide 216-tile Grand Campus Bus Loop must remain dry/paved (`K | H | V | A | B`) and walkable (`#` in `walkable.json`).

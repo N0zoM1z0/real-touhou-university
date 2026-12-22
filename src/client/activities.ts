@@ -20,6 +20,7 @@ export interface ActivityCallbacks {
   sendCounter(): void;
   sayBubble(text: string): void;
   grantSpeedBoost(durationMs: number, label: string): void;
+  openThesisOffice(): void;
 }
 
 interface QuizCase {
@@ -744,7 +745,15 @@ export class ActivityController {
     restartBtn.textContent = "Restart Practicum";
     restartBtn.onclick = () => this.resetDanmaku();
 
-    side.append(this.dScoreEl, this.dStatusEl, bombBtn, restartBtn);
+    const thesisBtn = document.createElement("button");
+    thesisBtn.className = "act-btn";
+    thesisBtn.textContent = "📜 Write a thesis";
+    thesisBtn.onclick = () => {
+      this.close();
+      this.cb.openThesisOffice();
+    };
+
+    side.append(this.dScoreEl, this.dStatusEl, bombBtn, restartBtn, thesisBtn);
     wrap.append(canvas, side);
     this.bodyEl.appendChild(wrap);
 
