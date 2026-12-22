@@ -11,7 +11,10 @@ import {
 import type { DialogueOption } from "./dialogue";
 import { napping } from "./habits";
 import type { RemoteEntity } from "./net";
+import { LEAP, MOON } from "../shared/moon";
 import type { Grove } from "./grove";
+import type { Moonwalk } from "./moonwalk";
+import type { Trial } from "./trial";
 import { playSfx } from "./sfx";
 import { RoughToys } from "./toys_rough";
 import { PartyToys } from "./toys_party";
@@ -87,6 +90,9 @@ export interface ToyHost {
   seatedAt(x: number, y: number): boolean;
   /** Into the water and out on the bank. */
   soak(why: string): void;
+  /** Which room, or "outside". */
+  room(): string;
+  shove(dx: number, dy: number): void;
 }
 
 interface Aloft {
@@ -351,6 +357,36 @@ export class ToyBox {
   }
   private frostLoading = false;
 
+  // ── Eirin's trial, and the moon ──
+
+  private trial: Trial | null = null;
+  private trialLoading: Promise<Trial | null> | null = null;
+  private loadTrial(): Promise<Trial | null> {
+    return (this.trialLoading ??= import("./trial").then((m) => (this.trial = new m.Trial({ ...this.lender, lift: (id, now) => (id === 0 ? 0 : this.hopPx(id, now)) }))).catch(() => (this.trialLoading = null)));
+  }
+
+  /** For Eirin. */
+  volunteer(charId: string): DialogueOption | null {
+    if (charId !== "eirin") return null;
+    void this.loadTrial();
+    return {
+      prompt: "I am here for the trial",
+      answer: "",
+      onSelect: () => void this.loadTrial().then((t) => t && this.host.dialogue("Eirin Yagokoro (八意 永琳)", "Four beakers, no labels. “That is what makes it science. Pick one.”", t.options())),
+    };
+  }
+
+  private moon: Moonwalk | null = null;
+  private moonLoading = false;
+  private get onMoon(): boolean {
+    return this.host.room() === MOON;
+  }
+  private landOnMoon(): void {
+    if (this.moon || this.moonLoading) return;
+    this.moonLoading = true;
+    void import("./moonwalk").then((m) => void (this.moon = new m.Moonwalk({ ...this.lender, shove: (dx, dy) => this.host.shove(dx, dy) }))).catch(() => {}).finally(() => (this.moonLoading = false));
+  }
+
   // ── The bamboo ──
 
   private grove: Grove | null = null;
@@ -430,7 +466,8 @@ export class ToyBox {
         break;
       }
       case "hop":
-        this.hops.set(ev.id, now);
+        if (ev.a === LEAP) this.moon?.on(ev, now);
+        else this.hops.set(ev.id, now);
         break;
       case "spell":
         this.host.fireworks(ev.x, ev.y, ev.a ?? 0);
@@ -459,6 +496,9 @@ export class ToyBox {
         break;
       case "praise":
         this.onFrost(ev, now);
+        break;
+      case "dose":
+        void this.loadTrial().then((t) => t?.on(ev, performance.now()));
         break;
       case "shoot":
       case "husk":
@@ -510,7 +550,7 @@ export class ToyBox {
   }
 
   hopPx(id: number, now: number): number {
-    return this.jumpPx(id, now) + (this.grove?.z(id, now) ?? 0) + (this.floats.size > 0 ? this.floatPx(id, now) : 0);
+    return this.jumpPx(id, now) + (this.grove?.z(id, now) ?? 0) + (this.moon?.z(id, now) ?? 0) + (this.floats.size > 0 ? this.floatPx(id, now) : 0);
   }
 
   private floatPx(id: number, now: number): number {
@@ -526,7 +566,7 @@ export class ToyBox {
 
   /** How solid somebody looks. */
   alphaOf(id: number, now: number): number {
-    const hidden = this.grove?.alpha(id) ?? 1;
+    const hidden = Math.min(this.grove?.alpha(id) ?? 1, this.trial?.alpha(id) ?? 1);
     if (hidden < 1) return hidden;
     const f = this.fades.get(id);
     if (!f) return 1;
@@ -583,6 +623,7 @@ export class ToyBox {
       const e = this.host.entities().get(id);
       const mine = !e;
       this.hops.set(mine ? 0 : id, now);
+      this.trial?.fright(mine ? 0 : id, now);
       playSfx("boing");
       if (!e) {
         this.host.shake(4, 200);
@@ -939,6 +980,10 @@ export class ToyBox {
 
   /** X, or the button. */
   use(now: number): boolean {
+    if (this.moon && this.onMoon) {
+      this.moon.use(now);
+      return true;
+    }
     if (this.rough.use(now) || this.party.use(now) || this.grove?.use(now)) return true;
     if (this.look >= 0) {
       this.wear(-1, now);
@@ -994,8 +1039,11 @@ export class ToyBox {
     this.frost?.tick(now, outdoors);
     if (outdoors && !this.grove && this.host.me.x > 2 && this.host.me.y < -4) this.onGrove(null, now);
     this.grove?.tick(now, outdoors);
+    if (this.onMoon) this.landOnMoon();
+    this.moon?.tick(now, this.onMoon);
+    this.trial?.tick(now);
     if (this.party.blind !== this.blinded) this.host.blind((this.blinded = this.party.blind));
-    const toy = this.rough.label() ?? this.party.label() ?? (outdoors ? this.grove?.label() : null) ?? (this.look >= 0 ? "Leaf off" : this.umbrella && outdoors ? "Boo!" : null);
+    const toy = (this.onMoon ? this.moon?.label() : null) ?? this.rough.label() ?? this.party.label() ?? (outdoors ? this.grove?.label() : null) ?? (this.look >= 0 ? "Leaf off" : this.umbrella && outdoors ? "Boo!" : null);
     const label = toy ?? (outdoors && this.cast ? (this.cast[this.host.skins[this.host.mySkin()]?.id ?? ""]?.name ?? null) : null);
     const ready = toy !== null || now >= this.readyAt;
     const key = `${label}|${ready}`;
@@ -1058,6 +1106,7 @@ export class ToyBox {
     this.strays?.collect(now);
     this.frost?.collect(now);
     this.grove?.collect(now);
+    this.trial?.collect(now);
     this.riding?.collect(this.put, myX, myY);
     const night = nightAmount(this.host.minute());
     if (night > 0.05) this.riding?.fx.lamps((x, y, z, r) => this.light(x, y, z, r, 0.4 * night));

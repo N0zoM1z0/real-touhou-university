@@ -3,7 +3,8 @@
  * `shared/lost.ts` and the pictures are in `interiorart/bamboo.ts`.
  */
 import type { InteriorDef } from "../shared/interiors";
-import { clearingOf, clueOn, GARDEN, type Side, type Step, wayOn } from "../shared/lost";
+import { CORRIDOR, LOOP_X, PERIOD, TURN_BACK } from "../shared/moon";
+import { clearingOf, clueOn, type Side, type Step, wayOn } from "../shared/lost";
 import type { DialogueOption } from "./dialogue";
 import { mood } from "./interiorart/mood";
 import { playSfx } from "./sfx";
@@ -15,6 +16,14 @@ const ROUND: Readonly<Record<string, readonly string[]>> = {
   lost_4: ["The same clearing. The bucket has gone down the well by itself.", "The same clearing. Something in the well is keeping count.", "The well says good evening. You say good evening."],
 };
 const ON = ["The mist lets you through. This one is new.", "You have not seen this clearing before. You are almost sure.", "Further in. The bamboo leans aside, a little."];
+const FURTHER = [
+  "The corridor goes on.",
+  "You have passed that vase. No: a newer one.",
+  "Behind one of the doors, somebody pauses a game, listens, and goes on.",
+  "There is a school of thought that this is the same thirty metres.",
+  "It is said the way out has always been behind you.",
+  "It really is, by the way. Behind you.",
+];
 const HINT = ["The fireflies all seem to be going the same way.", "Something is being grilled, not far off.", "A white rabbit is waiting for you to notice it.", "Four lanterns, and somebody has lit one."];
 const NAMES: Readonly<Record<Side, string>> = { n: "north", e: "east", s: "south", w: "west" };
 
@@ -23,6 +32,11 @@ export interface LostHost {
   toast(text: string, ms?: number): void;
   leave(): void;
   dialogue(speaker: string, text: string, options: DialogueOption[]): void;
+  readonly me: { x: number; moving: boolean };
+  /** Quietly back by some doors. */
+  loop(): void;
+  /** Through the door behind us. */
+  out(): void;
 }
 
 export class LostWoods {
@@ -35,6 +49,8 @@ export class LostWoods {
 
   /** Through the mist. `by` is null at the mouth of the forest, and after a reload. */
   arrive(def: InteriorDef, by: Step | null): void {
+    this.far = 0;
+    this.gone = false;
     const k = clearingOf(def.id);
     if (k < 0) {
       mood.way = null;
@@ -99,7 +115,26 @@ export class LostWoods {
     ];
   }
 
-  get inGarden(): boolean {
-    return this.room === GARDEN;
+  // ── The corridor of Eientei ──
+
+  private far = 0;
+  private gone = false;
+
+  tick(now: number): void {
+    if (this.room !== CORRIDOR || this.host.room()?.id !== CORRIDOR || this.gone) return;
+    const { me } = this.host;
+    if (me.x >= LOOP_X) {
+      this.host.loop();
+      this.far -= PERIOD;
+      mood.rounds++;
+      const line = FURTHER[mood.rounds - 1];
+      if (line) this.host.toast(line, 3600);
+    }
+    this.far = Math.max(this.far, me.x);
+    if (this.far - me.x < TURN_BACK || (mood.rounds === 0 && this.far < 9)) return;
+    this.gone = true;
+    const n = Math.floor(((this.far + mood.rounds * PERIOD) * 10) / 11);
+    this.host.toast(`You turn round, and there is the door. It has been one step behind you for ${n} metres.`, 4600);
+    this.host.out();
   }
 }

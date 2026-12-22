@@ -47,6 +47,8 @@ import { SANCTUARY_SPRITES } from "../src/client/interiorart/sanctuary";
 import { WORKSHOPS_SPRITES } from "../src/client/interiorart/workshops";
 import { PHANTASM_SPRITES } from "../src/client/interiorart/phantasm";
 import { BAMBOO_SPRITES } from "../src/client/interiorart/bamboo";
+import { CORRIDOR_SPRITES } from "../src/client/interiorart/corridor";
+import { MOON_SPRITES } from "../src/client/interiorart/moon";
 import { GARDEN_SPRITES } from "../src/client/interiorart/garden";
 import { MIT10_SPRITES } from "../src/client/interiorart/mit10";
 import { SpatialHash } from "../src/shared/spatial";
@@ -2547,6 +2549,8 @@ describe("17. Multi-zone interiors (MIT Building 10 complex)", () => {
       mit10: MIT10_SPRITES,
       bamboo: BAMBOO_SPRITES,
       garden: GARDEN_SPRITES,
+      corridor: CORRIDOR_SPRITES,
+      moon: MOON_SPRITES,
     };
     for (const def of INTERIORS) {
       if (def.ambient !== undefined) expect(AMBIENT_PRESET_NAMES).toContain(def.ambient);

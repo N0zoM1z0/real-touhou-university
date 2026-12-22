@@ -3604,7 +3604,7 @@
         "toX": 17,
         "toY": 12,
         "dir": 3,
-        "label": "Into the mist"
+        "label": "the Mist"
       },
       {
         "id": "e",
@@ -3626,7 +3626,7 @@
         "toX": 17,
         "toY": 12,
         "dir": 2,
-        "label": "Into the mist"
+        "label": "the Mist"
       },
       {
         "id": "w",
@@ -3648,7 +3648,7 @@
         "toX": 17,
         "toY": 12,
         "dir": 1,
-        "label": "Into the mist"
+        "label": "the Mist"
       }
     ],
     "ambient": "bamboo",
@@ -3755,7 +3755,7 @@
         "toX": 17,
         "toY": 12,
         "dir": 3,
-        "label": "Into the mist"
+        "label": "the Mist"
       },
       {
         "id": "e",
@@ -3777,7 +3777,7 @@
         "toX": 17,
         "toY": 12,
         "dir": 2,
-        "label": "Into the mist"
+        "label": "the Mist"
       },
       {
         "id": "s",
@@ -3799,7 +3799,7 @@
         "toX": 17,
         "toY": 12,
         "dir": 0,
-        "label": "Into the mist"
+        "label": "the Mist"
       },
       {
         "id": "w",
@@ -3821,7 +3821,7 @@
         "toX": 17,
         "toY": 12,
         "dir": 1,
-        "label": "Into the mist"
+        "label": "the Mist"
       }
     ],
     "ambient": "bamboo"
@@ -3917,7 +3917,7 @@
         "toX": 17,
         "toY": 12,
         "dir": 3,
-        "label": "Into the mist"
+        "label": "the Mist"
       },
       {
         "id": "e",
@@ -3939,7 +3939,7 @@
         "toX": 17,
         "toY": 12,
         "dir": 2,
-        "label": "Into the mist"
+        "label": "the Mist"
       },
       {
         "id": "s",
@@ -3961,7 +3961,7 @@
         "toX": 17,
         "toY": 12,
         "dir": 0,
-        "label": "Into the mist"
+        "label": "the Mist"
       },
       {
         "id": "w",
@@ -3983,7 +3983,7 @@
         "toX": 17,
         "toY": 12,
         "dir": 1,
-        "label": "Into the mist"
+        "label": "the Mist"
       }
     ],
     "ambient": "bamboo",
@@ -4095,7 +4095,7 @@
         "toX": 18,
         "toY": 2,
         "dir": 3,
-        "label": "Into the mist"
+        "label": "the Mist"
       },
       {
         "id": "e",
@@ -4117,7 +4117,7 @@
         "toX": 17,
         "toY": 12,
         "dir": 2,
-        "label": "Into the mist"
+        "label": "the Mist"
       },
       {
         "id": "s",
@@ -4139,7 +4139,7 @@
         "toX": 17,
         "toY": 12,
         "dir": 0,
-        "label": "Into the mist"
+        "label": "the Mist"
       },
       {
         "id": "w",
@@ -4161,7 +4161,7 @@
         "toX": 17,
         "toY": 12,
         "dir": 1,
-        "label": "Into the mist"
+        "label": "the Mist"
       }
     ],
     "ambient": "bamboo"
@@ -4286,7 +4286,43 @@
         "toX": 17,
         "toY": 12,
         "dir": 0,
-        "label": "Back into the bamboo"
+        "label": "the Bamboo"
+      },
+      {
+        "id": "door",
+        "tiles": [
+          {
+            "x": 17,
+            "y": 19
+          },
+          {
+            "x": 18,
+            "y": 19
+          },
+          {
+            "x": 19,
+            "y": 19
+          }
+        ],
+        "to": "eientei_corridor",
+        "toX": 5,
+        "toY": 5,
+        "dir": 2,
+        "label": "the Corridor"
+      },
+      {
+        "id": "moon",
+        "tiles": [
+          {
+            "x": 24,
+            "y": 9
+          }
+        ],
+        "to": "lunar_sea",
+        "toX": 20,
+        "toY": 11,
+        "dir": 0,
+        "label": "the Moon in the Pond"
       }
     ],
     "npcs": [
@@ -4316,5 +4352,256 @@
       }
     ],
     "ambient": "bamboo"
+  },
+  {
+    "id": "eientei_corridor",
+    "title": "The Corridor of Eientei",
+    "doorLabel": "The Corridor",
+    "subtitle": "It is longer than the house",
+    "theme": "cafe",
+    "art": "corridor",
+    "width": 96,
+    "height": 14,
+    "spawn": {
+      "x": 5,
+      "y": 5
+    },
+    "exitTiles": [],
+    "returnDoor": {
+      "x": 29,
+      "y": -21
+    },
+    "layout": [
+      "                                                                                                ",
+      "                                                                                                ",
+      "                                                                                                ",
+      "                                                                                                ",
+      "                                                                                                ",
+      "                                                                                                ",
+      "                                                                                                ",
+      "  wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww  ",
+      "  wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww  ",
+      "  wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww  ",
+      "                                                                                                ",
+      "                                                                                                ",
+      "                                                                                                ",
+      "                                                                                                "
+    ],
+    "props": [],
+    "stations": [],
+    "initialActivity": {
+      "notes": [],
+      "highScore": 0,
+      "highScoreBy": "",
+      "counter": 0,
+      "counterLabel": ""
+    },
+    "portals": [
+      {
+        "id": "out",
+        "tiles": [
+          {
+            "x": 2,
+            "y": 4
+          },
+          {
+            "x": 2,
+            "y": 5
+          },
+          {
+            "x": 2,
+            "y": 6
+          }
+        ],
+        "to": "eientei_garden",
+        "toX": 18,
+        "toY": 17,
+        "dir": 0,
+        "label": "the Garden"
+      },
+      {
+        "id": "loop",
+        "tiles": [
+          {
+            "x": 76,
+            "y": 4
+          },
+          {
+            "x": 76,
+            "y": 5
+          },
+          {
+            "x": 76,
+            "y": 6
+          }
+        ],
+        "to": "eientei_corridor",
+        "toX": 44,
+        "toY": 5,
+        "dir": 2,
+        "label": "the Rest of the Corridor"
+      }
+    ],
+    "npcs": [],
+    "ambient": "library"
+  },
+  {
+    "id": "lunar_sea",
+    "title": "The Sea of Tranquillity, More or Less (静かの海)",
+    "doorLabel": "The Moon",
+    "subtitle": "The other side of the pond",
+    "theme": "roof",
+    "art": "moon",
+    "width": 44,
+    "height": 28,
+    "spawn": {
+      "x": 20,
+      "y": 11
+    },
+    "exitTiles": [],
+    "returnDoor": {
+      "x": 29,
+      "y": -21
+    },
+    "layout": [
+      "                                            ",
+      "                                            ",
+      "                                            ",
+      "                                            ",
+      "                                            ",
+      "                                            ",
+      "                                            ",
+      "                                            ",
+      "                                            ",
+      "    gggggggggggggggggggggggggggggggggggg    ",
+      "  gggggggggggggggggggggggggggggggggggggggg  ",
+      "  gggggggggggggggggggggggggggggggggggggggg  ",
+      "  gggggggggggggggggggXgggggggggggggggggggg  ",
+      "  gggggggggggggggggggggggggXggggggggggXggg  ",
+      "  gggggggggggggggggggggggggggggggggggggggg  ",
+      "  gggggggggggggggggggggggggggggggggggggggg  ",
+      "  gggggggggggggggggggggggggggggggggggggggg  ",
+      "  gggggggggggggggggggggggggggggggggggggggg  ",
+      "  gggXgggggggXgggggggggggggggggggggXgggggg  ",
+      "  gggggggggggggggggggggggggggggggggggggggg  ",
+      "  gggggggggggggggggggggggggggggggggggggggg  ",
+      "  gggggggggggggggggggggggggggggggggggggggg  ",
+      "  gggggggggggggggggggggggggggggggggggggggg  ",
+      "  gggggggggggggggggggggggggggggggggggggggg  ",
+      "  gggggggggggggggggggggggggggggggggggggggg  ",
+      "  gggggggggggggggggggggggggggggggggggggggg  ",
+      "    gggggggggggggggggggggggggggggggggggg    ",
+      "                                            "
+    ],
+    "props": [
+      {
+        "id": "moon_flag",
+        "sprite": "moon_flag",
+        "x": 27,
+        "y": 14,
+        "blocks": true,
+        "interact": {
+          "speaker": "A Flag, Faded White",
+          "facts": [
+            "It was here when the Lunar Capital did its last stocktaking. A notice is tied to it: *Littering. Second reminder.*",
+            "Somebody has been very careful not to step on the footprints around it."
+          ]
+        }
+      },
+      {
+        "id": "moon_car",
+        "sprite": "moon_car",
+        "x": 35,
+        "y": 9,
+        "blocks": true,
+        "interact": {
+          "speaker": "A Very Old Car",
+          "facts": [
+            "Four wheels, no roof, one careful owner. Parked since 1971.",
+            "Under the wiper there is a parking ticket. Under that there are fifty-three years of parking tickets."
+          ]
+        }
+      },
+      {
+        "id": "moon_mortar",
+        "sprite": "moon_mortar",
+        "x": 13,
+        "y": 9,
+        "blocks": true,
+        "interact": {
+          "speaker": "Moon Rabbits, Working",
+          "facts": [
+            "Pet… tan. Pet… tan. The mochi goes up, and one has time for a conversation before it comes down.",
+            "They would like to know whether Reisen is eating properly."
+          ]
+        }
+      },
+      {
+        "id": "moon_golf",
+        "sprite": "moon_golf",
+        "x": 21,
+        "y": 15,
+        "blocks": true,
+        "interact": {
+          "speaker": "A Golf Ball",
+          "facts": [
+            "Miles and miles and miles, he said. It is about two hundred metres from the flag.",
+            "The Lunar Capital has asked, in writing, that divots be replaced."
+          ]
+        }
+      },
+      {
+        "id": "moon_sign",
+        "sprite": "moon_sign",
+        "x": 5,
+        "y": 9,
+        "blocks": true,
+        "interact": {
+          "speaker": "Signpost",
+          "facts": [
+            "→ *Lunar Capital, 38 km. By appointment.*  ← *Earth, 384,400 km. Mind the gap.*"
+          ]
+        }
+      },
+      {
+        "id": "moon_rock",
+        "sprite": "moon_rock",
+        "x": 38,
+        "y": 14,
+        "blocks": true,
+        "interact": {
+          "speaker": "A Rock",
+          "facts": [
+            "Eirin has one exactly like it on her desk. She says it is a souvenir. She will not say of what."
+          ]
+        }
+      }
+    ],
+    "stations": [],
+    "initialActivity": {
+      "notes": [],
+      "highScore": 0,
+      "highScoreBy": "",
+      "counter": 0,
+      "counterLabel": ""
+    },
+    "portals": [
+      {
+        "id": "earth",
+        "tiles": [
+          {
+            "x": 20,
+            "y": 7
+          }
+        ],
+        "to": "eientei_garden",
+        "toX": 22,
+        "toY": 9,
+        "dir": 1,
+        "label": "the Earth in the Puddle"
+      }
+    ],
+    "npcs": [],
+    "ambient": "roof"
   }
 ]

@@ -14,6 +14,7 @@ import { BASIN_RANGE, FINGER_SELF, POKE_REST_MS, REACH, ROPE, ROPE_REST_MS, TABL
 import { BENCH_REST_MS, BENCHES, benchAt, benchOf, type BenchPose, type Gallop, gallopOf, JIZO, JIZO_MS, JIZO_REACH } from "./strays";
 import { Frost, PRAISE_REACH, THAW_GRACE_SEC } from "./frost";
 import { inGrove } from "./grove";
+import { CORRIDOR, mayLoop, MOON, PERIOD } from "./moon";
 import { stray } from "./lost";
 import { packRam, RAM_REACH, RAM_REST_MS, ramOf } from "./ram";
 import { SumoReferee } from "./sumo";
@@ -1710,7 +1711,18 @@ export class TownRoomEngine {
         // Interior zone transitions (stairs, hatches) and extra exits; must stand on/next to a trigger tile
         const def = getInteriorById(state.roomId);
         const portal = def ? getInteriorPortal(def, msg.id) : undefined;
-        const near = portal?.tiles.some((t) => (t.x - state.x) ** 2 + (t.y - state.y) ** 2 <= 2.25) ?? false;
+        const near = (state.roomId === CORRIDOR && msg.id === "out") || (portal?.tiles.some((t) => (t.x - state.x) ** 2 + (t.y - state.y) ** 2 <= 2.25) ?? false);
+        if (msg.id === "loop" && mayLoop(state.roomId, state.x)) {
+          // One corridor, over and over. Nothing is said about it to anybody
+          const room = this.roomOf(state.roomId);
+          room.grid.release(state.cellX, state.cellY, state.id);
+          state.x -= PERIOD;
+          state.cellX = Math.round(state.x);
+          room.grid.claim(state.cellX, state.cellY, state.id);
+          this.hashUpdate(state.id, state.roomIdx, state.x, state.y);
+          this.store.setPose(state.id, state.x, state.y, state.dir, state.flags, state.skinIdx);
+          return;
+        }
         // In the bamboo it depends on the day where that leads
         const turn = portal ? stray(state.roomId, portal.id, campusDay((now - this.startTime) / 1000)) : null;
         const dest = turn ? turn.room : portal ? (portal.to === OUTSIDE ? OUTSIDE : getInteriorById(portal.to)?.id) : undefined;
@@ -2008,10 +2020,11 @@ export class TownRoomEngine {
   /** Somebody rode into somebody. All we do is check that they could have, and tell everybody who can see it. */
   private ram(state: PlayerState, msg: ToyAsk, now: number): void {
     const to = typeof msg.to === "number" ? msg.to | 0 : 0;
-    if (state.spectating || state.roomId !== OUTSIDE || to === state.id || typeof msg.a !== "number" || !Number.isFinite(msg.a)) return;
-    const hands = this.sumo.engaged(state.id, to);
+    const moon = state.roomId === MOON;
+    if (state.spectating || (state.roomId !== OUTSIDE && !moon) || to === state.id || typeof msg.a !== "number" || !Number.isFinite(msg.a)) return;
+    const hands = moon || this.sumo.engaged(state.id, to);
     if (!hands && (state.ride === Ride.Foot || state.ride >= Ride.Ski)) return;
-    const at = this.victimAt(to, OUTSIDE);
+    const at = this.victimAt(to, state.roomId);
     if (!at || Math.hypot(at.x - state.x, at.y - state.y) > RAM_REACH) return;
     const pair = state.id * 1048576 + to;
     if (now - (this.rammedAt.get(pair) ?? -Infinity) < RAM_REST_MS * 0.9) return;
@@ -2021,7 +2034,8 @@ export class TownRoomEngine {
     const r = ramOf(a);
     // Nobody runs faster than that on their own feet
     if (hands && r.speed > 9) a = packRam(r.dx * 9, r.dy * 9);
-    this.tellRam(state.id, state.skinIdx, state.x, state.y, to, a, state.ride, state.sock);
+    this.tellRam(state.id, state.skinIdx, state.x, state.y, to, a, state.ride, state.sock, state.roomId);
+    if (moon) return;
     if (hands) {
       const p = ramOf(a);
       if (this.npcSystem.npcs.has(to)) this.sumo.shoved(p.dx * p.speed, p.dy * p.speed);
@@ -2029,10 +2043,10 @@ export class TownRoomEngine {
     this.potato.bumped(state.id, to, now);
   }
 
-  private tellRam(id: number, skin: number, x: number, y: number, to: number, a: number, ride: number, except?: RoomSocket): void {
+  private tellRam(id: number, skin: number, x: number, y: number, to: number, a: number, ride: number, except?: RoomSocket, roomId = OUTSIDE): void {
     const q = (n: number) => Math.round(n * 10) / 10;
     const ev: ToyEvent = { k: "ram", id, skin, x: q(x), y: q(y), a, to, ride };
-    this.queueAoiEvent(OUTSIDE, x, y, JSON.stringify({ t: "play", ...ev } satisfies ServerJsonMsg), except);
+    this.queueAoiEvent(roomId, x, y, JSON.stringify({ t: "play", ...ev } satisfies ServerJsonMsg), except);
   }
 
   private readonly sumo: SumoReferee = new SumoReferee({

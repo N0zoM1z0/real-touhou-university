@@ -279,6 +279,10 @@ export class TownRenderer {
     this.cam.y = py;
   }
 
+  shiftCamera(px: number): void {
+    this.cam.x += px;
+  }
+
   constructor(private canvas: HTMLCanvasElement, startPx: Vec2) {
     this.ctx = canvas.getContext("2d", { alpha: false })!;
     const mc = document.createElement("canvas");

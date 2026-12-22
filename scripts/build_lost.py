@@ -66,7 +66,7 @@ def zone(k: int) -> dict:
         x, y = (18, 2) if to == "eientei_garden" else (17, 12)
         portals.append({
             "id": side, "tiles": [{"x": gx + (q if dy else 0), "y": gy + (q if dx else 0)} for q in (-1, 0, 1)],
-            "to": to, "toX": x, "toY": y, "dir": DIR[side], "label": "Into the mist",
+            "to": to, "toX": x, "toY": y, "dir": DIR[side], "label": "the Mist",
         })
     out = {
         "id": name, "title": title, "doorLabel": "Bamboo Forest of the Lost", "subtitle": sub, "theme": "cafe", "art": "bamboo",
@@ -131,7 +131,9 @@ def garden() -> dict:
         ],
         "stations": [],
         "initialActivity": {"notes": [], "highScore": 0, "highScoreBy": "", "counter": 0, "counterLabel": ""},
-        "portals": [{"id": "s", "tiles": [{"x": x, "y": 0} for x in (17, 18, 19)], "to": "lost_4", "toX": 17, "toY": 12, "dir": 0, "label": "Back into the bamboo"}],
+        "portals": [{"id": "s", "tiles": [{"x": x, "y": 0} for x in (17, 18, 19)], "to": "lost_4", "toX": 17, "toY": 12, "dir": 0, "label": "the Bamboo"},
+            {"id": "door", "tiles": [{"x": x, "y": 19} for x in (17, 18, 19)], "to": "eientei_corridor", "toX": 5, "toY": 5, "dir": 2, "label": "the Corridor"},
+            {"id": "moon", "tiles": [{"x": 24, "y": 9}], "to": "lunar_sea", "toX": 20, "toY": 11, "dir": 0, "label": "the Moon in the Pond"}],
         "npcs": [{
             "id": "in_kaguya_garden", "name": "Princess Kaguya", "sprite": "characters/kaguya.png", "dialogue": "kaguya.json", "x": 14, "y": 18, "dir": 0,
             "patrol": [{"x": 9, "y": 18}, {"x": 14, "y": 18}],
@@ -141,12 +143,62 @@ def garden() -> dict:
     }
 
 
-MINE = ("lost_", "eientei_garden")
+def corridor() -> dict:
+    w, h = 96, 14
+    rows = [" " * w if y not in (4, 5, 6) else "  " + "w" * (w - 4) + "  " for y in range(h)]
+    return {
+        "id": "eientei_corridor", "title": "The Corridor of Eientei", "doorLabel": "The Corridor",
+        "subtitle": "It is longer than the house",
+        "theme": "cafe", "art": "corridor", "width": w, "height": h, "spawn": {"x": 5, "y": 5}, "exitTiles": [],
+        "returnDoor": {"x": 29, "y": -21}, "layout": list(reversed(rows)), "props": [], "stations": [],
+        "initialActivity": {"notes": [], "highScore": 0, "highScoreBy": "", "counter": 0, "counterLabel": ""},
+        "portals": [
+            {"id": "out", "tiles": [{"x": 2, "y": y} for y in (4, 5, 6)], "to": "eientei_garden", "toX": 18, "toY": 17, "dir": 0, "label": "the Garden"},
+            {"id": "loop", "tiles": [{"x": 76, "y": y} for y in (4, 5, 6)], "to": "eientei_corridor", "toX": 44, "toY": 5, "dir": 2, "label": "the Rest of the Corridor"},
+        ],
+        "npcs": [], "ambient": "library",
+    }
+
+
+CRATERS = [(8, 13, 3.2), (32, 14, 4.2), (17, 5, 2.6), (37, 5, 3.0), (25, 8, 1.8), (5, 5, 2.0)]
+
+
+def moon() -> dict:
+    w, h = 44, 28
+    grid = [[" "] * w for _ in range(h)]
+    for y in range(1, 19):
+        for x in range(1, w - 1):
+            if 1 + (2 if y in (1, 18) else 0) < x < w - 2 - (2 if y in (1, 18) else 0):
+                grid[y][x] = "g"
+    things = [
+        ("moon_flag", 27, 14, "A Flag, Faded White", ["It was here when the Lunar Capital did its last stocktaking. A notice is tied to it: *Littering. Second reminder.*", "Somebody has been very careful not to step on the footprints around it."]),
+        ("moon_car", 35, 9, "A Very Old Car", ["Four wheels, no roof, one careful owner. Parked since 1971.", "Under the wiper there is a parking ticket. Under that there are fifty-three years of parking tickets."]),
+        ("moon_mortar", 13, 9, "Moon Rabbits, Working", ["Pet… tan. Pet… tan. The mochi goes up, and one has time for a conversation before it comes down.", "They would like to know whether Reisen is eating properly."]),
+        ("moon_golf", 21, 15, "A Golf Ball", ["Miles and miles and miles, he said. It is about two hundred metres from the flag.", "The Lunar Capital has asked, in writing, that divots be replaced."]),
+        ("moon_sign", 5, 9, "Signpost", ["→ *Lunar Capital, 38 km. By appointment.*  ← *Earth, 384,400 km. Mind the gap.*"]),
+        ("moon_rock", 38, 14, "A Rock", ["Eirin has one exactly like it on her desk. She says it is a souvenir. She will not say of what."]),
+    ]
+    for _, x, y, *_r in things:
+        grid[y][x] = "X"
+    return {
+        "id": "lunar_sea", "title": "The Sea of Tranquillity, More or Less (静かの海)", "doorLabel": "The Moon",
+        "subtitle": "The other side of the pond",
+        "theme": "roof", "art": "moon", "width": w, "height": h, "spawn": {"x": 20, "y": 11}, "exitTiles": [],
+        "returnDoor": {"x": 29, "y": -21}, "layout": ["".join(r) for r in reversed(grid)],
+        "props": [{"id": i, "sprite": i, "x": x, "y": y, "blocks": True, "interact": {"speaker": sp, "facts": f}} for i, x, y, sp, f in things],
+        "stations": [],
+        "initialActivity": {"notes": [], "highScore": 0, "highScoreBy": "", "counter": 0, "counterLabel": ""},
+        "portals": [{"id": "earth", "tiles": [{"x": 20, "y": 7}], "to": "eientei_garden", "toX": 22, "toY": 9, "dir": 1, "label": "the Earth in the Puddle"}],
+        "npcs": [], "ambient": "roof",
+    }
+
+
+MINE = ("lost_", "eientei_garden", "eientei_corridor", "lunar_sea")
 
 
 def main() -> None:
     rooms = [r for r in json.loads(FILE.read_text()) if not r["id"].startswith(MINE)]
-    rooms += [zone(k) for k in range(4)] + [garden()]
+    rooms += [zone(k) for k in range(4)] + [garden(), corridor(), moon()]
     FILE.write_text(json.dumps(rooms, indent=2, ensure_ascii=False) + "\n")
     print("\n".join(garden()["layout"]))
 

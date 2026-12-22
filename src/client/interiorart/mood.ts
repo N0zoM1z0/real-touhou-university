@@ -15,6 +15,8 @@ export const mood = {
   way: null as Side | null,
   clue: 0,
   rounds: 0,
+  /** How far off the ground we are, in pixels. */
+  lift: 0,
   /** What the curtain between two rooms is made of. */
   curtain: "#0c0a09",
 };

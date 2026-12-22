@@ -14,6 +14,8 @@ const IMPORTERS: Record<string, () => Promise<{ createArtPack(): ArtPack }>> = {
   phantasm: () => import("./phantasm"),
   bamboo: () => import("./bamboo"),
   garden: () => import("./garden"),
+  corridor: () => import("./corridor"),
+  moon: () => import("./moon"),
   mit10: () => import("./mit10"),
 };
 

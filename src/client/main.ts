@@ -67,6 +67,7 @@ import { setValue } from "./seal";
 import { closeSheet, isSheetOpen } from "./sheet";
 import { POKE_REST_MS } from "../shared/pranks";
 import { clearingOf, stray, type Step } from "../shared/lost";
+import { CORRIDOR, MOON, moonIsIn, PERIOD } from "../shared/moon";
 import { mood } from "./interiorart/mood";
 import type { LostWoods } from "./lost";
 import { BENCHES, JIZO, PATIENCE_MS } from "../shared/strays";
@@ -1391,16 +1392,31 @@ async function boot(): Promise<void> {
   function wander(def: InteriorDef, turn: Step | null): void {
     mood.day = campusLife.day;
     if (lost) return lost.arrive(def, turn);
-    if (clearingOf(def.id) < 0) return;
+    if (clearingOf(def.id) < 0 && def.id !== CORRIDOR) return;
     void import("./lost").then((m) => {
-      lost ??= new m.LostWoods({ room: () => activeInterior, toast: (t, ms) => showNotice(t, ms), leave: () => exitBuilding(), dialogue: (who, text, options) => dialogue.open(who, text, options) });
+      lost ??= new m.LostWoods({ room: () => activeInterior, toast: (t, ms) => showNotice(t, ms), leave: () => exitBuilding(), dialogue: (who, text, options) => dialogue.open(who, text, options), me: player, loop, out: () => {
+        const way = activeInterior?.portals?.find((p) => p.id === "out");
+        if (way) usePortal(way);
+      } });
       if (activeInterior === def) lost.arrive(def, turn);
     }).catch(() => {});
+  }
+
+  /** Back by a few doors, in the middle of a stride. */
+  function loop(): void {
+    player.shift(-PERIOD);
+    renderer.shiftCamera(-PERIOD * 32);
+    net.sendPortal("loop", CORRIDOR);
   }
 
   /** Stairs / hatches between zones, or side exits straight to an outdoor tile. */
   function usePortal(portal: InteriorPortal): void {
     if (!activeInterior || performance.now() < portalCooldownUntil) return;
+    if (portal.to === MOON && !moonIsIn(net.getBusClockSec(performance.now()))) {
+      portalCooldownUntil = performance.now() + 9000;
+      showNotice("The pond is very clear, and has nothing in it. The moon comes in at dusk.", 3600);
+      return;
+    }
     portalCooldownUntil = performance.now() + 700;
     if (portal.to === "outside") {
       returnOutdoorPos = { x: portal.toX, y: portal.toY };
@@ -3156,6 +3172,8 @@ async function boot(): Promise<void> {
       worldVersion = v;
     },
     soak: (why) => riding.overboard(why),
+    room: () => activeInterior?.id ?? "outside",
+    shove: (dx, dy) => player.shove(dx, dy),
     seatedAt: (x, y) => mySitting && !activeInterior && Math.hypot(player.x - x, player.y - y) < 0.8,
     tabletop: () => {
       let pokedAt = -Infinity;
@@ -3188,6 +3206,7 @@ async function boot(): Promise<void> {
   });
   dialogue.extraOptions.push((id) => toys.dare(id));
   dialogue.extraOptions.push((id) => toys.praise(id));
+  dialogue.extraOptions.push((id) => toys.volunteer(id));
   for (const n of [0, 1]) dialogue.extraOptions.push((id) => lost?.ask(id)[n] ?? null);
   let toyHold = 0;
   toyBtn.addEventListener("pointerdown", () => {
@@ -3265,7 +3284,7 @@ async function boot(): Promise<void> {
     salute: (x, y) => easterEggs.triggerHisoutensoku(x, y, performance.now(), grid),
     person: (sheet, x, y, z) => toys.passing(sheet, x, y, z, Dir.Right),
     ice: (x, y) => toys.ice(x, y),
-    engaged: (id) => Boolean(toys.brawl?.engaged(id)),
+    engaged: (id) => activeInterior?.id === MOON || Boolean(toys.brawl?.engaged(id)),
     loose: () => Boolean(net.myId) && !activeInterior && !dialogue.isOpen && !isAnyUiBusy() && !transport.isActive() && !busSystem.isRiding() && !mySitting && !editor?.enabled && !toys.holdsStill(),
     hail: (line) => {
       player.chatText = line;
@@ -3274,6 +3293,8 @@ async function boot(): Promise<void> {
     },
   });
   toys.riding = riding;
+  const earthWorld = player.driveWorld;
+  const moonWorld = { land: (x: number, y: number) => Boolean(activeInteriorGrid?.isWalkable(x, y)), water: () => false, light: true };
   trickBtn.addEventListener("pointerdown", (e) => {
     if (riding.towed) riding.cheer(performance.now());
     else player.trickHeld = true;
@@ -3374,7 +3395,9 @@ async function boot(): Promise<void> {
 
     // Tea and skewers. On a ride this is only the pace of click-to-walk: the rest is in `drive.ts`
     const hasBoost = now < boostUntil;
-    player.ride = activeInterior || mySitting || transport.isActive() || busSystem.isRiding() || editor?.enabled || riding.towed ? 0 : myVehicle || toys.footing();
+    const onMoon = activeInterior?.id === MOON;
+    player.driveWorld = onMoon ? moonWorld : earthWorld;
+    player.ride = onMoon ? (mySitting ? 0 : Ride.Feet) : activeInterior || mySitting || transport.isActive() || busSystem.isRiding() || editor?.enabled || riding.towed ? 0 : myVehicle || toys.footing();
     const boostMult = hasBoost ? (player.ride !== 0 ? 1.2 : 1.4) : 1.0;
     player.speed = (player.ride !== 0 ? rideSpec(player.ride).top : basePlayerSpeed) * boostMult;
     player.haste = hasBoost ? 1.2 : 1;
@@ -3433,7 +3456,8 @@ async function boot(): Promise<void> {
       mood.clock = campusClockSec;
       mood.px = (player.x + 0.5) * 32;
       mood.py = (activeInterior.height - player.y - 0.5) * 32;
-      mood.moving = player.moving;
+      mood.moving = player.moving || player.driving;
+      lost?.tick(now);
     }
     weather.setCampusMinute(campusLife.minute, campusLife.day);
     unnoticed.tick(dt, net.entities.values(), player.x, player.y, player.dir, cameraMode.isOpen());
