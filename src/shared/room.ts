@@ -10,6 +10,7 @@
  *  - Player metadata pushed when an entity first enters a client's AOI (no O(N) join broadcasts)
  */
 import { BONFIRE, HotPotato, SPUD_REACH, type SpudBody } from "./potato";
+import { BASIN_RANGE, FINGER_SELF, POKE_REST_MS, REACH, ROPE, ROPE_REST_MS, TABLE, unlucky } from "./pranks";
 import { packRam, RAM_REACH, RAM_REST_MS, ramOf } from "./ram";
 import { SumoReferee } from "./sumo";
 import { WorldStore } from "./ecs";
@@ -1910,6 +1911,8 @@ export class TownRoomEngine {
       return;
     }
     if (msg.k === "sumo") return;
+    if (msg.k === "basin") return this.pullRope(state, now);
+    if (msg.k === "poke") return this.poke(state, msg, now);
     if (msg.k === "spud") {
       if (state.roomId === OUTSIDE && !state.spectating && Math.hypot(state.x - BONFIRE.x, state.y - BONFIRE.y) <= SPUD_REACH) this.potato.take(state.id, now);
       return;
@@ -2066,8 +2069,42 @@ export class TownRoomEngine {
     return { id, x: at.x, y: at.y, resident: Boolean(npc), who: npc?.charId ?? "" };
   }
 
+  private ropeAt = -Infinity;
+  private readonly pokedAt = new Map<number, number>();
+
+  /** Somebody could not leave it alone. */
+  private pullRope(state: PlayerState, now: number): void {
+    if (state.spectating || state.roomId !== OUTSIDE || now - this.ropeAt < ROPE_REST_MS || Math.hypot(state.x - ROPE.x, state.y - ROPE.y) > REACH) return;
+    this.ropeAt = now;
+    const near = (b: SpudBody | null) => b !== null && b.id !== state.id && Math.hypot(b.x - ROPE.x, b.y - ROPE.y) < BASIN_RANGE;
+    const others: number[] = [];
+    for (const c of this.clientList) if (near(this.bodyOf(c.id)) && c.ride === Ride.Foot) others.push(c.id);
+    for (const n of this.npcSystem.npcs.values()) if (near(this.bodyOf(n.id)) && !this.npcSystem.carried.has(n.id)) others.push(n.id);
+    const to = unlucky(state.id, others, Math.random);
+    const at = this.bodyOf(to)!;
+    this.tellGame("basin", 0, state.id, to, at.x, at.y);
+  }
+
+  /** A finger on the tiny campus is a finger on the large one. */
+  private poke(state: PlayerState, msg: ToyAsk, now: number): void {
+    if (state.spectating || state.roomId !== OUTSIDE || now - (this.pokedAt.get(state.id) ?? -Infinity) < POKE_REST_MS || Math.hypot(state.x - TABLE.x, state.y - TABLE.y) > REACH) return;
+    const { tx, ty } = msg;
+    if (typeof tx !== "number" || typeof ty !== "number" || !Number.isFinite(tx) || !Number.isFinite(ty)) return;
+    const { originX, originY, width, height } = this.grid;
+    if (tx < originX || ty < originY || tx > originX + width - 1 || ty > originY + height - 1) return;
+    if (this.pokedAt.size > 256) this.pokedAt.clear();
+    this.pokedAt.set(state.id, now);
+    const self = Math.hypot(tx - state.x, ty - state.y) < FINGER_SELF;
+    const q = (n: number) => Math.round(n * 10) / 10;
+    const ev: ToyEvent = { k: "poke", id: state.id, skin: state.skinIdx, x: q(self ? state.x : tx), y: q(self ? state.y : ty), to: self ? state.id : 0 };
+    const json = JSON.stringify({ t: "play", ...ev } satisfies ServerJsonMsg);
+    this.queueAoiEvent(OUTSIDE, ev.x, ev.y, json, state.sock);
+    // Whoever did it hears of it wherever it was
+    state.events.push(json);
+  }
+
   /** What a referee has to say, to everybody within sight. */
-  private tellGame(k: "sumo" | "spud", a: number, id: number, to: number, x: number, y: number, at?: number): void {
+  private tellGame(k: "sumo" | "spud" | "basin", a: number, id: number, to: number, x: number, y: number, at?: number): void {
     const q = (n: number) => Math.round(n * 10) / 10;
     const skin = this.npcSystem.npcs.get(id)?.skinIdx ?? this.stateAt(id)?.skinIdx ?? 0;
     const ev: ToyEvent = { k, id, skin, x: q(x), y: q(y), a, to };

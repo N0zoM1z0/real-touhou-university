@@ -1162,9 +1162,8 @@ export class TownRenderer {
   /** On Hisoutensoku, or under its foot. */
   private lifted(c: CharSlot, toys: ToyBox | null | undefined, now: number): void {
     const riding = toys?.riding;
-    c.flat = 1;
+    c.flat = toys?.flat(c.entityId, now) ?? 1;
     if (!riding?.giant) return;
-    c.flat = riding.giant.flat(c.entityId, now);
     c.bouncePx += riding.upOf(c.entityId);
     if (riding.giant.riders.has(c.entityId)) c.sortY = riding.giant.baseline + 1;
   }

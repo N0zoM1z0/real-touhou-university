@@ -3,6 +3,7 @@
  * is comes from `shared/giant.ts`. The body is put together from the parts in `giant_rig.ts` on one small canvas,
  * and only when it has moved.
  */
+import { squash, SQUASH_SEC } from "./squash";
 import { carries, Giant, GIANT_AT, GIANT_ROUND, giantAt, type GiantPose, onGiant, PLINTH_Z, PUMP_LEAK_MS, PUMPS, STRIDE } from "../shared/giant";
 import type { ToyEvent } from "../shared/toys";
 import type { RemoteEntity } from "./net";
@@ -174,13 +175,8 @@ export class Colossus {
     const at = this.squashed.get(id);
     if (at === undefined) return 1;
     const s = (now - at) / 1000;
-    if (s > 1.7) {
-      this.squashed.delete(id);
-      return 1;
-    }
-    if (s < 1.1) return 0.24;
-    const k = (s - 1.1) / 0.6;
-    return 0.24 + 0.76 * k + Math.sin(k * Math.PI * 3) * 0.3 * (1 - k);
+    if (s > SQUASH_SEC) this.squashed.delete(id);
+    return squash(s);
   }
 
   // ── Every frame ──

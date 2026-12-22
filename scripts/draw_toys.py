@@ -6,6 +6,8 @@
   props/tanuki_leaves.png     a Shigaraki tanuki beside a heap of suspicious leaves
   props/miracle_mallet.png    Shinmyoumaru's, on its cushion
   props/tewi_shovel.png       free to a good home
+  props/yukari_rope.png       a rope out of a small gap, and a sign about it
+  props/tiny_campus.png       all of this, on Alice's garden table
   props/tanuki_tail.png       what gives the disguise away
 """
 
@@ -216,6 +218,81 @@ def shovel() -> Image.Image:
     return p.outline()
 
 
+def rope() -> Image.Image:
+    p = Pad(34, 78)
+    # The gap: a lens with nothing in it but eyes, tied off at both ends
+    for x in range(3, 31):
+        half = 7.5 * max(0, 1 - ((x - 17) / 14) ** 2) ** 0.75
+        for y in range(int(11 - half), int(11 + half) + 1):
+            edge = half - abs(y - 11)
+            p.dot(x, y, (196, 120, 214) if edge < 1 else (104, 42, 128) if edge < 2.4 else (38, 14, 56))
+    for ex, ey, w in ((10, 10, 3), (22, 12, 3), (16, 7, 2)):
+        p.oval(ex, ey, w, 1.6, (246, 226, 240))
+        p.box(ex, ey - 1, 1, 3, RED_D)
+    for x, flip in ((1, 1), (29, -1)):
+        p.box(x, 9, 4, 5, RED)
+        p.box(x + (3 if flip < 0 else 0), 6, 2, 3, RED_L)
+        p.box(x + (3 if flip < 0 else 0), 14, 2, 3, RED_D)
+    # Red and white, and well worn at pulling height
+    for y in range(13, 60):
+        for i in range(4):
+            stripe = (y + i * 2) // 4 % 2
+            c = (246, 238, 226) if stripe else RED
+            if i == 3:
+                c = (206, 192, 178) if stripe else RED_D
+            p.dot(15 + i + (1 if 30 < y < 44 else 0), y, c)
+    p.box(13, 58, 8, 4, (226, 178, 70))
+    p.box(13, 61, 8, 1, (168, 118, 40))
+    for i in range(8):
+        p.box(13 + i, 62, 1, 8 + (i * 5) % 4, RED if i % 2 else RED_D)
+    # The sign has fallen over once already
+    p.box(26, 52, 2, 24, WOOD_D)
+    p.box(21, 46, 12, 11, WOOD)
+    p.box(21, 46, 12, 1, (222, 178, 118))
+    p.box(21, 56, 12, 1, WOOD_D)
+    for i in range(7):
+        p.box(23 + i, 48 + i, 2, 1, RED_D)
+        p.box(29 - i, 48 + i, 2, 1, RED_D)
+    return p.outline()
+
+
+def tiny_campus() -> Image.Image:
+    p = Pad(58, 50)
+    grass, grass_d, lake, lake_l, path = (122, 170, 92), (88, 134, 72), (72, 132, 176), (150, 200, 222), (222, 200, 156)
+    # Legs, cloth, and the board on top of it
+    for x in (8, 47):
+        p.box(x, 34, 3, 15, WOOD_D)
+        p.box(x, 34, 1, 15, WOOD)
+    p.box(3, 28, 52, 9, (246, 238, 228))
+    for x in range(3, 55, 6):
+        p.box(x, 34, 3, 5, (236, 222, 212))
+        p.box(x + 3, 35, 3, 3, (206, 120, 140))
+    p.box(3, 15, 52, 15, grass)
+    p.box(3, 29, 52, 2, WOOD)
+    p.box(3, 15, 52, 1, (160, 200, 120))
+    p.box(6, 22, 46, 2, path)
+    p.box(28, 16, 2, 13, path)
+    p.oval(18, 19, 9, 3.2, lambda u, v: lake_l if v < -0.55 else lake)
+    p.box(15, 18, 7, 2, (188, 92, 66))
+    for x, y, c, h in ((7, 24, RED, 4), (33, 12, (150, 50, 62), 7), (41, 14, (70, 110, 150), 5), (36, 24, (210, 150, 70), 4), (48, 23, PLUM, 4)):
+        p.box(x, y + 2, 7, h, (240, 228, 206))
+        p.box(x - 1, y, 9, 3, c)
+        p.box(x + 1, y - 1, 5, 1, c)
+        p.box(x + 3, y + h, 2, 2, (120, 80, 60))
+    # The mountain, and a gate one could pick up with two fingers
+    for i in range(9):
+        p.box(50 - i // 2, 6 + i, 2 + i, 1, (116, 126, 118) if i > 2 else (244, 246, 250))
+    p.box(20, 25, 7, 1, RED)
+    p.box(21, 26, 1, 3, RED_D)
+    p.box(25, 26, 1, 3, RED_D)
+    for x, y in ((12, 26), (32, 27), (45, 28), (25, 17), (6, 18), (54, 25)):
+        p.oval(x, y - 2, 1.8, 2, grass_d)
+    # Somebody very small
+    p.box(30, 24, 2, 2, (60, 60, 120))
+    p.box(30, 22, 2, 2, (250, 220, 120))
+    return p.outline()
+
+
 def tail() -> Image.Image:
     p = Pad(22, 18)
     for k in range(40):
@@ -323,7 +400,7 @@ def suika() -> Image.Image:
 
 
 if __name__ == "__main__":
-    for name, fn in (("kogasa_umbrella", shut), ("kogasa_open", opened), ("tanuki_leaves", tanuki), ("tanuki_tail", tail), ("miracle_mallet", mallet), ("tewi_shovel", shovel)):
+    for name, fn in (("kogasa_umbrella", shut), ("kogasa_open", opened), ("tanuki_leaves", tanuki), ("tanuki_tail", tail), ("miracle_mallet", mallet), ("tewi_shovel", shovel), ("yukari_rope", rope), ("tiny_campus", tiny_campus)):
         im = fn()
         im.save(OUT / f"{name}.png")
         print(name, im.size)

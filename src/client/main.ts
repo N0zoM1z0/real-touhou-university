@@ -65,6 +65,7 @@ import { showNotice, showPlace } from "./notices";
 import { PassportController } from "./passport";
 import { setValue } from "./seal";
 import { closeSheet, isSheetOpen } from "./sheet";
+import { POKE_REST_MS } from "../shared/pranks";
 import { AmbientCrittersController } from "./critters";
 
 function loadImage(src: string): Promise<HTMLImageElement> {
@@ -3087,6 +3088,31 @@ async function boot(): Promise<void> {
       return data ? getTileCode(data, x, y) : "N";
     },
     intent: () => player.intent(),
+    tabletop: () => {
+      let pokedAt = -Infinity;
+      void import("./tabletop").then((m) =>
+        m.openTabletop({
+          grid,
+          sprites,
+          things: worldEntities,
+          tile: (x, y) => {
+            const data = tilemap?.getData();
+            return data ? getTileCode(data, x, y) : "G";
+          },
+          me: player,
+          others: () => net.entities.values(),
+          poke: (x, y) => {
+            const now = performance.now();
+            if (now - pokedAt < POKE_REST_MS + 200) return false;
+            pokedAt = now;
+            net.sendToy({ k: "poke", x: player.x, y: player.y, tx: x, ty: y });
+            // Near enough to look up and see it coming
+            if (Math.hypot(x - player.x, y - player.y) < 12) window.setTimeout(closeSheet, 420);
+            return true;
+          },
+        })
+      ).catch(() => showSysToast("The table is under a cloth. Try again in a moment.", 3000));
+    },
     nameOf: (id) => net.entities.get(id)?.name ?? null,
     places: () => config.pois,
     namedThings: () => interactables,

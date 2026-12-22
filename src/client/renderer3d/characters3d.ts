@@ -248,7 +248,7 @@ export class Characters3DLayer {
       const up = riding?.upOf(isLocal ? 0 : entitySeed) ?? 0;
       const plinth = riding?.giant?.riders.has(isLocal ? 0 : entitySeed) ? Math.max(0, Math.min(16, riding.giant.at().z / 2)) : 0;
       bounceTiles += (up - plinth) / TILE_PX;
-      slot.root.scale.y *= riding?.giant?.flat(isLocal ? 0 : entitySeed, now) ?? 1;
+      slot.root.scale.y *= opts.toys?.flat(isLocal ? 0 : entitySeed, now) ?? 1;
 
       const relDir = cameraRelativeDir(worldDir, cameraYawRad);
       let col = 1;

@@ -15,6 +15,8 @@ import { playSfx } from "./sfx";
 import { RoughToys } from "./toys_rough";
 import { PartyToys } from "./toys_party";
 import type { Brawl } from "./brawl";
+import type { Pranks } from "./pranks";
+import { squash } from "./squash";
 import { Ride } from "../shared/rides";
 import type { Riding } from "./riding";
 import { nightAmount } from "../shared/campus_clock";
@@ -74,6 +76,8 @@ export interface ToyHost {
   blind(on: boolean): void;
   /** A slip of paper at the foot of the screen, for as long as it matters. */
   slip(text: string | null, alarm?: boolean): void;
+  /** Lean over Alice's table. */
+  tabletop(): void;
 }
 
 interface Aloft {
@@ -192,6 +196,10 @@ export class ToyBox {
   /** Sumo and the hot potato, once there has been any. */
   brawl: Brawl | null = null;
   private readonly brawlSoon: ToyEvent[] = [];
+  private pranks: Pranks | null = null;
+  private readonly pranksSoon: ToyEvent[] = [];
+  /** Under something heavy: since when, and how flat. */
+  private readonly squashed = new Map<number, { at: number; how: number }>();
   private readonly lender: ConstructorParameters<typeof PartyToys>[0];
   /** Set once the campus is up; both renderers read its pictures through us. */
   riding: Riding | null = null;
@@ -287,6 +295,27 @@ export class ToyBox {
     }).catch(() => void this.brawlSoon.splice(0));
   }
 
+  private onPrank(ev: ToyEvent, now: number): void {
+    if (this.pranks) return this.pranks.on(ev, now);
+    this.pranksSoon.push(ev);
+    if (this.pranksSoon.length > 1) return;
+    void import("./pranks").then((m) => {
+      this.pranks = new m.Pranks({ ...this.lender, squash: (id, at, how) => void this.squashed.set(id, { at, how }) });
+      for (const e of this.pranksSoon.splice(0)) this.onPrank(e, performance.now());
+    }).catch(() => void this.pranksSoon.splice(0));
+  }
+
+  /** How tall somebody is just now: 1 is as usual. */
+  flat(id: number, now: number): number {
+    const k = this.riding?.giant?.flat(id, now) ?? 1;
+    const s = this.squashed.size > 0 ? this.squashed.get(id) : undefined;
+    if (!s) return k;
+    const sec = (now - s.at) / 1000;
+    const stay = s.how < 0.3 ? 1.1 : 0.25;
+    if (sec > stay + 0.6) this.squashed.delete(id);
+    return Math.min(k, squash(sec, s.how, stay));
+  }
+
   /** What our feet are doing, if it is not ordinary walking. */
   footing(): number {
     return this.brawl?.wrestling ? Ride.Feet : 0;
@@ -333,6 +362,10 @@ export class ToyBox {
       case "sumo":
       case "spud":
         this.onBrawl(ev, now);
+        break;
+      case "basin":
+      case "poke":
+        this.onPrank(ev, now);
         break;
       case "ram":
         this.riding?.scrum.onRam(ev, now);
@@ -760,6 +793,20 @@ export class ToyBox {
       ]);
       return true;
     }
+    if (preset === "yukari_rope") {
+      this.host.dialogue("Do-Not-Pull Rope", "It hangs out of a small gap in the air and swings a little, although there is no wind. The handle is worn smooth. The sign says: *Do not pull.*", [
+        { prompt: "Pull it", answer: "", onSelect: () => this.host.send({ k: "basin", x: this.host.me.x, y: this.host.me.y }) },
+        { prompt: "Why not?", answer: "The other side of the sign says: *You know why.*" },
+      ]);
+      return true;
+    }
+    if (preset === "tiny_campus") {
+      this.host.dialogue("Alice's Tiny Campus", "All of it, on a garden table, down to the last lamp post. The people are the size of rice grains, and they are walking about.", [
+        { prompt: "Lean in", answer: "", onSelect: () => this.host.tabletop() },
+        { prompt: "How does she do it?", answer: "Alice: \"Thread, felt, patience. The people came by themselves.\"" },
+      ]);
+      return true;
+    }
     if (preset === "geyser_vent") {
       const wait = Math.ceil(geyserAt(this.host.clockSec(now)).until);
       this.host.dialogue("Hot Air Vent (旧地獄間欠泉)", `Warm air, and somebody humming two miles down. The rock is worn smooth in the shape of two feet. Next one in about ${wait} seconds.`, [
@@ -823,6 +870,7 @@ export class ToyBox {
     this.rough.tick(now, outdoors);
     this.party.tick(now, outdoors);
     this.brawl?.tick(now, outdoors);
+    this.pranks?.tick(now);
     if (this.party.blind !== this.blinded) this.host.blind((this.blinded = this.party.blind));
     const toy = this.rough.label() ?? this.party.label() ?? (this.look >= 0 ? "Leaf off" : this.umbrella && outdoors ? "Boo!" : null);
     const label = toy ?? (outdoors && this.cast ? (this.cast[this.host.skins[this.host.mySkin()]?.id ?? ""]?.name ?? null) : null);
@@ -883,6 +931,7 @@ export class ToyBox {
     this.rough.collect(now);
     this.party.collect(now);
     this.brawl?.collect(now);
+    this.pranks?.collect(now);
     this.riding?.collect(this.put, myX, myY);
     const night = nightAmount(this.host.minute());
     if (night > 0.05) this.riding?.fx.lamps((x, y, z, r) => this.light(x, y, z, r, 0.4 * night));

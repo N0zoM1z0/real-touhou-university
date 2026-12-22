@@ -401,6 +401,20 @@
         "It hums when you think about money. Do not think about money."
       ]
     },
+    "yukari_rope": {
+      "speaker": "Do-Not-Pull Rope",
+      "facts": [
+        "It hangs out of a small gap and swings a little, although there is no wind. The sign says: *Do not pull.*",
+        "The handle is worn smooth. Somebody pulls it all the time."
+      ]
+    },
+    "tiny_campus": {
+      "speaker": "Alice's Tiny Campus",
+      "facts": [
+        "The whole campus on a garden table, down to the last lamp post. There is a very small table in it.",
+        "A card: *Look with your eyes, please, not with your fingers. A. M.*"
+      ]
+    },
     "tewi_shovel": {
       "speaker": "Tewi's Shovel",
       "facts": [
