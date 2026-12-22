@@ -3,7 +3,8 @@
  * be over. The handling is in `drive.ts`, the pictures in `ride_fx.ts`.
  */
 import type { TownGrid } from "../shared/grid";
-import type { VehicleKind } from "../shared/protocol";
+import { Dir, type VehicleKind } from "../shared/protocol";
+import { onTrain, TRAIN_FROM, TRAIN_ID, TRAIN_TO, TRAIN_Y, trainAt } from "../shared/train";
 import { LOAD_MAX, Ride, RIDES, rideSpec, TRICK_BOOST, TRICK_STALL } from "../shared/rides";
 import { Flight, type ToyAsk, type ToyEvent } from "../shared/toys";
 import { Convoy, type Head } from "./convoy";
@@ -11,7 +12,8 @@ import { Circuit, clockText } from "./circuit";
 import { DriveEvent, TILT } from "./drive";
 import type { RemoteEntity } from "./net";
 import type { LocalPlayer } from "./player";
-import { RideFx } from "./ride_fx";
+import { FACE, RideFx } from "./ride_fx";
+import type { SpriteRef } from "./sprites";
 import { RideSound } from "./ride_sound";
 import { playSfx } from "./sfx";
 import { pixelArt } from "./toys";
@@ -33,6 +35,10 @@ export interface RidingHost {
   hail(text: string): void;
   lapSlip(text: string | null): void;
   photo(title: string, line: string): void;
+  sprite(path: string): SpriteRef | null;
+  /** Under the mallet's spell, and which way. */
+  size(): number;
+  clockSec(now: number): number;
   person(sheet: string, x: number, y: number, z: number): void;
 }
 
@@ -41,6 +47,14 @@ const CHEERS = ["Wheee!", "Faster!", "Again! Again!", "I regret nothing!", "Is t
 const SCOOPED = ["I was only resting my eyes.", "…Is this the bus?", "I am not dead, you know.", "Oh. Comfortable, actually.", "Mind the hat!"];
 const PINBALL = ["Ow! I'm not a bumper!", "Boing yourself!", "Do I look like a wall?", "How many points was that?", "TILT!"];
 
+const SERMON = [
+  "To brake is to doubt.",
+  "All things pass. Mostly on the left.",
+  "The wheel turns. That is the whole of the teaching, and also the vehicle.",
+  "Attachment to the kerb is suffering.",
+  "Namusan! Mind the pedestrians!",
+  "Speed is an illusion. So is the limit.",
+];
 const STORIES = [
   "The shrine maiden rode me before she could fly. She steered with her heels.",
   "In my day a lake had one fairy, and she said good morning.",
@@ -132,6 +146,9 @@ export class Riding {
   /** Somebody on a ride, close enough to climb on behind. */
   offer(): { id: number; label: string } | null {
     if (this.towed) return null;
+    const at = this.host.player;
+    // Not in the last few tiles, where it would only put them off again
+    if (at.x < TRAIN_TO - 6 && onTrain(this.host.clockSec(this.now), at.x, at.y, 0.6)) return { id: TRAIN_ID, label: "Climb on the roof" };
     if (this.host.ride() === Ride.Barrow) return this.cargo();
     const { player } = this.host;
     let best: RemoteEntity | null = null;
@@ -139,11 +156,12 @@ export class Riding {
     for (const e of this.host.entities().values()) {
       if (e.isNpc || e.vehicle === 0 || this.convoy.root(e.id) === 0) continue;
       const d = Math.hypot(e.x - player.x, e.y - player.y);
-      if (d < bestD) {
+      if (d < bestD || (e.vehicle === Ride.Boat && !best && d < 4.5)) {
         bestD = d;
         best = e;
       }
     }
+    if (best?.vehicle === Ride.Boat) return { id: best.id, label: `Water-ski behind ${best.name}` };
     return best && { id: best.id, label: `${best.vehicle === Ride.Barrow ? "Climb in with" : "Get on behind"} ${best.name}` };
   }
 
@@ -170,7 +188,7 @@ export class Riding {
   /** `E`: whatever was offered. */
   accept(id: number, now: number): void {
     const { host } = this;
-    if (host.ride() !== Ride.Barrow) {
+    if (host.ride() !== Ride.Barrow || id === TRAIN_ID) {
       this.takeHold(id, now);
       return;
     }
@@ -195,7 +213,7 @@ export class Riding {
     const { host } = this;
     if (host.player.drive.overWater) return;
     const root = this.convoy.root(id);
-    const to = this.convoy.tail(root);
+    const to = id === TRAIN_ID ? id : this.convoy.tail(root);
     host.player.snapTo(host.player.x, host.player.y);
     this.joinedFrom = { x: host.player.x, y: host.player.y };
     this.joinedAt = this.lostAt = now;
@@ -203,7 +221,8 @@ export class Riding {
     this.convoy.link(0, to, now);
     this.tell(to, 1, now);
     playSfx("bike");
-    host.toast(`${host.entities().get(root)?.vehicle === Ride.Barrow ? "In with" : "On behind"} ${host.entities().get(root)?.name ?? "them"}. Space to cheer, R to let go.`, 4200);
+    if (id === TRAIN_ID) host.toast("All aboard, or at least on top. Space to cheer, R to jump off.", 4200);
+    else host.toast(`${host.entities().get(root)?.vehicle === Ride.Barrow ? "In with" : "On behind"} ${host.entities().get(root)?.name ?? "them"}. Space to cheer, R to let go.`, 4200);
   }
 
   private tell(to: number, a: number, now: number): void {
@@ -271,19 +290,24 @@ export class Riding {
   follow(now: number, x: number, y: number): { x: number; y: number } | null {
     const { player } = this.host;
     const entities = this.host.entities();
-    const mine = this.host.ride();
+    const boat = this.host.transport.boatPose();
+    const mine = boat ? Ride.Boat : this.host.ride();
+    const train = trainAt(this.host.clockSec(now));
     const head = (id: number): Head | null => {
+      if (id === TRAIN_ID) return train && { x: train.x, y: TRAIN_Y, dir: Dir.Right, ride: Ride.Boat };
+      if (id === 0 && boat) return { x: boat.x, y: boat.y, dir: boat.dir, ride: mine };
       if (id === 0) return { x, y, dir: player.dir, ride: mine };
       const e = entities.get(id);
       return e && !e.sitting ? { x: e.x, y: e.y, dir: e.dir, ride: e.vehicle } : null;
     };
     const riders: number[] = mine !== 0 ? [0] : [];
+    if (train) riders.push(TRAIN_ID);
     for (const e of entities.values()) if (!e.sitting && e.vehicle !== 0) riders.push(e.id);
-    this.convoy.update(now, head, riders);
+    this.convoy.update(now, head, riders, (wx, wy) => this.host.grid.isWater(wx, wy) && !this.host.grid.isWalkable(wx, wy));
     let me: { x: number; y: number } | null = null;
     for (const p of this.convoy.places) {
       const lead = p.root === 0 ? player : entities.get(p.root);
-      const moving = Boolean(lead?.moving);
+      const moving = p.root === TRAIN_ID ? Boolean(train?.moving) : p.root === 0 && boat ? boat.moving : Boolean(lead?.moving);
       if (p.id === 0) {
         const u = Math.min(1, (now - this.joinedAt) / 280);
         me = { x: this.joinedFrom.x + (p.x - this.joinedFrom.x) * u, y: this.joinedFrom.y + (p.y - this.joinedFrom.y) * u };
@@ -323,6 +347,10 @@ export class Riding {
     player.fromX = player.toX = Math.round(me.x);
     player.fromY = player.toY = Math.round(me.y);
     player.visErrX = player.visErrY = 0;
+    if (this.convoy.root(0) === TRAIN_ID && me.x > TRAIN_TO - 1.2) {
+      this.letGo("All change. The train goes on without you, and does not say where.");
+      return null;
+    }
     const to = this.convoy.aheadOf(0)!;
     if (to !== this.saidTo) this.tell(to, 1, now);
     else if (now - this.saidAt > 4000) this.tell(to, 2, now);
@@ -376,6 +404,19 @@ export class Riding {
           player.chatText = `Genjii: “${STORIES[this.story++ % STORIES.length]!}”`;
           player.chatUntil = performance.now() + 5200;
           break;
+        case DriveEvent.Punch: {
+          const [dx, dy] = FACE[player.dir]!;
+          const far = 5 + d.power * 9;
+          const to = this.host.grid.findNearestWalkable(player.x + dx * far, player.y + dy * far, 8);
+          if (!to) break;
+          playSfx("headbutt");
+          host.shake(5, 220);
+          this.fx.ring("steam", player.x, player.y, 14, 14, 3.2, 30);
+          player.chatText = d.power >= 1 ? "UNZAAAAAN!" : "Unzan!";
+          player.chatUntil = performance.now() + 1500;
+          host.transport.throwPlayer(Flight.Kick, player.x, player.y, to.x, to.y, host.grid, performance.now(), [], "Unzan was being gentle.");
+          return;
+        }
         case DriveEvent.Sink:
           this.overboard("Splash. A broom over water has to be going somewhere.");
           return;
@@ -438,8 +479,61 @@ export class Riding {
     if (this.shouted.size > 40) this.shouted.clear();
   }
 
+  /** Out of a gap, and only as much of it as is out. */
+  private drawTrain(board: Parameters<RideFx["collect"]>[0], myX: number, myY: number): void {
+    const t = trainAt(this.host.clockSec(this.now));
+    if (!t || Math.abs(myY - TRAIN_Y) > 20) return;
+    const sheet = this.host.sprite("rides/train.png");
+    const open = Math.min(1, t.into / 0.6);
+    if (t.into < 26) this.fx.rift(board, TRAIN_FROM, TRAIN_Y, open);
+    if (t.x > TRAIN_TO - 16) this.fx.rift(board, TRAIN_TO, TRAIN_Y, 1);
+    if (!sheet) return;
+    for (let k = 1; k >= 0; k--) {
+      const right = t.x - k * 3.3;
+      const a = Math.max(TRAIN_FROM, right - 3.25);
+      const b = Math.min(TRAIN_TO, right);
+      if (b - a < 0.05 || Math.abs((a + b) / 2 - myX) > 34) continue;
+      const ref = this.cars[k]!;
+      ref.img = sheet.img;
+      ref.sx = sheet.sx + k * 104 + Math.round((a - right + 3.25) * 32);
+      ref.sy = sheet.sy;
+      ref.w = Math.max(1, Math.round((b - a) * 32));
+      ref.h = 62;
+      board(ref, (a + b) / 2, TRAIN_Y, 29 + (t.moving ? Math.round(Math.sin(this.now * 0.03 + k * 2)) * 0.5 : 0) - 14, ref.w, 62);
+    }
+  }
+
+  private readonly cars: [SpriteRef, SpriteRef] = [0, 1].map(() => ({ img: null as unknown as SpriteRef["img"], sx: 0, sy: 0, w: 1, h: 62 })) as [SpriteRef, SpriteRef];
+  private trainSaid = 0;
+  private sermonAt = 0;
+
+  private happenings(now: number): void {
+    const { player } = this.host;
+    const t = trainAt(this.host.clockSec(now));
+    if (t && t.into < 14 && now - this.trainSaid > 60_000 && Math.hypot(player.x + 30, player.y - TRAIN_Y) < 24) {
+      this.trainSaid = now;
+      playSfx("transit");
+      this.host.toast("An abandoned train has come out of a gap on the south road. There are no rails there.", 4600);
+    }
+    const ride = this.host.ride();
+    if (ride === Ride.Motorcycle && player.drive.speed > 7 && now > this.sermonAt) {
+      this.sermonAt = now + 9000;
+      player.chatText = SERMON[Math.floor(now / 9000) % SERMON.length]!;
+      player.chatUntil = now + 4200;
+    }
+    if (ride === Ride.Bowl && this.host.size() >= 1) {
+      if (player.drive.overWater) this.overboard("Full size again. The bowl is now a hat.");
+      else {
+        player.drive.stop();
+        this.host.setRide(0);
+        this.host.toast("Full size again. The bowl is just a bowl.", 3000);
+      }
+    }
+  }
+
   collect(board: Parameters<RideFx["collect"]>[0], myX: number, myY: number): void {
-    for (const p of this.convoy.places) if (p.ride === Ride.Tow) this.fx.rope(board, p.fx, p.fy, p.id === 0 ? myX : p.x, p.id === 0 ? myY : p.y);
+    this.drawTrain(board, myX, myY);
+    for (const p of this.convoy.places) if (p.ride === Ride.Tow || p.ride === Ride.Ski) this.fx.rope(board, p.fx, p.fy, p.id === 0 ? myX : p.x, p.id === 0 ? myY : p.y);
     this.fx.collect(board);
     this.fx.gauge(board, myX, myY, this.ride, this.charge);
     this.circuit.collect(board, (sheet, x, y, z) => this.host.person(sheet, x, y, z), this.now, myX, myY);
@@ -452,12 +546,13 @@ export class Riding {
     this.now = now;
     this.circuit.update(now, player.x, player.y, outdoors && !this.towed && !this.host.transport.isActive() ? this.host.ride() : 0);
     if (outdoors) {
+      this.happenings(now);
       const away = this.host.transport.isActive();
       this.fx.track(now, dt, 0, renderX, renderY, player.dir, away ? 0 : this.drawnRide, this.trick);
       for (const e of this.host.entities().values()) if (!e.sitting) this.fx.track(now, dt, e.id, e.x, e.y, e.dir, e.vehicle, e.trick);
     }
     this.fx.tick(now, dt);
     const lead = this.towed ? this.convoy.root(0) : 0;
-    this.sound.set(!outdoors ? 0 : lead === 0 ? this.host.ride() : (this.host.entities().get(lead)?.vehicle ?? 0), outdoors ? this.fx.speedOf(0) : 0, now);
+    this.sound.set(!outdoors ? 0 : lead === 0 ? this.host.ride() : (lead === TRAIN_ID ? Ride.Motorcycle : (this.host.entities().get(lead)?.vehicle ?? 0)), outdoors ? this.fx.speedOf(0) : 0, now);
   }
 }

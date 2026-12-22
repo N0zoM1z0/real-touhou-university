@@ -34,6 +34,7 @@ import { BUS_STOPS } from "./bus_schedule";
 import { INTERIOR_DOORS } from "./interior_doors";
 import { HideSeek, Seek, SEEK_RANGE, type Hider } from "./hideseek";
 import { LOAD_MAX, packDir, Ride, rideOf, rideSpec, TOW_REACH, trickOf } from "./rides";
+import { onTrain, TRAIN_ID } from "./train";
 import { DISGUISE_BASE, isToyKind, type ToyAsk, type ToyEvent } from "./toys";
 import {
   BinOp,
@@ -2060,6 +2061,7 @@ export class TownRoomEngine {
 
   /** Is there still somebody to hold on to? */
   private towed(state: PlayerState): boolean {
+    if (state.hitch === TRAIN_ID) return onTrain((this.nowFn() - this.startTime) / 1000, state.x, state.y, 5);
     const by = state.hitch ? this.stateAt(state.hitch) : undefined;
     return Boolean(by && by.roomId === OUTSIDE && !by.spectating && by.ride !== 0 && Math.hypot(by.x - state.x, by.y - state.y) <= TOW_REACH);
   }
@@ -2075,7 +2077,9 @@ export class TownRoomEngine {
     }
     const to = on && typeof msg.to === "number" ? msg.to | 0 : 0;
     if (!on && state.hitch === 0) return true;
-    if (on) {
+    if (to === TRAIN_ID) {
+      if (state.roomId !== OUTSIDE || !onTrain((now - this.startTime) / 1000, state.x, state.y, state.hitch === to ? 6 : 3)) return true;
+    } else if (on) {
       const by = this.stateAt(to);
       if (!by || by === state || by.roomId !== OUTSIDE || state.roomId !== OUTSIDE || by.spectating || by.ride === 0) return true;
       if (Math.hypot(by.x - state.x, by.y - state.y) > (state.hitch === to ? TOW_REACH : 5)) return true;

@@ -20,6 +20,9 @@ const VOICES: ReadonlyArray<Voice | null> = [
   { type: "triangle", base: 300, perTile: 60, q: 0.7, gain: 0.018, chop: 1.3 },
   { type: "noise", base: 420, perTile: 40, q: 0.8, gain: 0.03, chop: 0.25 },
   { type: "square", base: 190, perTile: 14, q: 3, gain: 0.006, chop: 0.9 },
+  { type: "noise", base: 700, perTile: 40, q: 1.2, gain: 0.02, chop: 0.3 },
+  { type: "noise", base: 180, perTile: 30, q: 1, gain: 0.05, chop: 0.2 },
+  { type: "sawtooth", base: 40, perTile: 5.5, q: 0.8, gain: 0.02, chop: 2.4 },
 ];
 
 export class RideSound {

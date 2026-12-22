@@ -1,4 +1,4 @@
-import { seen as seenRide } from "./vehicles";
+import { rideLook, seen as seenRide } from "./vehicles";
 import { drawGlow } from "./glow_cache";
 import { disguiseOf, lookSprite } from "../shared/toys";
 import { STANDING, type ToyBox } from "./toys";
@@ -142,6 +142,12 @@ function sunken(sprite: string | null | undefined): number {
 function thingHeadroom(sprites: SpriteBank, path: string): number {
   const ref = sprites.get(path);
   return ref ? Math.max(0, ref.h - 34) : 0;
+}
+
+/** Just over whoever it is, however high up they sit. */
+function nameY(c: CharSlot): number {
+  const up = c.vehicle ? rideLook(c.vehicle).lift : 0;
+  return Math.round((c.py - c.bouncePx - (c.sitting ? 29 : 22) - c.headroom - up) * 2) * 0.5;
 }
 
 export class TownRenderer {
@@ -1643,7 +1649,7 @@ export class TownRenderer {
     const color = c.isLocal ? "#fde68a" : c.isNpc ? "#fffaf0" : "#c9ecff";
     const ns = this.getNameLabel(c.name, color);
     if (!ns || !this.labelAtlas) return;
-    const yName = Math.round((c.py - c.bouncePx - (c.sitting ? 29 : 22) - c.headroom) * 2) * 0.5;
+    const yName = nameY(c);
     this.ctx.drawImage(this.labelAtlas.canvas, ns.sx, ns.sy, ns.sw, ns.sh, Math.round((c.px - ns.w / 2) * 2) * 0.5, yName - 7, ns.w, ns.h);
   }
 
@@ -1664,7 +1670,7 @@ export class TownRenderer {
       bs = this.getBubbleSprite("•••", "icon");
     }
     if (!bs) return;
-    const yName = Math.round((c.py - c.bouncePx - (c.sitting ? 29 : 22) - c.headroom) * 2) * 0.5;
+    const yName = nameY(c);
     this.ctx.drawImage(bs.canvas, Math.round((c.px - bs.w / 2) * 2) * 0.5, yName - 8 - bs.h, bs.w, bs.h);
   }
 }

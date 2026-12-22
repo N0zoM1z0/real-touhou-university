@@ -51,7 +51,7 @@ const HOP_MS = 260;
 export const FACE: Record<number, readonly [number, number]> = { [Dir.Down]: [0, -1], [Dir.Up]: [0, 1], [Dir.Left]: [-1, 0], [Dir.Right]: [1, 0] };
 
 function puff(ride: number): "star" | "petal" | "steam" | "dust" {
-  return ride === Ride.Broom || ride === Ride.Ufo ? "star" : ride === Ride.Orb ? "petal" : ride === Ride.Genjii || ride === Ride.Barrow ? "dust" : "steam";
+  return ride === Ride.Broom || ride === Ride.Ufo ? "star" : ride === Ride.Orb ? "petal" : ride === Ride.Genjii || ride === Ride.Barrow || ride === Ride.Bowl ? "dust" : "steam";
 }
 
 export class RideFx {
@@ -66,7 +66,7 @@ export class RideFx {
 
   // ── Little pictures ──
 
-  private ref(name: "star" | "steam" | "petal" | "pearl" | "dust" | "drop" | "soot" | "spark" | "white" | "green" | "amber" | "red" | "ink" | "rope" | "wisp"): SpriteRef {
+  private ref(name: "star" | "steam" | "petal" | "pearl" | "dust" | "drop" | "soot" | "spark" | "white" | "green" | "amber" | "red" | "ink" | "rope" | "wisp" | "sutra" | "cloud"): SpriteRef {
     let r = this.refs.get(name);
     if (r) return r;
     const dot = (w: number, h: number, c: string) => this.art(w, h, (box) => box(0, 0, w, h, c));
@@ -92,6 +92,20 @@ export class RideFx {
           box(0, 3, 12, 5, "#2b2735");
           box(1, 2, 10, 7, "#423c50");
           box(3, 2, 4, 3, "#625a72");
+        });
+        break;
+      case "sutra":
+        r = this.art(20, 8, (box) => {
+          box(0, 0, 20, 8, "#c9a24a");
+          box(0, 1, 20, 6, "#fff6dc");
+          for (const [x, y, w] of [[2, 2, 3], [3, 4, 1], [2, 5, 3], [7, 2, 1], [6, 3, 3], [7, 5, 2], [11, 2, 3], [12, 3, 1], [11, 5, 3], [16, 2, 2], [16, 4, 3]] as const) box(x, y, w, 1, "#5a3a78");
+        });
+        break;
+      case "cloud":
+        r = this.art(12, 10, (box) => {
+          box(3, 0, 6, 10, "#f4b0be");
+          box(0, 3, 12, 5, "#f4b0be");
+          box(2, 1, 7, 5, "#ffdade");
         });
         break;
       case "wisp":
@@ -200,7 +214,7 @@ export class RideFx {
     if (ride !== r.ride) {
       if (!gone) {
         r.mountedAt = now;
-        const seat = ride >= Ride.Aboard || r.ride >= Ride.Aboard;
+        const seat = ride >= Ride.Ski || r.ride >= Ride.Ski;
         // Falling off into the lake has its own splash
         if (!seat && (ride !== 0 || !this.water(x, y))) this.ring(puff(ride), x, y, 8, 8, 1.8, 24);
       }
@@ -258,11 +272,13 @@ export class RideFx {
       else if (r.ride === Ride.Orb) this.bit(this.ref(j > 0.2 ? "pearl" : "petal"), bx, by, 4 + Math.random() * 10, j * 1.2, 0.2, 12, 0.7, 5, -2, 30, j * 8);
       else if (r.ride === Ride.Ufo) this.bit(this.ref(j > 0.17 ? "red" : j < -0.17 ? "green" : "amber"), bx, by, 3 + Math.random() * 6, j, 0, 5, 0.7, boost ? 5 : 3, -3);
       else if (r.ride === Ride.Barrow && Math.random() < 0.4) this.bit(this.ref("wisp"), r.x + j * 0.8, r.y, 14 + Math.random() * 14, -hx * 0.4, 0, 20, 0.9, 5, -3);
+      else if (r.ride === Ride.Motorcycle) this.bit(this.ref("sutra"), bx + j * 0.3, by, 12 + Math.random() * 26, -hx * 0.5, j * 0.3, 5, 1.1, 20);
+      else if (r.ride === Ride.Unzan && Math.random() < 0.6) this.bit(this.ref("cloud"), bx, by, 4 + Math.random() * 6, j, 0, 6, 0.8, 6, 9);
       else if (r.ride === Ride.Genjii && Math.random() < 0.3) this.bit(this.ref("dust"), bx, by, 1, j, 0, 8, 0.6, 5, 9);
     }
     // Sideways, or stopping in a hurry: rubber on the road, dust from the wheels
     const lateral = Math.abs(r.vx * fy - r.vy * fx);
-    if (r.ride === Ride.Scooter && !wet && (lateral > 1.6 || boost)) {
+    if ((r.ride === Ride.Scooter || r.ride === Ride.Motorcycle) && !wet && (lateral > 1.6 || boost)) {
       r.markOwed += r.speed * dt;
       while (r.markOwed > 0.09) {
         r.markOwed -= 0.09;
@@ -328,11 +344,34 @@ export class RideFx {
   /** Lamps after dark. */
   lamps(light: (x: number, y: number, z: number, r: number) => void): void {
     for (const r of this.riders.values()) {
-      if (r.ride === 0 || r.ride >= Ride.Aboard) continue;
+      if (r.ride === 0 || r.ride >= Ride.Boat) continue;
       const [fx, fy] = FACE[r.dir]!;
       light(r.x + fx * 0.8, r.y + fy * 0.5, 10, 26);
-      if (r.ride === Ride.Scooter) light(r.x + fx * 2, r.y + fy * 1.7, 0, 44);
+      if (r.ride === Ride.Scooter || r.ride === Ride.Motorcycle) light(r.x + fx * 2, r.y + fy * 1.7, 0, 44);
     }
+  }
+
+  /** A tear in the air, wide enough for a train. */
+  rift(board: Board, x: number, y: number, open: number): void {
+    let r = this.refs.get("rift");
+    if (!r) {
+      r = this.art(30, 74, (box) => {
+        for (let i = 0; i < 74; i++) {
+          const w = Math.round(Math.sin(((i + 0.5) / 74) * Math.PI) * 14);
+          box(15 - w, i, w * 2, 1, "#d8b4fe");
+          if (w > 2) box(17 - w, i, w * 2 - 4, 1, i % 9 < 2 ? "#3b1466" : "#24093f");
+        }
+        for (const [ex, ey] of [[11, 18], [18, 30], [10, 42], [17, 54]] as const) {
+          box(ex - 3, ey, 7, 3, "#f5f3ff");
+          box(ex, ey, 2, 3, "#dc2626");
+        }
+        // Ribbons
+        box(9, 0, 12, 3, "#e11d48");
+        box(9, 71, 12, 3, "#e11d48");
+      });
+      this.refs.set("rift", r);
+    }
+    board(r, x, y, 26, 30 * open, 74);
   }
 
   /** From the one in front to the cushion. */

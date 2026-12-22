@@ -4,6 +4,7 @@
  */
 import type { Dir } from "../shared/protocol";
 import { Ride } from "../shared/rides";
+import { TRAIN_ID } from "../shared/train";
 import { rideLook } from "./vehicles";
 
 export interface Head {
@@ -18,7 +19,7 @@ export interface Place {
   x: number;
   y: number;
   dir: Dir;
-  ride: Ride.Aboard | Ride.Pillion | Ride.Tow;
+  ride: Ride.Ski | Ride.Roof | Ride.Aboard | Ride.Pillion | Ride.Tow;
   /** What the one in front stands on, for the rope. */
   fx: number;
   fy: number;
@@ -121,12 +122,12 @@ export class Convoy {
   }
 
   /** `head` gives where somebody is drawn, or null when they are gone. */
-  update(now: number, head: (id: number) => Head | null, riders: Iterable<number>): void {
+  update(now: number, head: (id: number) => Head | null, riders: Iterable<number>, wet: (x: number, y: number) => boolean = () => false): void {
     this.places.length = 0;
     for (const [id, l] of [...this.links]) {
       const h = head(id);
       // Their own word for it can be a moment behind the news
-      if (now > l.until || !h || (h.ride < Ride.Aboard && now - l.at > 1500)) this.unlink(id);
+      if (now > l.until || !h || (h.ride < Ride.Ski && now - l.at > 1500)) this.unlink(id);
     }
     for (const id of riders) {
       if (this.links.has(id)) continue;
@@ -136,15 +137,16 @@ export class Convoy {
       if (!t) this.trails.set(id, (t = new Trail()));
       t.seenAt = now;
       t.push(h.x, h.y, h.dir);
-      if (this.behind.has(id)) this.line(id, h, t);
+      if (this.behind.has(id)) this.line(id, h, t, wet);
     }
     for (const [id, t] of this.trails) if (now - t.seenAt > 4000) this.trails.delete(id);
   }
 
-  private line(root: number, h: Head, t: Trail): void {
+  private line(root: number, h: Head, t: Trail, wet: (x: number, y: number) => boolean): void {
     const { pillion, tray } = rideLook(h.ride);
     let aboard = 0;
-    let dist = 0.25;
+    // A rowboat needs a longer rope
+    let dist = h.ride === Ride.Boat ? 1.6 : 0.25;
     let walked = 0;
     let k = 0;
     let px = h.x;
@@ -152,6 +154,10 @@ export class Convoy {
     let front: { x: number; y: number } = h;
     let first = true;
     for (const id of this.train(root)) {
+      if (root === TRAIN_ID) {
+        this.places.push({ id, x: h.x - 1.3 - aboard++ * 0.95, y: h.y - 0.02, dir: h.dir, ride: Ride.Roof, fx: h.x, fy: h.y, root });
+        continue;
+      }
       if (tray && aboard < 3) {
         // Squeezed in at the front. Seen from the side the tray hides their knees
         const across = FACE_X[h.dir]!;
@@ -188,7 +194,7 @@ export class Convoy {
         py = ny;
         k++;
       }
-      this.places.push({ id, x: px, y: py, dir, ride: Ride.Tow, fx: front.x, fy: front.y, root });
+      this.places.push({ id, x: px, y: py, dir, ride: wet(px, py) ? Ride.Ski : Ride.Tow, fx: front.x, fy: front.y, root });
       front = { x: px, y: py };
     }
   }

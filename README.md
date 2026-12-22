@@ -47,8 +47,13 @@ Every interior features hand-crafted 16-bit Touhou pixel-art packs (`src/client/
   - **Unidentified ride:** a saucer, a kettle, a bathtub, a carp, a cardboard box or the moon. Everybody sees something else, the rider included. `Space` blinks, round corners, without slowing.
   - **Genjii:** hopeless on land, where `Space` gets you a story about the old days. The fastest thing on campus in water.
   - **Orin's barrow:** `E` collects a resident who is not busy, up to six, and they are asleep before the first corner. Friends climb in by themselves.
+  - **Tea bowl:** only for the thumb-sized, so ask the Miracle Mallet first. A needle for an oar, slow on land, quick on water, and over when the spell is.
+  - **Unzan:** sit in the palm of his hand. Hold `Space` and he punches you onward, gently.
+  - **Byakuren's motorcycle:** the fastest thing on the road. No brakes to speak of, and a sermon trailing out behind.
 - **Campus circuit:** cross the line by the sign south of Misty Lake on any ride and the clock starts. Through the four gates, either way about, short cuts over water allowed. Each ride keeps its best time and a ghost of it, and Aya photographs the finish.
 - **Trains:** press `E` beside a friend on a ride to get on behind them. The next one hooks a cushion on behind you, and so on. `Space` cheers, `R` lets go.
+- **The abandoned train:** every few minutes it comes out of a gap on the south road, waits a while and runs straight across half the campus into another. Anybody can climb on the roof.
+- **Water-skiing:** press `E` near a friend in a rowboat.
 - **Yukari Gap Rift Swirl-Warp** *(3 secret blinking rifts)* + **4 Yakumo Gap Express Stations**.
 
 ### Arriving

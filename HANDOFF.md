@@ -132,6 +132,8 @@ tests/
   - A passenger sends ride `Tow` (15) and their own positions, and repeats a `hitch` toy event every four seconds so that newcomers learn of it. The server believes `Tow` only while the one in front is within `TOW_REACH`. Every browser overrides the drawn place of passengers from the leader's trail (`Convoy`), in `riding.follow`, after `net.tickEntities`.
   - Residents in the barrow are in `NpcSystem.carried`: the room moves them with the player every tick and puts them down on land when the barrow is gone. `hitch` with `a` 3 loads one, or tips everybody out.
   - `seen()` in `vehicles.ts` turns the UFO into one of six drawings, by viewer, rider and time. Draw rides through it.
+  - `shared/train.ts` is a function of the server clock, like the parade: no messages, no entity. Passengers send `hitch` to `TRAIN_ID` (-1), and the server believes them only while `onTrain` does. Its road (`TRAIN_Y`) has to stay clear; a test holds it to that.
+  - Somebody rowing sends the boat's position with ride `Boat` (10). `Ski`, `Roof`, `Aboard` and `Pillion` are only ever drawn, never sent.
   - Click-to-walk on a ride still goes tile by tile; keys and the d-pad go through `LocalPlayer.driveFixed`.
   - **Outdoor NPC riding a Campus Bus:** sets `FLAG_IS_NPC | FLAG_SITTING` (`moving = false`), using `FLAG_RIDE_MOTO` for `busIdx` (`0 | 1`) and `(FLAG_RIDE_BIKE, FLAG_STEP_PARITY)` for `seatIdx` (`0 | 1 | 2`).
   - **Outdoor NPC riding an Aerial Cable Car:** sets `FLAG_IS_NPC | FLAG_SITTING | FLAG_MOVING` (`moving = true`), using `(FLAG_RIDE_BIKE, FLAG_RIDE_MOTO)` for `lineIdx` (`0..3`) and `FLAG_STEP_PARITY` for `cabinIdx` (`0 | 1`).

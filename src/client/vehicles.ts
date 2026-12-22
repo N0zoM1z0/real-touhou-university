@@ -42,6 +42,12 @@ const LOOKS: ReadonlyArray<RideLook> = [
   { lift: 5, seat: 0, crop: 5, hover: true, shadow: 17, pillion: 0.4 },
   { lift: 7, seat: -3, crop: 3, hover: false, shadow: 18, pillion: 0.4 },
   { lift: 0, seat: 0, crop: 0, hover: false, shadow: 12, walks: true, tray: true },
+  { lift: 4, seat: -2, crop: 8, hover: false, shadow: 14 },
+  { lift: 7, seat: 0, crop: 0, hover: true, shadow: 16, pillion: 0.4 },
+  { lift: 5, seat: -4, crop: 3, hover: false, shadow: 19, pillion: 0.42 },
+  { lift: 3, seat: -4, crop: 6, hover: true, shadow: 1 },
+  { lift: 0, seat: 0, crop: 0, hover: true, shadow: 1 },
+  { lift: 38, seat: 0, crop: 0, hover: false, shadow: 1 },
 ];
 
 /** What a UFO can turn out to be. The sheets are `ufo0` onwards. */
@@ -75,6 +81,7 @@ export function rideLook(ride: number): RideLook {
 /** Empty when there is nothing to draw but the rider. */
 export function rideSheet(ride: number): string {
   if (ride >= UFO_BASE) return `rides/ufo${ride - UFO_BASE}.png`;
+  if (ride === Ride.Ski) return "rides/ski.png";
   const { key } = rideSpec(ride);
   return key && `rides/${key}.png`;
 }

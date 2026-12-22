@@ -432,7 +432,220 @@ def barrow(face: str, front: bool, f: int) -> Pad:
     return p
 
 
+# ── A tea bowl, for anybody thumb-sized ──
+
+GLAZE, GLAZE_D, GLAZE_L = (92, 128, 150), (56, 84, 112), (160, 196, 208)
+
+
+def bowl(face: str, front: bool, f: int) -> Pad:
+    p = Pad(W, H)
+    if not front:
+        p.oval(32, 33, 16, 4.4, GLAZE_D)
+        p.oval(32, 34, 13, 3, (150, 176, 96))
+        return p
+    for i in range(12):
+        w = 16 - (i * i) // 13
+        p.box(32 - w, 34 + i, 2 * w + 1, 1, GLAZE_L if i < 2 else GLAZE if i < 8 else GLAZE_D)
+    # A crane on the glaze, more or less
+    p.box(26, 39, 7, 1, WHITE)
+    p.box(28, 37, 2, 3, WHITE)
+    p.box(33, 38, 2, 1, RED)
+    p.box(28, 45, 9, 2, GLAZE_D)
+    # The needle
+    d = -1 if face == "up" else 1
+    for i in range(24):
+        p.box(int(41 + d * (i * 0.42 - 2 + f * 2)), 24 + i, 1, 1, STEEL_L if i < 20 else STEEL)
+    p.box(int(41 + d * (-2 + f * 2)), 22, 2, 3, STEEL)
+    return p
+
+
+# ── Unzan ──
+
+CLOUD, CLOUD_D, CLOUD_L = (244, 176, 190), (208, 126, 156), (255, 218, 222)
+
+
+def unzan(face: str, front: bool, f: int) -> Pad:
+    p = Pad(W, H)
+
+    def puff(x: float, y: float, r: float) -> None:
+        p.oval(x, y, r, r * 0.86, lambda u, v: CLOUD_L if v < -0.45 else CLOUD_D if v > 0.5 else CLOUD)
+
+    if not front:
+        # His face, over the shoulder, unimpressed
+        if face != "up":
+            cx = 14 if face == "right" else 50
+            for x, y, r in ((cx - 5, 18, 7), (cx + 5, 17, 8), (cx, 23, 9), (cx - 3, 12, 6)):
+                puff(x, y + f, r)
+            for s in (-1, 1):
+                p.box(cx + s * 4 - 2 + (s < 0), 15 + f + (s > 0), 4, 2, (120, 62, 96))
+                p.box(cx + s * 4 - 1, 18 + f, 2, 2, INK)
+            p.box(cx - 5, 23 + f, 11, 3, WHITE)
+            p.box(cx - 7, 25 + f, 4, 4, WHITE)
+            p.box(cx + 4, 25 + f, 4, 4, WHITE)
+        for x, y, r in ((18, 40, 8), (46, 40, 8), (32, 41, 10)):
+            puff(x, y, r)
+        return p
+    # The palm, and four fingers curled up at the edge
+    p.oval(32, 42, 16, 5, lambda u, v: CLOUD_L if v < -0.5 else CLOUD_D if v > 0.4 else CLOUD)
+    for k in range(4):
+        x = 20 + k * 8
+        p.oval(x, 39 - (k % 2) * f, 3.6, 4.6, lambda u, v: CLOUD_L if v < -0.4 else CLOUD)
+        p.box(x - 3, 42, 6, 1, CLOUD_D)
+    return p
+
+
+# ── Byakuren's motorcycle ──
+
+BLACK, BLACK_L = (46, 40, 58), (92, 84, 112)
+VIOLET, VIOLET_D, VIOLET_L = (128, 70, 176), (86, 44, 128), (178, 128, 216)
+
+
+def motorcycle(face: str, front: bool, f: int) -> Pad:
+    p = Pad(W, H)
+    if face == "right":
+        if not front:
+            wheel(p, 13, 40, 7, f, STEEL_L)
+            wheel(p, 51, 40, 7, f, STEEL_L)
+            for i in range(15):
+                p.box(42 + int(i * 0.55), 24 + i, 2, 1, STEEL_L)
+            p.box(38, 21, 7, 2, STEEL)
+            p.box(36, 20, 4, 3, RUBBER)
+            p.oval(47, 25, 3.6, 3.6, GOLD)
+            p.oval(48, 25, 2, 2.4, GOLD_L if f else WHITE)
+            # Tail, up like a wasp
+            for i in range(12):
+                p.box(8 + i, 29 + i // 4, 2, 4, VIOLET if i > 3 else VIOLET_D)
+            p.box(7, 30, 2, 2, RED)
+            p.box(18, 31, 14, 3, BLACK)
+        else:
+            p.oval(37, 32, 8, 4.6, lambda u, v: VIOLET_L if v < -0.4 else VIOLET_D if v > 0.5 else VIOLET)
+            p.box(35, 31, 5, 2, GOLD)
+            # Engine and two long pipes
+            p.box(25, 36, 14, 7, BLACK)
+            for k in range(3):
+                p.box(26 + k * 4, 37, 2, 5, STEEL)
+            p.box(4, 43, 24, 2, STEEL_L)
+            p.box(4, 45, 24, 1, STEEL_D)
+            if f:
+                p.box(0, 42, 4, 3, (255, 160, 60))
+                p.box(2, 43, 2, 1, GOLD_L)
+    elif face == "down":
+        if not front:
+            p.box(20, 24, 25, 2, STEEL)
+            p.box(18, 23, 5, 3, RUBBER)
+            p.box(42, 23, 5, 3, RUBBER)
+        else:
+            p.oval(32, 43, 3.4, 7, lambda u, v: RUBBER_L if (v * 5 + f * 0.5) % 1 < 0.3 else RUBBER)
+            p.oval(32, 34, 8, 6, lambda u, v: VIOLET_L if v < -0.4 else VIOLET_D if v > 0.5 else VIOLET)
+            p.box(26, 38, 2, 8, STEEL_L)
+            p.box(37, 38, 2, 8, STEEL_L)
+            p.oval(32, 32, 4.4, 4.4, GOLD)
+            p.oval(32, 32, 3, 3, GOLD_L if f else WHITE)
+    else:
+        if not front:
+            p.box(20, 24, 25, 2, STEEL)
+            p.box(18, 23, 5, 3, RUBBER)
+            p.box(42, 23, 5, 3, RUBBER)
+        else:
+            p.oval(32, 44, 3.6, 6, lambda u, v: RUBBER_L if (v * 5 + f * 0.5) % 1 < 0.3 else RUBBER)
+            p.oval(32, 36, 8, 5, lambda u, v: VIOLET_L if v < -0.4 else VIOLET_D if v > 0.5 else VIOLET)
+            p.box(28, 37, 9, 2, RED)
+            for x in (23, 39):
+                p.oval(x + 1, 43, 2.4, 2.4, STEEL_L)
+                p.oval(x + 1, 43, 1.2, 1.2, (255, 160, 60) if f else INK)
+    return p
+
+
+# ── The rowboat, as other people see it ──
+
+
+def boat(face: str, front: bool, f: int) -> Pad:
+    p = Pad(W, H)
+    if face == "right":
+        if not front:
+            p.box(10, 34, 44, 4, WOOD_D)
+            return p
+        for i in range(10):
+            a, b = 6 + i // 2, 60 - i
+            p.box(a, 36 + i, b - a, 1, WOOD_L if i < 2 else WOOD if i % 4 else WOOD_D)
+        p.box(57, 32, 3, 5, WOOD_D)
+        p.oval(59, 30, 3, 2.6, (249, 168, 212))
+        for i in range(20):
+            p.box(int(34 - i * (0.7 if f else 0.2)), 31 + i, 2, 1, WOOD_L)
+        p.box(int(32 - 20 * (0.7 if f else 0.2)), 48, 5, 5, WOOD)
+    else:
+        if not front:
+            for i in range(9):
+                p.box(22 - i // 3, 26 + i, 21 + 2 * (i // 3), 1, WOOD_D)
+            return p
+        for i in range(13):
+            w = 13 - (i * i) // 22
+            p.box(32 - w, 36 + i, 2 * w + 1, 1, WOOD_L if i < 2 else WOOD if i % 4 else WOOD_D)
+        for s in (-1, 1):
+            for i in range(14):
+                p.box(32 + s * (12 + i), 35 + int(i * (0.75 if f else 0.35)), 1, 2, WOOD_L)
+        if face == "down":
+            p.oval(32, 36, 3.4, 2.6, (249, 168, 212))
+    return p
+
+
+def ski(face: str, front: bool, f: int) -> Pad:
+    p = Pad(W, H)
+    if front:
+        return p
+    if face == "right":
+        for y in (41, 44):
+            p.box(17, y, 30, 2, RED)
+            p.box(17, y, 30, 1, RED_L)
+            p.box(46, y - 2, 3, 2, RED)
+    else:
+        for x in (25, 36):
+            p.box(x, 33, 4, 15, RED)
+            p.box(x, 33, 1, 15, RED_L)
+            p.box(x, 46 if face == "down" else 32, 4, 3, WHITE)
+    return p
+
+
+def train() -> Image.Image:
+    """The abandoned train: a front and a carriage, 104 x 62 each, moss, broken lamps and one passenger too many."""
+    out = Image.new("RGBA", (208, 62), (0, 0, 0, 0))
+    body, body_d, body_l = (62, 104, 92), (40, 70, 68), (104, 150, 126)
+    for k in range(2):
+        p = Pad(104, 62)
+        for x in (14, 30, 72, 88):
+            wheel(p, x, 54, 6, 0, STEEL)
+        p.box(2, 12, 100, 40, body)
+        p.box(2, 12, 100, 3, body_l)
+        p.box(2, 32, 100, 4, (206, 176, 104))
+        p.box(2, 48, 100, 4, body_d)
+        p.box(5, 7, 94, 5, body_d)
+        p.box(5, 7, 94, 1, body_l)
+        for i in range(7 if k else 5):
+            x = 8 + i * 13
+            p.box(x, 18, 9, 11, INK)
+            p.box(x + 1, 19, 7, 9, (246, 206, 110) if (i + k) % 3 else (54, 62, 88))
+        # Whoever that is, in the window
+        p.box(35, 23, 4, 5, INK)
+        p.box(34, 22, 6, 2, INK)
+        # Rust, moss, a vine
+        for i in range(46):
+            x, y = (i * 37 + k * 11) % 98 + 3, (i * 23) % 34 + 15
+            p.box(x, y, 2, 1, (150, 86, 54) if i % 3 else MOSS)
+        for i in range(20):
+            p.box(56 + i, 8 + int(math.sin(i * 0.9) * 2 + i * 0.2), 2, 2, MOSS_L if i % 4 == 0 else MOSS)
+        if k == 0:
+            p.box(76, 15, 23, 17, INK)
+            p.box(78, 17, 19, 13, (120, 158, 176))
+            p.box(80, 18, 4, 8, (196, 222, 230))
+            p.oval(97, 42, 4.6, 4.6, GOLD)
+            p.oval(97, 42, 3, 3, GOLD_L)
+            p.box(100, 47, 4, 7, STEEL_D)
+        out.alpha_composite(p.outline(), (k * 104, 0))
+    return out
+
+
 RIDES = {
+    "bowl": bowl, "unzan": unzan, "motorcycle": motorcycle, "boat": boat, "ski": ski,
     "broom": broom, "scooter": scooter, "orb": orb, "cushion": cushion, "genjii": genjii, "barrow": barrow,
     "ufo0": ufo_saucer, "ufo1": ufo_kettle, "ufo2": ufo_tub, "ufo3": ufo_carp, "ufo4": ufo_box, "ufo5": ufo_moon,
 }
@@ -467,6 +680,7 @@ def circuit_sign() -> Image.Image:
 
 
 if __name__ == "__main__":
+    train().save(OUT / "train.png", optimize=True)
     circuit_sign().save(OUT.parent / "touhou" / "props" / "circuit_sign.png", optimize=True)
     OUT.mkdir(parents=True, exist_ok=True)
     for name, paint in RIDES.items():

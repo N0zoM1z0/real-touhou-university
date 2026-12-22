@@ -557,11 +557,23 @@ async function boot(): Promise<void> {
     return by !== null;
   }
 
-  const nextRide = (): VehicleKind => (myVehicle >= RIDE_COUNT - 1 ? 0 : myVehicle + 1) as VehicleKind;
+  /** A tea bowl only holds the thumb-sized. */
+  const fits = (ride: number): boolean => ride !== Ride.Bowl || toys.sizeOf(0, performance.now()) < 1;
+
+  const nextRide = (step = 1): VehicleKind => {
+    let next = myVehicle >= RIDE_COUNT ? 0 : myVehicle;
+    do next = (next + step + RIDE_COUNT) % RIDE_COUNT;
+    while (!fits(next));
+    return next as VehicleKind;
+  };
 
   function setVehicle(next: VehicleKind, announce = true): void {
     if (activeInterior && next !== 0) return;
     if (myVehicle === next) return;
+    if (!fits(next)) {
+      showSysToast("You are far too large for a tea bowl. There is a Miracle Mallet in the Human Village.", 4200);
+      return;
+    }
     if (myVehicle === Ride.Tow) {
       riding.letGo();
       return;
@@ -2683,7 +2695,7 @@ async function boot(): Promise<void> {
       return;
     }
     if ((e.key === "b" || e.key === "B") && !activeInterior) {
-      setVehicle(nextRide(), true);
+      setVehicle(nextRide(e.shiftKey ? -1 : 1), true);
       e.preventDefault();
       return;
     }
@@ -3132,6 +3144,9 @@ async function boot(): Promise<void> {
       const [sx, sy] = [(c.width - sw) / 2, (c.height - sh) / 2];
       if (!renderer.captureActiveFrame(ctx, sx, sy, sw, sh, 0, 0, w, h)) ctx.drawImage(c, sx, sy, sw, sh, 0, 0, w, h);
     }),
+    sprite: (path) => sprites.get(path),
+    size: () => toys.sizeOf(0, performance.now()),
+    clockSec: (at) => net.getBusClockSec(at),
     person: (sheet, x, y, z) => toys.passing(sheet, x, y, z, Dir.Right),
     hail: (line) => {
       player.chatText = line;
@@ -3545,6 +3560,9 @@ async function boot(): Promise<void> {
         mySitting,
         riding.trick
       );
+    } else if (!activeInterior && transport.mode === "boat") {
+      const boat = transport.boatPose()!;
+      net.maybeSendPos(now, boat.x, boat.y, boat.dir, boat.moving, 0, Ride.Boat as VehicleKind, myTyping, false);
     } else if (!activeInterior && busSystem.isRiding()) {
       // Keep server AOI gliding smoothly with the live bus so fellow riders & roadside commuters stay visible all around the 216-tile loop!
       const bCam = busSystem.getCameraTarget();

@@ -6,6 +6,7 @@ import { Convoy, type Head } from "../src/client/convoy";
 import { Drive, DriveEvent, STEAM_GREEN, type DriveWorld } from "../src/client/drive";
 import { LocalPlayer } from "../src/client/player";
 import { rideSheet, seen } from "../src/client/vehicles";
+import { TRAIN_FROM, TRAIN_ID, TRAIN_TO, TRAIN_Y, trainAt } from "../src/shared/train";
 import { TownGrid } from "../src/shared/grid";
 import type { NpcSystem } from "../src/shared/npc";
 import { BinOp, Dir, encodePos, FLAG_MOVING } from "../src/shared/protocol";
@@ -55,7 +56,7 @@ describe("rides", () => {
         expect(LAKE.land(d.x, d.y) || (RIDES[ride]!.water && LAKE.water(d.x, d.y))).toBe(true);
       }
       expect(far).toBeLessThanOrEqual(RIDES[ride]!.cap);
-      expect(far).toBeGreaterThan(8);
+      expect(far).toBeGreaterThan(6.5);
     }
   });
 
@@ -437,5 +438,82 @@ describe("campus circuit", () => {
     }
     expect([clockText(41_360), clockText(61_000), clockText(9_990)]).toEqual(["0:41.3", "1:01.0", "0:09.9"]);
     for (const bad of [null, "", "{", "[]", '{"ms":1,"path":[]}', '{"ms":9000,"path":[1]}', '{"ms":9000,"path":[1,"x"]}']) expect(readBest(bad)).toBeNull();
+  });
+});
+
+describe("the abandoned train", () => {
+  test("waits, runs over open ground from gap to gap, and is gone between times", () => {
+    const grid = new TownGrid(REAL_WORLD);
+    for (let x = Math.ceil(TRAIN_FROM); x < TRAIN_TO; x++) expect(grid.isWalkable(x, TRAIN_Y)).toBe(true);
+    expect(trainAt(10)).toBeNull();
+    let last = -Infinity;
+    let still = 0;
+    let ran = 0;
+    for (let t = 60; t < 260; t += 0.1) {
+      const p = trainAt(t);
+      if (!p) continue;
+      expect(p.x).toBeGreaterThanOrEqual(last);
+      if (last > -Infinity) expect(p.x - last).toBeLessThan(0.95);
+      last = p.x;
+      if (p.moving) ran += 0.1;
+      else still += 0.1;
+    }
+    expect(last).toBeGreaterThan(TRAIN_TO + 5);
+    expect(still).toBeGreaterThan(12);
+    expect(ran).toBeLessThan(20);
+    expect(trainAt(250)).toBeNull();
+    expect(trainAt(262)).not.toBeNull();
+  });
+
+  test("passengers sit in a row on the roof, and only while it is there does the server carry them", () => {
+    const c = new Convoy();
+    for (const id of [5, 6, 7]) c.link(id, TRAIN_ID, 0);
+    c.update(1, (id) => (id === TRAIN_ID ? { x: -20, y: TRAIN_Y, dir: Dir.Right, ride: Ride.Boat } : { x: 0, y: 0, dir: Dir.Down, ride: Ride.Tow }), [TRAIN_ID]);
+    expect(c.places.map((p) => p.ride)).toEqual([Ride.Roof, Ride.Roof, Ride.Roof]);
+    expect(c.places[0]!.x).toBeGreaterThan(c.places[1]!.x);
+
+    let now = 1_000_000;
+    const start = now;
+    const room = new TownRoomEngine(REAL_WORLD as never, { ...REAL_CONFIG, wanderingNpcs: [] } as never, {}, () => now);
+    let corrected = 0;
+    const sock: RoomSocket = { sendText: () => {}, sendBinary: (m) => void ((m instanceof Uint8Array ? m : new Uint8Array(m))[0] === BinOp.Correct && corrected++), close: () => {} };
+    const me = room.onOpen(sock);
+    room.onMessage(sock, JSON.stringify({ t: "hello", name: "Hobo", roomId: "outside", x: -30, y: -5, dir: Dir.Right }));
+    const hold = () => room.onMessage(sock, JSON.stringify({ t: "play", k: "hitch", x: 0, y: 0, a: 1, to: TRAIN_ID }));
+    now = start + 20_000;
+    hold();
+    expect(me.hitch).toBe(0);
+    now = start + 75_000;
+    hold();
+    expect(me.hitch).toBe(TRAIN_ID);
+    for (let t = 76; t < 60 + 3 + 16 + 7.4; t += 0.066) {
+      now = start + t * 1000;
+      // As far behind as a slow connection would have it
+      const at = trainAt(t - 0.25)!;
+      room.onMessage(sock, encodePos(at.x - 1.3, TRAIN_Y, packDir(Dir.Right, Ride.Tow), FLAG_MOVING));
+    }
+    expect(corrected).toBe(0);
+    expect(me.x).toBeGreaterThan(20);
+    now = start + 150_000;
+    room.onMessage(sock, encodePos(me.x, TRAIN_Y, packDir(Dir.Right, Ride.Tow), FLAG_MOVING));
+    expect(me.ride).toBe(Ride.Foot);
+  });
+
+  test("whoever is pulled over water is on skis, and Unzan's fist is not a push", () => {
+    const c = new Convoy();
+    c.link(2, 1, 0);
+    const boat: Head = { x: 0, y: 0, dir: Dir.Right, ride: Ride.Boat };
+    const pal: Head = { x: 0, y: 0, dir: Dir.Right, ride: Ride.Tow };
+    for (let i = 0; i < 90; i++) {
+      boat.x += 0.1;
+      c.update(i, (id) => (id === 1 ? boat : pal), [1], (x) => x > 2);
+    }
+    expect(c.places[0]!.ride).toBe(Ride.Ski);
+    expect(boat.x - c.places[0]!.x).toBeGreaterThan(2.4);
+    const d = new Drive();
+    run(d, 1, Ride.Unzan, 0, 0, true, OPEN);
+    expect(run(d, 0.1, Ride.Unzan, 0, 0, false, OPEN)).toEqual([DriveEvent.Punch]);
+    expect(d.speed).toBe(0);
+    expect(d.power).toBe(1);
   });
 });

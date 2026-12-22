@@ -26,6 +26,8 @@ export const enum DriveEvent {
   Sink,
   /** Genjii has remembered something. */
   Story,
+  /** Unzan has let fly. */
+  Punch,
 }
 
 /** After this many bounces in a row the orb has had enough. */
@@ -175,8 +177,14 @@ export class Drive {
       this.boost = green ? 0.85 : 0.3 + c * 0.2;
     } else {
       this.power = c;
-      v = ride === Ride.Orb ? 7 + c * 7 : ride === Ride.Barrow ? 7 + c * 3 : 8 + c * 6;
+      v = ride === Ride.Orb ? 7 + c * 7 : ride === Ride.Barrow || ride === Ride.Bowl ? 7 + c * 3 : ride === Ride.Motorcycle ? 11 + c * 6 : 8 + c * 6;
       this.boost = ride === Ride.Orb ? 0.4 : 0.3 + c * 0.7;
+    }
+    if (ride === Ride.Unzan) {
+      // The fist is a flight, and flights are not ours
+      this.boost = 0;
+      this.events.push(DriveEvent.Punch);
+      return;
     }
     const n = Math.hypot(dx, dy) || 1;
     this.vx = (dx / n) * v;

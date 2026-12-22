@@ -764,6 +764,14 @@ export class TransportController {
   }
 
   /** Launch a free-roaming Misty Lake Lotus Rowboat from a lakeside pier or shoreline! */
+  /** Where our rowboat is, for everybody else. */
+  boatPose(): { x: number; y: number; dir: Dir; moving: boolean } | null {
+    if (this.mode !== "boat") return null;
+    const c = Math.cos(this.boatHeading);
+    const s = Math.sin(this.boatHeading);
+    return { x: this.boatX, y: this.boatY, dir: Math.abs(c) > 0.7 ? (c > 0 ? Dir.Right : Dir.Left) : s > 0 ? Dir.Up : Dir.Down, moving: Math.hypot(this.boatVx, this.boatVy) > 0.4 };
+  }
+
   startBoat(pierX: number, pierY: number, tileData: TileMapData | null, grid: TownGrid): boolean {
     const water = findLaunchWater(tileData, pierX, pierY);
     if (!water) {
@@ -891,8 +899,9 @@ export class TransportController {
   }
 
   /** Thrown by something other than the catapult: a geyser, a gatekeeper. */
-  throwPlayer(style: Flight, x: number, y: number, tx: number, ty: number, grid: TownGrid, now: number, route: ReadonlyArray<{ x: number; y: number }> = []): void {
+  throwPlayer(style: Flight, x: number, y: number, tx: number, ty: number, grid: TownGrid, now: number, route: ReadonlyArray<{ x: number; y: number }> = [], caption = "Meiling was awake."): void {
     this.beginFlight(style);
+    this.kickCaption = caption;
     this.route = [...route];
     this.keysHeld.clear();
     this.leg(x, y, tx, ty, style, now);
@@ -905,6 +914,8 @@ export class TransportController {
     this.updateHud();
   }
 
+  /** Whose foot, or fist, it was. */
+  private kickCaption = "";
   /** Waypoints still to come, for a ride that goes round corners. */
   private route: Array<{ x: number; y: number }> = [];
   /** The catapult's range depends on how much of you there is. */
@@ -1159,7 +1170,7 @@ export class TransportController {
           : style === Flight.Geyser
           ? `<b>Caution. Caution. Caution.</b><br><span class="help">WASD to steer. The hot spring is just next door.</span>`
           : style === Flight.Kick
-            ? `<b>Meiling was awake.</b>`
+            ? `<b>${this.kickCaption}</b>`
             : this.flyFlags & FROM_GAP
               ? `<b>Out the other side.</b> Hold on to your hat.`
               : `<b>Airborne.</b> Hold on to your hat.`;
