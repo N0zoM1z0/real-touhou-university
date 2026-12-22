@@ -47,7 +47,8 @@ export type StationKind =
   | "appraisal"
   | "clinic"
   | "incidents"
-  | "phantasm";
+  | "phantasm"
+  | "tewi";
 
 export interface InteriorStation {
   id: string;

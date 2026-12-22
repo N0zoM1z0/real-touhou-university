@@ -6,10 +6,11 @@
  *   hall     corridor room tone + distant, echoing footsteps
  *   library  near-silent room tone + the occasional page turn
  *   roof     wind with slow gusts
+ *   bamboo   the same wind in leaves, stalks knocking together, and far off a shishi-odoshi
  */
 import { getSharedAudioContext, setAmbientActive } from "./sfx";
 
-type Preset = "hall" | "library" | "roof";
+type Preset = "hall" | "library" | "roof" | "bamboo";
 
 interface Bed {
   src: AudioBufferSourceNode;
@@ -23,6 +24,7 @@ const PRESETS: Record<Preset, { type: BiquadFilterType; freq: number; q: number;
   hall: { type: "lowpass", freq: 700, q: 0.4, level: 0.05 },
   library: { type: "lowpass", freq: 420, q: 0.3, level: 0.022 },
   roof: { type: "bandpass", freq: 380, q: 0.6, level: 0.11 },
+  bamboo: { type: "bandpass", freq: 2100, q: 0.35, level: 0.03 },
 };
 
 /** Valid `InteriorDef.ambient` values. */
@@ -68,12 +70,12 @@ function startBed(ac: AudioContext, preset: Preset): Bed {
   filter.connect(gain);
   gain.connect(ac.destination);
   const bed: Bed = { src, filter, gain };
-  if (preset === "roof") {
+  if (preset === "roof" || preset === "bamboo") {
     // Slow gusts: modulate the band-pass center frequency
     const lfo = ac.createOscillator();
     lfo.frequency.value = 0.07;
     const lfoGain = ac.createGain();
-    lfoGain.gain.value = 170;
+    lfoGain.gain.value = preset === "bamboo" ? 900 : 170;
     lfo.connect(lfoGain);
     lfoGain.connect(filter.frequency);
     lfo.start();
@@ -99,9 +101,36 @@ function stopBed(ac: AudioContext, bed: Bed): void {
   }, 1800);
 }
 
+/** Hollow wood: a short sine that falls a little, once low and slow for the shishi-odoshi, or two or three small ones. */
+function knock(ac: AudioContext, t: number): void {
+  const far = Math.random() < 0.45;
+  const n = far ? 1 : 2 + Math.floor(Math.random() * 2);
+  for (let i = 0; i < n; i++) {
+    const at = t + i * (0.09 + Math.random() * 0.07);
+    const osc = ac.createOscillator();
+    const gain = ac.createGain();
+    const f = far ? 410 : 620 + Math.random() * 380;
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(f, at);
+    osc.frequency.exponentialRampToValueAtTime(f * 0.82, at + 0.12);
+    gain.gain.setValueAtTime(0, at);
+    gain.gain.linearRampToValueAtTime(far ? 0.07 : 0.022, at + 0.004);
+    gain.gain.exponentialRampToValueAtTime(0.0004, at + (far ? 0.4 : 0.11));
+    osc.connect(gain);
+    gain.connect(ac.destination);
+    osc.start(at);
+    osc.stop(at + 0.45);
+    osc.onended = () => {
+      osc.disconnect();
+      gain.disconnect();
+    };
+  }
+}
+
 /** Short filtered noise burst: footstep (hall, with a slap-back echo) or page turn (library). */
 function detail(ac: AudioContext, preset: Preset): void {
   const t = ac.currentTime;
+  if (preset === "bamboo") return knock(ac, t);
   const src = ac.createBufferSource();
   src.buffer = noiseBuffer(ac);
   const filter = ac.createBiquadFilter();
@@ -152,7 +181,7 @@ function scheduleDetails(): void {
   detailTimer = null;
   const preset = current?.preset;
   if (!preset || preset === "roof") return;
-  const delay = preset === "hall" ? 1800 + Math.random() * 3500 : 6000 + Math.random() * 9000;
+  const delay = preset === "hall" ? 1800 + Math.random() * 3500 : preset === "bamboo" ? 3500 + Math.random() * 6500 : 6000 + Math.random() * 9000;
   detailTimer = setTimeout(() => {
     const ac = getSharedAudioContext();
     if (ac && current && enabled && !hidden) {

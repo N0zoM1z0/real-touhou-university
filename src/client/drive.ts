@@ -11,6 +11,8 @@ export interface DriveWorld {
   water(x: number, y: number): boolean;
   /** Frozen, and there is only so much steering one can do. */
   ice?(x: number, y: number): boolean;
+  /** A sixth of the usual weight. */
+  light?: boolean;
 }
 
 export const enum DriveEvent {
@@ -90,7 +92,7 @@ export class Drive {
   step(dt: number, ride: number, ix: number, iy: number, fx: number, fy: number, hold: boolean, world: DriveWorld, haste = 1): void {
     const solid = rideSpec(ride);
     const ice = world.ice?.(this.x, this.y) ?? false;
-    const spec: RideSpec = ice ? { ...solid, grip: solid.grip * 0.12, brake: solid.brake * 0.1, accel: solid.accel * 0.55, bounce: Math.max(solid.bounce, 0.6) } : solid;
+    const spec: RideSpec = world.light ? { ...solid, top: 5.4, accel: 5, grip: 0.7, brake: 0.45, bounce: 0.75 } : ice ? { ...solid, grip: solid.grip * 0.12, brake: solid.brake * 0.1, accel: solid.accel * 0.55, bounce: Math.max(solid.bounce, 0.6) } : solid;
     this.events.length = 0;
     this.boost = Math.max(0, this.boost - dt);
     this.stall = Math.max(0, this.stall - dt);

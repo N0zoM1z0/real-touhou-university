@@ -13,6 +13,12 @@ import { BONFIRE, HotPotato, SPUD_REACH, type SpudBody } from "./potato";
 import { BASIN_RANGE, FINGER_SELF, POKE_REST_MS, REACH, ROPE, ROPE_REST_MS, TABLE, unlucky } from "./pranks";
 import { BENCH_REST_MS, BENCHES, benchAt, benchOf, type BenchPose, type Gallop, gallopOf, JIZO, JIZO_MS, JIZO_REACH } from "./strays";
 import { Frost, PRAISE_REACH, THAW_GRACE_SEC } from "./frost";
+import { inGrove } from "./grove";
+import { LongNight } from "./imperishable";
+import { Lunch } from "./somen";
+import { crocOn, crocsOut, mayTell, SULK_SEC } from "./wani";
+import { CORRIDOR, mayLoop, MOON, PERIOD } from "./moon";
+import { stray } from "./lost";
 import { packRam, RAM_REACH, RAM_REST_MS, ramOf } from "./ram";
 import { SumoReferee } from "./sumo";
 import { WorldStore } from "./ecs";
@@ -1419,6 +1425,7 @@ export class TownRoomEngine {
         const c = this.npcSystem.byChar("cirno")[0];
         sock.sendText(this.frostJson(c?.x ?? 0, c?.y ?? 0));
       }
+      if (this.longNight.running((this.nowFn() - this.startTime) / 1000)) sock.sendText(this.hourJson({ id: 0, skinIdx: 0, x: 0, y: 0 }, this.longNight.got));
       for (const [i, at] of this.benchLeft) if (this.benchPose(i)) sock.sendText(this.benchJson(i, at));
       for (const [id, j] of this.jizo) sock.sendText(this.jizoJson(id, j.i, true));
       this.sendInitialSnapshot(state);
@@ -1708,14 +1715,27 @@ export class TownRoomEngine {
         // Interior zone transitions (stairs, hatches) and extra exits; must stand on/next to a trigger tile
         const def = getInteriorById(state.roomId);
         const portal = def ? getInteriorPortal(def, msg.id) : undefined;
-        const near = portal?.tiles.some((t) => (t.x - state.x) ** 2 + (t.y - state.y) ** 2 <= 2.25) ?? false;
-        const dest = portal ? (portal.to === OUTSIDE ? OUTSIDE : getInteriorById(portal.to)?.id) : undefined;
+        const near = (state.roomId === CORRIDOR && msg.id === "out") || (portal?.tiles.some((t) => (t.x - state.x) ** 2 + (t.y - state.y) ** 2 <= 2.25) ?? false);
+        if (msg.id === "loop" && mayLoop(state.roomId, state.x)) {
+          // One corridor, over and over. Nothing is said about it to anybody
+          const room = this.roomOf(state.roomId);
+          room.grid.release(state.cellX, state.cellY, state.id);
+          state.x -= PERIOD;
+          state.cellX = Math.round(state.x);
+          room.grid.claim(state.cellX, state.cellY, state.id);
+          this.hashUpdate(state.id, state.roomIdx, state.x, state.y);
+          this.store.setPose(state.id, state.x, state.y, state.dir, state.flags, state.skinIdx);
+          return;
+        }
+        // In the bamboo it depends on the day where that leads
+        const turn = portal ? stray(state.roomId, portal.id, campusDay((now - this.startTime) / 1000)) : null;
+        const dest = turn ? turn.room : portal ? (portal.to === OUTSIDE ? OUTSIDE : getInteriorById(portal.to)?.id) : undefined;
         if (!portal || !near || !dest || now - state.lastRoomSwitchAt < 300) {
           this.resyncRoom(state, now);
           return;
         }
         state.lastRoomSwitchAt = now;
-        this.movePlayerToRoom(sock, state, dest, portal.toX, portal.toY, (portal.dir & 3) as Dir, now);
+        this.movePlayerToRoom(sock, state, dest, turn?.x ?? portal.toX, turn?.y ?? portal.toY, (portal.dir & 3) as Dir, now);
       } else if (msg.t === "room_action" && state.roomId !== OUTSIDE && !state.spectating) {
         if (now - state.lastRoomActionAt < 350) return;
         const def = getInteriorById(state.roomId);
@@ -1923,6 +1943,8 @@ export class TownRoomEngine {
     if (msg.k === "poke") return this.poke(state, msg, now);
     if (msg.k === "bench") return this.bolt(state, now);
     if (msg.k === "praise") return this.praise(state, now);
+    if (msg.k === "hour") return this.claimHour(state, now);
+    if (msg.k === "somen") return this.slurp(state, now);
     if (msg.k === "jizo") return this.offer(state, msg.a !== 0, now);
     if (msg.k === "spud") {
       if (state.roomId === OUTSIDE && !state.spectating && Math.hypot(state.x - BONFIRE.x, state.y - BONFIRE.y) <= SPUD_REACH) this.potato.take(state.id, now);
@@ -1958,6 +1980,11 @@ export class TownRoomEngine {
       const at = this.victimAt(typeof msg.to === "number" ? msg.to | 0 : 0, state.roomId);
       if (!at || Math.hypot(at.x - state.x, at.y - state.y) > BOO_REACH) return;
       ev.to = msg.to! | 0;
+    }
+    if ((msg.k === "shoot" || msg.k === "husk" || msg.k === "lob" || msg.k === "bend" || msg.k === "nerve") && (state.roomId !== OUTSIDE || state.spectating || !inGrove(state.x, state.y))) return;
+    if (msg.k === "wani") {
+      if (state.roomId !== OUTSIDE || state.spectating || !mayTell(state.x, state.y) || now - this.toldAt < SULK_SEC * 1000) return;
+      this.toldAt = now;
     }
     if (msg.k === "horn") ev.a = hornOf(state.kit);
     if (msg.k === "giant") {
@@ -2003,10 +2030,11 @@ export class TownRoomEngine {
   /** Somebody rode into somebody. All we do is check that they could have, and tell everybody who can see it. */
   private ram(state: PlayerState, msg: ToyAsk, now: number): void {
     const to = typeof msg.to === "number" ? msg.to | 0 : 0;
-    if (state.spectating || state.roomId !== OUTSIDE || to === state.id || typeof msg.a !== "number" || !Number.isFinite(msg.a)) return;
-    const hands = this.sumo.engaged(state.id, to);
+    const moon = state.roomId === MOON;
+    if (state.spectating || (state.roomId !== OUTSIDE && !moon) || to === state.id || typeof msg.a !== "number" || !Number.isFinite(msg.a)) return;
+    const hands = moon || this.sumo.engaged(state.id, to);
     if (!hands && (state.ride === Ride.Foot || state.ride >= Ride.Ski)) return;
-    const at = this.victimAt(to, OUTSIDE);
+    const at = this.victimAt(to, state.roomId);
     if (!at || Math.hypot(at.x - state.x, at.y - state.y) > RAM_REACH) return;
     const pair = state.id * 1048576 + to;
     if (now - (this.rammedAt.get(pair) ?? -Infinity) < RAM_REST_MS * 0.9) return;
@@ -2016,7 +2044,8 @@ export class TownRoomEngine {
     const r = ramOf(a);
     // Nobody runs faster than that on their own feet
     if (hands && r.speed > 9) a = packRam(r.dx * 9, r.dy * 9);
-    this.tellRam(state.id, state.skinIdx, state.x, state.y, to, a, state.ride, state.sock);
+    this.tellRam(state.id, state.skinIdx, state.x, state.y, to, a, state.ride, state.sock, state.roomId);
+    if (moon) return;
     if (hands) {
       const p = ramOf(a);
       if (this.npcSystem.npcs.has(to)) this.sumo.shoved(p.dx * p.speed, p.dy * p.speed);
@@ -2024,10 +2053,10 @@ export class TownRoomEngine {
     this.potato.bumped(state.id, to, now);
   }
 
-  private tellRam(id: number, skin: number, x: number, y: number, to: number, a: number, ride: number, except?: RoomSocket): void {
+  private tellRam(id: number, skin: number, x: number, y: number, to: number, a: number, ride: number, except?: RoomSocket, roomId = OUTSIDE): void {
     const q = (n: number) => Math.round(n * 10) / 10;
     const ev: ToyEvent = { k: "ram", id, skin, x: q(x), y: q(y), a, to, ride };
-    this.queueAoiEvent(OUTSIDE, x, y, JSON.stringify({ t: "play", ...ev } satisfies ServerJsonMsg), except);
+    this.queueAoiEvent(roomId, x, y, JSON.stringify({ t: "play", ...ev } satisfies ServerJsonMsg), except);
   }
 
   private readonly sumo: SumoReferee = new SumoReferee({
@@ -2082,9 +2111,14 @@ export class TownRoomEngine {
 
   private readonly frost = new Frost();
 
-  /** Ground, or ice, which is ground for the time being. */
+  /** When somebody last told the crocodiles the truth. */
+  private toldAt = -Infinity;
+
+  /** Ground, or ice, or a crocodile, which are ground for the time being. */
   private stands(x: number, y: number, now: number): boolean {
-    return this.grid.isWalkable(x, y) || (this.grid.isWater(x, y) && this.frost.frozen((now - this.startTime) / 1000, THAW_GRACE_SEC));
+    if (this.grid.isWalkable(x, y)) return true;
+    const clock = (now - this.startTime) / 1000;
+    return this.grid.isWater(x, y) && (this.frost.frozen(clock, THAW_GRACE_SEC) || (crocOn(x, y) >= 0 && crocsOut(clock, 5)));
   }
 
   private praise(state: PlayerState, now: number): void {
@@ -2099,6 +2133,45 @@ export class TownRoomEngine {
 
   private frostJson(x: number, y: number): string {
     return JSON.stringify({ t: "play", k: "praise", id: 0, skin: 0, x: Math.round(x), y: Math.round(y), a: 9, at: this.frost.at } satisfies ServerJsonMsg);
+  }
+
+  // ── Lunch ──
+
+  private readonly lunch = new Lunch();
+
+  private slurp(state: PlayerState, now: number): void {
+    if (state.spectating || state.roomId !== OUTSIDE || now - state.lastToyAt < TOY_INTERVAL_MS) return;
+    state.lastToyAt = now;
+    const n = this.lunch.claim((now - this.startTime) / 1000, state.x, state.y);
+    if (n >= 0) this.tellNear(state, { k: "somen", id: state.id, skin: state.skinIdx, x: Math.round(state.x), y: Math.round(state.y), a: n });
+  }
+
+  /** Everybody about, whoever did it included. */
+  private tellNear(state: PlayerState, ev: ToyEvent): void {
+    const json = JSON.stringify({ t: "play", ...ev } satisfies ServerJsonMsg);
+    this.queueAoiEvent(state.roomId, state.x, state.y, json, state.sock);
+    state.events.push(json);
+  }
+
+  // ── The night that does not end ──
+
+  private readonly longNight = new LongNight();
+
+  private claimHour(state: PlayerState, now: number): void {
+    if (state.spectating || state.roomId !== OUTSIDE || now - state.lastToyAt < TOY_INTERVAL_MS) return;
+    state.lastToyAt = now;
+    const real = this.longNight.claim((now - this.startTime) / 1000, now, state.x, state.y, (x, y) => this.grid.isWalkable(x, y));
+    if (real === null) return;
+    const json = this.hourJson(state, real ? this.longNight.got : 0);
+    if (real) this.broadcastEvent(json);
+    else {
+      this.queueAoiEvent(OUTSIDE, state.x, state.y, json, state.sock);
+      state.events.push(json);
+    }
+  }
+
+  private hourJson(by: { id: number; skinIdx: number; x: number; y: number }, a: number): string {
+    return JSON.stringify({ t: "play", k: "hour", id: by.id, skin: by.skinIdx, x: Math.round(by.x), y: Math.round(by.y), a, to: this.longNight.night } satisfies ServerJsonMsg);
   }
 
   // ── Things that are not as still as they look ──

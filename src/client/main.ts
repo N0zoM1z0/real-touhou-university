@@ -66,6 +66,10 @@ import { PassportController } from "./passport";
 import { setValue } from "./seal";
 import { closeSheet, isSheetOpen } from "./sheet";
 import { POKE_REST_MS } from "../shared/pranks";
+import { clearingOf, stray, type Step } from "../shared/lost";
+import { CORRIDOR, MOON, moonIsIn, PERIOD } from "../shared/moon";
+import { mood } from "./interiorart/mood";
+import type { LostWoods } from "./lost";
 import { BENCHES, JIZO, PATIENCE_MS } from "../shared/strays";
 import { AmbientCrittersController } from "./critters";
 
@@ -1319,8 +1323,9 @@ async function boot(): Promise<void> {
   });
 
   /** Optimistically show an interior zone (enter, stairs, hatch); holds fade until renderer/atlas/art-pack are ready. */
-  async function switchInterior(def: InteriorDef, x: number, y: number, dir: Dir): Promise<void> {
+  async function switchInterior(def: InteriorDef, x: number, y: number, dir: Dir, turn: Step | null = null): Promise<void> {
     const gen = ++enteringRoomGen;
+    mood.curtain = misty(def) || misty(activeInterior) ? "#a3bdb6" : "#0c0a09";
     renderer.holdFade();
     if (mySitting) standUp(true);
     if (myVehicle !== 0) {
@@ -1356,6 +1361,7 @@ async function boot(): Promise<void> {
       const px = activeInteriorGrid.tileToPixel(x, y);
       renderer.snapCamera(px.x, px.y);
       hud.setInBuilding(true);
+      wander(def, turn);
       activities?.setRoomState(def, activeRoomState);
       setAmbientPreset(def.ambient);
       persistPlayerState(true);
@@ -1378,18 +1384,51 @@ async function boot(): Promise<void> {
     buzz("selection");
   }
 
+  // ── Rooms that are not rooms ──
+
+  let lost: LostWoods | null = null;
+  const misty = (def: InteriorDef | null) => def?.ambient === "bamboo";
+
+  function wander(def: InteriorDef, turn: Step | null): void {
+    mood.day = campusLife.day;
+    if (lost) return lost.arrive(def, turn);
+    if (clearingOf(def.id) < 0 && def.id !== CORRIDOR) return;
+    void import("./lost").then((m) => {
+      lost ??= new m.LostWoods({ room: () => activeInterior, toast: (t, ms) => showNotice(t, ms), leave: () => exitBuilding(), dialogue: (who, text, options) => dialogue.open(who, text, options), me: player, loop, out: () => {
+        const way = activeInterior?.portals?.find((p) => p.id === "out");
+        if (way) usePortal(way);
+      } });
+      if (activeInterior === def) lost.arrive(def, turn);
+    }).catch(() => {});
+  }
+
+  /** Back by a few doors, in the middle of a stride. */
+  function loop(): void {
+    player.shift(-PERIOD);
+    renderer.shiftCamera(-PERIOD * 32);
+    net.sendPortal("loop", CORRIDOR);
+  }
+
   /** Stairs / hatches between zones, or side exits straight to an outdoor tile. */
   function usePortal(portal: InteriorPortal): void {
     if (!activeInterior || performance.now() < portalCooldownUntil) return;
+    if (portal.to === MOON && !moonIsIn(net.getBusClockSec(performance.now()))) {
+      portalCooldownUntil = performance.now() + 9000;
+      showNotice("The pond is very clear, and has nothing in it. The moon comes in at dusk.", 3600);
+      return;
+    }
     portalCooldownUntil = performance.now() + 700;
     if (portal.to === "outside") {
       returnOutdoorPos = { x: portal.toX, y: portal.toY };
       exitBuilding(portal.id);
       return;
     }
-    const def = getInteriorById(portal.to);
+    // In the bamboo it depends on the day where that leads
+    const turn = stray(activeInterior.id, portal.id, mood.day);
+    const def = getInteriorById(turn?.room ?? portal.to);
     if (!def) return;
-    switchInterior(def, portal.toX, portal.toY, (portal.dir & 3) as Dir);
+    lost?.went(portal.id);
+    void switchInterior(def, turn?.x ?? portal.toX, turn?.y ?? portal.toY, (portal.dir & 3) as Dir, turn);
     net.sendPortal(portal.id, def.id);
     playSfx("transit");
     buzz("selection");
@@ -1437,6 +1476,10 @@ async function boot(): Promise<void> {
     pendingStation = null;
     player.path.length = 0;
     player.dir = vecToDir(st.x - player.x, st.y - player.y, player.dir);
+    if (st.kind === "tewi") {
+      lost?.tewi();
+      return;
+    }
     if (st.kind === "plaque" && st.facts && st.facts.length > 0) {
       dialogue.openLandmark(st.id, `${st.icon} ${st.label}`, st.facts);
     } else {
@@ -2441,6 +2484,7 @@ async function boot(): Promise<void> {
                 activeInterior = def;
                 activeInteriorGrid = new TownGrid(buildInteriorWorldData(def));
                 setAmbientPreset(def.ambient);
+                wander(def, null);
                 if (myVehicle !== 0) {
                   myVehicle = 0;
                   hud.setVehicle(0);
@@ -3128,6 +3172,14 @@ async function boot(): Promise<void> {
       worldVersion = v;
     },
     soak: (why) => riding.overboard(why),
+    room: () => activeInterior?.id ?? "outside",
+    shove: (dx, dy) => player.shove(dx, dy),
+    stopClock: (text) => campusLife.stop(text),
+    hail: (text) => {
+      player.chatText = text;
+      player.chatUntil = performance.now() + 3600;
+      net.sendChat(text);
+    },
     seatedAt: (x, y) => mySitting && !activeInterior && Math.hypot(player.x - x, player.y - y) < 0.8,
     tabletop: () => {
       let pokedAt = -Infinity;
@@ -3160,6 +3212,9 @@ async function boot(): Promise<void> {
   });
   dialogue.extraOptions.push((id) => toys.dare(id));
   dialogue.extraOptions.push((id) => toys.praise(id));
+  dialogue.extraOptions.push((id) => toys.volunteer(id));
+  dialogue.extraOptions.push((id) => toys.outings.ask(id));
+  for (const n of [0, 1]) dialogue.extraOptions.push((id) => lost?.ask(id)[n] ?? null);
   let toyHold = 0;
   toyBtn.addEventListener("pointerdown", () => {
     toyHold = window.setTimeout(() => {
@@ -3236,7 +3291,8 @@ async function boot(): Promise<void> {
     salute: (x, y) => easterEggs.triggerHisoutensoku(x, y, performance.now(), grid),
     person: (sheet, x, y, z) => toys.passing(sheet, x, y, z, Dir.Right),
     ice: (x, y) => toys.ice(x, y),
-    engaged: (id) => Boolean(toys.brawl?.engaged(id)),
+    slick: (x, y) => toys.slick(x, y),
+    engaged: (id) => activeInterior?.id === MOON || Boolean(toys.brawl?.engaged(id)),
     loose: () => Boolean(net.myId) && !activeInterior && !dialogue.isOpen && !isAnyUiBusy() && !transport.isActive() && !busSystem.isRiding() && !mySitting && !editor?.enabled && !toys.holdsStill(),
     hail: (line) => {
       player.chatText = line;
@@ -3245,6 +3301,8 @@ async function boot(): Promise<void> {
     },
   });
   toys.riding = riding;
+  const earthWorld = player.driveWorld;
+  const moonWorld = { land: (x: number, y: number) => Boolean(activeInteriorGrid?.isWalkable(x, y)), water: () => false, light: true };
   trickBtn.addEventListener("pointerdown", (e) => {
     if (riding.towed) riding.cheer(performance.now());
     else player.trickHeld = true;
@@ -3345,7 +3403,9 @@ async function boot(): Promise<void> {
 
     // Tea and skewers. On a ride this is only the pace of click-to-walk: the rest is in `drive.ts`
     const hasBoost = now < boostUntil;
-    player.ride = activeInterior || mySitting || transport.isActive() || busSystem.isRiding() || editor?.enabled || riding.towed ? 0 : myVehicle || toys.footing();
+    const onMoon = activeInterior?.id === MOON;
+    player.driveWorld = onMoon ? moonWorld : earthWorld;
+    player.ride = onMoon ? (mySitting ? 0 : Ride.Feet) : activeInterior || mySitting || transport.isActive() || busSystem.isRiding() || editor?.enabled || riding.towed ? 0 : myVehicle || toys.footing();
     const boostMult = hasBoost ? (player.ride !== 0 ? 1.2 : 1.4) : 1.0;
     player.speed = (player.ride !== 0 ? rideSpec(player.ride).top : basePlayerSpeed) * boostMult;
     player.haste = hasBoost ? 1.2 : 1;
@@ -3397,6 +3457,16 @@ async function boot(): Promise<void> {
 
     const campusClockSec = net.getBusClockSec(now);
     if (net.myId) campusLife.tick(campusClockSec, bootStage !== "shown");
+    if (activeInterior) {
+      mood.minute = campusLife.minute;
+      // Midnight, or the clock has only just been set: the way is another one
+      if (net.myId && (mood.day !== campusLife.day || (misty(activeInterior) && !lost))) wander(activeInterior, null);
+      mood.clock = campusClockSec;
+      mood.px = (player.x + 0.5) * 32;
+      mood.py = (activeInterior.height - player.y - 0.5) * 32;
+      mood.moving = player.moving || player.driving;
+      lost?.tick(now);
+    }
     weather.setCampusMinute(campusLife.minute, campusLife.day);
     unnoticed.tick(dt, net.entities.values(), player.x, player.y, player.dir, cameraMode.isOpen());
     if (net.myId && !activeInterior && !dialogue.isOpen && !transport.isActive() && !busSystem.isRiding()) {
@@ -3416,7 +3486,7 @@ async function boot(): Promise<void> {
     wasFlying = flying;
     if (net.myId && !activeInterior) {
       incident?.walk(player.x, player.y);
-      if (campusLife.minute < 360 && !dialogue.isOpen && !isAnyUiBusy() && !transport.isActive() && !busSystem.isRiding()) mischief?.haunt(player.x, player.y);
+      if (campusLife.minute < 360 && !toys.busyNight && !dialogue.isOpen && !isAnyUiBusy() && !transport.isActive() && !busSystem.isRiding()) mischief?.haunt(player.x, player.y);
     }
 
     const curGrid = activeGrid();

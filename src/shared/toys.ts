@@ -11,8 +11,14 @@
  * A rope pulled and a tiny campus poked (`pranks.ts`): `to` is who gets it.
  * A bench that has had enough (`strays.ts`, `a` says which, `at` since when), and a jizo that follows (`a` is which,
  * from 1, or 0 when it goes home).
- * And a compliment for Cirno (`frost.ts`, `a` so far; with `at`, that was the ninth). */
-export const TOY_KINDS = ["fly", "hop", "spell", "boo", "poof", "sig", "ice", "bump", "size", "dig", "fell", "seek", "tag", "hitch", "horn", "crash", "giant", "ram", "sumo", "spud", "basin", "poke", "bench", "jizo", "praise"] as const;
+ * And a compliment for Cirno (`frost.ts`, `a` so far; with `at`, that was the ninth).
+ * In the bamboo (`grove.ts`): up a shoot (`a` 1) and down (0), in and out of a hollow stalk, and something thrown.
+ * And a beaker of whatever Eirin is trying out (`trial.ts`, `a` is which, or 0 when it wears off).
+ * And an hour of a night that has stopped (`imperishable.ts`, `a` found so far or 0 for a false one, `to` the night).
+ * A stalk pulled down (`whip.ts`, `a` 1 takes hold, 0 lets go) and a mouthful of noodles (`somen.ts`, `a` which).
+ * What somebody is carrying to Kaguya (`treasures.ts`, `a` is a bit for each), a word to the crocodiles (`wani.ts`), and
+ * how brave somebody still is (`courage.ts`). */
+export const TOY_KINDS = ["fly", "hop", "spell", "boo", "poof", "sig", "ice", "bump", "size", "dig", "fell", "seek", "tag", "hitch", "horn", "crash", "giant", "ram", "sumo", "spud", "basin", "poke", "bench", "jizo", "praise", "shoot", "husk", "lob", "dose", "hour", "bend", "somen", "gift", "wani", "nerve"] as const;
 export type ToyKind = (typeof TOY_KINDS)[number];
 
 /** What a player asks for. */

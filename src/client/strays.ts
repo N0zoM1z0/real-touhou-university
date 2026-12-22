@@ -28,6 +28,9 @@ export interface Solid {
   w: number;
   h: number;
   rot: number;
+  /** Lying on the ground, or on the water, and seen from above. */
+  flat?: boolean;
+  alpha?: number;
 }
 
 interface Follower {

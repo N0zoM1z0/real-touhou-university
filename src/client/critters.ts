@@ -20,9 +20,9 @@ export const ALICE_DOLLHOUSE_TILE = { x: -34, y: -2 } as const;
 export const SAIGYOU_GAZEBO_TILE = { x: -17, y: -11 } as const;
 
 export const RABBIT_HOMES: ReadonlyArray<{ x: number; y: number }> = [
-  { x: 21, y: -18 },
+  { x: 19, y: -20 },
   { x: 25, y: -18 },
-  { x: 29, y: -19 },
+  { x: 30, y: -24 },
   { x: 33, y: -18 },
   { x: 27, y: -22 },
   { x: 32, y: -23 },
@@ -249,7 +249,7 @@ const RABBIT_FRAMES: ReadonlyArray<ReadonlyArray<string>> = [
 
 let rabbitSheetCache: HTMLCanvasElement | null = null;
 
-function getRabbitSheet(): HTMLCanvasElement | null {
+export function getRabbitSheet(): HTMLCanvasElement | null {
   if (rabbitSheetCache) return rabbitSheetCache;
   if (typeof document === "undefined") return null;
   const c = document.createElement("canvas");

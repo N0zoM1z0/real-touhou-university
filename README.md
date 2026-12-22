@@ -54,6 +54,17 @@ Every interior features hand-crafted 16-bit Touhou pixel-art packs (`src/client/
 - **Trains:** press `E` beside a friend on a ride to get on behind them. The next one hooks a cushion on behind you, and so on. `Space` cheers, `R` lets go.
 - **The abandoned train:** every few minutes it comes out of a gap on the south road, waits a while and runs straight across half the campus into another. Anybody can climb on the roof.
 - **Hisoutensoku goes for a walk:** pump up the statue in the north-east (`E`, ten strokes, friends count), and it jumps off its plinth, tramps along the mountain road and wades into Misty Lake. Climb on its shoulders, hold a direction and press `Space` to leave on its fist. Anybody it treads on is flat for a moment and otherwise fine: officially, it is a weather balloon, and it goes home the way balloons do.
+- **The Bamboo Forest of the Lost:** walk into the grove in the south-east and it is far larger inside. A clue in each clearing shows the way on; a wrong turn costs nothing, and one key always takes you out. At the end is Eientei's garden.
+- **Things that grow:** stand still in the bamboo and a shoot lifts you above the canopy to look at the moon. One stalk glows each night, and somebody small lives in it.
+- **Kaguya and Mokou:** every night at 22:00, in the clearing, until both fall over. It is always a draw.
+- **Eirin's trial:** four beakers, no labels. Hiccups are catching; a fright cures them.
+- **The corridor and the pond:** Eientei's corridor has no far end, and the way out is behind you. At night the moon in the pond is the way to the moon, where `X` leaps and a bump sends people a long way.
+- **Imperishable Night:** one night in three the moon is a fake and the clock stops at eleven. Five hours are missing. One of a human and a youkai sees where each might be, the other sees which is real, and it swaps every hour, so talk. Alone, a resident comes along. The last one brings the sunrise to the whole campus.
+- **Bent bamboo:** hold on to a stalk with friends and it comes down. Whoever lets go first stays; everybody else leaves by air.
+- **Nagashi somen:** from 11:30 noodles float down a split bamboo behind the clinic. Upstream eats first, and Yuyuko got there early.
+- **Five impossible requests:** ask Kaguya, find something *like* each of her five treasures lying about the campus, and balance it all on your head on the way back.
+- **Eight crocodiles:** by day they line up from the angling pier to the path to Cirno's islet. Bubbles mean that one is about to dive. Do not tell them why you are counting.
+- **A test of courage:** ask Mokou after dark. Eight candles, three nerves; look at whatever rustles. Friends can hide in the bamboo and shake it.
 - **Bumps go both ways:** run into a friend on a ride and both of you feel it, by weight. A scooter leaves Genjii where he was, the saucer lifts people and puts them down again, Unzan flicks them away, and the barrow at a run scoops up whoever is in front of it.
 - **Water-skiing:** press `E` near a friend in a rowboat.
 - **Nitori's garage:** beside the kappa workshop. Seven paints, six charms and six horns (`N` to honk), and everybody else sees and hears them.

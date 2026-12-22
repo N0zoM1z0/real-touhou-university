@@ -16,6 +16,8 @@ export interface ArtObject {
   w: number;
   h: number;
   baseY: number;
+  /** Goes pale while it would hide our own player. */
+  sheer?: boolean;
 }
 
 /** A fully baked interior zone: one static background + sorted objects + animated layers. */

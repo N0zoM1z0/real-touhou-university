@@ -60,6 +60,8 @@ export interface RidingHost {
   engaged(id: number): boolean;
   /** Water that will hold us up, just now. */
   ice(x: number, y: number): boolean;
+  /** The slippery part of it. */
+  slick(x: number, y: number): boolean;
 }
 
 const CHEERS = ["Wheee!", "Faster!", "Again! Again!", "I regret nothing!", "Is this safe? Never mind!", "Choo choo!"];
@@ -203,7 +205,7 @@ export class Riding {
       photo: (title, line) => host.photo(title, line),
     });
     this.fx = new RideFx(pixelArt, (x, y) => host.grid.isWater(x, y) && !host.ice(x, y));
-    host.player.driveWorld = { land: (x, y) => host.grid.isWalkable(x, y) || host.ice(x, y), water: (x, y) => host.grid.isWater(x, y), ice: (x, y) => host.ice(x, y) && !host.grid.isWalkable(x, y) };
+    host.player.driveWorld = { land: (x, y) => host.grid.isWalkable(x, y) || host.ice(x, y), water: (x, y) => host.grid.isWater(x, y), ice: (x, y) => host.slick(x, y) && !host.grid.isWalkable(x, y) };
     host.player.onDrive = (events) => this.happened(events);
     this.scrum = new Scrum(host, this.fx, (id) => this.convoy.root(id) === 0 || Boolean(this.giant?.riders.has(id)), (id) => this.scoop(id), (n) => this.count(n));
   }

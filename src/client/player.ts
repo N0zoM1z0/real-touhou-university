@@ -91,6 +91,16 @@ export class LocalPlayer {
     this.rerouteAttempts = 0;
   }
 
+  /** The whole of us, some tiles to the side, in the middle of a step. Nobody should be able to tell. */
+  shift(dx: number): void {
+    this.x += dx;
+    this.prevX += dx;
+    this.fromX += dx;
+    this.toX += dx;
+    for (const p of this.path) p.x += dx;
+    if (this.clickRing) this.clickRing.x += dx;
+  }
+
   /** Place player cleanly on a sub-tile bench/chair seat (preserving exact seat slot coordinates). */
   seatAt(x: number, y: number, dir: Dir): void {
     this.x = this.prevX = this.fromX = this.toX = x;
