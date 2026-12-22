@@ -1,6 +1,6 @@
-import { Dir, VehicleKind } from "../shared/protocol";
+import { Dir, type VehicleKind } from "../shared/protocol";
 import { appUrl } from "./base";
-import { VehicleRenderer } from "./vehicles";
+import { rideLook, VehicleRenderer } from "./vehicles";
 
 export interface SkinDef {
   id: string;
@@ -113,7 +113,7 @@ export class SpriteBank {
   private shadowCanvas: HTMLCanvasElement | null = null;
   /** Cached ellipse shadows: [vehicle side view, vehicle front/back view, seated]. */
   private ellipseShadows: Array<HTMLCanvasElement | null> = [null, null, null];
-  private vehicles = new VehicleRenderer();
+  private vehicles = new VehicleRenderer((path) => this.get(path));
   private atlasTextures = new Set<SpriteDrawable>();
   private dirtySprites = new Set<string>();
   loadedVersion = 0;
@@ -332,10 +332,9 @@ export class SpriteBank {
     const sx = Math.round(cx * 2) * 0.5;
     const sy = Math.round((cy + 11) * 2) * 0.5;
     if (vehicle !== 0) {
-      // Slightly wider shadow under a Magic Broom, Kappa Scooter, or Hover-Orb
-      const side = dir === Dir.Left || dir === Dir.Right;
-      const rx = side ? 13 : 9;
-      const img = this.getEllipseShadow(side ? 0 : 1, rx, 4, "rgba(0, 0, 0, 0.28)");
+      const wide = rideLook(vehicle).shadow;
+      const rx = dir === Dir.Left || dir === Dir.Right ? wide : Math.min(wide, 10);
+      const img = this.getEllipseShadow(10 + rx, rx, rx > 12 ? 5 : 4, "rgba(0, 0, 0, 0.28)");
       if (img) ctx.drawImage(img, sx - rx, sy - 4);
       return;
     }
@@ -457,7 +456,8 @@ export class SpriteBank {
     footPhase: number,
     vehicle: VehicleKind = 0,
     sitting = false,
-    withShadow = true
+    withShadow = true,
+    lean = 0
   ): void {
     if (spritePath.startsWith("touhou/")) {
       this.drawDisguise(ctx, spritePath, cx, cy, moving, footPhase);
@@ -478,7 +478,8 @@ export class SpriteBank {
     const dh = Math.min(fh, 32);
     let col = 1;
     // Hold stepping frame slightly longer (0.65) so leg strides read crisply in all 4 directions
-    if (!sitting && vehicle === 0 && moving && footPhase < 0.65) {
+    const look = rideLook(vehicle);
+    if (!sitting && (vehicle === 0 || look.walks) && moving && footPhase < 0.65) {
       col = stepParity ? 2 : 0;
     }
     const sx = ref.sx + Math.round(col * fw);
@@ -503,31 +504,36 @@ export class SpriteBank {
 
     if (withShadow) this.drawShadow(ctx, cx, cy, dir, vehicle);
 
-    const rideBob = vehicle !== 0 && moving ? (footPhase < 0.5 ? -0.5 : 0) : 0;
-
-    const vehX = Math.round(cx * 2) * 0.5;
-    const vehY = Math.round((cy + rideBob) * 2) * 0.5;
     if (vehicle !== 0) {
-      this.vehicles.drawBack(ctx, vehX, vehY, dir, vehicle, moving, footPhase);
+      this.drawRider(ctx, ref, sx, sy, fw, fh, dw, dh, cx, cy, dir, vehicle, moving && footPhase >= 0.5 ? 1 : 0, moving, lean);
+      return;
     }
-
-    const riderOffsetY = vehicle !== 0 ? -5 + rideBob : 0;
     const drawX = Math.round((cx - dw / 2) * 2) * 0.5;
-    const drawY = Math.round((cy - dh / 2 - 4 + riderOffsetY) * 2) * 0.5;
-    ctx.drawImage(
-      ref.img,
-      sx,
-      sy,
-      fw,
-      fh,
-      drawX,
-      drawY,
-      dw,
-      dh
-    );
+    const drawY = Math.round((cy - dh / 2 - 4) * 2) * 0.5;
+    ctx.drawImage(ref.img, sx, sy, fw, fh, drawX, drawY, dw, dh);
+  }
 
-    if (vehicle !== 0) {
-      this.vehicles.drawFront(ctx, vehX, vehY, dir, vehicle, moving, footPhase);
+  /** Ride, rider, and the part of the ride that is in front of them; the whole lot leaning into the turn. */
+  private drawRider(
+    ctx: CanvasRenderingContext2D, ref: SpriteRef, sx: number, sy: number, fw: number, fh: number, dw: number, dh: number,
+    cx: number, cy: number, dir: Dir, ride: VehicleKind, frame: number, moving: boolean, lean: number
+  ): void {
+    const look = rideLook(ride);
+    const x = Math.round(cx * 2) * 0.5;
+    const bob = look.hover ? Math.round(Math.sin(performance.now() * 0.004 + x * 0.01) * 3) * 0.5 : moving && frame ? -0.5 : 0;
+    const y = Math.round((cy + bob) * 2) * 0.5;
+    const tilt = Math.abs(lean) > 0.012;
+    if (tilt) {
+      ctx.save();
+      ctx.translate(x, y + 12);
+      ctx.rotate(lean);
+      ctx.translate(-x, -y - 12);
     }
+    this.vehicles.draw(ctx, x, y, dir, ride, frame, false);
+    const seat = dir === Dir.Right ? look.seat : dir === Dir.Left ? -look.seat : 0;
+    const keep = 1 - look.crop / 32;
+    ctx.drawImage(ref.img, sx, sy, fw, fh * keep, x - dw / 2 + seat, y - dh / 2 - 4 - look.lift, dw, dh * keep);
+    this.vehicles.draw(ctx, x, y, dir, ride, frame, true);
+    if (tilt) ctx.restore();
   }
 }

@@ -1,3 +1,4 @@
+import { rideSpec } from "../shared/rides";
 import { VehicleKind } from "../shared/protocol";
 import { appUrl, BASE_PATH } from "./base";
 import { buzz } from "./haptics";
@@ -37,6 +38,7 @@ const PROMPT_VERBS = {
   ride: { words: "Ride", button: "Ride" },
   sit: { words: "Sit on", button: "Sit" },
   stand: { words: "", button: "Stand" },
+  hitch: { words: "", button: "Go" },
 } as const;
 
 export class HudController {
@@ -395,7 +397,7 @@ export class HudController {
 
   setTalkPrompt(
     label: string | null,
-    kind: "npc" | "world" | "enter" | "station" | "ride" | "sit" | "stand" = "npc",
+    kind: "npc" | "world" | "enter" | "station" | "ride" | "sit" | "stand" | "hitch" = "npc",
     engaged = false
   ): void {
     const show = Boolean(label);
@@ -416,7 +418,7 @@ export class HudController {
       this.promptEl.classList.toggle("show", show);
       this.actionBtn.disabled = !show;
     }
-    const nextEngaged = show && (engaged || kind === "enter" || kind === "station" || kind === "ride" || kind === "sit" || kind === "stand");
+    const nextEngaged = show && (engaged || kind === "enter" || kind === "station" || kind === "ride" || kind === "hitch" || kind === "sit" || kind === "stand");
     if (nextEngaged !== this.lastPromptEngaged) {
       this.lastPromptEngaged = nextEngaged;
       this.promptEl.classList.toggle("engaged", nextEngaged);
@@ -442,13 +444,14 @@ export class HudController {
   }
 
   setVehicle(vehicle: VehicleKind): void {
-    setValue(this.rideBtn, vehicle === 1 ? "Broom" : vehicle === 2 ? "Kappa scooter" : vehicle === 3 ? "Yin-yang orb" : "Foot");
+    setValue(this.rideBtn, rideSpec(vehicle).name);
     if (vehicle === 0) {
       this.dismountBtn.style.display = "none";
       return;
     }
-    this.dismountBtn.firstChild!.textContent = vehicle === 3 ? "Dismiss orb" : vehicle === 2 ? "Park scooter" : "Park broom";
+    this.dismountBtn.firstChild!.textContent = rideSpec(vehicle).park;
     this.dismountBtn.style.display = "inline-flex";
+    document.getElementById("trick-btn")!.firstChild!.textContent = rideSpec(vehicle).trick;
   }
 
   setBoost(label: string | null): void {

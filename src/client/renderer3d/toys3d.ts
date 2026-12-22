@@ -12,13 +12,44 @@ interface Slot {
   key: string;
 }
 
+const MAX_SKIDS = 260;
+
 export class Toys3DLayer {
   readonly group = new THREE.Group();
+  private readonly skids = new THREE.InstancedMesh(
+    new THREE.PlaneGeometry(0.1, 0.07).rotateX(-Math.PI / 2),
+    new THREE.MeshBasicMaterial({ color: 0x2a2430, transparent: true, opacity: 0.32, depthWrite: false }),
+    MAX_SKIDS
+  );
+  private readonly at = new THREE.Matrix4();
   private readonly slots: Slot[] = [];
 
-  constructor(private readonly textures: TextureBridge3D) {}
+  constructor(private readonly textures: TextureBridge3D) {
+    this.skids.count = 0;
+    this.skids.frustumCulled = false;
+    this.skids.renderOrder = 1;
+    this.group.add(this.skids);
+  }
+
+  /** They shrink where the flat view lets them fade. */
+  private drawSkids(now: number, toys: ToyBox | null | undefined): void {
+    const fx = toys?.riding?.fx;
+    let n = 0;
+    if (fx) {
+      for (const m of fx.marks) {
+        const a = fx.markAlpha(m, now);
+        if (a <= 0 || n >= MAX_SKIDS) continue;
+        const k = a / 0.34;
+        this.at.makeScale(k, 1, k).setPosition(tileToWorldX(m.x), 0.021, tileToWorldZ(m.y));
+        this.skids.setMatrixAt(n++, this.at);
+      }
+    }
+    if (n > 0 || this.skids.count > 0) this.skids.instanceMatrix.needsUpdate = true;
+    this.skids.count = n;
+  }
 
   update(now: number, yaw: number, myX: number, myY: number, sprites: SpriteBank, toys: ToyBox | null | undefined): void {
+    this.drawSkids(now, toys);
     let used = 0;
     if (toys) {
       const { list, count } = toys.collect(now, myX, myY, sprites);
@@ -57,5 +88,8 @@ export class Toys3DLayer {
 
   dispose(): void {
     for (const s of this.slots) s.geo.dispose();
+    this.skids.geometry.dispose();
+    (this.skids.material as THREE.Material).dispose();
+    this.skids.dispose();
   }
 }

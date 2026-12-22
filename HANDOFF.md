@@ -46,7 +46,14 @@ src/
 │   ├── renderer.ts             # Strictly Y-sorted 3/4 Canvas 2D renderer, chunk culling, label atlas, transit passes
 │   ├── bus.ts                  # CampusBusSystem: 2 live vintage buses, panoramic passenger windows, HUD
 │   ├── transport.ts            # Kappa Catapult, 4 Aerial Cable Car lines (8 cabins), Misty Lake Rowboat, Yukari Gaps
-│   ├── vehicles.ts             # Personal ride overlays (Magic Broom, Kappa Scooter, Yin-Yang Hover-Orb)
+│   ├── drive.ts                # How rides handle: velocity, grip, bounces, the Space trick (no DOM, tested)
+│   ├── convoy.ts               # Who is behind whom, and where that puts them (no DOM, tested)
+│   ├── circuit.ts              # The timed lap: gates, ghost, records in localStorage (`rtu.lap.<ride>`)
+│   ├── photo_finish.ts         # Aya's print of the finish
+│   ├── riding.ts               # The local rider: bumps, splashes, hints
+│   ├── ride_fx.ts              # Trails, skid marks, lean, lamps; same for local and remote riders
+│   ├── ride_sound.ts           # One quiet voice pitched by speed
+│   ├── vehicles.ts             # Ride sprites and seats (`sprites/rides/*.png` from `scripts/draw_rides.py`)
 │   ├── glow_cache.ts           # Pre-baked 64x64 offscreen radial glow texture cache (zero per-frame gradient allocs)
 │   ├── outdoor_fx.ts           # Viewport-culled 60fps biome particles & landmark atmospheric FX
 │   ├── easter_eggs.ts          # Time Stop, Myouren Bell, Hisoutensoku Salute, Hakurei Omikuji, Mochi Rhythm, Tewi traps
@@ -120,7 +127,16 @@ tests/
 - **`src/shared/bus_schedule.ts`:** Computes both buses' positions (`sampleBusAt(clockSec, busIdx)`) analytically from a periodic $C^1$ trapezoidal speed curve + 3.6s stop dwells (`LAP_PERIOD_SEC` ≈ 68s; Bus #1 and Bus #2 stay strictly 180° apart across 9 stops).
 - **`src/shared/cable_schedule.ts`:** Computes all 8 overhead Kappa Steam Gondolas across 4 aerial lines (13 physical towers, 4 shared interchange hubs) from the same synchronized `serverMs` clock with 2.6s station dwells.
 - **8-bit Pose Flag Encoding (`src/shared/protocol.ts`):**
-  - Human players use `FLAG_RIDE_BIKE (32)` / `FLAG_RIDE_MOTO (64)` (combined `96` = Yin-Yang Hover-Orb) and `FLAG_SITTING (128)` for benches.
+  - The direction byte of a position is `packDir(dir, ride, trick)`: 2 bits of direction, 4 of ride (`shared/rides.ts`), 2 of trick. Humans no longer use the `FLAG_RIDE_*` flags; `FLAG_SITTING (128)` is for benches.
+  - The server only checks `cap` (tiles a second) and where a ride may be: `waterRows` in `walkable.json` (from `derive_walkable.py`) is open to rides with `water: true`. `tests/rides.test.ts` holds every ride to its cap.
+  - A passenger sends ride `Tow` (15) and their own positions, and repeats a `hitch` toy event every four seconds so that newcomers learn of it. The server believes `Tow` only while the one in front is within `TOW_REACH`. Every browser overrides the drawn place of passengers from the leader's trail (`Convoy`), in `riding.follow`, after `net.tickEntities`.
+  - Residents in the barrow are in `NpcSystem.carried`: the room moves them with the player every tick and puts them down on land when the barrow is gone. `hitch` with `a` 3 loads one, or tips everybody out.
+  - `seen()` in `vehicles.ts` turns the UFO into one of six drawings, by viewer, rider and time. Draw rides through it.
+  - `shared/train.ts` is a function of the server clock, like the parade: no messages, no entity. Passengers send `hitch` to `TRAIN_ID` (-1), and the server believes them only while `onTrain` does. Its road (`TRAIN_Y`) has to stay clear; a test holds it to that.
+  - Somebody rowing sends the boat's position with ride `Boat` (10). `Ski`, `Roof`, `Aboard` and `Pillion` are only ever drawn, never sent.
+  - `shared/kit.ts` packs paint, charm and horn into nine bits. They travel in `meta`, and the server alone decides which horn a `horn` event has. `seen()` puts the paint and charm above the low byte of the drawn ride, and `rideArt()` in `vehicles.ts` paints the sheet once and keeps it, for both views. A new ride needs a line in `COATS` and `HOOKS`.
+  - `shared/commute.ts` lists which resident rides what, when and where. While somebody is on the way, `updatePresence` leaves them alone, so a late Marisa is not in two places. Every stop has to be walkable; a test runs the whole day.
+  - Click-to-walk on a ride still goes tile by tile; keys and the d-pad go through `LocalPlayer.driveFixed`.
   - **Outdoor NPC riding a Campus Bus:** sets `FLAG_IS_NPC | FLAG_SITTING` (`moving = false`), using `FLAG_RIDE_MOTO` for `busIdx` (`0 | 1`) and `(FLAG_RIDE_BIKE, FLAG_STEP_PARITY)` for `seatIdx` (`0 | 1 | 2`).
   - **Outdoor NPC riding an Aerial Cable Car:** sets `FLAG_IS_NPC | FLAG_SITTING | FLAG_MOVING` (`moving = true`), using `(FLAG_RIDE_BIKE, FLAG_RIDE_MOTO)` for `lineIdx` (`0..3`) and `FLAG_STEP_PARITY` for `cabinIdx` (`0 | 1`).
   - `renderer.ts` routes bus and cable-car NPC riders cleanly into `CampusBusSystem.drawBuses(...)` and `TransportController.drawOverWorld(...)` respectively, and `player.ts` excludes them from ground click/talk targeting.

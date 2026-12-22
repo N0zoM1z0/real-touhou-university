@@ -1,3 +1,4 @@
+import { packDir, Ride } from "../src/shared/rides";
 import { describe, expect, test } from "bun:test";
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
@@ -31,7 +32,6 @@ import {
   EntitySnapshotEntry,
   FLAG_IS_NPC,
   FLAG_MOVING,
-  FLAG_RIDE_MOTO,
   FLAG_SITTING,
   FLAG_THOUGHT,
   ServerJsonMsg,
@@ -1081,20 +1081,20 @@ describe("11. Enterable Building Interiors & Multiplayer Activities", () => {
     room.onMessage(p.sock, JSON.stringify({ t: "hello", name: "Rider", roomId: "outside", x: 10, y: 4, dir: Dir.Right }));
     p.bins.length = 0;
 
-    // Move at Vespa speed (~7 tiles in 1.0s) with FLAG_RIDE_MOTO
+    // Move at Vespa speed (~7 tiles in 1.0s) on a scooter
     fakeNow += 1000;
-    room.onMessage(p.sock, encodePos(17, 4, Dir.Right, FLAG_MOVING | FLAG_RIDE_MOTO));
+    room.onMessage(p.sock, encodePos(17, 4, packDir(Dir.Right, Ride.Scooter), FLAG_MOVING));
     expect(p.bins.length).toBe(0); // Accepted without BinOp.Correct!
     expect(s.x).toBe(17);
-    expect((s.flags & FLAG_RIDE_MOTO) !== 0).toBe(true);
+    expect(s.ride).toBe(Ride.Scooter);
 
     // Entering a building (from near its door) strips ride flags on indoor movement
     s.x = s.cellX = 39;
     s.y = s.cellY = 13;
     room.onMessage(p.sock, JSON.stringify({ t: "enter", buildingId: "bldg_tengu_press" }));
     fakeNow += 500;
-    room.onMessage(p.sock, encodePos(s.x, s.y, Dir.Up, FLAG_RIDE_MOTO));
-    expect((s.flags & FLAG_RIDE_MOTO) === 0).toBe(true);
+    room.onMessage(p.sock, encodePos(s.x, s.y, packDir(Dir.Up, Ride.Scooter), 0));
+    expect(s.ride).toBe(0);
 
     // Full-map navigation from Harvard Yard to Boston Common via findNearestWalkable + A*
     const grid = new TownGrid(REAL_WORLD);

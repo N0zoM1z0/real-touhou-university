@@ -157,7 +157,8 @@ export class WorldStore {
     this.ensurePoseCap(id);
     const fx = Math.fround(x);
     const fy = Math.fround(y);
-    const d = dir & 3;
+    // Direction, ride and trick share the byte
+    const d = dir & 255;
     const f = flags & 255;
     const s = skinIdx & 255;
     const wasActive = this.poseActive[id] !== 0;

@@ -31,6 +31,8 @@ export interface WorldData {
   props: WorldProp[];
   fixedNpcs: FixedNpcDef[];
   walkableRows: string[];
+  /** "~" for water, its banks and bridge rails. */
+  waterRows?: string[];
 }
 
 // Static 8-way direction table for zero-allocation A* neighbor expansion
@@ -47,6 +49,7 @@ export class TownGrid {
   readonly height: number;
   readonly tileSize: number;
   readonly walkable: Uint8Array;
+  readonly water: Uint8Array;
   readonly occupant: Int32Array; // 0 = empty, >0 = entity ID
   readonly walkableList: Vec2[] = [];
 
@@ -68,6 +71,7 @@ export class TownGrid {
     this.tileSize = data.tileSize;
     const total = this.width * this.height;
     this.walkable = new Uint8Array(total);
+    this.water = new Uint8Array(total);
     this.occupant = new Int32Array(total);
     this.claimedMark = new Uint8Array(total);
     this.gScore = new Int32Array(total);
@@ -81,8 +85,10 @@ export class TownGrid {
 
     for (let row = 0; row < this.height; row++) {
       const line = data.walkableRows[row] ?? "";
+      const wet = data.waterRows?.[row] ?? "";
       const y = this.originY + (this.height - 1 - row);
       for (let col = 0; col < this.width; col++) {
+        if (wet[col] === "~") this.water[this.toIndex(this.originX + col, y)] = 1;
         if (line[col] === "#") {
           const x = this.originX + col;
           const idx = this.toIndex(x, y);
@@ -108,6 +114,13 @@ export class TownGrid {
     const ly = Math.round(y) - this.originY;
     if (lx < 0 || lx >= this.width || ly < 0 || ly >= this.height) return false;
     return this.walkable[ly * this.width + lx] === 1;
+  }
+
+  isWater(x: number, y: number): boolean {
+    const lx = Math.round(x) - this.originX;
+    const ly = Math.round(y) - this.originY;
+    if (lx < 0 || lx >= this.width || ly < 0 || ly >= this.height) return false;
+    return this.water[ly * this.width + lx] === 1;
   }
 
   getOccupant(x: number, y: number): number {

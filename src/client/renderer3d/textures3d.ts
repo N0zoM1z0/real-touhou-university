@@ -81,7 +81,7 @@ export class TextureBridge3D {
   }
 
   /** Apply a single character cell `(col in 0..2, row in 0..3)` UV directly into a PlaneGeometry. */
-  applyCharFrameUV(geo: THREE.PlaneGeometry, ref: SpriteRef, col: number, row: number): void {
+  applyCharFrameUV(geo: THREE.PlaneGeometry, ref: SpriteRef, col: number, row: number, crop = 0): void {
     const dim = this.getDrawableDimensions(ref.img);
     const fw = ref.w / 3;
     const fh = ref.h / 4;
@@ -92,7 +92,7 @@ export class TextureBridge3D {
     const u0 = sx / dim.w + epsX;
     const u1 = (sx + fw) / dim.w - epsX;
     const vTop = sy / dim.h + epsY;
-    const vBot = (sy + fh) / dim.h - epsY;
+    const vBot = (sy + fh - crop) / dim.h - epsY;
 
     const uv = geo.attributes.uv as THREE.BufferAttribute;
     uv.setXY(0, u0, vTop);

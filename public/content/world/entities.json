@@ -5993,5 +5993,47 @@
       ]
     ],
     "interactPreset": "tewi_shovel"
+  },
+  {
+    "id": "prop_299",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/circuit_sign.png",
+    "x": -11,
+    "y": -5,
+    "pivotX": 20,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "circuit_sign"
+  },
+  {
+    "id": "prop_300",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/nitori_garage.png",
+    "x": 25,
+    "y": 10,
+    "pivotX": 48,
+    "pivotY": 16,
+    "footprint": [
+      [
+        -1,
+        0
+      ],
+      [
+        0,
+        0
+      ],
+      [
+        1,
+        0
+      ]
+    ],
+    "interactPreset": "nitori_garage"
   }
 ]

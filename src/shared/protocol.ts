@@ -37,7 +37,8 @@ export const FLAG_RIDE_BIKE = 32;
 export const FLAG_RIDE_MOTO = 64;
 export const FLAG_SITTING = 128;
 
-export type VehicleKind = 0 | 1 | 2 | 3; // 0 = on foot, 1 = Magic Broom, 2 = Kappa Steam Scooter, 3 = Yin-Yang Hover-Orb
+/** 0 is on foot; the rest are in `rides.ts`. */
+export type VehicleKind = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15;
 
 export interface EntitySnapshotEntry {
   id: number;
@@ -54,6 +55,7 @@ export interface PlayerMeta {
   skinIdx: number;
   isNpc?: boolean;
   dialogue?: string;
+  kit?: number;
 }
 
 export type ServerJsonMsg =
@@ -76,7 +78,7 @@ export type ServerJsonMsg =
     }
   | { t: "online"; n: number }
   | { t: "unwatch"; ids: number[] }
-  | { t: "meta"; id: number; name: string; skinIdx: number }
+  | { t: "meta"; id: number; name: string; skinIdx: number; kit?: number }
   | { t: "chat"; id: number; name: string; text: string }
   | ({ t: "play" } & ToyEvent)
   /** `resync`: the server rejected a transition and re-sends the current room (+ a full snapshot). */
@@ -102,12 +104,14 @@ export type ClientJsonMsg =
       dir?: Dir;
       returnX?: number;
       returnY?: number;
+      /** What Nitori has done to their rides (`kit.ts`). */
+      kit?: number;
       /** Client viewport size in tiles (drives the per-client AOI window). */
       vw?: number;
       vh?: number;
     }
   | { t: "view"; vw: number; vh: number }
-  | { t: "meta"; name?: string; skinIdx?: number }
+  | { t: "meta"; name?: string; skinIdx?: number; kit?: number }
   | { t: "chat"; text: string }
   | { t: "talk"; npcId: number; active: boolean }
   | ({ t: "play" } & ToyAsk)
@@ -128,15 +132,16 @@ function packCoord(v: number): number {
   return q < -32768 ? -32768 : q > 32767 ? 32767 : q;
 }
 
-export function writePosInto(v: DataView, x: number, y: number, dir: Dir, flags: number): void {
+/** `dir` may carry a ride as well: see `packDir`. */
+export function writePosInto(v: DataView, x: number, y: number, dir: number, flags: number): void {
   v.setUint8(0, BinOp.Pos);
   v.setInt16(1, packCoord(x), true);
   v.setInt16(3, packCoord(y), true);
-  v.setUint8(5, dir & 3);
+  v.setUint8(5, dir & 255);
   v.setUint8(6, flags & 255);
 }
 
-export function encodePos(x: number, y: number, dir: Dir, flags: number): ArrayBuffer {
+export function encodePos(x: number, y: number, dir: number, flags: number): ArrayBuffer {
   const buf = new ArrayBuffer(POS_BYTES);
   writePosInto(new DataView(buf), x, y, dir, flags);
   return buf;
@@ -161,7 +166,7 @@ export function writeSnapshotEntry(
   v.setUint16(off, id, true);
   v.setInt16(off + 2, packCoord(x), true);
   v.setInt16(off + 4, packCoord(y), true);
-  v.setUint8(off + 6, dir & 3);
+  v.setUint8(off + 6, dir & 255);
   v.setUint8(off + 7, flags & 255);
   v.setUint8(off + 8, skinIdx & 255);
 }

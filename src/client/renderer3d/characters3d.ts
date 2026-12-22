@@ -12,6 +12,7 @@ import type { SpriteRef } from "../sprites";
 import type { CablePassenger } from "../transport";
 import type { Camera3DController } from "./camera3d";
 import { BRIDGE_Y, cameraRelativeDir, GROUND_Y, TILE_PX, tileToWorldX, tileToWorldZ } from "./coords";
+import { RIDE_H, RIDE_MID, RIDE_W, rideCell, rideArt, rideLook, seen } from "../vehicles";
 import type { TextureBridge3D } from "./textures3d";
 
 interface CharVisualSlot {
@@ -20,15 +21,16 @@ interface CharVisualSlot {
   spriteGeo: THREE.PlaneGeometry;
   shadowMesh: THREE.Mesh;
   accMesh: THREE.Mesh;
-  rideGroup: THREE.Group;
-  broomMesh: THREE.Group;
-  scooterMesh: THREE.Group;
-  orbMesh: THREE.Group;
+  /** Behind the rider, and in front. */
+  rideBack: THREE.Mesh;
+  rideFront: THREE.Mesh;
+  rideKey: number;
   lastSprite: string;
   lastCol: number;
   lastRow: number;
   lastSx: number;
   lastSy: number;
+  lastCrop: number;
 }
 
 interface LabelEntry {
@@ -46,263 +48,9 @@ interface LabelEntry {
 
 const TYPING_FRAMES = ["✎ •", "✎ ••", "✎ •••"];
 
-/** Crisp 64x64 procedural crimson-and-pearl Hakurei Yin-Yang (Taijitu) disc texture! */
-function createYinYangTexture(): THREE.CanvasTexture {
-  const c = document.createElement("canvas");
-  c.width = 64;
-  c.height = 64;
-  const g = c.getContext("2d")!;
-  g.clearRect(0, 0, 64, 64);
-
-  // Outer golden border ring
-  g.fillStyle = "#f59e0b";
-  g.beginPath();
-  g.arc(32, 32, 30, 0, Math.PI * 2);
-  g.fill();
-
-  // Pearl-white base circle
-  g.fillStyle = "#fffbeb";
-  g.beginPath();
-  g.arc(32, 32, 27, 0, Math.PI * 2);
-  g.fill();
-
-  // Crimson half-circle (right side)
-  g.fillStyle = "#dc2626";
-  g.beginPath();
-  g.arc(32, 32, 27, -Math.PI / 2, Math.PI / 2);
-  g.fill();
-
-  // Upper crimson lobe + lower pearl lobe
-  g.fillStyle = "#dc2626";
-  g.beginPath();
-  g.arc(32, 18.5, 13.5, 0, Math.PI * 2);
-  g.fill();
-  g.fillStyle = "#fffbeb";
-  g.beginPath();
-  g.arc(32, 45.5, 13.5, 0, Math.PI * 2);
-  g.fill();
-
-  // Contrasting eyes
-  g.fillStyle = "#fffbeb";
-  g.beginPath();
-  g.arc(32, 18.5, 4.5, 0, Math.PI * 2);
-  g.fill();
-  g.fillStyle = "#dc2626";
-  g.beginPath();
-  g.arc(32, 45.5, 4.5, 0, Math.PI * 2);
-  g.fill();
-
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.magFilter = THREE.NearestFilter;
-  tex.minFilter = THREE.NearestFilter;
-  tex.needsUpdate = true;
-  return tex;
-}
-
-interface SharedRideAssets {
-  geos: THREE.BufferGeometry[];
-  mats: THREE.Material[];
-  texs: THREE.Texture[];
-  // Marisa's Magic Broom
-  broomShaftGeo: THREE.BufferGeometry;
-  broomSkirtOuterGeo: THREE.BufferGeometry;
-  broomSkirtInnerGeo: THREE.BufferGeometry;
-  broomBowGeo: THREE.BufferGeometry;
-  broomRibbonGeo: THREE.BufferGeometry;
-  broomStarGeo: THREE.BufferGeometry;
-  woodMat: THREE.Material;
-  strawMat: THREE.Material;
-  strawDarkMat: THREE.Material;
-  redMat: THREE.Material;
-  goldMat: THREE.Material;
-  // Nitori's Kappa Steam Scooter (vintage Vespa-steampunk!)
-  scDeckGeo: THREE.BufferGeometry;
-  scApronGeo: THREE.BufferGeometry;
-  scCowlGeo: THREE.BufferGeometry;
-  scSaddleGeo: THREE.BufferGeometry;
-  scBarGeo: THREE.BufferGeometry;
-  scBoilerGeo: THREE.BufferGeometry;
-  scPipeGeo: THREE.BufferGeometry;
-  scWheelGeo: THREE.BufferGeometry;
-  scHubGeo: THREE.BufferGeometry;
-  scLampGeo: THREE.BufferGeometry;
-  tealMat: THREE.Material;
-  leatherMat: THREE.Material;
-  brassMat: THREE.Material;
-  copperMat: THREE.Material;
-  wheelMat: THREE.Material;
-  lampMat: THREE.Material;
-  tailMat: THREE.Material;
-  // Hakurei Yin-Yang Hover-Orb
-  orbDiscGeo: THREE.BufferGeometry;
-  orbRimGeo: THREE.BufferGeometry;
-  orbPearlGeo: THREE.BufferGeometry;
-  orbTopMat: THREE.Material;
-  orbSideMat: THREE.Material;
-  orbPearlMat: THREE.Material;
-}
-
-function createSharedRideAssets(): SharedRideAssets {
-  const yinYangTex = createYinYangTexture();
-
-  // Marisa's Magic Broom
-  const broomShaftGeo = new THREE.CylinderGeometry(0.032, 0.04, 1.38, 7);
-  const broomSkirtOuterGeo = new THREE.ConeGeometry(0.17, 0.44, 8);
-  const broomSkirtInnerGeo = new THREE.ConeGeometry(0.12, 0.5, 7);
-  const broomBowGeo = new THREE.BoxGeometry(0.08, 0.14, 0.22);
-  const broomRibbonGeo = new THREE.BoxGeometry(0.24, 0.04, 0.05);
-  const broomStarGeo = new THREE.OctahedronGeometry(0.085, 0);
-  const woodMat = new THREE.MeshLambertMaterial({ color: 0x7c4a24 });
-  const strawMat = new THREE.MeshLambertMaterial({ color: 0xe6bf65 });
-  const strawDarkMat = new THREE.MeshLambertMaterial({ color: 0xb88b3b });
-  const redMat = new THREE.MeshLambertMaterial({ color: 0xdc2626 });
-  const goldMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.3, metalness: 0.65 });
-
-  // Nitori's Vintage Vespa-Steampunk Kappa Scooter
-  const scDeckGeo = new THREE.BoxGeometry(0.76, 0.1, 0.34);
-  const scApronGeo = new THREE.BoxGeometry(0.16, 0.52, 0.36);
-  const scCowlGeo = new THREE.BoxGeometry(0.46, 0.26, 0.36);
-  const scSaddleGeo = new THREE.BoxGeometry(0.36, 0.1, 0.26);
-  const scBarGeo = new THREE.BoxGeometry(0.06, 0.06, 0.46);
-  const scBoilerGeo = new THREE.CylinderGeometry(0.09, 0.09, 0.26, 8);
-  const scPipeGeo = new THREE.CylinderGeometry(0.025, 0.03, 0.28, 6);
-  const scWheelGeo = new THREE.CylinderGeometry(0.13, 0.13, 0.12, 10);
-  const scHubGeo = new THREE.CylinderGeometry(0.06, 0.06, 0.14, 8);
-  const scLampGeo = new THREE.SphereGeometry(0.065, 8, 6);
-  const tealMat = new THREE.MeshLambertMaterial({ color: 0x0d9488 });
-  const leatherMat = new THREE.MeshLambertMaterial({ color: 0x6b3a1e });
-  const brassMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.32, metalness: 0.68 });
-  const copperMat = new THREE.MeshStandardMaterial({ color: 0xb45309, roughness: 0.38, metalness: 0.55 });
-  const wheelMat = new THREE.MeshLambertMaterial({ color: 0x1e293b });
-  const lampMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
-  const tailMat = new THREE.MeshBasicMaterial({ color: 0xef4444 });
-
-  // Hakurei Yin-Yang Hover-Orb Disc + Orbiting Pearls
-  const orbDiscGeo = new THREE.CylinderGeometry(0.38, 0.34, 0.1, 18);
-  const orbRimGeo = new THREE.TorusGeometry(0.42, 0.032, 6, 20);
-  const orbPearlGeo = new THREE.OctahedronGeometry(0.075, 0);
-  const orbTopMat = new THREE.MeshStandardMaterial({
-    map: yinYangTex,
-    emissive: 0xfff5e0,
-    emissiveMap: yinYangTex,
-    emissiveIntensity: 0.32,
-    roughness: 0.3,
-  });
-  const orbSideMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.35, metalness: 0.6 });
-  const orbPearlMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
-
-  return {
-    geos: [
-      broomShaftGeo, broomSkirtOuterGeo, broomSkirtInnerGeo, broomBowGeo, broomRibbonGeo, broomStarGeo,
-      scDeckGeo, scApronGeo, scCowlGeo, scSaddleGeo, scBarGeo, scBoilerGeo, scPipeGeo, scWheelGeo, scHubGeo, scLampGeo,
-      orbDiscGeo, orbRimGeo, orbPearlGeo,
-    ],
-    mats: [
-      woodMat, strawMat, strawDarkMat, redMat, goldMat,
-      tealMat, leatherMat, brassMat, copperMat, wheelMat, lampMat, tailMat,
-      orbTopMat, orbSideMat, orbPearlMat,
-    ],
-    texs: [yinYangTex],
-    broomShaftGeo, broomSkirtOuterGeo, broomSkirtInnerGeo, broomBowGeo, broomRibbonGeo, broomStarGeo,
-    woodMat, strawMat, strawDarkMat, redMat, goldMat,
-    scDeckGeo, scApronGeo, scCowlGeo, scSaddleGeo, scBarGeo, scBoilerGeo, scPipeGeo, scWheelGeo, scHubGeo, scLampGeo,
-    tealMat, leatherMat, brassMat, copperMat, wheelMat, lampMat, tailMat,
-    orbDiscGeo, orbRimGeo, orbPearlGeo, orbTopMat, orbSideMat, orbPearlMat,
-  };
-}
-
-function buildBroomMesh(a: SharedRideAssets): THREE.Group {
-  const g = new THREE.Group();
-  const shaft = new THREE.Mesh(a.broomShaftGeo, a.woodMat);
-  shaft.rotation.z = Math.PI / 2;
-  shaft.position.set(0.06, 0, 0);
-  const skirtOuter = new THREE.Mesh(a.broomSkirtOuterGeo, a.strawMat);
-  skirtOuter.rotation.z = Math.PI / 2;
-  skirtOuter.position.set(-0.62, 0, 0);
-  const skirtInner = new THREE.Mesh(a.broomSkirtInnerGeo, a.strawDarkMat);
-  skirtInner.rotation.z = Math.PI / 2;
-  skirtInner.position.set(-0.68, 0, 0);
-  const bow = new THREE.Mesh(a.broomBowGeo, a.redMat);
-  bow.position.set(-0.42, 0.02, 0);
-  const ribL = new THREE.Mesh(a.broomRibbonGeo, a.redMat);
-  ribL.position.set(-0.54, 0.04, -0.09);
-  ribL.rotation.y = 0.28;
-  const ribR = new THREE.Mesh(a.broomRibbonGeo, a.redMat);
-  ribR.position.set(-0.54, 0.04, 0.09);
-  ribR.rotation.y = -0.28;
-  const star = new THREE.Mesh(a.broomStarGeo, a.goldMat);
-  star.position.set(0.76, -0.04, 0);
-  g.add(shaft, skirtOuter, skirtInner, bow, ribL, ribR, star);
-  return g;
-}
-
-function buildScooterMesh(a: SharedRideAssets): THREE.Group {
-  const g = new THREE.Group();
-  const deck = new THREE.Mesh(a.scDeckGeo, a.tealMat);
-  deck.position.set(0, 0.14, 0);
-  const apron = new THREE.Mesh(a.scApronGeo, a.tealMat);
-  apron.rotation.z = -0.22;
-  apron.position.set(0.36, 0.38, 0);
-  const cowl = new THREE.Mesh(a.scCowlGeo, a.tealMat);
-  cowl.position.set(-0.22, 0.28, 0);
-  const saddle = new THREE.Mesh(a.scSaddleGeo, a.leatherMat);
-  saddle.position.set(-0.18, 0.44, 0);
-  const bar = new THREE.Mesh(a.scBarGeo, a.brassMat);
-  bar.position.set(0.32, 0.65, 0);
-  const boiler = new THREE.Mesh(a.scBoilerGeo, a.copperMat);
-  boiler.position.set(-0.48, 0.36, 0);
-  const pipe = new THREE.Mesh(a.scPipeGeo, a.brassMat);
-  pipe.rotation.z = 0.35;
-  pipe.position.set(-0.56, 0.54, 0.1);
-  const lamp = new THREE.Mesh(a.scLampGeo, a.lampMat);
-  lamp.position.set(0.45, 0.52, 0);
-  const tail = new THREE.Mesh(a.scLampGeo, a.tailMat);
-  tail.scale.setScalar(0.7);
-  tail.position.set(-0.56, 0.28, 0);
-
-  const w1 = new THREE.Mesh(a.scWheelGeo, a.wheelMat);
-  w1.rotation.x = Math.PI / 2;
-  w1.position.set(-0.34, 0.13, 0);
-  w1.add(new THREE.Mesh(a.scHubGeo, a.brassMat));
-  const w2 = new THREE.Mesh(a.scWheelGeo, a.wheelMat);
-  w2.rotation.x = Math.PI / 2;
-  w2.position.set(0.36, 0.13, 0);
-  w2.add(new THREE.Mesh(a.scHubGeo, a.brassMat));
-
-  g.add(deck, apron, cowl, saddle, bar, boiler, pipe, lamp, tail, w1, w2);
-  return g;
-}
-
-function buildYinYangOrbMesh(a: SharedRideAssets): THREE.Group {
-  const g = new THREE.Group();
-  const disc = new THREE.Mesh(a.orbDiscGeo, [a.orbSideMat, a.orbTopMat, a.orbSideMat]);
-  const rim = new THREE.Mesh(a.orbRimGeo, a.redMat);
-  rim.rotation.x = Math.PI / 2;
-  g.add(disc, rim);
-  for (let i = 0; i < 3; i++) {
-    const ang = (i / 3) * Math.PI * 2;
-    const p = new THREE.Mesh(a.orbPearlGeo, a.orbPearlMat);
-    p.position.set(Math.cos(ang) * 0.54, 0.06, Math.sin(ang) * 0.54);
-    g.add(p);
-  }
-  return g;
-}
-
-function dirToWorldYaw(dir: Dir): number {
-  switch (dir) {
-    case Dir.Right: return 0;
-    case Dir.Left: return Math.PI;
-    case Dir.Up: return Math.PI / 2;
-    case Dir.Down: return -Math.PI / 2;
-    default: return 0;
-  }
-}
-
 /**
- * Renders all visible characters (local player + remote players + 28 Touhou NPCs) as crisp HD-2D
- * camera-relative 4-direction billboards with high-craft 3D personal rides, anti-Z-fighting depth
- * micro-offsets, and cached-width screen-projected nameplates + chat bubbles on `#game-3d-hud`.
+ * Everybody outdoors (us, other players and residents) as camera-facing cards, with their rides behind and in front of
+ * them, and name plates and bubbles on `#game-3d-hud`.
  */
 export class Characters3DLayer {
   readonly group = new THREE.Group();
@@ -326,7 +74,6 @@ export class Characters3DLayer {
     polygonOffsetUnits: -2,
   });
   private fallbackMat = new THREE.MeshBasicMaterial({ color: 0xf5d76e, side: THREE.DoubleSide });
-  private rideAssets = createSharedRideAssets();
 
   constructor(private textures: TextureBridge3D) {
     this.group.name = "Characters3D";
@@ -348,21 +95,16 @@ export class Characters3DLayer {
       shadowMesh.position.set(0, 0.022, 0);
       shadowMesh.renderOrder = 2;
 
-      const rideGroup = new THREE.Group();
-      const broomMesh = buildBroomMesh(this.rideAssets);
-      const scooterMesh = buildScooterMesh(this.rideAssets);
-      const orbMesh = buildYinYangOrbMesh(this.rideAssets);
-      broomMesh.visible = false;
-      scooterMesh.visible = false;
-      orbMesh.visible = false;
-      rideGroup.add(broomMesh, scooterMesh, orbMesh);
+      const rideBack = new THREE.Mesh(new THREE.PlaneGeometry(RIDE_W / TILE_PX, RIDE_H / TILE_PX), this.fallbackMat);
+      const rideFront = new THREE.Mesh(new THREE.PlaneGeometry(RIDE_W / TILE_PX, RIDE_H / TILE_PX), this.fallbackMat);
+      rideBack.castShadow = true;
 
       // Parasol or broom, a second card just in front of the first
       const accMesh = new THREE.Mesh(this.accGeo, this.fallbackMat);
       accMesh.visible = false;
       spriteMesh.add(accMesh);
 
-      root.add(shadowMesh, rideGroup, spriteMesh);
+      root.add(shadowMesh, rideBack, rideFront, spriteMesh);
       this.group.add(root);
       slot = {
         root,
@@ -370,15 +112,15 @@ export class Characters3DLayer {
         spriteGeo,
         shadowMesh,
         accMesh,
-        rideGroup,
-        broomMesh,
-        scooterMesh,
-        orbMesh,
+        rideBack,
+        rideFront,
+        rideKey: -1,
         lastSprite: "",
         lastCol: -1,
         lastRow: -1,
         lastSx: -1,
         lastSy: -1,
+        lastCrop: 0,
       };
       this.pool.push(slot);
     }
@@ -505,7 +247,9 @@ export class Characters3DLayer {
 
       const relDir = cameraRelativeDir(worldDir, cameraYawRad);
       let col = 1;
-      if (!sitting && vehicle === 0 && moving && phase < 0.65) {
+      const look = rideLook(vehicle);
+      const crop = sitting ? 0 : look.crop;
+      if (!sitting && (vehicle === 0 || look.walks) && moving && phase < 0.65) {
         col = stepParity ? 2 : 0;
       }
 
@@ -522,20 +266,23 @@ export class Characters3DLayer {
           slot.lastCol !== col ||
           slot.lastRow !== relDir ||
           slot.lastSx !== ref.sx ||
-          slot.lastSy !== ref.sy
+          slot.lastSy !== ref.sy ||
+          slot.lastCrop !== crop
         ) {
           if (thing) this.textures.applySpriteRefUV(slot.spriteGeo, ref);
-          else this.textures.applyCharFrameUV(slot.spriteGeo, ref, col, relDir);
-          slot.spriteMesh.scale.set(thing ? ref.w / TILE_PX / 1.06 : 1, thing ? ref.h / TILE_PX / 1.06 : 1, 1);
+          else this.textures.applyCharFrameUV(slot.spriteGeo, ref, col, relDir, crop);
+          slot.spriteMesh.scale.set(thing ? ref.w / TILE_PX / 1.06 : 1, thing ? ref.h / TILE_PX / 1.06 : 1 - crop / 32, 1);
           slot.lastSprite = spritePath;
           slot.lastCol = col;
           slot.lastRow = relDir;
           slot.lastSx = ref.sx;
           slot.lastSy = ref.sy;
+          slot.lastCrop = crop;
         }
       }
 
-      slot.spriteMesh.rotation.y = cameraYawRad;
+      const lean = vehicle !== 0 && !sitting ? (opts.toys?.riding?.fx.leanOf(isLocal ? 0 : entitySeed) ?? 0) : 0;
+      slot.spriteMesh.rotation.set(0, cameraYawRad, -lean);
       const acc = accessoryOf(spritePath, isNpc, moving, talking, vehicle !== 0 || sitting, sun);
       slot.accMesh.visible = acc !== null;
       if (acc) {
@@ -547,26 +294,33 @@ export class Characters3DLayer {
       }
 
       const hasRide = !sitting && vehicle !== 0;
-      const hoverBob = hasRide ? Math.sin(fxNowMs * 0.008 + tx) * 0.045 : 0;
-      const rideLift = vehicle === 3 ? 0.34 : vehicle === 1 ? 0.28 : vehicle === 2 ? 0.24 : 0;
+      const hoverBob = hasRide && look.hover ? Math.sin(fxNowMs * 0.004 + tx) * 0.045 : 0;
+      const rideLift = hasRide ? (look.lift + crop / 2) / TILE_PX : 0;
       const sitLift = sitting ? 0.18 : 0;
 
       slot.spriteMesh.position.y = 0.54 + extraH / 2 + bounceTiles + rideLift + hoverBob + sitLift;
       slot.shadowMesh.visible = !sitting && !perch;
       slot.shadowMesh.scale.setScalar(hasRide ? 1.28 : Math.max(0.55, 1 - bounceTiles * 0.35));
 
-      slot.rideGroup.visible = hasRide;
-      if (hasRide) {
-        slot.rideGroup.rotation.y = dirToWorldYaw(worldDir);
-        slot.broomMesh.visible = vehicle === 1;
-        slot.scooterMesh.visible = vehicle === 2;
-        slot.orbMesh.visible = vehicle === 3;
-        if (vehicle === 1) slot.broomMesh.position.y = 0.28 + hoverBob;
-        if (vehicle === 2) slot.scooterMesh.position.y = 0.02 + (moving ? Math.abs(Math.sin(fxNowMs * 0.02)) * 0.015 : 0);
-        if (vehicle === 3) {
-          slot.orbMesh.position.y = 0.24 + hoverBob;
-          slot.orbMesh.rotation.y = fxNowMs * 0.0038;
+      const seat = !hasRide ? 0 : relDir === Dir.Right ? look.seat : relDir === Dir.Left ? -look.seat : 0;
+      slot.spriteMesh.position.x = (cosYaw * seat) / TILE_PX;
+      slot.spriteMesh.position.z = (-sinYaw * seat) / TILE_PX;
+      const rideRef = hasRide ? rideArt((path) => sprites.get(path), vehicle) : null;
+      slot.rideBack.visible = slot.rideFront.visible = rideRef !== null;
+      if (rideRef) {
+        const frame = moving && phase >= 0.5 ? 1 : 0;
+        const key = vehicle * 16 + relDir * 2 + frame;
+        for (const front of [false, true]) {
+          const mesh = front ? slot.rideFront : slot.rideBack;
+          if (slot.rideKey !== key) {
+            mesh.material = this.textures.getLitAtlasMaterial(rideRef.img, "char");
+            this.textures.applySpriteRefUV(mesh.geometry as THREE.PlaneGeometry, rideCell(rideRef, relDir, frame, front), relDir === Dir.Left);
+          }
+          const k = front ? 0.024 : -0.024;
+          mesh.position.set(sinYaw * k, RIDE_MID / TILE_PX + bounceTiles + hoverBob, cosYaw * k);
+          mesh.rotation.set(0, cameraYawRad, -lean);
         }
+        slot.rideKey = key;
       }
 
       const ddx = tx - renderX;
@@ -629,10 +383,10 @@ export class Characters3DLayer {
         r.moving,
         r.stepParity,
         r.animTime % 1,
-        r.vehicle,
+        r.sitting ? r.vehicle : seen(r.vehicle, r.id, now, r.kit),
         r.sitting,
         opts.toys ? scale * opts.toys.sizeOf(r.id, now) : scale,
-        opts.toys ? opts.toys.hopPx(r.id, now) / TILE_PX : 0,
+        opts.toys ? (opts.toys.hopPx(r.id, now) + (opts.toys.riding?.fx.hopPx(r.id, now) ?? 0)) / TILE_PX : 0,
         unnoticed || disguiseOf(r.skinIdx) ? "" : r.name,
         now < r.chatUntil ? r.chatText : dozing(sprite, r.isNpc, r.moving || r.talking),
         false,
@@ -646,7 +400,7 @@ export class Characters3DLayer {
     // 2. Local player
     const hideLocal = Boolean(transport?.hidesGroundPlayer()) || Boolean(busSystem?.isRiding());
     if (!hideLocal) {
-      const bouncePx = (easterEggs ? easterEggs.getPlayerBouncePx(now) : 0) + (opts.toys ? opts.toys.hopPx(0, now) : 0);
+      const bouncePx = (easterEggs ? easterEggs.getPlayerBouncePx(now) : 0) + (opts.toys ? opts.toys.hopPx(0, now) + (opts.toys.riding?.fx.hopPx(0, now) ?? 0) : 0);
       const mySprite = lookSprite(skins, mySkinIdx);
       placeCharacter(
         renderX,
@@ -656,7 +410,7 @@ export class Characters3DLayer {
         local.moving,
         local.stepParity,
         local.stepProgress,
-        myVehicle,
+        seen(myVehicle, 0, now),
         mySitting,
         opts.toys ? opts.toys.sizeOf(0, now) : 1,
         bouncePx / TILE_PX,
@@ -798,8 +552,9 @@ export class Characters3DLayer {
     }
     this.shadowMat.dispose();
     this.fallbackMat.dispose();
-    for (const g of this.rideAssets.geos) g.dispose();
-    for (const m of this.rideAssets.mats) m.dispose();
-    for (const t of this.rideAssets.texs) t.dispose();
+    for (const s of this.pool) {
+      s.rideBack.geometry.dispose();
+      s.rideFront.geometry.dispose();
+    }
   }
 }

@@ -1,0 +1,611 @@
+/**
+ * The local rider (`riding.ts`): what happens when a ride hits something, takes off, blows up or runs out of water to
+ * be over. The handling is in `drive.ts`, the pictures in `ride_fx.ts`.
+ */
+import type { TownGrid } from "../shared/grid";
+import { Dir, type VehicleKind } from "../shared/protocol";
+import { onTrain, TRAIN_FROM, TRAIN_ID, TRAIN_TO, TRAIN_Y, trainAt } from "../shared/train";
+import { LOAD_MAX, Ride, RIDES, rideSpec, TRICK_BOOST, TRICK_STALL } from "../shared/rides";
+import { Flight, type ToyAsk, type ToyEvent } from "../shared/toys";
+import { Convoy, type Head } from "./convoy";
+import { Circuit, clockText } from "./circuit";
+import { DriveEvent, TILT } from "./drive";
+import type { RemoteEntity } from "./net";
+import type { LocalPlayer } from "./player";
+import { hornOf } from "../shared/kit";
+import { honk } from "./horns";
+import { FACE, RideFx } from "./ride_fx";
+import type { SpriteRef } from "./sprites";
+import { RideSound } from "./ride_sound";
+import { playSfx } from "./sfx";
+import { pixelArt } from "./toys";
+import type { TransportController } from "./transport";
+
+export interface RidingHost {
+  readonly grid: TownGrid;
+  readonly player: LocalPlayer;
+  readonly transport: TransportController;
+  entities(): Map<number, RemoteEntity>;
+  ride(): VehicleKind;
+  setRide(ride: VehicleKind): void;
+  toast(text: string, ms?: number): void;
+  shake(px: number, ms: number): void;
+  hop(id: number): void;
+  send(ask: ToyAsk): void;
+  myId(): number;
+  /** Out loud. */
+  hail(text: string): void;
+  /** Paint, charm and horn, ours. */
+  kit(): number;
+  garage(): void;
+  lapSlip(text: string | null): void;
+  photo(title: string, line: string): void;
+  sprite(path: string): SpriteRef | null;
+  /** Under the mallet's spell, and which way. */
+  size(): number;
+  clockSec(now: number): number;
+  person(sheet: string, x: number, y: number, z: number): void;
+}
+
+const OUCH = ["Hey! Watch it!", "There's a bell for that!", "My tea!", "Keine is going to hear about this.", "This is a footpath!", "…Did that have a licence plate?", "Slow DOWN!", "I felt the wind of that."];
+const CHEERS = ["Wheee!", "Faster!", "Again! Again!", "I regret nothing!", "Is this safe? Never mind!", "Choo choo!"];
+const SCOOPED = ["I was only resting my eyes.", "…Is this the bus?", "I am not dead, you know.", "Oh. Comfortable, actually.", "Mind the hat!"];
+const PINBALL = ["Ow! I'm not a bumper!", "Boing yourself!", "Do I look like a wall?", "How many points was that?", "TILT!"];
+
+const HONKED = ["All right, all right!", "I heard you the first time.", "There is no need for that.", "Eep!", "Go round!", "Was that a crow?"];
+const SERMON = [
+  "To brake is to doubt.",
+  "All things pass. Mostly on the left.",
+  "The wheel turns. That is the whole of the teaching, and also the vehicle.",
+  "Attachment to the kerb is suffering.",
+  "Namusan! Mind the pedestrians!",
+  "Speed is an illusion. So is the limit.",
+];
+const STORIES = [
+  "The shrine maiden rode me before she could fly. She steered with her heels.",
+  "In my day a lake had one fairy, and she said good morning.",
+  "I had this beard before it was fashionable, and also after.",
+  "Everybody is in such a hurry. Where is it all going? The pond is right here.",
+  "I once raced a rabbit. I will not say who won. It was me.",
+  "They used to be five screens long, the old days.",
+  "Do not mention my speed. Mention it in the water.",
+  "She said she would be back to fetch me. That was some reincarnations ago.",
+];
+
+export class Riding {
+  readonly fx: RideFx;
+  private readonly sound = new RideSound();
+  private readonly shouted = new Map<number, number>();
+  private readonly hinted = new Set<number>();
+  readonly convoy = new Convoy();
+  /** While we are holding on to somebody. */
+  private joinedAt = 0;
+  private joinedFrom = { x: 0, y: 0 };
+  private saidAt = 0;
+  private saidTo = 0;
+  private lostAt = 0;
+  private cheeredAt = 0;
+
+  readonly circuit: Circuit;
+
+  constructor(private readonly host: RidingHost) {
+    this.circuit = new Circuit(pixelArt, {
+      slip: (text) => host.lapSlip(text),
+      say: (text) => host.hail(text),
+      sound: (kind) => playSfx(kind === "start" ? "classbell" : kind === "finish" ? "shutter" : kind === "gate" ? "coin" : "step"),
+      photo: (title, line) => host.photo(title, line),
+    });
+    this.fx = new RideFx(pixelArt, (x, y) => host.grid.isWater(x, y));
+    host.player.driveWorld = { land: (x, y) => host.grid.isWalkable(x, y), water: (x, y) => host.grid.isWater(x, y) };
+    host.player.onDrive = (events) => this.happened(events);
+  }
+
+  /** Flags for the wire. */
+  get trick(): number {
+    if (this.towed) return 0;
+    const d = this.host.player.drive;
+    return (d.boost > 0.05 && d.speed > 5 ? TRICK_BOOST : 0) | (d.stall > 0 ? TRICK_STALL : 0);
+  }
+
+  get ride(): VehicleKind {
+    return this.host.ride();
+  }
+
+  get charge(): number {
+    return this.host.player.drive.charge;
+  }
+
+  /** Nothing is said about the ones passed over on the way to the one that was wanted. */
+  mounted(ride: VehicleKind, announce: boolean): void {
+    window.clearTimeout(this.settling);
+    if (ride === 0) return;
+    this.settling = window.setTimeout(() => {
+      if (this.host.ride() !== ride) return;
+      if (announce) this.host.hail(rideSpec(ride).hail);
+      if (this.hinted.has(ride)) return;
+      this.hinted.add(ride);
+      this.host.toast(rideSpec(ride).hint, 5200);
+    }, 800);
+  }
+
+  private settling = 0;
+
+  /** The sign at the line. */
+  interact(preset: string | undefined, open: (title: string, text: string, options: Array<{ prompt: string; answer: string; onSelect?: () => void }>) => void): boolean {
+    if (preset === "nitori_garage") {
+      this.host.garage();
+      return true;
+    }
+    if (preset !== "circuit_sign") return false;
+    const rows = RIDES.map((r, i) => ({ r, best: i > 0 ? this.circuit.bestOf(i) : null })).filter((o) => o.best);
+    const list = rows.sort((a, b) => a.best!.ms - b.best!.ms).map((o) => `${o.r.name} ${clockText(o.best!.ms)}`).join(", ");
+    open("Campus Circuit", rows.length ? `Your best times: ${list}.` : "Once round Misty Lake, either way about, on anything that moves. No times yet. The board looks hopeful.", [
+      { prompt: "Where does it go?", answer: "Over the line in front of this sign on any ride and the clock starts. Then the Shrine Bridge, the north shore and the west bridge, in that order or the other, and back here. *Short cuts over water are allowed*, says the notice. It was written by a witch." },
+      { prompt: "Who is the ghost?", answer: "You, on your best lap so far on that ride. It never gets tired and it never looks back." },
+      { prompt: "Who takes the picture?", answer: "Aya. She will not say where she stands." },
+    ]);
+    return true;
+  }
+
+  // ── Horns ──
+
+  horn(now: number): void {
+    if (this.host.ride() === 0 || now - this.honkedAt < 700) return;
+    this.honkedAt = now;
+    const { x, y } = this.host.player;
+    honk(hornOf(this.host.kit()));
+    this.scatter(x, y, now);
+    this.host.send({ k: "horn", x, y });
+  }
+
+  onHorn(ev: ToyEvent, now: number): void {
+    const { x, y } = this.host.player;
+    honk(ev.a ?? 0, Math.max(0, 1 - Math.hypot(ev.x - x, ev.y - y) / 18));
+    this.scatter(ev.x, ev.y, now);
+  }
+
+  /** Residents in the way jump. */
+  private scatter(x: number, y: number, now: number): void {
+    let said = false;
+    for (const e of this.host.entities().values()) {
+      if (!e.isNpc || e.sitting || Math.hypot(e.x - x, e.y - y) > 3.2) continue;
+      this.host.hop(e.id);
+      if (said || now < e.chatUntil) continue;
+      said = true;
+      e.chatText = HONKED[(e.id + Math.floor(now / 1000)) % HONKED.length]!;
+      e.chatUntil = now + 2600;
+    }
+  }
+
+  private honkedAt = -Infinity;
+
+  /** A resident has arrived, into something. */
+  onCrash(ev: ToyEvent): void {
+    this.fx.ring("green", ev.x, ev.y, 16, 16, 3.4, 40);
+    this.fx.ring("petal", ev.x, ev.y, 10, 22, 2.4, 30);
+    this.host.hop(ev.id);
+    const d = Math.hypot(ev.x - this.host.player.x, ev.y - this.host.player.y);
+    if (d > 14) return;
+    playSfx("headbutt");
+    if (d < 7) this.host.shake(3, 200);
+  }
+
+  // ── Holding on to somebody ──
+
+  get towed(): boolean {
+    return this.host.ride() === Ride.Tow;
+  }
+
+  /** Somebody on a ride, close enough to climb on behind. */
+  offer(): { id: number; label: string } | null {
+    if (this.towed) return null;
+    const at = this.host.player;
+    // Not in the last few tiles, where it would only put them off again
+    if (at.x < TRAIN_TO - 6 && onTrain(this.host.clockSec(this.now), at.x, at.y, 0.6)) return { id: TRAIN_ID, label: "Climb on the roof" };
+    if (this.host.ride() === Ride.Barrow) return this.cargo();
+    const { player } = this.host;
+    let best: RemoteEntity | null = null;
+    let bestD = 2.2;
+    for (const e of this.host.entities().values()) {
+      if (e.isNpc || e.vehicle === 0 || this.convoy.root(e.id) === 0) continue;
+      const d = Math.hypot(e.x - player.x, e.y - player.y);
+      if (d < bestD || (e.vehicle === Ride.Boat && !best && d < 4.5)) {
+        bestD = d;
+        best = e;
+      }
+    }
+    if (best?.vehicle === Ride.Boat) return { id: best.id, label: `Water-ski behind ${best.name}` };
+    return best && { id: best.id, label: `${best.vehicle === Ride.Barrow ? "Climb in with" : "Get on behind"} ${best.name}` };
+  }
+
+  /** With the barrow in our hands: somebody to collect, or a load to tip out (id 0). */
+  private cargo(): { id: number; label: string } | null {
+    const { player } = this.host;
+    const load = this.convoy.train(0).filter((id) => this.host.entities().get(id)?.isNpc).length;
+    let best: RemoteEntity | null = null;
+    let bestD = 1.9;
+    if (load < LOAD_MAX) {
+      for (const e of this.host.entities().values()) {
+        if (!e.isNpc || e.sitting || e.vehicle !== 0 || e.talking) continue;
+        const d = Math.hypot(e.x - player.x, e.y - player.y);
+        if (d < bestD) {
+          bestD = d;
+          best = e;
+        }
+      }
+    }
+    if (best) return { id: best.id, label: `Collect ${best.name}` };
+    return load > 0 ? { id: 0, label: load === 1 ? "Tip them out" : `Tip out all ${load}` } : null;
+  }
+
+  /** `E`: whatever was offered. */
+  accept(id: number, now: number): void {
+    const { host } = this;
+    if (host.ride() !== Ride.Barrow || id === TRAIN_ID) {
+      this.takeHold(id, now);
+      return;
+    }
+    if (now - this.askedAt < 350) return;
+    this.askedAt = now;
+    host.send({ k: "hitch", x: host.player.x, y: host.player.y, a: 3, to: id });
+    if (id === 0) {
+      const names = this.convoy.train(0).filter((n) => host.entities().get(n)?.isNpc);
+      const bath = Math.hypot(host.player.x + 34, host.player.y + 19.5) < 5;
+      host.toast(bath ? `${names.length} delivered to the hot spring, warm and only slightly surprised.` : names.length >= 3 ? `${names.length} tipped out. Orin counts them twice: all alive. Pity.` : "Tipped out, gently, more or less.", 3600);
+      playSfx("land");
+      return;
+    }
+    window.setTimeout(() => {
+      if (host.ride() === Ride.Barrow && !this.convoy.train(0).includes(id)) host.toast(`${host.entities().get(id)?.name ?? "They"} is not going anywhere.`, 2400);
+    }, 1400);
+  }
+
+  private askedAt = 0;
+
+  takeHold(id: number, now: number): void {
+    const { host } = this;
+    if (host.player.drive.overWater) return;
+    const root = this.convoy.root(id);
+    const to = id === TRAIN_ID ? id : this.convoy.tail(root);
+    host.player.snapTo(host.player.x, host.player.y);
+    this.joinedFrom = { x: host.player.x, y: host.player.y };
+    this.joinedAt = this.lostAt = now;
+    host.setRide(Ride.Tow);
+    this.convoy.link(0, to, now);
+    this.tell(to, 1, now);
+    playSfx("bike");
+    if (id === TRAIN_ID) host.toast("All aboard, or at least on top. Space to cheer, R to jump off.", 4200);
+    else host.toast(`${host.entities().get(root)?.vehicle === Ride.Barrow ? "In with" : "On behind"} ${host.entities().get(root)?.name ?? "them"}. Space to cheer, R to let go.`, 4200);
+  }
+
+  private tell(to: number, a: number, now: number): void {
+    this.saidAt = now;
+    this.saidTo = to;
+    this.host.send({ k: "hitch", x: this.host.player.x, y: this.host.player.y, a, to });
+  }
+
+  /** Off, wherever that happens to be. */
+  letGo(why = ""): void {
+    const { player, grid } = this.host;
+    this.convoy.unlink(0);
+    this.host.send({ k: "hitch", x: player.x, y: player.y, a: 0 });
+    if (grid.isWater(player.x, player.y) && !grid.isWalkable(player.x, player.y)) {
+      this.overboard(why || "Splash. That was not the place to let go.");
+      return;
+    }
+    const at = grid.isWalkable(player.x, player.y) ? player : (grid.findNearestWalkable(player.x, player.y, 6) ?? player);
+    const { x, y } = player;
+    player.snapTo(at.x, at.y);
+    player.visErrX = x - player.x;
+    player.visErrY = y - player.y;
+    this.host.setRide(0);
+    if (why) this.host.toast(why, 3000);
+  }
+
+  cheer(now: number): void {
+    if (now - this.cheeredAt < 1200) return;
+    this.cheeredAt = now;
+    const { player } = this.host;
+    player.chatText = CHEERS[Math.floor(now / 1200) % CHEERS.length]!;
+    player.chatUntil = now + 1500;
+    this.host.hop(0);
+    this.host.send({ k: "hop", x: player.x, y: player.y });
+    playSfx("boing");
+  }
+
+  onHitch(ev: ToyEvent, now: number): void {
+    const mine = this.host.myId();
+    const to = ev.to === mine ? 0 : (ev.to ?? 0);
+    if (!ev.a) {
+      this.convoy.unlink(ev.id);
+      return;
+    }
+    const before = this.convoy.train(0).includes(ev.id);
+    this.convoy.link(ev.id, to, now);
+    if (before || ev.a !== 1 || this.convoy.root(ev.id) !== 0) return;
+    const n = this.convoy.train(0).length + 1;
+    const who = this.host.entities().get(ev.id);
+    const name = who?.name ?? "Somebody";
+    if (who?.isNpc) {
+      who.chatText = SCOOPED[ev.id % SCOOPED.length]!;
+      who.chatUntil = now + 2600;
+      playSfx("land");
+      return;
+    }
+    this.host.toast(n >= 3 ? `${name} hooks on. That is a train now, with ${n} behind you.` : `${name} is on behind you.`, 3600);
+    playSfx("bike");
+  }
+
+  /**
+   * After everybody has been put where the network says. Passengers go behind whoever they hold on to; if that is us,
+   * the answer is where we are.
+   */
+  follow(now: number, x: number, y: number): { x: number; y: number } | null {
+    const { player } = this.host;
+    const entities = this.host.entities();
+    const boat = this.host.transport.boatPose();
+    const mine = boat ? Ride.Boat : this.host.ride();
+    const train = trainAt(this.host.clockSec(now));
+    const head = (id: number): Head | null => {
+      if (id === TRAIN_ID) return train && { x: train.x, y: TRAIN_Y, dir: Dir.Right, ride: Ride.Boat };
+      if (id === 0 && boat) return { x: boat.x, y: boat.y, dir: boat.dir, ride: mine };
+      if (id === 0) return { x, y, dir: player.dir, ride: mine };
+      const e = entities.get(id);
+      return e && !e.sitting ? { x: e.x, y: e.y, dir: e.dir, ride: e.vehicle } : null;
+    };
+    const riders: number[] = mine !== 0 ? [0] : [];
+    if (train) riders.push(TRAIN_ID);
+    for (const e of entities.values()) if (!e.sitting && e.vehicle !== 0) riders.push(e.id);
+    this.convoy.update(now, head, riders, (wx, wy) => this.host.grid.isWater(wx, wy) && !this.host.grid.isWalkable(wx, wy));
+    let me: { x: number; y: number } | null = null;
+    for (const p of this.convoy.places) {
+      const lead = p.root === 0 ? player : entities.get(p.root);
+      const moving = p.root === TRAIN_ID ? Boolean(train?.moving) : p.root === 0 && boat ? boat.moving : Boolean(lead?.moving);
+      if (p.id === 0) {
+        const u = Math.min(1, (now - this.joinedAt) / 280);
+        me = { x: this.joinedFrom.x + (p.x - this.joinedFrom.x) * u, y: this.joinedFrom.y + (p.y - this.joinedFrom.y) * u };
+        player.dir = p.dir;
+        player.moving = moving;
+        this.seat = p.ride;
+        continue;
+      }
+      const e = entities.get(p.id)!;
+      e.x = p.x;
+      e.y = p.y;
+      e.dir = p.dir;
+      e.vehicle = p.ride;
+      e.moving = moving;
+      if (e.isNpc && now > e.chatUntil + 1500) {
+        e.chatText = "z z z";
+        e.chatUntil = now + 1700;
+      }
+    }
+    if (mine !== Ride.Tow) {
+      if (this.convoy.aheadOf(0) !== null) {
+        // Something else took us off
+        this.convoy.unlink(0);
+        this.host.send({ k: "hitch", x: player.x, y: player.y, a: 0 });
+      }
+      return null;
+    }
+    player.path.length = 0;
+    player.pending = null;
+    if (!me) {
+      if (now - this.lostAt > 500) this.letGo("End of the line.");
+      return null;
+    }
+    this.lostAt = now;
+    player.x = player.prevX = me.x;
+    player.y = player.prevY = me.y;
+    player.fromX = player.toX = Math.round(me.x);
+    player.fromY = player.toY = Math.round(me.y);
+    player.visErrX = player.visErrY = 0;
+    if (this.convoy.root(0) === TRAIN_ID && me.x > TRAIN_TO - 1.2) {
+      this.letGo("All change. The train goes on without you, and does not say where.");
+      return null;
+    }
+    const to = this.convoy.aheadOf(0)!;
+    if (to !== this.saidTo) this.tell(to, 1, now);
+    else if (now - this.saidAt > 4000) this.tell(to, 2, now);
+    return me;
+  }
+
+  /** How we are drawn: behind the rider, or on a cushion. */
+  private seat: VehicleKind = Ride.Tow;
+  get drawnRide(): VehicleKind {
+    return this.towed ? this.seat : this.host.ride();
+  }
+
+  private story = Math.floor(Math.random() * 8);
+
+  private happened(events: readonly DriveEvent[]): void {
+    const { host } = this;
+    const { player } = host;
+    const d = player.drive;
+    const ride = host.ride();
+    for (const e of events) {
+      switch (e) {
+        case DriveEvent.Launch:
+          playSfx(ride === Ride.Broom ? "spell" : ride === Ride.Scooter && d.power >= 1 ? "catapult" : ride === Ride.Orb ? "boing" : ride === Ride.Genjii ? "splash" : ride === Ride.Ufo ? "gap" : "transit");
+          if (d.power >= 1) host.shake(3, 160);
+          break;
+        case DriveEvent.Burst:
+          playSfx("headbutt");
+          host.shake(6, 300);
+          player.chatText = "…cough.";
+          player.chatUntil = performance.now() + 1600;
+          break;
+        case DriveEvent.Bounce:
+          playSfx("boing");
+          host.shake(1 + d.power * 3, 90);
+          this.fx.ring("petal", player.x, player.y, 6, 5, 2, 26);
+          this.count(d.combo);
+          break;
+        case DriveEvent.Bump:
+          playSfx(d.power > 0.55 ? "headbutt" : "step");
+          host.shake(2 + d.power * 4, 140);
+          this.fx.ring("dust", player.x, player.y, 3, 7, 2, 18);
+          break;
+        case DriveEvent.OverWater:
+          playSfx("splash");
+          this.fx.ring("drop", player.x, player.y, 0, 10, 2.4, 70);
+          break;
+        case DriveEvent.Ashore:
+          this.fx.ring("drop", player.x, player.y, 0, 6, 1.6, 50);
+          break;
+        case DriveEvent.Story:
+          player.chatText = `Genjii: “${STORIES[this.story++ % STORIES.length]!}”`;
+          player.chatUntil = performance.now() + 5200;
+          break;
+        case DriveEvent.Punch: {
+          const [dx, dy] = FACE[player.dir]!;
+          const far = 5 + d.power * 9;
+          const to = this.host.grid.findNearestWalkable(player.x + dx * far, player.y + dy * far, 8);
+          if (!to) break;
+          playSfx("headbutt");
+          host.shake(5, 220);
+          this.fx.ring("steam", player.x, player.y, 14, 14, 3.2, 30);
+          player.chatText = d.power >= 1 ? "UNZAAAAAN!" : "Unzan!";
+          player.chatUntil = performance.now() + 1500;
+          host.transport.throwPlayer(Flight.Kick, player.x, player.y, to.x, to.y, host.grid, performance.now(), [], "Unzan was being gentle.");
+          return;
+        }
+        case DriveEvent.Sink:
+          this.overboard("Splash. A broom over water has to be going somewhere.");
+          return;
+      }
+    }
+  }
+
+  private count(n: number): void {
+    if (n < 3) return;
+    const { player } = this.host;
+    player.chatText = n >= TILT ? `×${TILT}! TILT!` : `×${n}`;
+    player.chatUntil = performance.now() + 1100;
+  }
+
+  /** Into the water and out on the nearest bank, on foot. */
+  overboard(why: string): void {
+    const { player, grid, transport } = this.host;
+    const { x, y } = player;
+    const bank = grid.findNearestWalkable(x, y, 14) ?? { x: Math.round(x), y: Math.round(y) };
+    this.fx.ring("drop", x, y, 0, 18, 3, 110);
+    playSfx("splash");
+    player.drive.stop();
+    this.host.setRide(0);
+    transport.throwPlayer(Flight.Toss, x, y, bank.x, bank.y, grid, performance.now());
+    this.host.toast(why, 3600);
+  }
+
+  /** After each fixed step: anybody in the way? */
+  bumpInto(now: number): void {
+    const { player } = this.host;
+    const d = player.drive;
+    if (!player.driving || d.speed < 2.6) return;
+    const orb = this.host.ride() === Ride.Orb;
+    for (const e of this.host.entities().values()) {
+      if (e.sitting) continue;
+      const dx = d.x - e.x;
+      const dy = d.y - e.y;
+      const dist = Math.hypot(dx, dy);
+      if (dist > 0.72 || dx * d.vx + dy * d.vy > 0) continue;
+      if (orb) {
+        const nx = dist > 0.01 ? dx / dist : 1;
+        const ny = dist > 0.01 ? dy / dist : 0;
+        const into = d.vx * nx + d.vy * ny;
+        d.vx -= 2.05 * into * nx;
+        d.vy -= 2.05 * into * ny;
+        d.boost = Math.max(d.boost, 0.16);
+        d.combo++;
+        playSfx("boing");
+        this.count(d.combo);
+      }
+      if (now - (this.shouted.get(e.id) ?? -Infinity) < 2600) continue;
+      this.shouted.set(e.id, now);
+      this.host.hop(e.id);
+      if (!orb) playSfx("step");
+      if (!e.isNpc || now < e.chatUntil) continue;
+      const pool = orb ? PINBALL : OUCH;
+      e.chatText = pool[(e.id + this.shouted.size) % pool.length]!;
+      e.chatUntil = now + 2600;
+    }
+    if (this.shouted.size > 40) this.shouted.clear();
+  }
+
+  /** Out of a gap, and only as much of it as is out. */
+  private drawTrain(board: Parameters<RideFx["collect"]>[0], myX: number, myY: number): void {
+    const t = trainAt(this.host.clockSec(this.now));
+    if (!t || Math.abs(myY - TRAIN_Y) > 20) return;
+    const sheet = this.host.sprite("rides/train.png");
+    const open = Math.min(1, t.into / 0.6);
+    if (t.into < 26) this.fx.rift(board, TRAIN_FROM, TRAIN_Y, open);
+    if (t.x > TRAIN_TO - 16) this.fx.rift(board, TRAIN_TO, TRAIN_Y, 1);
+    if (!sheet) return;
+    for (let k = 1; k >= 0; k--) {
+      const right = t.x - k * 3.3;
+      const a = Math.max(TRAIN_FROM, right - 3.25);
+      const b = Math.min(TRAIN_TO, right);
+      if (b - a < 0.05 || Math.abs((a + b) / 2 - myX) > 34) continue;
+      const ref = this.cars[k]!;
+      ref.img = sheet.img;
+      ref.sx = sheet.sx + k * 104 + Math.round((a - right + 3.25) * 32);
+      ref.sy = sheet.sy;
+      ref.w = Math.max(1, Math.round((b - a) * 32));
+      ref.h = 62;
+      board(ref, (a + b) / 2, TRAIN_Y, 29 + (t.moving ? Math.round(Math.sin(this.now * 0.03 + k * 2)) * 0.5 : 0) - 14, ref.w, 62);
+    }
+  }
+
+  private readonly cars: [SpriteRef, SpriteRef] = [0, 1].map(() => ({ img: null as unknown as SpriteRef["img"], sx: 0, sy: 0, w: 1, h: 62 })) as [SpriteRef, SpriteRef];
+  private trainSaid = 0;
+  private sermonAt = 0;
+
+  private happenings(now: number): void {
+    const { player } = this.host;
+    const t = trainAt(this.host.clockSec(now));
+    if (t && t.into < 14 && now - this.trainSaid > 60_000 && Math.hypot(player.x + 30, player.y - TRAIN_Y) < 24) {
+      this.trainSaid = now;
+      playSfx("transit");
+      this.host.toast("An abandoned train has come out of a gap on the south road. There are no rails there.", 4600);
+    }
+    const ride = this.host.ride();
+    if (ride === Ride.Motorcycle && player.drive.speed > 7 && now > this.sermonAt) {
+      this.sermonAt = now + 9000;
+      player.chatText = SERMON[Math.floor(now / 9000) % SERMON.length]!;
+      player.chatUntil = now + 4200;
+    }
+    if (ride === Ride.Bowl && this.host.size() >= 1) {
+      if (player.drive.overWater) this.overboard("Full size again. The bowl is now a hat.");
+      else {
+        player.drive.stop();
+        this.host.setRide(0);
+        this.host.toast("Full size again. The bowl is just a bowl.", 3000);
+      }
+    }
+  }
+
+  collect(board: Parameters<RideFx["collect"]>[0], myX: number, myY: number): void {
+    this.drawTrain(board, myX, myY);
+    for (const p of this.convoy.places) if (p.ride === Ride.Tow || p.ride === Ride.Ski) this.fx.rope(board, p.fx, p.fy, p.id === 0 ? myX : p.x, p.id === 0 ? myY : p.y);
+    this.fx.collect(board);
+    this.fx.gauge(board, myX, myY, this.ride, this.charge);
+    this.circuit.collect(board, (sheet, x, y, z) => this.host.person(sheet, x, y, z), this.now, myX, myY);
+  }
+
+  private now = 0;
+
+  frame(now: number, dt: number, renderX: number, renderY: number, outdoors: boolean): void {
+    const { player } = this.host;
+    this.now = now;
+    this.circuit.update(now, player.x, player.y, outdoors && !this.towed && !this.host.transport.isActive() ? this.host.ride() : 0);
+    if (outdoors) {
+      this.happenings(now);
+      const away = this.host.transport.isActive();
+      this.fx.track(now, dt, 0, renderX, renderY, player.dir, away ? 0 : this.drawnRide, this.trick);
+      for (const e of this.host.entities().values()) if (!e.sitting) this.fx.track(now, dt, e.id, e.x, e.y, e.dir, e.vehicle, e.trick);
+    }
+    this.fx.tick(now, dt);
+    const lead = this.towed ? this.convoy.root(0) : 0;
+    this.sound.set(!outdoors ? 0 : lead === 0 ? this.host.ride() : (lead === TRAIN_ID ? Ride.Motorcycle : (this.host.entities().get(lead)?.vehicle ?? 0)), outdoors ? this.fx.speedOf(0) : 0, now);
+  }
+}

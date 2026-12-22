@@ -1,3 +1,4 @@
+import { rideLook, seen as seenRide } from "./vehicles";
 import { drawGlow } from "./glow_cache";
 import { disguiseOf, lookSprite } from "../shared/toys";
 import { STANDING, type ToyBox } from "./toys";
@@ -141,6 +142,12 @@ function sunken(sprite: string | null | undefined): number {
 function thingHeadroom(sprites: SpriteBank, path: string): number {
   const ref = sprites.get(path);
   return ref ? Math.max(0, ref.h - 34) : 0;
+}
+
+/** Just over whoever it is, however high up they sit. */
+function nameY(c: CharSlot): number {
+  const up = c.vehicle ? rideLook(c.vehicle).lift : 0;
+  return Math.round((c.py - c.bouncePx - (c.sitting ? 29 : 22) - c.headroom - up) * 2) * 0.5;
 }
 
 export class TownRenderer {
@@ -756,11 +763,11 @@ export class TownRenderer {
       c.isNpc = r.isNpc;
       c.talking = r.talking;
       c.thought = r.thought;
-      c.vehicle = r.vehicle;
+      c.vehicle = seenRide(r.vehicle, r.id, now, r.kit);
       c.sitting = r.sitting;
       c.sortY = 0;
       c.headroom = 0;
-      c.bouncePx = toys ? toys.hopPx(r.id, now) : 0;
+      c.bouncePx = toys ? toys.hopPx(r.id, now) + (toys.riding?.fx.hopPx(r.id, now) ?? 0) : 0;
       c.entityId = r.id;
       if (disguiseOf(r.skinIdx)) {
         c.name = "";
@@ -816,7 +823,7 @@ export class TownRenderer {
     this.labelCutoffSq = this.computeLabelCutoff();
 
     const hideLocal = !interior && (Boolean(transport?.hidesGroundPlayer()) || Boolean(busSystem?.isRiding()));
-    const bouncePx = (!interior && easterEggs ? easterEggs.getPlayerBouncePx(now) : 0) + (toys ? toys.hopPx(0, now) : 0);
+    const bouncePx = (!interior && easterEggs ? easterEggs.getPlayerBouncePx(now) : 0) + (toys ? toys.hopPx(0, now) + (toys.riding?.fx.hopPx(0, now) ?? 0) : 0);
     const mySpritePath = lookSprite(skins, mySkinIdx);
     if (!hideLocal) {
       const lc = this.allocChar();
@@ -836,7 +843,7 @@ export class TownRenderer {
       lc.talking = dialogueOpen;
       this.dialogueOpen = dialogueOpen;
       lc.thought = myTyping;
-      lc.vehicle = myVehicle;
+      lc.vehicle = seenRide(myVehicle, 0, now);
       lc.sortY = 0;
       lc.headroom = (lc.scale - 1) * 34 + (disguiseOf(mySkinIdx) ? thingHeadroom(sprites, mySpritePath) : 0) + (toys ? toys.headroom(0) : 0);
       lc.sitting = mySitting;
@@ -983,6 +990,17 @@ export class TownRenderer {
         ctx.setTransform(worldScale, 0, 0, worldScale, worldTx, worldTy);
       }
     }
+    const skids = !interior ? toys?.riding?.fx : undefined;
+    if (skids) {
+      ctx.fillStyle = "#2a2430";
+      for (const m of skids.marks) {
+        const a = skids.markAlpha(m, now);
+        if (a <= 0) continue;
+        ctx.globalAlpha = a;
+        ctx.fillRect(Math.round((m.x + 0.5 - originX) * ts) - 1, Math.round((maxY - m.y + 0.5) * ts) - 1, 3, 2);
+      }
+      ctx.globalAlpha = 1;
+    }
     const sun = !interior && weather !== null && weather !== undefined && weather.sunlit(now);
     for (let i = 0; i < this.activeChars.length; i++) {
       const c = this.activeChars[i];
@@ -1012,10 +1030,10 @@ export class TownRenderer {
           // Spawn pop-in: direct scaled transform (no save/restore state stack)
           const s = worldScale * c.scale;
           ctx.setTransform(s, 0, 0, s, worldTx + Math.round(c.px) * worldScale, worldTy + Math.round(drawPy + 10) * worldScale);
-          sprites.drawCharacter(ctx, c.sprite, 0, -10, c.dir, c.moving, c.parity, c.phase, c.vehicle, c.sitting, false);
+          sprites.drawCharacter(ctx, c.sprite, 0, -10, c.dir, c.moving, c.parity, c.phase, c.vehicle, c.sitting, false, c.vehicle !== 0 ? (toys?.riding?.fx.leanOf(c.entityId) ?? 0) : 0);
           ctx.setTransform(worldScale, 0, 0, worldScale, worldTx, worldTy);
         } else {
-          sprites.drawCharacter(ctx, c.sprite, c.px, drawPy, c.dir, c.moving, c.parity, c.phase, c.vehicle, c.sitting, false);
+          sprites.drawCharacter(ctx, c.sprite, c.px, drawPy, c.dir, c.moving, c.parity, c.phase, c.vehicle, c.sitting, false, c.vehicle !== 0 ? (toys?.riding?.fx.leanOf(c.entityId) ?? 0) : 0);
         }
         const acc = interior ? null : accessoryOf(c.sprite, c.isNpc, c.moving, c.talking, c.vehicle !== 0 || c.sitting, sun);
         if (acc) {
@@ -1620,7 +1638,7 @@ export class TownRenderer {
     ctx.globalAlpha = 1;
     for (let i = 0; i < toys.lightCount; i++) {
       const l = toys.lights[i]!;
-      drawGlow(ctx, (l.x + 0.5 - grid.originX) * ts, (maxY - l.y + 0.5) * ts + 12 - l.z, 34, "warm_lantern", 0.42 + 0.06 * Math.sin(now * 0.006 + i));
+      drawGlow(ctx, (l.x + 0.5 - grid.originX) * ts, (maxY - l.y + 0.5) * ts + 12 - l.z, l.r, "warm_lantern", l.a * (1 + 0.12 * Math.sin(now * 0.006 + i)));
     }
   }
 
@@ -1631,7 +1649,7 @@ export class TownRenderer {
     const color = c.isLocal ? "#fde68a" : c.isNpc ? "#fffaf0" : "#c9ecff";
     const ns = this.getNameLabel(c.name, color);
     if (!ns || !this.labelAtlas) return;
-    const yName = Math.round((c.py - c.bouncePx - (c.sitting ? 29 : 22) - c.headroom) * 2) * 0.5;
+    const yName = nameY(c);
     this.ctx.drawImage(this.labelAtlas.canvas, ns.sx, ns.sy, ns.sw, ns.sh, Math.round((c.px - ns.w / 2) * 2) * 0.5, yName - 7, ns.w, ns.h);
   }
 
@@ -1652,7 +1670,7 @@ export class TownRenderer {
       bs = this.getBubbleSprite("•••", "icon");
     }
     if (!bs) return;
-    const yName = Math.round((c.py - c.bouncePx - (c.sitting ? 29 : 22) - c.headroom) * 2) * 0.5;
+    const yName = nameY(c);
     this.ctx.drawImage(bs.canvas, Math.round((c.px - bs.w / 2) * 2) * 0.5, yName - 8 - bs.h, bs.w, bs.h);
   }
 }

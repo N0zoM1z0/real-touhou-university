@@ -1055,6 +1055,19 @@
         "It is leaning against nothing at all, looking innocent.",
         "*Free to a good home. One hole only.*"
       ]
+    },
+    "nitori_garage": {
+      "speaker": "Nitori's Garage",
+      "facts": [
+        "Paint, charms and horns for anything that moves. *No appointment. No refunds. No questions about the third scooter.*"
+      ]
+    },
+    "circuit_sign": {
+      "speaker": "Campus Circuit",
+      "facts": [
+        "Once round Misty Lake, either way about, on anything that moves. *The clock starts at the line. The ghost is yours.*",
+        "Short cuts over water are allowed, says the notice. It was written by a witch."
+      ]
     }
   }
 }

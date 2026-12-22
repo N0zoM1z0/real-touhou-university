@@ -28,11 +28,15 @@ import {
 } from "./interiors";
 import { DEFAULT_CHANNEL_POLICY } from "./channels";
 import { MAX_NPC_ID, NpcConfigData, NpcSystem } from "./npc";
-import { campusMinute } from "./campus_clock";
+import { campusDay, campusMinute } from "./campus_clock";
+import { Commuters } from "./commute";
+import { cleanKit, hornOf } from "./kit";
 import { onDutyIndoors } from "./presence";
 import { BUS_STOPS } from "./bus_schedule";
 import { INTERIOR_DOORS } from "./interior_doors";
 import { HideSeek, Seek, SEEK_RANGE, type Hider } from "./hideseek";
+import { LOAD_MAX, packDir, Ride, rideOf, rideSpec, TOW_REACH, trickOf } from "./rides";
+import { onTrain, TRAIN_ID } from "./train";
 import { DISGUISE_BASE, isToyKind, type ToyAsk, type ToyEvent } from "./toys";
 import {
   BinOp,
@@ -172,6 +176,12 @@ export interface PlayerState {
   flags: number;
   talkingToNpcId: number;
   lastPosAt: number;
+  /** What they are riding, from the last position we believed. */
+  ride: number;
+  /** Whose ride they are behind, or 0. */
+  hitch: number;
+  kit: number;
+  lastHitchAt: number;
   /** Token-bucket movement allowance in tiles (absorbs brief network jitter bursts without allowing sustained speedhacks). */
   moveBudget: number;
   lastActiveAt: number;
@@ -466,6 +476,8 @@ export class TownRoomEngine {
       const duty = posts.map((n) => onDutyIndoors(n.roomId, charId, minute));
       const busy = duty.includes(true);
       const outs = this.npcSystem.byChar(charId);
+      // Late is late: nobody is at their post while they are still on their way to it
+      if (outs.some((n) => this.commuters.has(n.id))) continue;
       if (posts.every((n, i) => n.absent === !duty[i]) && outs.every((n) => n.absent === busy)) continue;
       const door = posts.find((n) => !n.absent && this.roomById.get(n.roomId)?.def)?.roomId ?? posts[0]!.roomId;
       const at = this.roomById.get(door)?.def?.returnDoor;
@@ -670,7 +682,7 @@ export class TownRoomEngine {
 
   private metaJsonOf(c: PlayerState): string {
     if (c.metaJson === null) {
-      c.metaJson = JSON.stringify({ t: "meta", id: c.id, name: c.name, skinIdx: c.skinIdx } satisfies ServerJsonMsg);
+      c.metaJson = JSON.stringify({ t: "meta", id: c.id, name: c.name, skinIdx: c.skinIdx, ...(c.kit ? { kit: c.kit } : {}) } satisfies ServerJsonMsg);
     }
     return c.metaJson;
   }
@@ -1090,6 +1102,7 @@ export class TownRoomEngine {
     this.initIndoorNpcs(this.nowFn());
     this.entityEncoded.fill(0);
     this.npcMetaJson = null;
+    this.commuters.reset();
     this.npcSystem.init(this.world, this.config, this.grid, this.nowFn(), campusMinute((this.nowFn() - this.startTime) / 1000));
     for (const npc of this.indoorNpcs.list) this.gridFor(npc.roomId).claim(npc.cellX, npc.cellY, npc.id);
     this.updatePresence(this.nowFn(), true);
@@ -1318,6 +1331,10 @@ export class TownRoomEngine {
       flags: 0,
       talkingToNpcId: 0,
       lastPosAt: now,
+      ride: 0,
+      hitch: 0,
+      kit: 0,
+      lastHitchAt: -Infinity,
       moveBudget: 3.0,
       lastActiveAt: now,
       lastChatAt: 0,
@@ -1473,7 +1490,9 @@ export class TownRoomEngine {
         if (typeof msg.skinIdx === "number" && Number.isFinite(msg.skinIdx)) {
           state.skinIdx = Math.max(0, Math.floor(msg.skinIdx)) & 255;
         }
-        const metaChanged = state.name !== prevName || state.skinIdx !== prevSkin;
+        const prevKit = state.kit;
+        if (msg.kit !== undefined) state.kit = cleanKit(msg.kit);
+        const metaChanged = state.name !== prevName || state.skinIdx !== prevSkin || state.kit !== prevKit;
         const isInitialHello = msg.t === "hello" && !state.helloSeen;
         if (metaChanged) {
           state.metaJson = null;
@@ -1767,6 +1786,7 @@ export class TownRoomEngine {
       const px = (((u8[1] | (u8[2] << 8)) << 16) >> 16) / COORD_SCALE;
       const py = (((u8[3] | (u8[4] << 8)) << 16) >> 16) / COORD_SCALE;
       const pdir = (u8[5] & 3) as Dir;
+      const pride = rideOf(u8[5]);
       const pflags = u8[6];
       const roomGrid = this.gridFor(state.roomId);
       const cx = Math.round(px);
@@ -1781,17 +1801,9 @@ export class TownRoomEngine {
       const canSit = isOutside || this.rooms[state.roomIdx].seats.size > 0;
       const isSitting = canSit && (pflags & FLAG_SITTING) !== 0;
       const wasSitting = canSit && (state.flags & FLAG_SITTING) !== 0;
-      const ridingOrb =
-        isOutside &&
-        !isSitting &&
-        (((pflags & (FLAG_RIDE_BIKE | FLAG_RIDE_MOTO)) === (FLAG_RIDE_BIKE | FLAG_RIDE_MOTO)) ||
-          ((state.flags & (FLAG_RIDE_BIKE | FLAG_RIDE_MOTO)) === (FLAG_RIDE_BIKE | FLAG_RIDE_MOTO)));
-      const ridingMoto =
-        isOutside && !isSitting && !ridingOrb && ((pflags & FLAG_RIDE_MOTO) !== 0 || (state.flags & FLAG_RIDE_MOTO) !== 0);
-      const ridingBike =
-        isOutside && !isSitting && !ridingOrb && !ridingMoto && ((pflags & FLAG_RIDE_BIKE) !== 0 || (state.flags & FLAG_RIDE_BIKE) !== 0);
-      const speedMult = ridingOrb ? 2.6 : ridingMoto ? 2.35 : ridingBike ? 2.1 : 1.45;
-      const maxSpeed = (this.config.tuning?.playerSpeed ?? 4.2) * speedMult + 3.0;
+      const ride = !isOutside || isSitting || (pride === Ride.Tow && !this.towed(state)) ? 0 : pride;
+      const spec = rideSpec(ride);
+      const maxSpeed = isOutside && !isSitting ? Math.max(spec.cap, rideSpec(state.ride).cap) : rideSpec(0).cap;
       // Token-bucket headroom: refills continuously with elapsed time and absorbs bursty packet arrival after brief stalls
       const elapsedSec = Math.max(0, Math.min(1.5, (now - state.lastPosAt) / 1000));
       const maxBucket = Math.max(4.0, maxSpeed * 1.0 + 1.5);
@@ -1809,7 +1821,7 @@ export class TownRoomEngine {
         const alreadySeatedHere = wasSitting && state.cellX === cx && state.cellY === cy;
         if (!alreadySeatedHere) seatFull = this.seatOccupancy(state.roomIdx, cx, cy, state.id) >= 2;
       }
-      const tileOk = roomGrid.isWalkable(cx, cy) || (onSeat && !seatFull);
+      const tileOk = roomGrid.isWalkable(cx, cy) || (onSeat && !seatFull) || (spec.water && roomGrid.isWater(cx, cy));
       if (!tileOk || distSq > maxAllowed * maxAllowed) {
         writeCorrectInto(this.correctView, state.x, state.y, state.dir);
         sock.sendBinary(this.correctBuf);
@@ -1835,11 +1847,10 @@ export class TownRoomEngine {
       state.x = px;
       state.y = py;
       state.dir = pdir;
-      state.flags = isOutside
-        ? pflags & ~FLAG_IS_NPC
-        : pflags & ~(FLAG_IS_NPC | FLAG_RIDE_BIKE | FLAG_RIDE_MOTO | (canSit ? 0 : FLAG_SITTING));
+      state.ride = ride;
+      state.flags = pflags & ~(FLAG_IS_NPC | FLAG_RIDE_BIKE | FLAG_RIDE_MOTO | (canSit ? 0 : FLAG_SITTING));
       this.hashUpdate(state.id, state.roomIdx, state.x, state.y);
-      this.store.setPose(state.id, state.x, state.y, state.dir, state.flags, state.skinIdx);
+      this.store.setPose(state.id, state.x, state.y, packDir(pdir, ride, trickOf(u8[5])), state.flags, state.skinIdx);
     }
   }
 
@@ -1888,7 +1899,7 @@ export class TownRoomEngine {
    */
   private relayToy(state: PlayerState, msg: ToyAsk, now: number): void {
     // A flight often belongs to something else that was just announced, so it has its own allowance
-    if (!isToyKind(msg.k) || msg.k === "fell" || (msg.k === "seek" && this.seek.busy) || now - (msg.k === "fly" ? state.lastFlightAt : state.lastToyAt) < TOY_INTERVAL_MS) return;
+    if (!isToyKind(msg.k) || msg.k === "fell" || msg.k === "crash" || (msg.k === "horn" && state.ride === 0) || (msg.k === "hitch" && this.hitch(state, msg, now)) || (msg.k === "seek" && this.seek.busy) || now - (msg.k === "fly" ? state.lastFlightAt : state.lastToyAt) < TOY_INTERVAL_MS) return;
     const inMap = (x: unknown, y: unknown): boolean =>
       typeof x === "number" && typeof y === "number" && Number.isFinite(x) && Number.isFinite(y) && Math.abs(x) < 200 && Math.abs(y) < 200;
     if (!inMap(msg.x, msg.y)) return;
@@ -1918,6 +1929,7 @@ export class TownRoomEngine {
       if (!at || Math.hypot(at.x - state.x, at.y - state.y) > BOO_REACH) return;
       ev.to = msg.to! | 0;
     }
+    if (msg.k === "horn") ev.a = hornOf(state.kit);
     if (msg.k === "dig") {
       state.lastToyAt = now;
       const x = Math.round(state.x);
@@ -1949,6 +1961,14 @@ export class TownRoomEngine {
     // A flight is worth watching from where it comes down, too
     if (ev.tx !== undefined && ev.ty !== undefined) this.queueAoiEvent(OUTSIDE, ev.tx, ev.ty, json, state.sock);
   }
+
+  private readonly commuters = new Commuters(this.npcSystem, {
+    say: (id, text) => {
+      const n = this.npcSystem.npcs.get(id);
+      if (n) this.onNpcPeerChat(id, n.name, text, n.x, n.y);
+    },
+    crash: (id, x, y) => this.queueAoiEvent(OUTSIDE, x, y, JSON.stringify({ t: "play", k: "crash", id, skin: 0, x, y } satisfies ServerJsonMsg)),
+  });
 
   private readonly seekSeen = new Map<number, Hider>();
   private readonly seek = new HideSeek({
@@ -2057,6 +2077,80 @@ export class TownRoomEngine {
 
   private readonly booedAt = new Map<number, number>();
 
+  /** Is there still somebody to hold on to? */
+  private towed(state: PlayerState): boolean {
+    if (state.hitch === TRAIN_ID) return onTrain((this.nowFn() - this.startTime) / 1000, state.x, state.y, 5);
+    const by = state.hitch ? this.stateAt(state.hitch) : undefined;
+    return Boolean(by && by.roomId === OUTSIDE && !by.spectating && by.ride !== 0 && Math.hypot(by.x - state.x, by.y - state.y) <= TOW_REACH);
+  }
+
+  /** Taking hold of a ride, or letting go. Always the passenger's own doing. */
+  private hitch(state: PlayerState, msg: ToyAsk, now: number): true {
+    const on = msg.a !== 0;
+    if (now - state.lastHitchAt < (on ? 300 : 60) || state.spectating) return true;
+    state.lastHitchAt = now;
+    if (msg.a === 3) {
+      this.load(state, typeof msg.to === "number" ? msg.to | 0 : 0, now);
+      return true;
+    }
+    const to = on && typeof msg.to === "number" ? msg.to | 0 : 0;
+    if (!on && state.hitch === 0) return true;
+    if (to === TRAIN_ID) {
+      if (state.roomId !== OUTSIDE || !onTrain((now - this.startTime) / 1000, state.x, state.y, state.hitch === to ? 6 : 3)) return true;
+    } else if (on) {
+      const by = this.stateAt(to);
+      if (!by || by === state || by.roomId !== OUTSIDE || state.roomId !== OUTSIDE || by.spectating || by.ride === 0) return true;
+      if (Math.hypot(by.x - state.x, by.y - state.y) > (state.hitch === to ? TOW_REACH : 5)) return true;
+      // Nobody may end up behind themselves
+      for (let up: PlayerState | undefined = by, n = 0; up && up.ride === Ride.Tow && up.hitch !== 0; up = this.stateAt(up.hitch)) if (up.hitch === state.id || ++n > 64) return true;
+    }
+    const ev: ToyEvent = { k: "hitch", id: state.id, skin: state.skinIdx, x: Math.round(state.x * 10) / 10, y: Math.round(state.y * 10) / 10, a: !on ? 0 : state.hitch === to ? 2 : 1, to: on ? to : state.hitch };
+    state.hitch = to;
+    this.queueAoiEvent(OUTSIDE, state.x, state.y, JSON.stringify({ t: "play", ...ev } satisfies ServerJsonMsg), state.sock);
+    return true;
+  }
+
+  /** A resident into the barrow, or (`id` 0) everybody out of it. */
+  private load(state: PlayerState, id: number, now: number): void {
+    const { carried, npcs } = this.npcSystem;
+    if (id === 0) {
+      for (const [n, by] of [...carried]) if (by === state.id) this.unload(n, now);
+      return;
+    }
+    const npc = npcs.get(id);
+    let n = 0;
+    for (const by of carried.values()) if (by === state.id) n++;
+    if (!npc || state.ride !== Ride.Barrow || n >= LOAD_MAX || Math.hypot(npc.x - state.x, npc.y - state.y) > 3.5) return;
+    if (this.npcSystem.pickUp(id, state.id, this.grid)) this.tellHitch(npc, 1, state.id);
+  }
+
+  private unload(id: number, now: number): void {
+    this.npcSystem.putDown(id, this.grid, now);
+    this.tellHitch(this.npcSystem.npcs.get(id)!, 0, 0);
+  }
+
+  private tellHitch(npc: { id: number; skinIdx: number; x: number; y: number }, a: number, to: number): void {
+    this.queueAoiEvent(OUTSIDE, npc.x, npc.y, JSON.stringify({ t: "play", k: "hitch", id: npc.id, skin: npc.skinIdx, x: Math.round(npc.x * 10) / 10, y: Math.round(npc.y * 10) / 10, a, to } satisfies ServerJsonMsg));
+  }
+
+  private carriedToldAt = 0;
+
+  private carryResidents(now: number): void {
+    const { carried, npcs } = this.npcSystem;
+    if (carried.size === 0) return;
+    const tell = now - this.carriedToldAt > 4000;
+    if (tell) this.carriedToldAt = now;
+    for (const [id, by] of [...carried]) {
+      const state = this.stateAt(by);
+      if (!state || state.spectating || state.roomId !== OUTSIDE || state.ride !== Ride.Barrow) {
+        this.unload(id, now);
+        continue;
+      }
+      this.npcSystem.carryTo(id, state.x, state.y, state.dir, now);
+      if (tell) this.tellHitch(npcs.get(id)!, 2, by);
+    }
+  }
+
   private victimAt(id: number, roomId: string): { x: number; y: number } | null {
     const indoor = this.indoorNpcs.npcs.get(id);
     if (indoor) return indoor.absent || indoor.roomId !== roomId ? null : indoor;
@@ -2129,6 +2223,8 @@ export class TownRoomEngine {
 
     const serverMs = now - this.startTime;
     this.updatePresence(now);
+    this.carryResidents(now);
+    this.commuters.tick(campusDay(serverMs / 1000), campusMinute(serverMs / 1000), now, this.grid);
     this.npcSystem.tick(dt, now, this.grid, this.onNpcPeerChat, serverMs);
     if (this.traps.size > 0) this.springTraps(now);
     this.lastTickAt = now;

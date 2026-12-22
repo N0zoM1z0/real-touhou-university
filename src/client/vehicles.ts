@@ -1,408 +1,230 @@
 /**
- * Procedural 16-bit pixel-art Touhou vehicle renderer (zero external assets, cached offscreen sprites).
- * Renders three distinct, richly shaded 4-directional Gensokyo rides matched to 32x32 chibi scale:
- *  - Vehicle 1: Marisa's Magic Broom (polished cedar broomstick, golden straw bristles, scarlet bow,
- *               trailing twinkling gold starlight dust)
- *  - Vehicle 2: Kappa Steam Scooter (Nitori's teal-and-brass steam-powered scooter, spoked wheels,
- *               copper boiler pipe, glowing headlamp cone, and drifting white steam puffs)
- *  - Vehicle 3: Hakurei Yin-Yang Hover-Orb (floating golden-trimmed crimson & pearl Yin-Yang
- *               spell-card disc with orbiting danmaku pearls and radiant aura trail)
+ * Rides under (and over) their riders. The sheets come from `scripts/draw_rides.py`: 64 x 56 cells, two frames behind
+ * the rider and two in front, facing right, down and up.
  */
-import { Dir, VehicleKind } from "../shared/protocol";
+import { Dir, type VehicleKind } from "../shared/protocol";
+import { Ride, rideSpec } from "../shared/rides";
+import { charmOf, paintOf } from "../shared/kit";
+import type { SpriteRef } from "./sprites";
 
-const SPRITE_W = 44;
-const SPRITE_H = 36;
-const ANCHOR_X = 22;
-const ANCHOR_Y = 20;
+export const RIDE_W = 64;
+export const RIDE_H = 56;
+/** Middle of a cell above the ground. */
+export const RIDE_MID = 14;
+/** The rider's centre in a cell. */
+export const RIDE_CX = 32;
+export const RIDE_CY = 30;
 
-type Layer = "back" | "front";
-
-function px(g: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, color: string): void {
-  g.fillStyle = color;
-  g.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+export interface RideLook {
+  /** How far off the ground the rider sits, in pixels. */
+  lift: number;
+  /** Seat, forward of the middle when seen from the side. */
+  seat: number;
+  /** Rows of the rider hidden behind the ride. */
+  crop: number;
+  /** Bobs in the air rather than rolling. */
+  hover: boolean;
+  /** Half the width of the shadow. */
+  shadow: number;
+  /** A second seat this far behind, in tiles; without one the passenger is towed. */
+  pillion?: number;
+  /** The first three passengers sit in front, in the tray. */
+  tray?: boolean;
+  /** On their own two feet: pushing rather than riding. */
+  walks?: boolean;
 }
 
-function drawWheel(
-  g: CanvasRenderingContext2D,
-  cx: number,
-  cy: number,
-  brassRim: boolean,
-  spin: number
-): void {
-  px(g, cx - 2, cy - 4, 5, 9, "#18181b");
-  px(g, cx - 4, cy - 2, 9, 5, "#18181b");
-  px(g, cx - 3, cy - 3, 7, 7, "#18181b");
-  px(g, cx - 2, cy - 3, 5, 7, "#27272a");
-  px(g, cx - 3, cy - 2, 7, 5, "#27272a");
-  const rimCol = brassRim ? "#fcd34d" : "#94a3b8";
-  px(g, cx - 1, cy - 2, 3, 5, rimCol);
-  px(g, cx - 2, cy - 1, 5, 3, rimCol);
-  px(g, cx - 1, cy - 1, 3, 3, brassRim ? "#b45309" : "#475569");
-  if (spin === 0) {
-    px(g, cx, cy - 2, 1, 5, "#fef9c3");
-    px(g, cx - 2, cy, 5, 1, "#fde68a");
-  } else {
-    px(g, cx - 1, cy - 1, 1, 1, "#fef9c3");
-    px(g, cx + 1, cy + 1, 1, 1, "#fef9c3");
-    px(g, cx + 1, cy - 1, 1, 1, "#fde68a");
-    px(g, cx - 1, cy + 1, 1, 1, "#fde68a");
-  }
-  px(g, cx, cy, 1, 1, "#451a03");
+const PLAIN: RideLook = { lift: 0, seat: 0, crop: 0, hover: false, shadow: 9 };
+const LOOKS: ReadonlyArray<RideLook> = [
+  PLAIN,
+  { lift: 4, seat: 0, crop: 3, hover: true, shadow: 17, pillion: 0.5 },
+  { lift: 5, seat: -2, crop: 3, hover: false, shadow: 17, pillion: 0.42 },
+  { lift: 8, seat: 0, crop: 0, hover: false, shadow: 11 },
+  { lift: 5, seat: 0, crop: 5, hover: true, shadow: 17, pillion: 0.4 },
+  { lift: 7, seat: -3, crop: 3, hover: false, shadow: 18, pillion: 0.4 },
+  { lift: 0, seat: 0, crop: 0, hover: false, shadow: 12, walks: true, tray: true },
+  { lift: 4, seat: -2, crop: 8, hover: false, shadow: 14 },
+  { lift: 7, seat: 0, crop: 0, hover: true, shadow: 16, pillion: 0.4 },
+  { lift: 5, seat: -4, crop: 3, hover: false, shadow: 19, pillion: 0.42 },
+  { lift: 3, seat: -4, crop: 6, hover: true, shadow: 1 },
+  { lift: 0, seat: 0, crop: 0, hover: true, shadow: 1 },
+  { lift: 38, seat: 0, crop: 0, hover: false, shadow: 1 },
+];
+
+/** What a UFO can turn out to be. The sheets are `ufo0` onwards. */
+const UFOS: ReadonlyArray<RideLook> = [
+  { lift: 5, seat: 0, crop: 5, hover: true, shadow: 17, pillion: 0.4 },
+  { lift: 7, seat: 0, crop: 8, hover: true, shadow: 13 },
+  { lift: 4, seat: -3, crop: 9, hover: true, shadow: 17 },
+  { lift: 6, seat: 0, crop: 5, hover: true, shadow: 17, pillion: 0.4 },
+  { lift: 3, seat: 0, crop: 10, hover: true, shadow: 15 },
+  { lift: 2, seat: 0, crop: 0, hover: true, shadow: 15 },
+];
+/** Drawn numbers from here on are UFOs. */
+const UFO_BASE = 32;
+const EYES = Math.floor(Math.random() * 1e6);
+
+/** The ride as this pair of eyes sees it. It never stays what it was for long. */
+export function seen(ride: VehicleKind, rider: number, now: number, kit = mine): VehicleKind {
+  // The kit rides along above the low byte. Nobody could agree what colour the UFO was, so it has none
+  if (ride !== Ride.Ufo) return (ride > 0 && ride <= Ride.Motorcycle ? ride | ((kit & 63) << 8) : ride) as VehicleKind;
+  const h = Math.imul(EYES + rider * 7919 + Math.floor(now / 38_000) * 104_729, 0x9e3779b1) >>> 16;
+  return (UFO_BASE + (h % UFOS.length)) as VehicleKind;
 }
 
-function drawOutlinedPill(
-  g: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  w: number,
-  h: number,
-  fill: string,
-  outline = "#2a1810"
-): void {
-  px(g, x + 1, y, w - 2, h, outline);
-  px(g, x, y + 1, w, h - 2, outline);
-  px(g, x + 1, y + 1, w - 2, h - 2, fill);
+let mine = 0;
+/** Our own, which the drawing code has no entity to ask about. */
+export function setMyKit(kit: number): void {
+  mine = kit;
 }
 
-/** Draw right-facing Marisa's Magic Broom onto a 44x36 canvas (left is horizontally mirrored). */
-function paintBroomSide(g: CanvasRenderingContext2D, layer: Layer, spin: number): void {
-  const cx = ANCHOR_X;
-  const cy = ANCHOR_Y + 4;
+const ABOARD: RideLook = { lift: -4, seat: 0, crop: 13, hover: false, shadow: 1 };
+const CUSHION: RideLook = { lift: 3, seat: 0, crop: 4, hover: true, shadow: 11 };
+const BEHIND: RideLook = { lift: 5, seat: 0, crop: 5, hover: false, shadow: 1 };
 
-  if (layer === "back") {
-    // Sweeping golden straw tail bristles (left / rear)
-    drawOutlinedPill(g, cx - 18, cy - 3, 12, 9, "#eab308", "#3f2612");
-    px(g, cx - 17, cy - 2, 9, 2, "#fde047");
-    px(g, cx - 16, cy + 1, 9, 2, "#ca8a04");
-    px(g, cx - 18, cy + 3, 8, 1, "#a16207");
-    // Bristle notches at very tail tip
-    px(g, cx - 19, cy - 1, 2, 1, "#fde047");
-    px(g, cx - 19, cy + 2, 2, 1, "#eab308");
-    // Scarlet ribbon & gold binding band around bristles
-    px(g, cx - 8, cy - 3, 3, 9, "#2a1810");
-    px(g, cx - 7, cy - 2, 2, 7, "#dc2626");
-    px(g, cx - 7, cy, 2, 2, "#facc15");
-    // Hanging red ribbon tails
-    px(g, cx - 9, cy + 5, 2, 3, "#dc2626");
-    px(g, cx - 6, cy + 5, 2, 2, "#b91c1c");
-
-    // Long polished cedar broom handle stretching right
-    px(g, cx - 6, cy - 1, 22, 4, "#2a1810");
-    px(g, cx - 5, cy, 20, 2, "#b45309");
-    px(g, cx - 5, cy, 20, 1, "#d97706");
-    // Tiny golden star charm at front tip
-    px(g, cx + 15, cy - 2, 3, 5, "#2a1810");
-    px(g, cx + 16, cy - 1, 2, 3, "#fde047");
-    px(g, cx + 17, cy, 2, 1, "#fef9c3");
-    if (spin === 0) {
-      px(g, cx - 20, cy - 4, 2, 2, "#fef08a");
-    } else {
-      px(g, cx - 19, cy + 6, 2, 2, "#fde047");
-    }
-  } else {
-    // Subtle front shine over rider's knee on broomstick
-    px(g, cx - 1, cy, 6, 2, "#d97706");
-    px(g, cx, cy, 4, 1, "#f59e0b");
-  }
+export function rideLook(drawn: number): RideLook {
+  const ride = drawn & 255;
+  return LOOKS[ride] ?? UFOS[ride - UFO_BASE] ?? (ride === Ride.Aboard ? ABOARD : ride === Ride.Tow ? CUSHION : ride === Ride.Pillion ? BEHIND : PLAIN);
 }
 
-/** Draw right-facing Kappa Steam Scooter onto a 44x36 canvas (left is horizontally mirrored). */
-function paintKappaScooterSide(g: CanvasRenderingContext2D, layer: Layer, spin: number): void {
-  const cx = ANCHOR_X;
-  const cy = ANCHOR_Y;
-  const wheelY = cy + 8;
-  const rearX = cx - 9;
-  const frontX = cx + 9;
-
-  if (layer === "back") {
-    drawWheel(g, rearX, wheelY, true, spin);
-    drawWheel(g, frontX, wheelY, true, spin);
-
-    // Copper exhaust pipe & brass boiler valve
-    px(g, rearX - 7, wheelY - 3, 7, 3, "#2a1810");
-    px(g, rearX - 6, wheelY - 2, 5, 1, "#f59e0b");
-    px(g, rearX - 7, wheelY - 6, 3, 4, "#b45309");
-
-    // Teal Kappa chassis body & brass trim
-    drawOutlinedPill(g, rearX - 4, cy - 1, 13, 8, "#0d9488", "#134e4a");
-    px(g, rearX - 2, cy, 9, 2, "#2dd4bf");
-    px(g, rearX - 2, cy + 3, 9, 2, "#fcd34d"); // brass stripe
-    // Floorboard
-    px(g, rearX + 4, wheelY - 2, 10, 3, "#134e4a");
-    px(g, rearX + 5, wheelY - 1, 8, 1, "#5eead4");
-
-    // Leather seat
-    drawOutlinedPill(g, cx - 9, cy - 4, 10, 4, "#92400e", "#2a1810");
-    px(g, cx - 8, cy - 3, 7, 1, "#d97706");
-
-    // Front teal leg-shield + brass kappa emblem
-    for (let i = 0; i < 11; i++) {
-      const fx = frontX - 2 + Math.floor(i * 0.25);
-      const fy = cy - 5 + i;
-      px(g, fx - 1, fy, 5, 1, "#134e4a");
-      px(g, fx, fy, 3, 1, i < 5 ? "#14b8a6" : "#0f766e");
-    }
-    px(g, frontX + 1, cy - 1, 2, 2, "#fde047");
-
-    // Brass headlamp + handlebars
-    drawOutlinedPill(g, frontX - 3, cy - 8, 6, 4, "#0d9488", "#134e4a");
-    px(g, frontX + 2, cy - 7, 2, 3, "#fef08a");
-    px(g, frontX - 5, cy - 7, 3, 2, "#2a1810");
-  } else {
-    px(g, cx - 4, wheelY - 2, 7, 3, "#134e4a");
-    px(g, cx - 3, wheelY - 1, 5, 1, "#f59e0b");
-  }
+/** Empty when there is nothing to draw but the rider. */
+export function rideSheet(drawn: number): string {
+  const ride = drawn & 255;
+  if (ride >= UFO_BASE) return `rides/ufo${ride - UFO_BASE}.png`;
+  if (ride === Ride.Ski) return "rides/ski.png";
+  const { key } = rideSpec(ride);
+  return key && `rides/${key}.png`;
 }
 
-/** Floating Hakurei Yin-Yang Spell-Card Hover-Disc (Vehicle 3) drawn in back/front layers. */
-function paintYinYangOrb(g: CanvasRenderingContext2D, layer: Layer, spin: number): void {
-  const cx = ANCHOR_X;
-  const cy = ANCHOR_Y + 6;
-  if (layer === "back") {
-    // Glowing golden rimmed hover-disc beneath feet
-    drawOutlinedPill(g, cx - 15, cy - 3, 30, 10, "#facc15", "#581c87");
-    drawOutlinedPill(g, cx - 13, cy - 2, 26, 8, "#fff8eb", "#7c2d12");
-    // Crimson half of Yin-Yang
-    px(g, cx, cy - 1, 12, 6, "#dc2626");
-    px(g, cx - 3, cy - 1, 4, 3, "#dc2626");
-    px(g, cx + 1, cy + 2, 3, 3, "#fff8eb");
-    // Yin-Yang eyes
-    px(g, cx + 5, cy, 2, 2, "#fff8eb");
-    px(g, cx - 7, cy + 2, 2, 2, "#dc2626");
-    // Twin floating spell-card talismans / orbiting pearls
-    const off = spin === 0 ? 0 : 2;
-    px(g, cx - 19, cy - 2 + off, 3, 3, "#f472b6");
-    px(g, cx + 16, cy - off, 3, 3, "#38bdf8");
-  } else {
-    // Front golden highlight rim over rider's boots
-    px(g, cx - 11, cy + 4, 22, 2, "#fde047");
-    px(g, cx - 7, cy + 5, 14, 1, "#fef9c3");
+/** The sheet, with whatever Nitori has done to it. */
+export function rideArt(get: (path: string) => SpriteRef | null, drawn: number): SpriteRef | null {
+  const path = rideSheet(drawn);
+  const ref = path ? get(path) : null;
+  if (!ref || drawn < 256) return ref;
+  let art = done.get(drawn);
+  if (!art) {
+    if (done.size >= 48) done.delete(done.keys().next().value!);
+    done.set(drawn, (art = workshop(ref, drawn & 255, paintOf(drawn >> 8), charmOf(drawn >> 8))));
   }
+  return art;
 }
 
-/** Front-facing (Dir.Down) Magic Broom & Kappa Steam Scooter. */
-function paintFront(g: CanvasRenderingContext2D, vehicle: VehicleKind, layer: Layer, spin: number): void {
-  const cx = ANCHOR_X;
-  const cy = ANCHOR_Y;
-  if (vehicle === 1) {
-    if (layer === "back") {
-      // Straw bristles fanning behind rider
-      drawOutlinedPill(g, cx - 5, cy + 2, 10, 6, "#eab308", "#3f2612");
-      px(g, cx - 3, cy + 3, 6, 2, "#fde047");
-    } else {
-      // Broom tip pointing forward with golden star
-      px(g, cx - 2, cy + 3, 4, 7, "#2a1810");
-      px(g, cx - 1, cy + 4, 2, 5, "#d97706");
-      px(g, cx - 1, cy + 8, 2, 2, "#fde047");
-      if (spin === 0) px(g, cx + 4, cy + 6, 2, 2, "#fef08a");
+const done = new Map<number, SpriteRef>();
+
+/** Which of its colours is the coat: a hue, and how far either side of it. */
+const COATS: ReadonlyArray<readonly [hue: number, spread: number] | null> = [null, [42, 9], [178, 12], [355, 12], null, [29, 9], [32, 7], [205, 13], [346, 16], [272, 8]];
+/** Hue, saturation, and lightness as `a + b * l`. */
+const COLOURS: ReadonlyArray<readonly [h: number, s: number, a: number, b: number]> = [
+  [0, 0, 0, 1], [355, 0.68, 0, 0.95], [42, 0.86, 0.05, 1], [112, 0.42, 0, 0.88], [174, 0.66, 0, 0.92], [210, 0.66, 0.05, 0.95], [272, 0.5, 0.04, 0.92], [262, 0.16, 0.03, 0.5],
+];
+/** Where a charm hangs from, facing right, down and up. */
+const HOOKS: ReadonlyArray<ReadonlyArray<readonly [x: number, y: number]>> = [
+  [], [[50, 39], [38, 42], [38, 36]], [[47, 31], [40, 30], [40, 34]], [[40, 40], [40, 40], [40, 40]], [], [[50, 35], [40, 38], [40, 36]], [[50, 35], [42, 34], [42, 34]], [[24, 36], [23, 36], [23, 36]], [[44, 44], [44, 44], [44, 44]], [[43, 29], [42, 31], [41, 38]],
+];
+
+/** Paint it, then hang the charm on, one cell at a time. */
+function workshop(ref: SpriteRef, ride: number, paint: number, charm: number): SpriteRef {
+  const c = document.createElement("canvas");
+  c.width = RIDE_W * 4;
+  c.height = RIDE_H * 3;
+  const g = c.getContext("2d", { willReadFrequently: true })!;
+  g.drawImage(ref.img, ref.sx, ref.sy, c.width, c.height, 0, 0, c.width, c.height);
+  const coat = COATS[ride];
+  if (paint > 0 && coat) {
+    const px = g.getImageData(0, 0, c.width, c.height);
+    const d = px.data;
+    const [h, s, a, b] = COLOURS[paint]!;
+    for (let i = 0; i < d.length; i += 4) {
+      if (d[i + 3]! < 128) continue;
+      const hi = Math.max(d[i]!, d[i + 1]!, d[i + 2]!);
+      const lo = Math.min(d[i]!, d[i + 1]!, d[i + 2]!);
+      const l = (hi + lo) / 510;
+      // Not the outline, and nothing grey
+      if (l < 0.17 || hi - lo < 26) continue;
+      const off = Math.abs(((hueOf(d[i]!, d[i + 1]!, d[i + 2]!, hi, hi - lo) - coat[0] + 540) % 360) - 180);
+      if (off > coat[1]) continue;
+      const nl = Math.min(0.94, a + b * l);
+      const k = s * Math.min(nl, 1 - nl);
+      const ch = (n: number) => {
+        const t = (n + h / 30) % 12;
+        return Math.round(255 * (nl - k * Math.max(-1, Math.min(t - 3, 9 - t, 1))));
+      };
+      d[i] = ch(0);
+      d[i + 1] = ch(8);
+      d[i + 2] = ch(4);
     }
-    return;
+    g.putImageData(px, 0, 0);
   }
-
-  if (layer === "back") {
-    px(g, cx - 2, cy + 5, 4, 8, "#18181b");
-    px(g, cx - 1, cy + 6, 2, 6, spin === 0 ? "#3f3f46" : "#52525b");
-    px(g, cx - 8, cy - 7, 16, 2, "#134e4a");
-    px(g, cx - 7, cy - 7, 14, 1, "#fcd34d");
-  } else {
-    drawOutlinedPill(g, cx - 6, cy - 1, 12, 9, "#0d9488", "#134e4a");
-    px(g, cx - 4, cy, 8, 2, "#2dd4bf");
-    px(g, cx - 1, cy + 1, 2, 6, "#fde047");
-    drawOutlinedPill(g, cx - 3, cy - 7, 6, 4, "#b45309", "#2a1810");
-    px(g, cx - 2, cy - 6, 4, 2, "#fef08a");
-  }
-}
-
-/** Rear-facing (Dir.Up) Magic Broom & Kappa Steam Scooter. */
-function paintBack(g: CanvasRenderingContext2D, vehicle: VehicleKind, layer: Layer, spin: number): void {
-  const cx = ANCHOR_X;
-  const cy = ANCHOR_Y;
-  if (vehicle === 1) {
-    if (layer === "front") {
-      // Prominent straw bristles & scarlet ribbon facing camera!
-      drawOutlinedPill(g, cx - 6, cy + 3, 12, 7, "#eab308", "#3f2612");
-      px(g, cx - 4, cy + 4, 8, 2, "#fde047");
-      px(g, cx - 3, cy + 2, 6, 2, "#dc2626");
-      px(g, cx - 1, cy + 2, 2, 2, "#facc15");
-      if (spin === 0) px(g, cx - 7, cy + 8, 2, 2, "#fef08a");
-    } else {
-      px(g, cx - 2, cy + 1, 4, 5, "#b45309");
-    }
-    return;
-  }
-
-  if (layer === "back") {
-    px(g, cx - 8, cy - 6, 16, 2, "#134e4a");
-    px(g, cx - 7, cy - 6, 14, 1, "#fcd34d");
-  } else {
-    px(g, cx - 2, cy + 6, 4, 7, "#18181b");
-    px(g, cx - 1, cy + 7, 2, 5, spin === 0 ? "#3f3f46" : "#52525b");
-    drawOutlinedPill(g, cx - 6, cy, 12, 8, "#0d9488", "#134e4a");
-    px(g, cx - 4, cy + 1, 8, 2, "#2dd4bf");
-    px(g, cx - 2, cy + 4, 4, 2, "#ef4444"); // ruby tail lamp
-    px(g, cx + 4, cy + 6, 3, 2, "#f59e0b"); // copper exhaust
-  }
-}
-
-const HEADLIGHT_POLY: Record<Dir, ReadonlyArray<readonly [number, number]>> = {
-  [Dir.Right]: [[11, -5], [30, -11], [30, 5]],
-  [Dir.Left]: [[-11, -5], [-30, -11], [-30, 5]],
-  [Dir.Down]: [[-3, 1], [3, 1], [11, 22], [-11, 22]],
-  [Dir.Up]: [[-3, -8], [3, -8], [9, -22], [-9, -22]],
-};
-
-export class VehicleRenderer {
-  private cache = new Map<string, HTMLCanvasElement>();
-  private headlightCones = new Map<Dir, { canvas: HTMLCanvasElement; ox: number; oy: number }>();
-
-  private getHeadlightCone(dir: Dir): { canvas: HTMLCanvasElement; ox: number; oy: number } | null {
-    const cached = this.headlightCones.get(dir);
-    if (cached) return cached;
-    if (typeof document === "undefined") return null;
-    const pts = HEADLIGHT_POLY[dir];
-    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
-    for (const [x, y] of pts) {
-      if (x < minX) minX = x;
-      if (y < minY) minY = y;
-      if (x > maxX) maxX = x;
-      if (y > maxY) maxY = y;
-    }
-    const ox = Math.floor(minX);
-    const oy = Math.floor(minY);
-    const c = document.createElement("canvas");
-    c.width = Math.ceil(maxX) - ox + 1;
-    c.height = Math.ceil(maxY) - oy + 1;
-    const g = c.getContext("2d");
-    if (g) {
-      g.fillStyle = "rgba(254, 240, 138, 0.20)";
-      g.beginPath();
-      g.moveTo(pts[0][0] - ox, pts[0][1] - oy);
-      for (let i = 1; i < pts.length; i++) g.lineTo(pts[i][0] - ox, pts[i][1] - oy);
-      g.closePath();
-      g.fill();
-    }
-    const entry = { canvas: c, ox, oy };
-    this.headlightCones.set(dir, entry);
-    return entry;
-  }
-
-  private getSprite(vehicle: VehicleKind, dir: Dir, layer: Layer, spin: number): HTMLCanvasElement | null {
-    if (typeof document === "undefined" || vehicle === 0) return null;
-    const key = `${vehicle}:${dir}:${layer}:${spin}`;
-    const existing = this.cache.get(key);
-    if (existing) return existing;
-
-    const c = document.createElement("canvas");
-    c.width = SPRITE_W;
-    c.height = SPRITE_H;
-    const g = c.getContext("2d");
-    if (!g) return null;
-    g.imageSmoothingEnabled = false;
-
-    if (vehicle === 3) {
-      paintYinYangOrb(g, layer, spin);
-    } else if (dir === Dir.Right) {
-      if (vehicle === 1) paintBroomSide(g, layer, spin);
-      else paintKappaScooterSide(g, layer, spin);
-    } else if (dir === Dir.Left) {
-      g.translate(SPRITE_W, 0);
-      g.scale(-1, 1);
-      if (vehicle === 1) paintBroomSide(g, layer, spin);
-      else paintKappaScooterSide(g, layer, spin);
-    } else if (dir === Dir.Down) {
-      paintFront(g, vehicle, layer, spin);
-    } else {
-      paintBack(g, vehicle, layer, spin);
-    }
-
-    this.cache.set(key, c);
-    return c;
-  }
-
-  drawBack(
-    ctx: CanvasRenderingContext2D,
-    cx: number,
-    cy: number,
-    dir: Dir,
-    vehicle: VehicleKind,
-    moving: boolean,
-    phase: number
-  ): void {
-    if (vehicle === 0) return;
-
-    if (vehicle === 3) {
-      // Soft crimson-gold radiant floating halo under the Yin-Yang Hover-Orb
-      const grad = ctx.createRadialGradient(cx, cy + 7, 3, cx, cy + 7, 22);
-      grad.addColorStop(0, "rgba(250, 204, 21, 0.34)");
-      grad.addColorStop(0.6, "rgba(244, 63, 94, 0.16)");
-      grad.addColorStop(1, "rgba(192, 132, 252, 0)");
-      ctx.fillStyle = grad;
-      ctx.fillRect(cx - 22, cy - 15, 44, 44);
-    } else if (vehicle === 2) {
-      const cone = this.getHeadlightCone(dir);
-      if (cone) ctx.drawImage(cone.canvas, cx + cone.ox, cy + cone.oy);
-    }
-
-    if (moving) {
-      const p1 = phase;
-      const p2 = (phase + 0.5) % 1;
-      if (vehicle === 3) {
-        // Orbiting rainbow/sakura danmaku trail behind the Yin-Yang Hover-Orb!
-        for (const p of [p1, p2]) {
-          const dist = 10 + p * 16;
-          const ox = dir === Dir.Right ? -dist : dir === Dir.Left ? dist : Math.sin(p * Math.PI * 2) * 8;
-          const oy = dir === Dir.Down ? -dist * 0.6 : dir === Dir.Up ? dist * 0.5 : 5 + Math.cos(p * Math.PI * 2) * 4;
-          ctx.fillStyle = p < 0.5 ? "rgba(244, 114, 182, 0.85)" : "rgba(192, 132, 252, 0.8)";
-          ctx.fillRect(Math.round(cx + ox) - 1, Math.round(cy + oy) - 1, 3, 3);
-          ctx.fillStyle = "rgba(254, 240, 138, 0.9)";
-          ctx.fillRect(Math.round(cx + ox), Math.round(cy + oy), 1, 1);
-        }
-      } else if (vehicle === 1) {
-        // Marisa's twinkling gold starlight dust behind Magic Broom!
-        for (const p of [p1, p2]) {
-          const dist = 12 + p * 14;
-          const ox = dir === Dir.Right ? -dist : dir === Dir.Left ? dist : (p - 0.5) * 6;
-          const oy = dir === Dir.Down ? -dist * 0.6 : dir === Dir.Up ? dist * 0.5 : 4 - p * 4;
-          const sz = p < 0.5 ? 3 : 2;
-          ctx.fillStyle = p < 0.5 ? "rgba(254, 240, 138, 0.85)" : "rgba(250, 204, 21, 0.55)";
-          ctx.fillRect(Math.round(cx + ox), Math.round(cy + oy), sz, sz);
-        }
-      } else {
-        // Kappa Steam Scooter white steam puffs!
-        for (const p of [p1, p2]) {
-          const dist = 13 + p * 12;
-          const ox = dir === Dir.Right ? -dist : dir === Dir.Left ? dist : 4;
-          const oy = dir === Dir.Down ? -dist * 0.6 : dir === Dir.Up ? dist * 0.5 : 5 - p * 4;
-          const r = 1.6 + p * 2.2;
-          ctx.fillStyle = `rgba(226, 232, 240, ${(1 - p) * 0.45})`;
-          ctx.beginPath();
-          ctx.arc(cx + ox, cy + oy, r, 0, Math.PI * 2);
-          ctx.fill();
-        }
+  const hooks = HOOKS[ride];
+  if (charm > 0 && hooks) {
+    for (let row = 0; row < 3; row++) {
+      for (let f = 0; f < 2; f++) {
+        const at = hooks[row];
+        if (at) hang(g, charm, (2 + f) * RIDE_W + at[0], row * RIDE_H + at[1], f);
       }
     }
-
-    const spin = moving && phase >= 0.5 ? 1 : 0;
-    const spr = this.getSprite(vehicle, dir, "back", spin);
-    if (spr) {
-      ctx.drawImage(spr, cx - ANCHOR_X, cy - ANCHOR_Y);
-    }
   }
+  return { img: c, sx: 0, sy: 0, w: c.width, h: c.height };
+}
 
-  drawFront(
-    ctx: CanvasRenderingContext2D,
-    cx: number,
-    cy: number,
-    dir: Dir,
-    vehicle: VehicleKind,
-    moving: boolean,
-    phase: number
-  ): void {
-    if (vehicle === 0) return;
-    const spin = moving && phase >= 0.5 ? 1 : 0;
-    const spr = this.getSprite(vehicle, dir, "front", spin);
-    if (spr) {
-      ctx.drawImage(spr, cx - ANCHOR_X, cy - ANCHOR_Y);
+function hueOf(r: number, g: number, b: number, hi: number, d: number): number {
+  return ((hi === r ? (g - b) / d + 6 : hi === g ? (b - r) / d + 2 : (r - g) / d + 4) * 60) % 360;
+}
+
+/** Rows of a charm: colour by letter, a dot for nothing. */
+const CHARM_ART: ReadonlyArray<ReadonlyArray<string>> = [
+  [],
+  ["..ww..", ".www..", "..www.", ".www..", "..www.", "..ww.."],
+  ["..ll..", ".lggg.", ".ggdg.", ".gggg.", ".gdgg.", "..gg.."],
+  ["..w...", ".wcw..", "wccbw.", ".cbc..", "..b..."],
+  [".ppp..", ".ppp..", ".www..", ".www..", ".lll..", ".lll..", "..o..."],
+  ["..y...", ".yyy..", ".yyo..", "yyyyo.", "..r..."],
+  ["..k...", ".kkk..", ".www..", "kkkkkk"],
+];
+const INKS: Readonly<Record<string, string>> = { w: "#faf6f0", l: "#a8d878", g: "#5aa048", d: "#3c7838", c: "#c8f0ff", b: "#78beff", p: "#f9a8d4", o: "#b27a24", y: "#f2c24a", r: "#d63c4a", k: "#342c48" };
+
+/** The charm on its string. It swings a pixel. */
+export function hang(g: CanvasRenderingContext2D, charm: number, x: number, y: number, frame: number): void {
+  const art = CHARM_ART[charm] ?? [];
+  g.fillStyle = "#1e1228";
+  g.fillRect(x, y, 1, 3);
+  const left = x - 3 + frame;
+  const top = y + 3;
+  for (const pass of [0, 1]) {
+    art.forEach((line, j) => {
+      for (let i = 0; i < line.length; i++) {
+        const ink = INKS[line[i]!];
+        if (!ink) continue;
+        if (pass) {
+          g.fillStyle = ink;
+          g.fillRect(left + i, top + j, 1, 1);
+        } else g.fillRect(left + i - 1, top + j - 1, 3, 3);
+      }
+    });
+  }
+}
+
+/** One cell of a sheet. */
+export function rideCell(ref: SpriteRef, dir: Dir, frame: number, front: boolean): SpriteRef {
+  const row = dir === Dir.Down ? 1 : dir === Dir.Up ? 2 : 0;
+  return { img: ref.img, sx: ref.sx + ((front ? 2 : 0) + frame) * RIDE_W, sy: ref.sy + row * RIDE_H, w: RIDE_W, h: RIDE_H };
+}
+
+export class VehicleRenderer {
+  constructor(private readonly get: (path: string) => SpriteRef | null) {}
+
+  draw(ctx: CanvasRenderingContext2D, cx: number, cy: number, dir: Dir, ride: VehicleKind, frame: number, front: boolean): void {
+    const ref = rideArt(this.get, ride);
+    if (!ref) return;
+    const row = dir === Dir.Down ? 1 : dir === Dir.Up ? 2 : 0;
+    const sx = ref.sx + ((front ? 2 : 0) + frame) * RIDE_W;
+    const sy = ref.sy + row * RIDE_H;
+    if (dir !== Dir.Left) {
+      ctx.drawImage(ref.img, sx, sy, RIDE_W, RIDE_H, cx - RIDE_CX, cy - RIDE_CY, RIDE_W, RIDE_H);
+      return;
     }
+    ctx.scale(-1, 1);
+    ctx.drawImage(ref.img, sx, sy, RIDE_W, RIDE_H, -cx - RIDE_CX, cy - RIDE_CY, RIDE_W, RIDE_H);
+    ctx.scale(-1, 1);
   }
 }

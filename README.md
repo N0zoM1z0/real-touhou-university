@@ -40,7 +40,22 @@ Every interior features hand-crafted 16-bit Touhou pixel-art packs (`src/client/
   - Four synchronized aerial lines covering all six districts with swaying brass-and-cedar cabins, live minimap tracking, multi-line interchange transfer menus, and **autonomous Touhou NPC sky riders** gliding overhead.
 - **Aimable Kappa Human-Catapult** *(3 launch pads)*: 360° mouse/WASD aiming, glowing parabolic trajectory preview with green/red landing reticle, spring-recoil launch, spinning high-altitude flight, and shockwave landing.
 - **Free-Roaming Misty Lake Lotus Rowboat** *(4 lakeside piers)*: WASD/click steering across Misty Lake and Genbu Stream — glides smoothly underneath all 4 bridges, with animated oars, V-wake foam, `SPACE` oar dash, and **`F` (or Boat HUD button) to fish directly from the boat**.
-- **4 Personal Ride Modes (`B` key):** Foot → Marisa's Magic Broom (+65%) → Kappa Steam Scooter (+80%) → Hakurei Yin-Yang Hover-Orb (+95%).
+- **Rides that ride differently (`B` to change, `Space` for the trick):**
+  - **Magic broom:** drifts through corners. Hold `Space` and let go to dash, over water too, as long as you do not stop.
+  - **Kappa scooter:** grips the road and leaves rubber on it. Hold `Space` for steam and let go in the green for a jet; hold it too long and it is soot and an apology.
+  - **Yin-yang orb:** bounces off everything, residents included, and each bounce is faster until it tilts.
+  - **Unidentified ride:** a saucer, a kettle, a bathtub, a carp, a cardboard box or the moon. Everybody sees something else, the rider included. `Space` blinks, round corners, without slowing.
+  - **Genjii:** hopeless on land, where `Space` gets you a story about the old days. The fastest thing on campus in water.
+  - **Orin's barrow:** `E` collects a resident who is not busy, up to six, and they are asleep before the first corner. Friends climb in by themselves.
+  - **Tea bowl:** only for the thumb-sized, so ask the Miracle Mallet first. A needle for an oar, slow on land, quick on water, and over when the spell is.
+  - **Unzan:** sit in the palm of his hand. Hold `Space` and he punches you onward, gently.
+  - **Byakuren's motorcycle:** the fastest thing on the road. No brakes to speak of, and a sermon trailing out behind.
+- **Campus circuit:** cross the line by the sign south of Misty Lake on any ride and the clock starts. Through the four gates, either way about, short cuts over water allowed. Each ride keeps its best time and a ghost of it, and Aya photographs the finish.
+- **Trains:** press `E` beside a friend on a ride to get on behind them. The next one hooks a cushion on behind you, and so on. `Space` cheers, `R` lets go.
+- **The abandoned train:** every few minutes it comes out of a gap on the south road, waits a while and runs straight across half the campus into another. Anybody can climb on the roof.
+- **Water-skiing:** press `E` near a friend in a rowboat.
+- **Nitori's garage:** beside the kappa workshop. Seven paints, six charms and six horns (`N` to honk), and everybody else sees and hears them.
+- **Residents ride too:** Marisa pops out at 09:35 and is late for her own class, Sanae has a licence from outside, Chen cannot stop the orb, and Reisen does her rounds with a barrow.
 - **Yukari Gap Rift Swirl-Warp** *(3 secret blinking rifts)* + **4 Yakumo Gap Express Stations**.
 
 ### Arriving
@@ -123,7 +138,9 @@ All 28 characters feature custom 16-bit 3×4 (`96×128`) sprite sheets, distinct
 | :--- | :--- |
 | `WASD` / Arrows / Click ground | Move / A* click-to-walk (or steer Lotus Rowboat / aim Catapult) |
 | `E` / Click NPC, door, bench, stop, or vehicle | Talk, enter hall, sit, wave down bus, board pier/cable car/catapult, or open landmark/station |
-| `B` / Handbook | Cycle **Foot** → **Magic Broom** → **Kappa Scooter** → **Yin-Yang Hover-Orb** |
+| `B` / Handbook | Next ride |
+| `Space` (on a ride) | Hold and let go: dash, steam or launch. Phones have a button |
+| `N` (on a ride) | Horn |
 | `R` | Dismount personal ride or exit active transport |
 | `I` / Handbook | Cycle **Natural Sky** → **Scarlet Mist** → **Full Moon Night** → **Cherry Snow** |
 | `G` / `Shift+G` (or `↻` / touch long-press) | Cast **Spell-Card Firework** / Cycle between 4 Touhou patterns |
