@@ -20,6 +20,7 @@ import { TileMapData } from "../shared/tiles";
 import type { ActivityController } from "./activities";
 import type { ThesisOffice } from "./thesis";
 import type { IncidentDesk } from "./incident";
+import type { Mischief } from "./mischief";
 import { Handbook } from "./handbook";
 import { setAmbientEnabled, setAmbientPreset } from "./ambient";
 import { appUrl } from "./base";
@@ -274,6 +275,8 @@ async function boot(): Promise<void> {
   let incident: IncidentDesk | null = null;
   let incidentLoading: Promise<IncidentDesk> | null = null;
   let sceneInFrame = false;
+  let mischief: Mischief | null = null;
+  let wasFlying = false;
   let thesisLoading: Promise<ThesisOffice> | null = null;
   rebuildWorldIndex();
 
@@ -648,9 +651,11 @@ async function boot(): Promise<void> {
         boostUntil = until;
         boostLabel = "📜 On time!";
       }
+      mischief?.note("present");
       showSysToast(`📜 "Present!" — Keine marks you on time. (${total} total)`, 3800);
     },
     onHeadbutt: (total) => {
+      mischief?.note("headbutt");
       easterEggs.headbutt(player.x, player.y, performance.now(), grid);
       player.path.length = 0;
       player.chatText = "💫 …I'm late, aren't I.";
@@ -814,6 +819,7 @@ async function boot(): Promise<void> {
     onSnapComplete: (story) => {
       showSysToast(`📰 Bunbunmaru Scoop #${story.issueNo} printed! Ready to download!`, 3200);
       passport.award("aya_reporter");
+      mischief?.note("photo");
       if (sceneInFrame) incident?.developPhoto();
     },
   });
@@ -1134,10 +1140,11 @@ async function boot(): Promise<void> {
         mySkin: () => Math.max(0, mySkinIdx),
         toast: showSysToast,
         announce,
+        onResult: (r) => mischief?.note(r),
         duel: (card, onWin) => void ensureThesis().then((office) => office.duel(card, onWin)).catch(thesisClosed),
         onClose: () => { lastModalDismissAt = performance.now(); },
       });
-      dialogue.extraOption = (id) => incident!.question(id);
+      dialogue.extraOptions.unshift((id) => incident!.question(id));
       return incident;
     });
     incidentLoading.catch(() => { incidentLoading = null; });
@@ -1153,6 +1160,7 @@ async function boot(): Promise<void> {
       skins,
       author: () => ({ name: myName || "Anonymous", skin: Math.max(0, mySkinIdx) }),
       announce,
+      onResult: (r) => mischief?.note(r),
       onClose: () => { lastModalDismissAt = performance.now(); },
     })));
     thesisLoading.catch(() => { thesisLoading = null; });
@@ -1186,6 +1194,36 @@ async function boot(): Promise<void> {
       void ensureInteriors();
       void renderer.ensureInteriorRendererReady(sprites);
       void ensureActivities();
+      void import("./mischief").then(({ Mischief: M }) => {
+        const faces = new Map<string, HTMLImageElement>();
+        const face = () => {
+          const path = skins[Math.max(0, mySkinIdx)]?.sprite ?? "characters/reimu.png";
+          let img = faces.get(path);
+          if (!img) {
+            img = new Image();
+            img.src = appUrl(`content/sprites/${path}`);
+            faces.set(path, img);
+          }
+          return img;
+        };
+        mischief = new M({
+          pois: config.pois,
+          name: () => myName || "Anonymous",
+          sprite: face,
+          say: (id, speaker, text, options) => {
+            player.path.length = 0;
+            dialogue.openAs(id, speaker, text, options);
+          },
+          print: (picture, story) => cameraMode.printEdition(picture, story),
+          boost: (ms, label) => {
+            boostUntil = performance.now() + ms;
+            boostLabel = label;
+          },
+          announce,
+        });
+        face();
+        dialogue.extraOptions.push((id) => mischief!.question(id));
+      }).catch(() => {});
       void ensureIncident().then((desk) => {
         // Give a newcomer time to look around first
         if (desk.untouched) window.setTimeout(() => { if (desk.untouched && !isAnyUiBusy()) showSysToast(`🕵 This week's incident: ${desk.title}. The case file is in your Handbook.`, 5200); }, 14_000);
@@ -2038,6 +2076,7 @@ async function boot(): Promise<void> {
           grid
         );
         passport.award("landmark_secret");
+        mischief?.note("coin");
         // Display the drawn Omikuji Fortune Slip cleanly after the coin lands (strictly guarded against room switches/modals!)
         clearOmikujiTimer();
         omikujiTimer = window.setTimeout(() => {
@@ -2072,7 +2111,7 @@ async function boot(): Promise<void> {
       };
       dialogue.open(
         "🪙 Hakurei Donation Box & Omikuji (おみくじ)",
-        "A weathered cedar donation box beside Hakurei Shrine. Toss a lucky 5-yen coin to draw a Touhou Omikuji slip?",
+        `A weathered cedar donation box beside Hakurei Shrine. Toss a lucky 5-yen coin to draw a Touhou Omikuji slip?${mischief && mischief.donated > 0 ? ` (You have given **${mischief.donated} yen** so far. It remembers.)` : ""}`,
         [
           {
             prompt: "🪙 Toss 5-Yen Coin & Draw Omikuji Fortune!",
@@ -3084,7 +3123,13 @@ async function boot(): Promise<void> {
       if (keine) campusLife.checkHomeroom(Math.hypot(keine.x - player.x, keine.y - player.y));
     }
 
-    if (net.myId && !activeInterior) incident?.walk(player.x, player.y);
+    const flying = transport.mode === "catapult_fly";
+    if (flying && !wasFlying) mischief?.note("catapult");
+    wasFlying = flying;
+    if (net.myId && !activeInterior) {
+      incident?.walk(player.x, player.y);
+      if (campusLife.minute < 360 && !dialogue.isOpen && !isAnyUiBusy() && !transport.isActive() && !busSystem.isRiding()) mischief?.haunt(player.x, player.y);
+    }
 
     const curGrid = activeGrid();
     const locked =
@@ -3116,7 +3161,7 @@ async function boot(): Promise<void> {
         simAccum -= FIXED_DT;
       }
       if (!activeInterior && !locked && !mySitting && !editor?.enabled) {
-        easterEggs.checkTewiPitfall(player.x, player.y, now, grid);
+        if (easterEggs.checkTewiPitfall(player.x, player.y, now, grid)) mischief?.note("pitfall");
       }
       if (activeInterior && !player.moving) {
         const portal = interiorPortalAt(activeInterior, player.x, player.y);

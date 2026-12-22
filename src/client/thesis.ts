@@ -20,6 +20,8 @@ export interface ThesisCallbacks {
   skins: ReadonlyArray<SkinDef>;
   author(): { name: string; skin: number };
   announce(text: string): void;
+  /** The author was hit, or passed a defence */
+  onResult(result: "fail" | "thesis"): void;
   onClose(): void;
 }
 
@@ -336,7 +338,7 @@ export class ThesisOffice {
         const code = this.input();
         this.log[sim.frame] = code;
         sim.step(code);
-        if (sim.hit) { playSfx("headbutt"); buzz("heavy"); this.enter("fail"); return false; }
+        if (sim.hit) { playSfx("headbutt"); buzz("heavy"); this.cb.onResult("fail"); this.enter("fail"); return false; }
         if (sim.cleared) { this.finish(); return false; }
         return true;
       }
@@ -374,6 +376,7 @@ export class ThesisOffice {
     this.graze = graze;
     this.save();
     buzz("success");
+    this.cb.onResult("thesis");
     this.enter("verdict");
     window.setTimeout(() => { if (this.isOpen && this.mode === "verdict") playSfx("stamp"); }, 1500);
   }

@@ -53,6 +53,8 @@ src/
 │   ├── arrival.ts              # First-visit admission letter and gap (lazy chunk)
 │   ├── portraits.ts            # Pixel portraits painted from sprites for characters without an illustration
 │   ├── incident.ts             # Weekly Incident case file, clue tracking and banquet picture (lazy chunk)
+│   ├── mischief.ts             # Diary & front page, donation ledger, remedial class, lost property, wonders (lazy chunk)
+│   ├── mischief_text.ts        # Their words, pure and unit-tested
 │   ├── thesis.ts               # Danmaku Thesis Office UI (lazy chunk, full screen)
 │   ├── thesis_art.ts           # Baked bullet sprites, stage painter and diploma
 │   ├── unnoticed.ts            # Koishi's visibility rule (shared by 2D, 3D and the camera)
@@ -90,6 +92,7 @@ scripts/                        # Offline Python 3 + Pillow generators & QA tool
 
 tests/
 ├── engine.test.ts              # Unit, property, crowd-scale & Batch 1–4 gameplay tests
+├── mischief.test.ts            # Front pages, quizzes and wonder sites
 ├── incidents.test.ts           # 600 weeks solvable, every duel clearable
 ├── solver.ts                   # Look-ahead player used by the spell-card tests
 ├── spellcard.test.ts           # Link codec, simulator, a solver that clears every reference card
@@ -139,6 +142,7 @@ tests/
 - Batch 3 persistence: `rtu.weather`, `rtu.spellStyle`, `rtu.catchdex`, `rtu.passport`
 - Campus life: `rtu.homeroom`
 - Thesis draft and its proof: `rtu.thesis`
+- Small mischief: `rtu.diary` (today only) and `rtu.mischief` = "coins,lost bits,wonder bits"
 - Weekly Incident: `rtu.incident` = "week,clues,wrong,state,closed"
 
 ### World & Road Invariants

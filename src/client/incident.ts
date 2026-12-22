@@ -25,6 +25,7 @@ export interface IncidentCallbacks {
   mySkin(): number;
   toast(text: string, ms: number): void;
   announce(text: string): void;
+  onResult(result: "wrong" | "solved"): void;
   duel(card: SpellCard, onWin: () => void): void;
   onClose(): void;
 }
@@ -275,6 +276,7 @@ export class IncidentDesk {
       buzz("success");
     } else {
       this.p.wrong |= 1 << i;
+      this.cb.onResult("wrong");
       playSfx("boing");
       buzz("error");
       this.cb.toast(`🕵 ${x.name} is innocent, and would like that in writing.`, 3800);
@@ -304,6 +306,7 @@ export class IncidentDesk {
     if (this.p.state !== 2) {
       this.p.state = 2;
       this.p.closed++;
+      this.cb.onResult("solved");
       this.save();
     }
     this.open();

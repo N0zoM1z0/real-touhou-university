@@ -392,11 +392,19 @@ export class BunbunmaruCameraController {
     this.scanner.onSnapComplete(story);
   }
 
+  /** Print an edition around a ready-made picture instead of a live snapshot. */
+  printEdition(picture: HTMLCanvasElement, story: BunbunmaruStory): void {
+    const full = new DOMRect(0, 0, picture.width, picture.height);
+    this.close();
+    this.showPreviewModal(this.renderNewspaperPng(picture, full, full, story, false), story);
+  }
+
   private renderNewspaperPng(
     sourceCanvas: HTMLCanvasElement,
     canvasRect: DOMRect,
     vfRect: DOMRect,
     story: BunbunmaruStory,
+    live = true,
   ): string {
     const W = 640;
     const H = 820;
@@ -493,7 +501,7 @@ export class BunbunmaruCameraController {
       cy = sy + Math.round((sh - ch) * 0.5);
     }
     ctx.imageSmoothingEnabled = true;
-    if (!this.scanner.captureRegion?.(ctx, cx, cy, cw, ch, photoX, photoY, photoW, photoH)) {
+    if (!live || !this.scanner.captureRegion?.(ctx, cx, cy, cw, ch, photoX, photoY, photoW, photoH)) {
       ctx.drawImage(sourceCanvas, cx, cy, cw, ch, photoX, photoY, photoW, photoH);
     }
 

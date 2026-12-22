@@ -64,6 +64,12 @@ Every interior features hand-crafted 16-bit Touhou pixel-art packs (`src/client/
 - **Five clues:** search the scene, photograph it, and question three witnesses around campus. Some describe the culprit, some clear the innocent.
 - **Accuse, duel, banquet:** name the culprit, beat their spell card, and collect the group picture from the shrine.
 
+### Small Mischief
+- **Today's paper:** Aya prints a front page about what you really did today, slightly slandered.
+- **Donation box:** it remembers every coin, and so does Reimu.
+- **Cirno's remedial class**, where only the ⑨ answer passes, and **Yukari's lost property**, confidently misidentified by Rinnosuke.
+- **The Seven Wonders of Campus**, between midnight and six, campus time. There are six.
+
 ### Signature Touhou Gameplay Systems
 - **Dynamic Gensokyo Incident Weather & Day/Night Cycle (`I`):** Smoothly cross-fade between the **Natural Sky**, **Scarlet Mist Incident (紅霧異変)**, **Imperishable Full Moon Night (永夜異変)** (with Misty Lake Full Moon reflection, boosted fireflies, and additive halos on lanterns, stalls, bonfires, vending machine, and bus headlights), and **Perfect Cherry Blossom Snow (春雪異変)** — persisted locally.
 - **Outdoor Spell-Card Fireworks (`G` / `Shift+G` / `↻`):** Declare celebratory mini-danmaku rings across 4 canonical patterns (*Hakurei Ofuda Ring*, *Mini Master Spark Stars*, *Cirno's ⑨ Frost Ring*, *Yukari Gap Petals*) while nearby outdoor NPCs react with local cheer bubbles.

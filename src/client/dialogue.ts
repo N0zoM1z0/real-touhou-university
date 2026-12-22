@@ -21,8 +21,8 @@ export interface DialogueJson {
 export class DialogueController {
   isOpen = false;
   activeNpcId = 0;
-  /** Extra question for a character, e.g. about this week's incident. */
-  extraOption: ((charId: string) => DialogueOption | null) | null = null;
+  /** Extra questions for a character, e.g. about this week's incident. */
+  readonly extraOptions: Array<(charId: string) => DialogueOption | null> = [];
 
   get hasOptions(): boolean {
     return this.options.length > 0;
@@ -111,8 +111,8 @@ export class DialogueController {
     const greetings = data?.greetings?.length ? data.greetings : ["Lovely breeze over Misty Lake today!"];
     const greet = greetings[Math.floor(Math.random() * greetings.length)];
     const charId = dialogueFile?.replace(/\.json$/, "") ?? "";
-    const extra = charId ? this.extraOption?.(charId) : null;
-    this.open(speaker, greet, [...(extra ? [extra] : []), ...(data?.options ?? [])], npcId, data?.portrait);
+    const extra = charId ? this.extraOptions.flatMap((f) => f(charId) ?? []) : [];
+    this.open(speaker, greet, [...extra, ...(data?.options ?? [])], npcId, data?.portrait);
     if (!data?.portrait && charId) void this.setPixelPortrait(charId);
   }
 
@@ -159,6 +159,12 @@ export class DialogueController {
     this.startTyping(text);
     this.renderOptions();
     this.box.classList.add("open");
+  }
+
+  /** Speak as a character outside a server conversation. */
+  openAs(charId: string, speaker: string, text: string, options: DialogueOption[] = []): void {
+    this.open(speaker, text, options);
+    if (charId) void this.setPixelPortrait(charId);
   }
 
   close(): void {
