@@ -37,6 +37,7 @@ import { INTERIOR_DOORS } from "./interior_doors";
 import { HideSeek, Seek, SEEK_RANGE, type Hider } from "./hideseek";
 import { LOAD_MAX, packDir, Ride, rideOf, rideSpec, TOW_REACH, trickOf } from "./rides";
 import { onTrain, TRAIN_ID } from "./train";
+import { GIANT_AT, GIANT_ID, GiantPump, onGiant, PUMP_REACH } from "./giant";
 import { DISGUISE_BASE, isToyKind, type ToyAsk, type ToyEvent } from "./toys";
 import {
   BinOp,
@@ -1405,6 +1406,7 @@ export class TownRoomEngine {
       `"channel":${this.channel},"entities":${this.npcWelcomeJson()},"hashes":${this.hashesJson},"rt":"${rt}"}`;
     const sendJoinBurst = () => {
       sock.sendText(welcomeStr);
+      if (this.giant.trips > 0) sock.sendText(this.giantJson({ id: 0, skinIdx: 0 }));
       this.sendInitialSnapshot(state);
     };
     if (sock.cork) sock.cork(sendJoinBurst);
@@ -1821,7 +1823,7 @@ export class TownRoomEngine {
         const alreadySeatedHere = wasSitting && state.cellX === cx && state.cellY === cy;
         if (!alreadySeatedHere) seatFull = this.seatOccupancy(state.roomIdx, cx, cy, state.id) >= 2;
       }
-      const tileOk = roomGrid.isWalkable(cx, cy) || (onSeat && !seatFull) || (spec.water && roomGrid.isWater(cx, cy));
+      const tileOk = roomGrid.isWalkable(cx, cy) || (onSeat && !seatFull) || (spec.water && roomGrid.isWater(cx, cy)) || (ride === Ride.Tow && state.hitch === GIANT_ID);
       if (!tileOk || distSq > maxAllowed * maxAllowed) {
         writeCorrectInto(this.correctView, state.x, state.y, state.dir);
         sock.sendBinary(this.correctBuf);
@@ -1930,6 +1932,11 @@ export class TownRoomEngine {
       ev.to = msg.to! | 0;
     }
     if (msg.k === "horn") ev.a = hornOf(state.kit);
+    if (msg.k === "giant") {
+      state.lastToyAt = now;
+      this.pump(state, now);
+      return;
+    }
     if (msg.k === "dig") {
       state.lastToyAt = now;
       const x = Math.round(state.x);
@@ -2075,11 +2082,31 @@ export class TownRoomEngine {
     }
   }
 
+  private readonly giant = new GiantPump();
+
+  /** Somebody leans on Hisoutensoku's pump. Near it everybody hears the strokes; when it wakes, the whole campus does. */
+  private pump(state: PlayerState, now: number): void {
+    if (state.roomId !== OUTSIDE || Math.hypot(state.x - GIANT_AT.x, state.y - GIANT_AT.y) > PUMP_REACH) return;
+    if (!this.giant.stroke((now - this.startTime) / 1000)) return;
+    const json = this.giantJson(state);
+    if (this.giant.pumps === 0) this.broadcastJson(JSON.parse(json) as ServerJsonMsg);
+    else {
+      this.queueAoiEvent(OUTSIDE, GIANT_AT.x, GIANT_AT.y, json, state.sock);
+      state.events.push(json);
+    }
+  }
+
+  private giantJson(by: { id: number; skinIdx: number }): string {
+    const { pumps, trips, wokeAt } = this.giant;
+    return JSON.stringify({ t: "play", k: "giant", id: by.id, skin: by.skinIdx, ...GIANT_AT, a: pumps, to: trips, at: Math.round(wokeAt * 100) / 100 } satisfies ServerJsonMsg);
+  }
+
   private readonly booedAt = new Map<number, number>();
 
   /** Is there still somebody to hold on to? */
   private towed(state: PlayerState): boolean {
     if (state.hitch === TRAIN_ID) return onTrain((this.nowFn() - this.startTime) / 1000, state.x, state.y, 5);
+    if (state.hitch === GIANT_ID) return onGiant(this.giant.since((this.nowFn() - this.startTime) / 1000), state.x, state.y, 6);
     const by = state.hitch ? this.stateAt(state.hitch) : undefined;
     return Boolean(by && by.roomId === OUTSIDE && !by.spectating && by.ride !== 0 && Math.hypot(by.x - state.x, by.y - state.y) <= TOW_REACH);
   }
@@ -2097,6 +2124,8 @@ export class TownRoomEngine {
     if (!on && state.hitch === 0) return true;
     if (to === TRAIN_ID) {
       if (state.roomId !== OUTSIDE || !onTrain((now - this.startTime) / 1000, state.x, state.y, state.hitch === to ? 6 : 3)) return true;
+    } else if (to === GIANT_ID) {
+      if (state.roomId !== OUTSIDE || !onGiant(this.giant.since((now - this.startTime) / 1000), state.x, state.y, state.hitch === to ? 6 : 3)) return true;
     } else if (on) {
       const by = this.stateAt(to);
       if (!by || by === state || by.roomId !== OUTSIDE || state.roomId !== OUTSIDE || by.spectating || by.ride === 0) return true;

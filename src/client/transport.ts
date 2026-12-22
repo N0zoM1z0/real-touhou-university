@@ -697,7 +697,7 @@ export class TransportController {
       flyCurY: this.flyCurY,
       flyCurZ: this.flyCurZ,
       flySpin: this.flySpin,
-      astride: this.flightStyle === Flight.Log,
+      astride: this.flightStyle === Flight.Log || this.flightStyle === Flight.Fist,
       rideCurX: this.rideCurX,
       rideCurY: this.rideCurY,
       rideLineIdx: this.rideLine ? CABLE_LINES.indexOf(this.rideLine) : -1,
@@ -1639,7 +1639,7 @@ export class TransportController {
       }
       const pt = tileToPx(this.flyCurX, this.flyCurY, grid);
       // On a pillar, the toy box draws the rider after the pillar
-      if (this.report.style !== Flight.Log) drawFlyer(ctx, sprites, playerSprite, pt.px, pt.py, this.flyCurZ, this.flySpin, Math.atan2(dst.py - pt.py, dst.px - pt.px), playerDir, now);
+      if (this.report.style !== Flight.Log && this.report.style !== Flight.Fist) drawFlyer(ctx, sprites, playerSprite, pt.px, pt.py, this.flyCurZ, this.flySpin, Math.atan2(dst.py - pt.py, dst.px - pt.px), playerDir, now);
     }
 
     // Somebody waves from the last rift

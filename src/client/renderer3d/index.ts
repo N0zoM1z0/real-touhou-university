@@ -181,7 +181,7 @@ export function createCampus3DRenderer(options: CreateCampus3DOptions): Renderer
     const tCam = transport?.getCameraTarget() ?? busSystem?.getCameraTarget() ?? null;
     const camTileX = tCam ? tCam.x : renderX;
     const camTileY = tCam ? tCam.y : renderY;
-    const camElev = transport?.mode === "cablecar" ? 3.8 : transport?.mode === "catapult_fly" ? 2.4 : 0.35;
+    const camElev = transport?.mode === "cablecar" ? 3.8 : transport?.mode === "catapult_fly" ? 2.4 : 0.35 + ((opts.toys?.riding?.upOf(0) ?? 0) / 32) * 0.8;
 
     let shakeX = 0;
     let shakeY = 0;
@@ -274,6 +274,7 @@ export function createCampus3DRenderer(options: CreateCampus3DOptions): Renderer
     );
 
     toys3d.update(now, camYaw, renderX, renderY, sprites, opts.toys);
+    toys3d.drawGiant(camYaw, opts.toys?.riding?.giant ?? null, landmarks3d.giant);
 
     // 4. Render Three.js 3D scene
     renderer.render(scene, camera3d.camera);

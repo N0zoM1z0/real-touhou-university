@@ -2053,32 +2053,15 @@ async function boot(): Promise<void> {
     }
 
     if (!activeInterior && target.kind === "world" && target.entity.sprite?.includes("hisoutensoku_statue")) {
-      buzz("selection");
       player.path.length = 0;
       player.pending = null;
       player.engagedTarget = null;
       player.dir = vecToDir(target.entity.x - player.x, target.entity.y - player.y, player.dir);
-      const facts = config.interactPresets?.hisoutensoku_statue?.facts ?? [
-        "A 100% peaceful meteorological observation monument jointly built by Nitori and Kanako.",
-      ];
-      dialogue.open(
-        "🤖 Hisoutensoku Giant Automaton Monument",
-        "Its amber visor hums softly above Youkai Mountain. A big brass lever at the pedestal reads: 'WEATHER TEST ONLY.'",
-        [
-          {
-            prompt: '🤖 Activate "100% Peaceful Meteorological Salute"!',
-            answer: "",
-            onSelect: () => {
-              easterEggs.triggerHisoutensoku(target.entity.x, target.entity.y, performance.now(), grid);
-              passport.award("landmark_secret");
-            },
-          },
-          {
-            prompt: "ℹ️ About Hisoutensoku Monument",
-            answer: facts[Math.floor(Math.random() * facts.length)]!,
-          },
-        ]
-      );
+      if (riding.giant?.pull(config.interactPresets?.hisoutensoku_statue?.facts ?? [], performance.now())) {
+        buzz("light");
+        net.sendToy({ k: "giant", x: player.x, y: player.y });
+        passport.award("landmark_secret");
+      }
       return;
     }
 
@@ -3176,6 +3159,8 @@ async function boot(): Promise<void> {
     sprite: (path) => sprites.get(path),
     size: () => toys.sizeOf(0, performance.now()),
     clockSec: (at) => net.getBusClockSec(at),
+    intent: () => player.intent(),
+    salute: (x, y) => easterEggs.triggerHisoutensoku(x, y, performance.now(), grid),
     person: (sheet, x, y, z) => toys.passing(sheet, x, y, z, Dir.Right),
     hail: (line) => {
       player.chatText = line;
@@ -3527,7 +3512,7 @@ async function boot(): Promise<void> {
                                             : isBellPavilion
                                               ? "🔔 Ring Myouren Bronze Bell"
                                               : isHisoutensoku
-                                                ? "🤖 Activate Hisoutensoku"
+                                                ? (riding.giant?.prompt(now) ?? "Pump up Hisoutensoku")
                                                 : isDonationBox
                                                   ? "🪙 Toss 5¥ & Draw Omikuji"
                                                   : isMochiMortar

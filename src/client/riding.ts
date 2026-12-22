@@ -4,6 +4,8 @@
  */
 import type { TownGrid } from "../shared/grid";
 import { Dir, type VehicleKind } from "../shared/protocol";
+import { Giant, GIANT_AT, GIANT_ID } from "../shared/giant";
+import type { Colossus } from "./giant";
 import { onTrain, TRAIN_FROM, TRAIN_ID, TRAIN_TO, TRAIN_Y, trainAt } from "../shared/train";
 import { LOAD_MAX, Ride, RIDES, rideSpec, TRICK_BOOST, TRICK_STALL } from "../shared/rides";
 import { Flight, type ToyAsk, type ToyEvent } from "../shared/toys";
@@ -44,6 +46,10 @@ export interface RidingHost {
   /** Under the mallet's spell, and which way. */
   size(): number;
   clockSec(now: number): number;
+  /** Which way the keys point. */
+  intent(): { x: number; y: number };
+  /** The visor lights up and steam comes out of the pipes. */
+  salute(x: number, y: number): void;
   person(sheet: string, x: number, y: number, z: number): void;
 }
 
@@ -72,6 +78,20 @@ const STORIES = [
   "She said she would be back to fetch me. That was some reincarnations ago.",
 ];
 
+let ice: SpriteRef | null = null;
+function icicle(): SpriteRef {
+  return (ice ??= pixelArt(7, 21, (box) => {
+    box(0, 0, 7, 9, "#0ea5e9");
+    box(1, 0, 5, 14, "#0ea5e9");
+    box(2, 0, 3, 18, "#0ea5e9");
+    box(3, 0, 1, 21, "#0ea5e9");
+    box(1, 1, 5, 8, "#7dd3fc");
+    box(2, 1, 3, 13, "#7dd3fc");
+    box(3, 1, 1, 17, "#e0f7ff");
+    box(2, 1, 1, 9, "#ffffff");
+  }));
+}
+
 export class Riding {
   readonly fx: RideFx;
   private readonly sound = new RideSound();
@@ -87,6 +107,78 @@ export class Riding {
   private cheeredAt = 0;
 
   readonly circuit: Circuit;
+
+  /** Hisoutensoku, once somebody has been near it or has woken it. */
+  giant: Colossus | null = null;
+  private fetching = false;
+  private missed: ToyEvent | null = null;
+  /** Coming down from its shoulder. */
+  private drop = { px: 0, at: -Infinity };
+
+  private fetchGiant(): void {
+    if (this.fetching) return;
+    this.fetching = true;
+    void import("./giant").then(({ Colossus }) => {
+      const { host, fx } = this;
+      this.giant = new Colossus({
+        me: () => host.player,
+        entities: () => host.entities(),
+        toast: (text, ms) => host.toast(text, ms),
+        shake: (px, ms) => host.shake(px, ms),
+        hop: (id) => host.hop(id),
+        sprite: (path) => host.sprite(path),
+        puff: (x, y, n, spread, up) => fx.ring("steam", x, y, 6, n, spread / 10, up),
+        salute: (x, y) => host.salute(x, y),
+        aboard: () => this.convoy.root(0) === GIANT_ID,
+      });
+      if (this.missed) this.giant.onEvent(this.missed, this.now);
+      this.missed = null;
+    }).catch(() => (this.fetching = false));
+  }
+
+  onGiant(ev: ToyEvent, now: number): void {
+    if (this.giant) this.giant.onEvent(ev, now);
+    else {
+      this.missed = ev;
+      this.fetchGiant();
+    }
+  }
+
+  /** How far above the ground somebody is because of it. */
+  upOf(id: number): number {
+    const up = this.giant?.riders.get(id);
+    if (up !== undefined) return up;
+    const u = id === 0 ? (this.now - this.drop.at) / 420 : 1;
+    return u < 1 ? this.drop.px * (1 - u * u) : 0;
+  }
+
+  /** The other fist goes off, with us on it. */
+  private punch(now: number): void {
+    const { host, giant } = this;
+    const { player, grid } = host;
+    if (!giant?.carries()) return;
+    const hand = giant.punch(now);
+    if (hand === null) {
+      host.toast("Both fists are still on their way back.", 2200);
+      return;
+    }
+    const want = host.intent();
+    const n = Math.hypot(want.x, want.y);
+    const [dx, dy] = n > 0.1 ? [want.x / n, want.y / n] : FACE[giant.pose!.side ? Dir.Left : Dir.Down]!;
+    let to: { x: number; y: number } | null = null;
+    for (let far = 14; far >= 8 && !to; far -= 2) to = grid.findNearestWalkable(player.x + dx * far, player.y + dy * far, 3);
+    to ??= grid.findNearestWalkable(player.x + dx * 8, player.y + dy * 8, 12);
+    if (!to) return;
+    const { x, y } = player;
+    this.convoy.unlink(0);
+    host.send({ k: "hitch", x, y, a: 0 });
+    host.setRide(0);
+    playSfx("catapult");
+    host.shake(5, 240);
+    player.chatText = "ROCKET PUNCH!!";
+    player.chatUntil = now + 1700;
+    host.transport.throwPlayer(Flight.Fist, x, y, to.x, to.y, grid, now);
+  }
 
   constructor(private readonly host: RidingHost) {
     this.circuit = new Circuit(pixelArt, {
@@ -200,6 +292,7 @@ export class Riding {
   offer(): { id: number; label: string } | null {
     if (this.towed) return null;
     const at = this.host.player;
+    if (this.giant?.offers(at.x, at.y)) return { id: GIANT_ID, label: "Climb up Hisoutensoku" };
     // Not in the last few tiles, where it would only put them off again
     if (at.x < TRAIN_TO - 6 && onTrain(this.host.clockSec(this.now), at.x, at.y, 0.6)) return { id: TRAIN_ID, label: "Climb on the roof" };
     if (this.host.ride() === Ride.Barrow) return this.cargo();
@@ -241,7 +334,7 @@ export class Riding {
   /** `E`: whatever was offered. */
   accept(id: number, now: number): void {
     const { host } = this;
-    if (host.ride() !== Ride.Barrow || id === TRAIN_ID) {
+    if (host.ride() !== Ride.Barrow || id < 0) {
       this.takeHold(id, now);
       return;
     }
@@ -266,7 +359,7 @@ export class Riding {
     const { host } = this;
     if (host.player.drive.overWater) return;
     const root = this.convoy.root(id);
-    const to = id === TRAIN_ID ? id : this.convoy.tail(root);
+    const to = id < 0 ? id : this.convoy.tail(root);
     host.player.snapTo(host.player.x, host.player.y);
     this.joinedFrom = { x: host.player.x, y: host.player.y };
     this.joinedAt = this.lostAt = now;
@@ -274,7 +367,8 @@ export class Riding {
     this.convoy.link(0, to, now);
     this.tell(to, 1, now);
     playSfx("bike");
-    if (id === TRAIN_ID) host.toast("All aboard, or at least on top. Space to cheer, R to jump off.", 4200);
+    if (id === GIANT_ID) host.toast("Up on its shoulders. Hold a direction and press Space for the rocket punch. R to jump off.", 5200);
+    else if (id === TRAIN_ID) host.toast("All aboard, or at least on top. Space to cheer, R to jump off.", 4200);
     else host.toast(`${host.entities().get(root)?.vehicle === Ride.Barrow ? "In with" : "On behind"} ${host.entities().get(root)?.name ?? "them"}. Space to cheer, R to let go.`, 4200);
   }
 
@@ -287,6 +381,7 @@ export class Riding {
   /** Off, wherever that happens to be. */
   letGo(why = ""): void {
     const { player, grid } = this.host;
+    if (this.convoy.root(0) === GIANT_ID) this.drop = { px: this.upOf(0), at: this.now };
     this.convoy.unlink(0);
     this.host.send({ k: "hitch", x: player.x, y: player.y, a: 0 });
     if (grid.isWater(player.x, player.y) && !grid.isWalkable(player.x, player.y)) {
@@ -303,6 +398,10 @@ export class Riding {
   }
 
   cheer(now: number): void {
+    if (this.convoy.root(0) === GIANT_ID) {
+      this.punch(now);
+      return;
+    }
     if (now - this.cheeredAt < 1200) return;
     this.cheeredAt = now;
     const { player } = this.host;
@@ -346,7 +445,9 @@ export class Riding {
     const boat = this.host.transport.boatPose();
     const mine = boat ? Ride.Boat : this.host.ride();
     const train = trainAt(this.host.clockSec(now));
+    const giant = this.giant?.pose ?? null;
     const head = (id: number): Head | null => {
+      if (id === GIANT_ID) return giant && giant.phase <= Giant.Leak ? { x: giant.x, y: giant.y, dir: giant.side ? Dir.Left : Dir.Down, ride: Ride.Boat } : null;
       if (id === TRAIN_ID) return train && { x: train.x, y: TRAIN_Y, dir: Dir.Right, ride: Ride.Boat };
       if (id === 0 && boat) return { x: boat.x, y: boat.y, dir: boat.dir, ride: mine };
       if (id === 0) return { x, y, dir: player.dir, ride: mine };
@@ -355,12 +456,21 @@ export class Riding {
     };
     const riders: number[] = mine !== 0 ? [0] : [];
     if (train) riders.push(TRAIN_ID);
+    if (giant) riders.push(GIANT_ID);
+    this.giant?.riders.clear();
     for (const e of entities.values()) if (!e.sitting && e.vehicle !== 0) riders.push(e.id);
     this.convoy.update(now, head, riders, (wx, wy) => this.host.grid.isWater(wx, wy) && !this.host.grid.isWalkable(wx, wy));
     let me: { x: number; y: number } | null = null;
+    let seat = 0;
     for (const p of this.convoy.places) {
+      if (p.root === GIANT_ID) {
+        const at = this.giant!.seat(seat++);
+        p.x = at.x;
+        p.y = at.y;
+        this.giant!.riders.set(p.id, at.up);
+      }
       const lead = p.root === 0 ? player : entities.get(p.root);
-      const moving = p.root === TRAIN_ID ? Boolean(train?.moving) : p.root === 0 && boat ? boat.moving : Boolean(lead?.moving);
+      const moving = p.root === GIANT_ID ? false : p.root === TRAIN_ID ? Boolean(train?.moving) : p.root === 0 && boat ? boat.moving : Boolean(lead?.moving);
       if (p.id === 0) {
         const u = Math.min(1, (now - this.joinedAt) / 280);
         me = { x: this.joinedFrom.x + (p.x - this.joinedFrom.x) * u, y: this.joinedFrom.y + (p.y - this.joinedFrom.y) * u };
@@ -404,10 +514,29 @@ export class Riding {
       this.letGo("All change. The train goes on without you, and does not say where.");
       return null;
     }
+    if (giant?.phase === Giant.Leak && giant.u > 0.6 && this.convoy.root(0) === GIANT_ID) {
+      this.bailOut(now);
+      return null;
+    }
     const to = this.convoy.aheadOf(0)!;
     if (to !== this.saidTo) this.tell(to, 1, now);
     else if (now - this.saidAt > 4000) this.tell(to, 2, now);
     return me;
+  }
+
+  /** It is about to go, and not anywhere anybody should come along. */
+  private bailOut(now: number): void {
+    const { player, grid, transport } = this.host;
+    const { x, y } = player;
+    // One bank or another, not all the same one
+    const a = this.host.myId() * 2.4;
+    const bank = grid.findNearestWalkable(x + Math.cos(a) * 9, y + Math.sin(a) * 9, 16) ?? { x: GIANT_AT.x, y: GIANT_AT.y - 4 };
+    this.convoy.unlink(0);
+    this.host.send({ k: "hitch", x, y, a: 0 });
+    this.host.setRide(0);
+    playSfx("boing");
+    transport.throwPlayer(Flight.Fist, x, y, bank.x, bank.y, grid, now);
+    this.host.toast("It threw its passengers clear. With a fist, but kindly.", 3600);
   }
 
   /** How we are drawn: behind the rider, or on a cushion. */
@@ -504,7 +633,7 @@ export class Riding {
     if (!player.driving || d.speed < 2.6) return;
     const orb = this.host.ride() === Ride.Orb;
     for (const e of this.host.entities().values()) {
-      if (e.sitting) continue;
+      if (e.sitting || this.giant?.riders.has(e.id)) continue;
       const dx = d.x - e.x;
       const dy = d.y - e.y;
       const dist = Math.hypot(dx, dy);
@@ -586,6 +715,7 @@ export class Riding {
 
   collect(board: Parameters<RideFx["collect"]>[0], myX: number, myY: number): void {
     this.drawTrain(board, myX, myY);
+    this.giant?.collect(board, icicle);
     for (const p of this.convoy.places) if (p.ride === Ride.Tow || p.ride === Ride.Ski) this.fx.rope(board, p.fx, p.fy, p.id === 0 ? myX : p.x, p.id === 0 ? myY : p.y);
     this.fx.collect(board);
     this.fx.gauge(board, myX, myY, this.ride, this.charge);
@@ -597,6 +727,8 @@ export class Riding {
   frame(now: number, dt: number, renderX: number, renderY: number, outdoors: boolean): void {
     const { player } = this.host;
     this.now = now;
+    if (outdoors && !this.giant && Math.hypot(player.x - GIANT_AT.x, player.y - GIANT_AT.y) < 26) this.fetchGiant();
+    this.giant?.frame(now, this.host.clockSec(now), outdoors);
     this.circuit.update(now, player.x, player.y, outdoors && !this.towed && !this.host.transport.isActive() ? this.host.ride() : 0);
     if (outdoors) {
       this.happenings(now);
@@ -606,6 +738,6 @@ export class Riding {
     }
     this.fx.tick(now, dt);
     const lead = this.towed ? this.convoy.root(0) : 0;
-    this.sound.set(!outdoors ? 0 : lead === 0 ? this.host.ride() : (lead === TRAIN_ID ? Ride.Motorcycle : (this.host.entities().get(lead)?.vehicle ?? 0)), outdoors ? this.fx.speedOf(0) : 0, now);
+    this.sound.set(!outdoors ? 0 : lead === 0 ? this.host.ride() : (lead === GIANT_ID ? 0 : lead === TRAIN_ID ? Ride.Motorcycle : (this.host.entities().get(lead)?.vehicle ?? 0)), outdoors ? this.fx.speedOf(0) : 0, now);
   }
 }

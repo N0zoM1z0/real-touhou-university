@@ -9,6 +9,7 @@
  *   4. Drifting Pale-Blue Myon (Half-Phantom) Spirits orbiting Saigyou Sakura Gazebo (`-17, -11`)
  *   5. High-Altitude Tengu Crow Shadows & feathers gliding across Youkai Mountain (`16..46, 6..26`)
  */
+import { DOLL_SAYS, drawDoll } from "./dolls";
 import type { TownGrid } from "../shared/grid";
 import { getTileCode, type TileMapData } from "../shared/tiles";
 import type { ViewRect } from "./interiorart/types";
@@ -96,10 +97,6 @@ interface LakeCameo {
 
 interface PatrolDoll {
   name: "Shanghai" | "Hourai";
-  dress: string;
-  ribbon: string;
-  hair: string;
-  eye: string;
   x: number;
   y: number;
   phase: number;
@@ -107,6 +104,9 @@ interface PatrolDoll {
   radiusY: number;
   speed: number;
   bobZ: number;
+  /** Along the ground, in tiles a second. */
+  vx: number;
+  pace: number;
   saluting: boolean;
   sparkleTimer: number;
 }
@@ -301,6 +301,8 @@ export class AmbientCrittersController {
   readonly rabbits: LunarRabbit[] = [];
   readonly koi: LakeKoi[] = [];
   readonly dolls: PatrolDoll[] = [];
+  private dollsSawAt = -Infinity;
+  private dollsMetAt = -Infinity;
   readonly myons: MyonSpirit[] = [];
   readonly crows: TenguCrow[] = [];
   readonly wakasagi: LakeCameo;
@@ -378,10 +380,6 @@ export class AmbientCrittersController {
     this.dolls.push(
       {
         name: "Shanghai",
-        dress: "#2563eb",
-        ribbon: "#ef4444",
-        hair: "#fde047",
-        eye: "#1e3a8a",
         x: ALICE_DOLLHOUSE_TILE.x + 2.4,
         y: ALICE_DOLLHOUSE_TILE.y - 1.2,
         phase: 0,
@@ -389,15 +387,13 @@ export class AmbientCrittersController {
         radiusY: 1.15,
         speed: 0.62,
         bobZ: 10,
+        vx: 0,
+        pace: 1,
         saluting: false,
         sparkleTimer: 0.25,
       },
       {
         name: "Hourai",
-        dress: "#e11d48",
-        ribbon: "#facc15",
-        hair: "#fef08a",
-        eye: "#9f1239",
         x: ALICE_DOLLHOUSE_TILE.x - 2.4,
         y: ALICE_DOLLHOUSE_TILE.y - 1.2,
         phase: Math.PI,
@@ -405,6 +401,8 @@ export class AmbientCrittersController {
         radiusY: 1.15,
         speed: -0.54,
         bobZ: 12,
+        vx: 0,
+        pace: 1,
         saluting: false,
         sparkleTimer: 0.55,
       },
@@ -692,13 +690,22 @@ export class AmbientCrittersController {
 
     // 3. Shanghai & Hourai Dolls patrolling Alice's Dollhouse front garden (shadows stay clear of wall!)
     const nearAlice = playerActive && Math.hypot(playerX - ALICE_DOLLHOUSE_TILE.x, playerY - (ALICE_DOLLHOUSE_TILE.y - 1.2)) < 4.5;
+    // A curtsey for whoever has just come, and then back to work
+    if (nearAlice) {
+      if (t - this.dollsSawAt > 8) this.dollsMetAt = t;
+      this.dollsSawAt = t;
+    }
+    const greeting = nearAlice && t - this.dollsMetAt < 5.2;
     for (let i = 0; i < this.dolls.length; i++) {
       const d = this.dolls[i]!;
-      d.phase += dt * d.speed;
+      const pace = greeting ? 0 : 1;
+      d.pace += (pace - d.pace) * Math.min(1, dt * 5);
+      d.phase += dt * d.speed * d.pace;
+      d.vx = -Math.sin(d.phase) * d.radiusX * d.speed * d.pace;
       d.x = ALICE_DOLLHOUSE_TILE.x + Math.cos(d.phase) * d.radiusX;
       d.y = ALICE_DOLLHOUSE_TILE.y - 1.2 + Math.sin(d.phase * 2) * d.radiusY * 0.55;
-      d.bobZ = 11 + Math.sin(t * 4.2 + i * 2.1) * 3.0;
-      d.saluting = nearAlice;
+      d.bobZ = 8 + Math.sin(t * 2.4 + i * 2.1) * 2.6;
+      d.saluting = greeting;
       d.sparkleTimer -= dt;
       if (d.sparkleTimer <= 0) {
         d.sparkleTimer = 0.45 + i * 0.14;
@@ -1032,47 +1039,17 @@ export class AmbientCrittersController {
       const py = (maxY - d.y + 0.5) * TS;
       if (px + 22 < view.minX || px - 22 > view.maxX || py + 24 < view.minY || py - 24 > view.maxY) continue;
 
-      const dx = Math.round(px);
-      const dy = Math.round(py - d.bobZ);
-
-      // Soft ground shadow beneath hovering doll
+      const k = 1 - d.bobZ * 0.02;
       ctx.fillStyle = "#09090b";
-      ctx.globalAlpha = 0.22;
+      ctx.globalAlpha = 0.24;
       ctx.beginPath();
-      ctx.ellipse(px, py + 4, 4.5, 2, 0, 0, Math.PI * 2);
+      ctx.ellipse(px, py + 5, 6.5 * k, 2.6 * k, 0, 0, Math.PI * 2);
       ctx.fill();
-
-      ctx.globalAlpha = 0.98;
-      // Golden hair + face + crisp colored pixel eyes
-      ctx.fillStyle = d.hair;
-      ctx.fillRect(dx - 3, dy - 9, 6, 5);
-      ctx.fillStyle = "#fde6c8";
-      ctx.fillRect(dx - 2, dy - 7, 4, 3);
-      ctx.fillStyle = d.eye;
-      ctx.fillRect(dx - 2, dy - 6, 1, 1);
-      ctx.fillRect(dx + 1, dy - 6, 1, 1);
-      // Iconic blue (Shanghai) / crimson (Hourai) dress + flared skirt + compact pinafore apron + ribbon bow!
-      ctx.fillStyle = d.dress;
-      ctx.fillRect(dx - 3, dy - 4, 6, 5);
-      ctx.fillRect(dx - 4, dy + 1, 8, 2);
-      ctx.fillStyle = "#ffffff";
-      ctx.fillRect(dx - 1, dy - 3, 2, 4);
-      ctx.fillStyle = d.ribbon;
-      ctx.fillRect(dx - 2, dy - 10, 4, 2);
-      ctx.fillRect(dx - 3, dy - 9, 1, 1);
-      ctx.fillRect(dx + 2, dy - 9, 1, 1);
-      // Integer 1x8 silver doll-lance + bright spearhead
-      ctx.fillStyle = "#94a3b8";
-      ctx.fillRect(dx + 4, dy - 6, 1, 8);
-      ctx.fillStyle = "#f8fafc";
-      ctx.fillRect(dx + 4, dy - 8, 1, 2);
-
-      if (d.saluting) {
-        ctx.fillStyle = "#fde047";
-        ctx.font = "bold 9px system-ui, sans-serif";
-        ctx.textAlign = "center";
-        ctx.fillText("♪", dx, dy - 13);
-      }
+      ctx.globalAlpha = 1;
+      const x = Math.round(px);
+      const y = Math.round(py + 4 - d.bobZ);
+      drawDoll(ctx, i, x, y, d.vx, d.saluting, now);
+      if (d.saluting && Math.floor(now / 2600) % 2 === i) this.dollSays(ctx, DOLL_SAYS[i]!, x, y - 28);
     }
 
     // 3. Ambient micro-motes (rabbit hop dust & doll pixie sparkles)
@@ -1086,6 +1063,20 @@ export class AmbientCrittersController {
     }
 
     ctx.restore();
+  }
+
+  private dollSays(ctx: CanvasRenderingContext2D, text: string, x: number, y: number): void {
+    ctx.font = "700 6px ui-monospace, Menlo, monospace";
+    ctx.textAlign = "center";
+    const w = Math.ceil(ctx.measureText(text).width) + 8;
+    ctx.fillStyle = "#3a2430";
+    ctx.fillRect(x - w / 2 - 0.5, y - 7.5, w + 1, 11);
+    ctx.fillRect(x - 1.5, y + 3, 3, 3);
+    ctx.fillStyle = "#f8f0dc";
+    ctx.fillRect(x - w / 2, y - 7, w, 10);
+    ctx.fillRect(x - 1, y + 3, 2, 2);
+    ctx.fillStyle = "#3a2430";
+    ctx.fillText(text, x, y);
   }
 
   /** Luminous over-weather pass: Glowing Myon Half-Phantoms + Night highlights for Lake Cameos! */

@@ -276,6 +276,7 @@ export class ToyBox {
         if (i >= 0) this.aloft.splice(i, 1);
         if (this.aloft.length >= 12) this.aloft.shift();
         const shape = flightShape(ev.a ?? 0, Math.hypot(ev.tx - ev.x, ev.ty - ev.y));
+        if (((ev.a ?? 0) & 15) === Flight.Fist) this.riding?.giant?.punch(now);
         this.aloft.push({ id: ev.id, skin: ev.skin, x: ev.x, y: ev.y, tx: ev.tx, ty: ev.ty, at: now, shape, style: (ev.a ?? 0) & 15 });
         break;
       }
@@ -299,6 +300,9 @@ export class ToyBox {
         break;
       case "horn":
         this.riding?.onHorn(ev, now);
+        break;
+      case "giant":
+        this.riding?.onGiant(ev, now);
         break;
       case "crash":
         this.riding?.onCrash(ev);
@@ -831,16 +835,16 @@ export class ToyBox {
       if (u >= 0 && u < 1) f.draw(u, sec, this.put);
     }
     for (const f of this.aloft) {
-      if (f.style === Flight.Log) continue;
+      if (f.style === Flight.Log || f.style === Flight.Fist) continue;
       const u = Math.max(0, Math.min(1, (now - f.at) / f.shape.durMs));
       this.board(null, lookSprite(this.host.skins, f.skin), f.x + (f.tx - f.x) * u, f.y + (f.ty - f.y) * u, flightZ(f.shape, u), 32, 32, u * f.shape.spin, 1, Math.atan2(f.y - f.ty, f.tx - f.x));
     }
     const t = this.host.transport;
-    if (t.flightStyle === Flight.Log) this.astride(this.host.mySkin(), this.myX, this.myY, t.flightZ, t.flightHeading, now);
+    if (t.flightStyle === Flight.Log || t.flightStyle === Flight.Fist) this.astride(t.flightStyle, this.host.mySkin(), this.myX, this.myY, t.flightZ, t.flightHeading, now);
     for (const f of this.aloft) {
-      if (f.style !== Flight.Log) continue;
+      if (f.style !== Flight.Log && f.style !== Flight.Fist) continue;
       const u = Math.max(0, Math.min(1, (now - f.at) / f.shape.durMs));
-      this.astride(f.skin, f.x + (f.tx - f.x) * u, f.y + (f.ty - f.y) * u, flightZ(f.shape, u), Math.atan2(f.y - f.ty, f.tx - f.x), now);
+      this.astride(f.style, f.skin, f.x + (f.tx - f.x) * u, f.y + (f.ty - f.y) * u, flightZ(f.shape, u), Math.atan2(f.y - f.ty, f.tx - f.x), now);
     }
     this.rough.collect(now);
     this.party.collect(now);
@@ -868,9 +872,17 @@ export class ToyBox {
     return { list: this.boards, count: this.boardCount };
   }
 
-  /** A pillar with somebody on it, and the rider in front of the pillar. */
-  private astride(skin: number, x: number, y: number, z: number, heading: number, now: number): void {
-    const log = this.sprites?.get("touhou/props/onbashira_pillar.png");
+  /** A pillar (or a very large fist) with somebody on it, and the rider in front. */
+  private astride(on: Flight, skin: number, x: number, y: number, z: number, heading: number, now: number): void {
+    const fist = on === Flight.Fist ? this.riding?.giant?.fist() : null;
+    if (fist) {
+      for (let i = 1; i < 5; i++) {
+        const s = 6 + i * 3 + Math.sin(now * 0.03 + i) * 2;
+        this.board(puff(), "", x - (Math.cos(heading) * (16 + i * 9)) / 32, y, z + 4 + Math.sin(heading) * (16 + i * 9), s, s * 0.88, 0, 1 - i * 0.16);
+      }
+      this.board(fist, "", x, y, z + 4, fist.w, fist.h, heading - Math.PI / 2);
+    }
+    const log = on === Flight.Log ? this.sprites?.get("touhou/props/onbashira_pillar.png") : null;
     if (log) this.board(log, "", x, y, z + 4, log.w, log.h, heading + Math.PI / 2 + Math.sin(now * 0.02) * 0.05);
     this.standing(lookSprite(this.host.skins, skin), x, y, z + 14, Math.abs(Math.cos(heading)) > 0.8 ? (Math.cos(heading) > 0 ? Dir.Right : Dir.Left) : Dir.Down);
   }

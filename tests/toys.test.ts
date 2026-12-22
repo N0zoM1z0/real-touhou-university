@@ -423,6 +423,7 @@ describe("Hide and seek", () => {
     ask();
     let ended: ToyEvent | undefined;
     let closest = Infinity;
+    let sought = 0;
     for (let i = 0; i < 1300 && !ended; i++) {
       now += 66;
       room.tick(0.066);
@@ -436,12 +437,15 @@ describe("Hide and seek", () => {
       }
       const go = me.heard.find((e) => e.k === "seek");
       const seeker = go && room.npcSystem.npcs.get(go.id);
+      if (seeker) sought = seeker.id;
       if (seeker) closest = Math.min(closest, Math.hypot(seeker.x - s.x, seeker.y - s.y));
       ended = me.heard.find((e) => e.k === "seek" && e.a! >= Seek.Hidden);
     }
     expect([Seek.Hidden, Seek.AllFound]).toContain(ended!.a!);
     expect(closest).toBeLessThan(10);
-    expect(room.npcSystem.errands.size).toBe(0);
+    // Somebody else may have set out on an errand of their own by now
+    expect(sought).toBeGreaterThan(0);
+    expect(room.npcSystem.errands.has(sought)).toBe(false);
   });
 });
 

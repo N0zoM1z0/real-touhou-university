@@ -311,6 +311,9 @@ export class Landmarks3DBuilder {
     return g;
   }
 
+  /** All of Hisoutensoku but the plinth. `toys3d.ts` hides it when it has got up. */
+  giant: THREE.Group | null = null;
+
   private buildHisoutensoku(wx: number, baseY: number, wz: number): THREE.Group {
     const g = new THREE.Group();
     g.position.set(wx, baseY, wz - 0.35);
@@ -358,7 +361,10 @@ export class Landmarks3DBuilder {
     const eyes = new THREE.Mesh(this.trackGeo(new THREE.BoxGeometry(0.68, 0.16, 0.08)), visor);
     eyes.position.set(0, 3.74, 0.44);
 
-    g.add(base, legL, legR, torso, chest, armL, armR, head, crest, eyes);
+    const body = new THREE.Group();
+    body.add(legL, legR, torso, chest, armL, armR, head, crest, eyes);
+    g.add(base, body);
+    this.giant = body;
     return g;
   }
 
