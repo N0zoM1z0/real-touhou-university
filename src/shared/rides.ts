@@ -91,7 +91,7 @@ export const RIDES: ReadonlyArray<RideSpec> = [
   },
   {
     key: "barrow", name: "Orin's barrow", cap: 13, water: false, top: 5.8, accel: 9, grip: 7, brake: 6, bounce: 0.2,
-    trick: "Run", hint: "Press E beside a resident to collect them, and E again to tip everybody out. Friends climb in by themselves.",
+    trick: "Run", hint: "Hold Space and run into residents to scoop them up, or press E beside one. E again to tip everybody out. Friends climb in by themselves.",
     pitch: "room for three, no questions asked", hail: "Bring out your drowsy!", park: "Leave barrow",
   },
   {

@@ -772,6 +772,16 @@ export class TransportController {
     return { x: this.boatX, y: this.boatY, dir: Math.abs(c) > 0.7 ? (c > 0 ? Dir.Right : Dir.Left) : s > 0 ? Dir.Up : Dir.Down, moving: Math.hypot(this.boatVx, this.boatVy) > 0.4 };
   }
 
+  boatSpeed(): { x: number; y: number } {
+    return { x: this.boatVx, y: this.boatVy };
+  }
+
+  /** Another boat, or something that thinks it is one. */
+  shoveBoat(vx: number, vy: number): void {
+    this.boatVx += vx;
+    this.boatVy += vy;
+  }
+
   startBoat(pierX: number, pierY: number, tileData: TileMapData | null, grid: TownGrid): boolean {
     const water = findLaunchWater(tileData, pierX, pierY);
     if (!water) {

@@ -19,6 +19,7 @@ import { honk } from "./horns";
 import { FACE, RideFx } from "./ride_fx";
 import type { SpriteRef } from "./sprites";
 import { RideSound } from "./ride_sound";
+import { Scrum } from "./scrum";
 import { playSfx } from "./sfx";
 import { pixelArt } from "./toys";
 import type { TransportController } from "./transport";
@@ -51,12 +52,12 @@ export interface RidingHost {
   /** The visor lights up and steam comes out of the pipes. */
   salute(x: number, y: number): void;
   person(sheet: string, x: number, y: number, z: number): void;
+  /** Outdoors with both feet on the ground, and nothing open. */
+  loose(): boolean;
 }
 
-const OUCH = ["Hey! Watch it!", "There's a bell for that!", "My tea!", "Keine is going to hear about this.", "This is a footpath!", "…Did that have a licence plate?", "Slow DOWN!", "I felt the wind of that."];
 const CHEERS = ["Wheee!", "Faster!", "Again! Again!", "I regret nothing!", "Is this safe? Never mind!", "Choo choo!"];
 const SCOOPED = ["I was only resting my eyes.", "…Is this the bus?", "I am not dead, you know.", "Oh. Comfortable, actually.", "Mind the hat!"];
-const PINBALL = ["Ow! I'm not a bumper!", "Boing yourself!", "Do I look like a wall?", "How many points was that?", "TILT!"];
 
 const HONKED = ["All right, all right!", "I heard you the first time.", "There is no need for that.", "Eep!", "Go round!", "Was that a crow?"];
 const SERMON = [
@@ -95,7 +96,7 @@ function icicle(): SpriteRef {
 export class Riding {
   readonly fx: RideFx;
   private readonly sound = new RideSound();
-  private readonly shouted = new Map<number, number>();
+  readonly scrum: Scrum;
   private readonly hinted = new Set<number>();
   readonly convoy = new Convoy();
   /** While we are holding on to somebody. */
@@ -190,6 +191,7 @@ export class Riding {
     this.fx = new RideFx(pixelArt, (x, y) => host.grid.isWater(x, y));
     host.player.driveWorld = { land: (x, y) => host.grid.isWalkable(x, y), water: (x, y) => host.grid.isWater(x, y) };
     host.player.onDrive = (events) => this.happened(events);
+    this.scrum = new Scrum(host, this.fx, (id) => this.convoy.root(id) === 0 || Boolean(this.giant?.riders.has(id)), (id) => this.scoop(id), (n) => this.count(n));
   }
 
   /** Flags for the wire. */
@@ -626,39 +628,14 @@ export class Riding {
     this.host.toast(why, 3600);
   }
 
-  /** After each fixed step: anybody in the way? */
-  bumpInto(now: number): void {
-    const { player } = this.host;
-    const d = player.drive;
-    if (!player.driving || d.speed < 2.6) return;
-    const orb = this.host.ride() === Ride.Orb;
-    for (const e of this.host.entities().values()) {
-      if (e.sitting || this.giant?.riders.has(e.id)) continue;
-      const dx = d.x - e.x;
-      const dy = d.y - e.y;
-      const dist = Math.hypot(dx, dy);
-      if (dist > 0.72 || dx * d.vx + dy * d.vy > 0) continue;
-      if (orb) {
-        const nx = dist > 0.01 ? dx / dist : 1;
-        const ny = dist > 0.01 ? dy / dist : 0;
-        const into = d.vx * nx + d.vy * ny;
-        d.vx -= 2.05 * into * nx;
-        d.vy -= 2.05 * into * ny;
-        d.boost = Math.max(d.boost, 0.16);
-        d.combo++;
-        playSfx("boing");
-        this.count(d.combo);
-      }
-      if (now - (this.shouted.get(e.id) ?? -Infinity) < 2600) continue;
-      this.shouted.set(e.id, now);
-      this.host.hop(e.id);
-      if (!orb) playSfx("step");
-      if (!e.isNpc || now < e.chatUntil) continue;
-      const pool = orb ? PINBALL : OUCH;
-      e.chatText = pool[(e.id + this.shouted.size) % pool.length]!;
-      e.chatUntil = now + 2600;
-    }
-    if (this.shouted.size > 40) this.shouted.clear();
+  /** The barrow at a run: whoever it meets goes in, if there is room and they have nothing on. */
+  private scoop(id: number): boolean {
+    const { host } = this;
+    if (this.convoy.train(0).filter((n) => host.entities().get(n)?.isNpc).length >= LOAD_MAX) return false;
+    host.send({ k: "hitch", x: host.player.x, y: host.player.y, a: 3, to: id });
+    host.hop(id);
+    playSfx("land");
+    return true;
   }
 
   /** Out of a gap, and only as much of it as is out. */

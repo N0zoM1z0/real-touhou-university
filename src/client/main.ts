@@ -3162,6 +3162,7 @@ async function boot(): Promise<void> {
     intent: () => player.intent(),
     salute: (x, y) => easterEggs.triggerHisoutensoku(x, y, performance.now(), grid),
     person: (sheet, x, y, z) => toys.passing(sheet, x, y, z, Dir.Right),
+    loose: () => Boolean(net.myId) && !activeInterior && !dialogue.isOpen && !isAnyUiBusy() && !transport.isActive() && !busSystem.isRiding() && !mySitting && !editor?.enabled && !toys.holdsStill(),
     hail: (line) => {
       player.chatText = line;
       player.chatUntil = performance.now() + 3600;
@@ -3368,7 +3369,7 @@ async function boot(): Promise<void> {
       }
       while (simAccum >= FIXED_DT) {
         player.stepFixed(FIXED_DT, curGrid, net.myId, locked || mySitting, net.entities, interactWith);
-        riding.bumpInto(now);
+        riding.scrum.step(now);
         simAccum -= FIXED_DT;
       }
       if (!activeInterior && !locked && !mySitting && !editor?.enabled) {

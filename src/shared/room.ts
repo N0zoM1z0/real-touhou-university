@@ -9,6 +9,7 @@
  *    onto that tick's binary snapshot frame (one WS frame per client per tick)
  *  - Player metadata pushed when an entity first enters a client's AOI (no O(N) join broadcasts)
  */
+import { RAM_REACH, RAM_REST_MS } from "./ram";
 import { WorldStore } from "./ecs";
 import { TownGrid, WorldData } from "./grid";
 import { FIRST_INDOOR_NPC_ID, IndoorNpc, IndoorNpcHooks, IndoorNpcSystem } from "./indoorNpc";
@@ -1900,6 +1901,10 @@ export class TownRoomEngine {
    * Everything is a bounded number, so there is no text to moderate.
    */
   private relayToy(state: PlayerState, msg: ToyAsk, now: number): void {
+    if (msg.k === "ram") {
+      this.ram(state, msg, now);
+      return;
+    }
     // A flight often belongs to something else that was just announced, so it has its own allowance
     if (!isToyKind(msg.k) || msg.k === "fell" || msg.k === "crash" || (msg.k === "horn" && state.ride === 0) || (msg.k === "hitch" && this.hitch(state, msg, now)) || (msg.k === "seek" && this.seek.busy) || now - (msg.k === "fly" ? state.lastFlightAt : state.lastToyAt) < TOY_INTERVAL_MS) return;
     const inMap = (x: unknown, y: unknown): boolean =>
@@ -1967,6 +1972,25 @@ export class TownRoomEngine {
     this.queueAoiEvent(state.roomId, ev.x, ev.y, json, state.sock);
     // A flight is worth watching from where it comes down, too
     if (ev.tx !== undefined && ev.ty !== undefined) this.queueAoiEvent(OUTSIDE, ev.tx, ev.ty, json, state.sock);
+  }
+
+  /** When a pair last ran into each other, by `from * 2^20 + to`. */
+  private readonly rammedAt = new Map<number, number>();
+
+  /** Somebody rode into somebody. All we do is check that they could have, and tell everybody who can see it. */
+  private ram(state: PlayerState, msg: ToyAsk, now: number): void {
+    const to = typeof msg.to === "number" ? msg.to | 0 : 0;
+    if (state.spectating || state.roomId !== OUTSIDE || to === state.id || typeof msg.a !== "number" || !Number.isFinite(msg.a)) return;
+    if (state.ride === Ride.Foot || state.ride >= Ride.Ski) return;
+    const at = this.victimAt(to, OUTSIDE);
+    if (!at || Math.hypot(at.x - state.x, at.y - state.y) > RAM_REACH) return;
+    const pair = state.id * 1048576 + to;
+    if (now - (this.rammedAt.get(pair) ?? -Infinity) < RAM_REST_MS * 0.9) return;
+    if (this.rammedAt.size > 512) this.rammedAt.clear();
+    this.rammedAt.set(pair, now);
+    const q = (n: number) => Math.round(n * 10) / 10;
+    const ev: ToyEvent = { k: "ram", id: state.id, skin: state.skinIdx, x: q(state.x), y: q(state.y), a: Math.floor(msg.a) & 255, to, ride: state.ride };
+    this.queueAoiEvent(OUTSIDE, state.x, state.y, JSON.stringify({ t: "play", ...ev } satisfies ServerJsonMsg), state.sock);
   }
 
   private readonly commuters = new Commuters(this.npcSystem, {

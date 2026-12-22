@@ -304,6 +304,9 @@ export class ToyBox {
       case "giant":
         this.riding?.onGiant(ev, now);
         break;
+      case "ram":
+        this.riding?.scrum.onRam(ev, now);
+        break;
       case "crash":
         this.riding?.onCrash(ev);
         break;
