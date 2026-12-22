@@ -12,6 +12,7 @@
 import { BONFIRE, HotPotato, SPUD_REACH, type SpudBody } from "./potato";
 import { BASIN_RANGE, FINGER_SELF, POKE_REST_MS, REACH, ROPE, ROPE_REST_MS, TABLE, unlucky } from "./pranks";
 import { BENCH_REST_MS, BENCHES, benchAt, benchOf, type BenchPose, type Gallop, gallopOf, JIZO, JIZO_MS, JIZO_REACH } from "./strays";
+import { Frost, PRAISE_REACH, THAW_GRACE_SEC } from "./frost";
 import { packRam, RAM_REACH, RAM_REST_MS, ramOf } from "./ram";
 import { SumoReferee } from "./sumo";
 import { WorldStore } from "./ecs";
@@ -1414,6 +1415,10 @@ export class TownRoomEngine {
     const sendJoinBurst = () => {
       sock.sendText(welcomeStr);
       if (this.giant.trips > 0) sock.sendText(this.giantJson({ id: 0, skinIdx: 0 }));
+      if (this.frost.frozen((this.nowFn() - this.startTime) / 1000)) {
+        const c = this.npcSystem.byChar("cirno")[0];
+        sock.sendText(this.frostJson(c?.x ?? 0, c?.y ?? 0));
+      }
       for (const [i, at] of this.benchLeft) if (this.benchPose(i)) sock.sendText(this.benchJson(i, at));
       for (const [id, j] of this.jizo) sock.sendText(this.jizoJson(id, j.i, true));
       this.sendInitialSnapshot(state);
@@ -1655,7 +1660,7 @@ export class TownRoomEngine {
         state.lastTransitAt = now;
         this.releaseTalk(state, now);
         const dest =
-          this.grid.isWalkable(tx, ty) && !this.grid.isBlocked(tx, ty, state.id)
+          this.stands(tx, ty, now) && !this.grid.isTaken(tx, ty, state.id)
             ? { x: tx, y: ty }
             : this.grid.randomWalkableNear(tx, ty, 4, state.id);
         this.grid.release(state.cellX, state.cellY, state.id);
@@ -1832,7 +1837,7 @@ export class TownRoomEngine {
         const alreadySeatedHere = wasSitting && state.cellX === cx && state.cellY === cy;
         if (!alreadySeatedHere) seatFull = this.seatOccupancy(state.roomIdx, cx, cy, state.id) >= 2;
       }
-      const tileOk = roomGrid.isWalkable(cx, cy) || (onSeat && !seatFull) || (spec.water && roomGrid.isWater(cx, cy)) || (ride === Ride.Tow && (state.hitch === GIANT_ID || benchOf(state.hitch) >= 0));
+      const tileOk = (isOutside ? this.stands(cx, cy, now) : roomGrid.isWalkable(cx, cy)) || (onSeat && !seatFull) || (spec.water && roomGrid.isWater(cx, cy)) || (ride === Ride.Tow && (state.hitch === GIANT_ID || benchOf(state.hitch) >= 0));
       if (!tileOk || distSq > maxAllowed * maxAllowed) {
         writeCorrectInto(this.correctView, state.x, state.y, state.dir);
         sock.sendBinary(this.correctBuf);
@@ -1917,6 +1922,7 @@ export class TownRoomEngine {
     if (msg.k === "basin") return this.pullRope(state, now);
     if (msg.k === "poke") return this.poke(state, msg, now);
     if (msg.k === "bench") return this.bolt(state, now);
+    if (msg.k === "praise") return this.praise(state, now);
     if (msg.k === "jizo") return this.offer(state, msg.a !== 0, now);
     if (msg.k === "spud") {
       if (state.roomId === OUTSIDE && !state.spectating && Math.hypot(state.x - BONFIRE.x, state.y - BONFIRE.y) <= SPUD_REACH) this.potato.take(state.id, now);
@@ -2072,6 +2078,27 @@ export class TownRoomEngine {
     if (!at) return null;
     const npc = this.npcSystem.npcs.get(id);
     return { id, x: at.x, y: at.y, resident: Boolean(npc), who: npc?.charId ?? "" };
+  }
+
+  private readonly frost = new Frost();
+
+  /** Ground, or ice, which is ground for the time being. */
+  private stands(x: number, y: number, now: number): boolean {
+    return this.grid.isWalkable(x, y) || (this.grid.isWater(x, y) && this.frost.frozen((now - this.startTime) / 1000, THAW_GRACE_SEC));
+  }
+
+  private praise(state: PlayerState, now: number): void {
+    if (state.spectating || state.roomId !== OUTSIDE || now - state.lastToyAt < TOY_INTERVAL_MS) return;
+    const cirno = this.npcSystem.byChar("cirno").find((n) => !n.absent && Math.hypot(n.x - state.x, n.y - state.y) <= PRAISE_REACH);
+    if (!cirno) return;
+    state.lastToyAt = now;
+    const froze = this.frost.praise(now, (now - this.startTime) / 1000);
+    if (froze) this.broadcastEvent(this.frostJson(cirno.x, cirno.y));
+    else this.queueAoiEvent(OUTSIDE, cirno.x, cirno.y, JSON.stringify({ t: "play", k: "praise", id: state.id, skin: state.skinIdx, x: cirno.x, y: cirno.y, a: this.frost.count } satisfies ServerJsonMsg));
+  }
+
+  private frostJson(x: number, y: number): string {
+    return JSON.stringify({ t: "play", k: "praise", id: 0, skin: 0, x: Math.round(x), y: Math.round(y), a: 9, at: this.frost.at } satisfies ServerJsonMsg);
   }
 
   // ── Things that are not as still as they look ──

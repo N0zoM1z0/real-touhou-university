@@ -3087,7 +3087,7 @@ async function boot(): Promise<void> {
       if (label) toyBtn.firstChild!.textContent = label;
     },
     mySkin: () => Math.max(0, mySkinIdx),
-    isFree: (x, y) => grid.isWalkable(x, y) && !grid.isBlocked(x, y, net.myId),
+    isFree: (x, y) => (grid.isWalkable(x, y) || toys.ice(x, y)) && !grid.isTaken(x, y, net.myId),
     stopTime: () => easterEggs.triggerTimeStop(player.x, player.y - 1.87, performance.now()),
     hurry: (ms, label) => {
       boostUntil = Math.max(boostUntil, performance.now() + ms);
@@ -3127,6 +3127,7 @@ async function boot(): Promise<void> {
       // The ground is where it was
       worldVersion = v;
     },
+    soak: (why) => riding.overboard(why),
     seatedAt: (x, y) => mySitting && !activeInterior && Math.hypot(player.x - x, player.y - y) < 0.8,
     tabletop: () => {
       let pokedAt = -Infinity;
@@ -3158,6 +3159,7 @@ async function boot(): Promise<void> {
     namedThings: () => interactables,
   });
   dialogue.extraOptions.push((id) => toys.dare(id));
+  dialogue.extraOptions.push((id) => toys.praise(id));
   let toyHold = 0;
   toyBtn.addEventListener("pointerdown", () => {
     toyHold = window.setTimeout(() => {
@@ -3233,6 +3235,7 @@ async function boot(): Promise<void> {
     intent: () => player.intent(),
     salute: (x, y) => easterEggs.triggerHisoutensoku(x, y, performance.now(), grid),
     person: (sheet, x, y, z) => toys.passing(sheet, x, y, z, Dir.Right),
+    ice: (x, y) => toys.ice(x, y),
     engaged: (id) => Boolean(toys.brawl?.engaged(id)),
     loose: () => Boolean(net.myId) && !activeInterior && !dialogue.isOpen && !isAnyUiBusy() && !transport.isActive() && !busSystem.isRiding() && !mySitting && !editor?.enabled && !toys.holdsStill(),
     hail: (line) => {

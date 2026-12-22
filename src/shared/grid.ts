@@ -130,6 +130,15 @@ export class TownGrid {
     return this.occupant[ly * this.width + lx];
   }
 
+  /** Somebody else is standing there, whatever there is to stand on. */
+  isTaken(x: number, y: number, selfId = 0): boolean {
+    const lx = Math.round(x) - this.originX;
+    const ly = Math.round(y) - this.originY;
+    if (lx < 0 || lx >= this.width || ly < 0 || ly >= this.height) return true;
+    const occ = this.occupant[ly * this.width + lx];
+    return occ !== 0 && occ !== selfId;
+  }
+
   isBlocked(x: number, y: number, selfId = 0): boolean {
     const lx = Math.round(x) - this.originX;
     const ly = Math.round(y) - this.originY;

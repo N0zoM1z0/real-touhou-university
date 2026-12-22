@@ -10,8 +10,9 @@
  * And one ride running into somebody (`ram.ts`), a sumo ring (`sumo.ts`) and a hot potato (`potato.ts`).
  * A rope pulled and a tiny campus poked (`pranks.ts`): `to` is who gets it.
  * A bench that has had enough (`strays.ts`, `a` says which, `at` since when), and a jizo that follows (`a` is which,
- * from 1, or 0 when it goes home). */
-export const TOY_KINDS = ["fly", "hop", "spell", "boo", "poof", "sig", "ice", "bump", "size", "dig", "fell", "seek", "tag", "hitch", "horn", "crash", "giant", "ram", "sumo", "spud", "basin", "poke", "bench", "jizo"] as const;
+ * from 1, or 0 when it goes home).
+ * And a compliment for Cirno (`frost.ts`, `a` so far; with `at`, that was the ninth). */
+export const TOY_KINDS = ["fly", "hop", "spell", "boo", "poof", "sig", "ice", "bump", "size", "dig", "fell", "seek", "tag", "hitch", "horn", "crash", "giant", "ram", "sumo", "spud", "basin", "poke", "bench", "jizo", "praise"] as const;
 export type ToyKind = (typeof TOY_KINDS)[number];
 
 /** What a player asks for. */

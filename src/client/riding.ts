@@ -58,6 +58,8 @@ export interface RidingHost {
   loose(): boolean;
   /** In Suika's ring with them. */
   engaged(id: number): boolean;
+  /** Water that will hold us up, just now. */
+  ice(x: number, y: number): boolean;
 }
 
 const CHEERS = ["Wheee!", "Faster!", "Again! Again!", "I regret nothing!", "Is this safe? Never mind!", "Choo choo!"];
@@ -200,8 +202,8 @@ export class Riding {
       sound: (kind) => playSfx(kind === "start" ? "classbell" : kind === "finish" ? "shutter" : kind === "gate" ? "coin" : "step"),
       photo: (title, line) => host.photo(title, line),
     });
-    this.fx = new RideFx(pixelArt, (x, y) => host.grid.isWater(x, y));
-    host.player.driveWorld = { land: (x, y) => host.grid.isWalkable(x, y), water: (x, y) => host.grid.isWater(x, y) };
+    this.fx = new RideFx(pixelArt, (x, y) => host.grid.isWater(x, y) && !host.ice(x, y));
+    host.player.driveWorld = { land: (x, y) => host.grid.isWalkable(x, y) || host.ice(x, y), water: (x, y) => host.grid.isWater(x, y), ice: (x, y) => host.ice(x, y) && !host.grid.isWalkable(x, y) };
     host.player.onDrive = (events) => this.happened(events);
     this.scrum = new Scrum(host, this.fx, (id) => this.convoy.root(id) === 0 || Boolean(this.giant?.riders.has(id)), (id) => this.scoop(id), (n) => this.count(n));
   }
@@ -399,11 +401,11 @@ export class Riding {
     if (this.convoy.root(0) === GIANT_ID) this.drop = { px: this.upOf(0), at: this.now };
     this.convoy.unlink(0);
     this.host.send({ k: "hitch", x: player.x, y: player.y, a: 0 });
-    if (grid.isWater(player.x, player.y) && !grid.isWalkable(player.x, player.y)) {
+    if (grid.isWater(player.x, player.y) && !grid.isWalkable(player.x, player.y) && !this.host.ice(player.x, player.y)) {
       this.overboard(why || "Splash. That was not the place to let go.");
       return;
     }
-    const at = grid.isWalkable(player.x, player.y) ? player : (grid.findNearestWalkable(player.x, player.y, 6) ?? player);
+    const at = grid.isWalkable(player.x, player.y) || this.host.ice(player.x, player.y) ? player : (grid.findNearestWalkable(player.x, player.y, 6) ?? player);
     const { x, y } = player;
     player.snapTo(at.x, at.y);
     player.visErrX = x - player.x;
@@ -483,7 +485,7 @@ export class Riding {
       riders.push(...this.strays.heads());
     }
     for (const e of entities.values()) if (!e.sitting && e.vehicle !== 0) riders.push(e.id);
-    this.convoy.update(now, head, riders, (wx, wy) => this.host.grid.isWater(wx, wy) && !this.host.grid.isWalkable(wx, wy));
+    this.convoy.update(now, head, riders, (wx, wy) => this.host.grid.isWater(wx, wy) && !this.host.grid.isWalkable(wx, wy) && !this.host.ice(wx, wy));
     let me: { x: number; y: number } | null = null;
     let seat = 0;
     for (const p of this.convoy.places) {

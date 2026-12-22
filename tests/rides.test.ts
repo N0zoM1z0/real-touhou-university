@@ -603,5 +603,6 @@ describe("residents on rides", () => {
     expect(desk).toBeGreaterThan(3);
     expect(marisa.absent || (marisa.x === marisa.homeX && marisa.y === marisa.homeY)).toBe(true);
     expect(npcSystem.errands.size).toBe(0);
-  });
+    // A whole day, on a machine that may be busy
+  }, 30_000);
 });

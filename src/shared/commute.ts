@@ -62,8 +62,8 @@ export const COMMUTES: ReadonlyArray<Commute> = [
 
 /** Real time before somebody stuck gives up and walks. */
 const PATIENCE_MS = 45_000;
-/** Minutes after the start of it in which they may still set off: long enough to get off a cable car first. */
-const WINDOW = 50;
+/** Minutes after the start of it in which they may still set off: long enough to wait for a cable car, ride it and get off. */
+const WINDOW = 80;
 
 interface Going {
   c: Commute;

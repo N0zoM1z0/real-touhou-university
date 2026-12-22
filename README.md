@@ -54,6 +54,7 @@ Every interior features hand-crafted 16-bit Touhou pixel-art packs (`src/client/
 - **Trains:** press `E` beside a friend on a ride to get on behind them. The next one hooks a cushion on behind you, and so on. `Space` cheers, `R` lets go.
 - **The abandoned train:** every few minutes it comes out of a gap on the south road, waits a while and runs straight across half the campus into another. Anybody can climb on the roof.
 - **Hisoutensoku goes for a walk:** pump up the statue in the north-east (`E`, ten strokes, friends count), and it jumps off its plinth, tramps along the mountain road and wades into Misty Lake. Climb on its shoulders, hold a direction and press `Space` to leave on its fist. Anybody it treads on is flat for a moment and otherwise fine: officially, it is a weather balloon, and it goes home the way balloons do.
+- **Bumps go both ways:** run into a friend on a ride and both of you feel it, by weight. A scooter leaves Genjii where he was, the saucer lifts people and puts them down again, Unzan flicks them away, and the barrow at a run scoops up whoever is in front of it.
 - **Water-skiing:** press `E` near a friend in a rowboat.
 - **Nitori's garage:** beside the kappa workshop. Seven paints, six charms and six horns (`N` to honk), and everybody else sees and hears them.
 - **Residents ride too:** Marisa pops out at 09:35 and is late for her own class, Sanae has a licence from outside, Chen cannot stop the orb, and Reisen does her rounds with a barrow.
@@ -91,6 +92,11 @@ No quests, no points. Friends nearby see all of it.
 - **Human curling:** dare Cirno to freeze you, then push off and slide until something stops you. Hit a friend who is also a block of ice and they go on instead.
 - **The miracle mallet**, by the Kourindou lane, makes you thumb-sized or enormous for a minute. Small things fly further; big ones land like an earthquake.
 - **Tewi's shovel:** dig one pitfall and walk away. You will hear who found it, wherever you are.
+- **Nokotta!** Bump the same person (or resident) on foot three times and Suika draws a ring round you both and referees. Out of the ring loses. `Space` charges.
+- **The big one at the very bottom** of the Aki sisters' bonfire is a hot potato. Bump somebody to be rid of it before it goes off.
+- **Do not pull** the rope beside the Hieda History Hall. Yukari hung it there, and somebody within eight tiles is about to meet a washbasin. The unluckier you have been today, the likelier it is you.
+- **The tiny campus** on its table is not to be touched. Poke it, and an enormous finger comes down out of the sky, there.
+- **Tell Cirno she is the strongest.** Nine times; friends count. Misty Lake freezes from bank to bank for two minutes. People slide, rides skid, and then the ice makes a remark.
 - **A telephone** rings at night. You do not own a telephone.
 - **A leaf on your head:** Mamizou's beginners' class turns you into a stone lantern, a jizo, a vending machine, a tanuki or somebody's umbrella. Residents notice, more or less.
 - **Hide and seek:** ask at Mamizou's leaves. Chen (or whoever is free) counts to nine and comes looking for a minute. Seekers see anything that moves and sniff at what they pass. With friends about, one of you can seek instead.
@@ -100,6 +106,8 @@ No quests, no points. Friends nearby see all of it.
 - **Today's paper:** Aya prints a front page about what you really did today, slightly slandered.
 - **Donation box:** it remembers every coin, and so does Reimu.
 - **Cirno's remedial class**, where only the ⑨ answer passes, and **Yukari's lost property**, which Rinnosuke can name but never operate.
+- **A jizo that was given a dumpling** is right behind you. It never moves. Ask your friends.
+- **Benches have feelings.** Sit on one for half a minute without a word and it takes you round the block at a gallop.
 - **The Seven Wonders of Campus**, between midnight and six, campus time. There are six.
 
 ### The Campus Score

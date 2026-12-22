@@ -26,6 +26,8 @@ export interface ScrumHost {
   loose(): boolean;
   /** In Suika's ring with them. */
   engaged(id: number): boolean;
+  /** Water that will hold us up, just now. */
+  ice(x: number, y: number): boolean;
 }
 
 const OUCH = ["Hey! Watch it!", "There's a bell for that!", "My tea!", "Keine is going to hear about this.", "This is a footpath!", "…Did that have a licence plate?", "Slow DOWN!", "I felt the wind of that."];
@@ -178,7 +180,7 @@ export class Scrum {
     if (ride !== 0 || now < this.safeUntil || !host.loose()) return;
     this.safeUntil = now + GRACE_MS;
     const spec = ramSpec(by);
-    const free = (x: number, y: number) => host.grid.isWalkable(x, y) && !host.grid.isBlocked(x, y, host.myId());
+    const free = (x: number, y: number) => (host.grid.isWalkable(x, y) || host.ice(x, y)) && !host.grid.isTaken(x, y, host.myId());
     const to = spec.style === Flight.Rise ? { x: Math.round(player.x), y: Math.round(player.y) } : tumble(player.x, player.y, hit.dx, hit.dy, Math.max(1, spec.tiles * Math.min(1, hit.speed / 9)), free);
     host.shake(4, 200);
     if (to) transport.throwPlayer(spec.style, player.x, player.y, to.x, to.y, host.grid, now, [], "One finger. He was being gentle.");

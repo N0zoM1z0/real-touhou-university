@@ -17,6 +17,7 @@ import { PartyToys } from "./toys_party";
 import type { Brawl } from "./brawl";
 import type { Pranks } from "./pranks";
 import { squash } from "./squash";
+import type { FrostView } from "./frost";
 import type { Solid, Strays } from "./strays";
 import { JIZO, JIZO_REACH } from "../shared/strays";
 import { Ride } from "../shared/rides";
@@ -83,6 +84,8 @@ export interface ToyHost {
   /** These have left their places. */
   away(benches: number[], jizo: number[]): void;
   seatedAt(x: number, y: number): boolean;
+  /** Into the water and out on the bank. */
+  soak(why: string): void;
 }
 
 interface Aloft {
@@ -204,6 +207,9 @@ export class ToyBox {
   private readonly brawlSoon: ToyEvent[] = [];
   private pranks: Pranks | null = null;
   private readonly pranksSoon: ToyEvent[] = [];
+  /** Misty Lake, if it has been frozen, or somebody is working on it. */
+  frost: FrostView | null = null;
+  private readonly frostSoon: ToyEvent[] = [];
   private strays: Strays | null = null;
   private readonly straysSoon: ToyEvent[] = [];
   /** Under something heavy: since when, and how flat. */
@@ -328,6 +334,41 @@ export class ToyBox {
     }).catch(() => void this.straysSoon.splice(0));
   }
 
+  private onFrost(ev: ToyEvent | null, now: number): void {
+    if (this.frost) {
+      if (ev) this.frost.on(ev, now);
+      return;
+    }
+    if (ev) this.frostSoon.push(ev);
+    if (this.frostLoading) return;
+    this.frostLoading = true;
+    void import("./frost").then((m) => {
+      const { host } = this;
+      this.frost = new m.FrostView({ ...this.lender, soak: (why) => host.soak(why), onIce: () => host.grid.isWater(host.me.x, host.me.y) && !host.grid.isWalkable(host.me.x, host.me.y) && !host.transport.isActive() });
+      for (const e of this.frostSoon.splice(0)) this.onFrost(e, performance.now());
+    }).catch(() => void (this.frostLoading = false));
+  }
+  private frostLoading = false;
+
+  /** Water that will hold somebody up, just now. */
+  ice(x: number, y: number): boolean {
+    return this.frost !== null && this.frost.covers(x, y, performance.now());
+  }
+
+  /** For Cirno. Stays in the conversation, since once is not going to be enough. */
+  praise(charId: string): DialogueOption | null {
+    if (charId !== "cirno") return null;
+    this.onFrost(null, 0);
+    const box = this;
+    return {
+      prompt: "You're the strongest!",
+      get answer() {
+        return box.frost?.next ?? "Cirno: “I KNOW!”";
+      },
+      onChosen: () => void window.setTimeout(() => this.host.send({ k: "praise", x: this.host.me.x, y: this.host.me.y }), 0),
+    };
+  }
+
   /** Things of ours that people can stand in front of. */
   get solids(): ReadonlyArray<Solid> {
     return this.strays?.solids ?? NOTHING;
@@ -346,7 +387,12 @@ export class ToyBox {
 
   /** What our feet are doing, if it is not ordinary walking. */
   footing(): number {
-    return this.brawl?.wrestling ? Ride.Feet : 0;
+    if (this.brawl?.wrestling) return Ride.Feet;
+    if (!this.frost?.frozen(performance.now())) return 0;
+    // From the last step on the bank, too
+    const { grid, me } = this.host;
+    for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) if (grid.isWater(me.x + dx, me.y + dy)) return Ride.Feet;
+    return 0;
   }
 
   // ── From other people ──
@@ -390,6 +436,9 @@ export class ToyBox {
       case "sumo":
       case "spud":
         this.onBrawl(ev, now);
+        break;
+      case "praise":
+        this.onFrost(ev, now);
         break;
       case "bench":
       case "jizo":
@@ -914,6 +963,7 @@ export class ToyBox {
     this.brawl?.tick(now, outdoors);
     this.pranks?.tick(now);
     this.strays?.frame(now, outdoors);
+    this.frost?.tick(now, outdoors);
     if (this.party.blind !== this.blinded) this.host.blind((this.blinded = this.party.blind));
     const toy = this.rough.label() ?? this.party.label() ?? (this.look >= 0 ? "Leaf off" : this.umbrella && outdoors ? "Boo!" : null);
     const label = toy ?? (outdoors && this.cast ? (this.cast[this.host.skins[this.host.mySkin()]?.id ?? ""]?.name ?? null) : null);
@@ -976,6 +1026,7 @@ export class ToyBox {
     this.brawl?.collect(now);
     this.pranks?.collect(now);
     this.strays?.collect(now);
+    this.frost?.collect(now);
     this.riding?.collect(this.put, myX, myY);
     const night = nightAmount(this.host.minute());
     if (night > 0.05) this.riding?.fx.lamps((x, y, z, r) => this.light(x, y, z, r, 0.4 * night));

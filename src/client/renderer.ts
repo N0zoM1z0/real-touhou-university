@@ -608,6 +608,7 @@ export class TownRenderer {
       }
     } else if (tilemap) {
       tilemap.draw(ctx, viewMinX, viewMinY, viewMaxX, viewMaxY, fxNow);
+      opts.toys?.frost?.draw(ctx, now, viewMinX, viewMinY, viewMaxX, viewMaxY);
       drawOutdoorUnderFx(ctx, fxNow, view, grid);
       weather?.drawUnderWorld(ctx, fxNow, view, grid);
       critters?.drawUnderWorld(ctx, fxNow, view, grid);
