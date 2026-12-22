@@ -4,7 +4,7 @@ import { buzz } from "./haptics";
 import type { SkinDef } from "./sprites";
 
 /** Buttons that lead somewhere else, so the handbook gets out of the way. */
-const LEAVES = new Set(["name-btn", "photo-btn", "passport-btn", "edit-btn", "thesis-btn", "spell-btn", "verify-btn", "timetable-btn"]);
+const LEAVES = new Set(["name-btn", "photo-btn", "passport-btn", "edit-btn", "thesis-btn", "incident-btn", "spell-btn", "verify-btn", "timetable-btn"]);
 
 /** Row of character faces cut from the sprite sheets. */
 export function facePicker(skins: ReadonlyArray<SkinDef>, current: number, onPick: (idx: number) => void): HTMLElement {

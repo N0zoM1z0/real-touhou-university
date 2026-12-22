@@ -19,6 +19,7 @@ import { Dir, vecToDir, VehicleKind } from "../shared/protocol";
 import { TileMapData } from "../shared/tiles";
 import type { ActivityController } from "./activities";
 import type { ThesisOffice } from "./thesis";
+import type { IncidentDesk } from "./incident";
 import { Handbook } from "./handbook";
 import { setAmbientEnabled, setAmbientPreset } from "./ambient";
 import { appUrl } from "./base";
@@ -270,6 +271,9 @@ async function boot(): Promise<void> {
   let activities: ActivityController | null = null;
   let activitiesLoading: Promise<ActivityController> | null = null;
   let thesis: ThesisOffice | null = null;
+  let incident: IncidentDesk | null = null;
+  let incidentLoading: Promise<IncidentDesk> | null = null;
+  let sceneInFrame = false;
   let thesisLoading: Promise<ThesisOffice> | null = null;
   rebuildWorldIndex();
 
@@ -739,6 +743,7 @@ async function boot(): Promise<void> {
         }
         return tx >= minX && tx <= maxX && ty >= minY && ty <= maxY;
       };
+      sceneInFrame = !activeInterior && Boolean(incident?.photographed((x, y) => inViewfinder(x, y)));
       const visibleNpcs: string[] = [];
       for (const e of net.entities.values()) {
         if (inViewfinder(e.tx, e.ty, 0.6)) {
@@ -809,6 +814,7 @@ async function boot(): Promise<void> {
     onSnapComplete: (story) => {
       showSysToast(`📰 Bunbunmaru Scoop #${story.issueNo} printed! Ready to download!`, 3200);
       passport.award("aya_reporter");
+      if (sceneInFrame) incident?.developPhoto();
     },
   });
 
@@ -873,7 +879,7 @@ async function boot(): Promise<void> {
   syncPassportBtn();
 
   const isAnyUiBusy = () =>
-    hud.isModalOpen || Boolean(activities?.isOpen) || Boolean(thesis?.isOpen) || easterEggs.isModalOpen() || isBatch3ModalOpen();
+    hud.isModalOpen || Boolean(activities?.isOpen) || Boolean(thesis?.isOpen) || Boolean(incident?.isOpen) || easterEggs.isModalOpen() || isBatch3ModalOpen();
 
   weatherBtn?.addEventListener("click", () => {
     if (isAnyUiBusy()) return;
@@ -1114,24 +1120,52 @@ async function boot(): Promise<void> {
     return activitiesLoading;
   }
 
-  async function openThesis(link?: string): Promise<void> {
+  const announce = (text: string) => {
+    player.chatText = text;
+    player.chatUntil = performance.now() + 6000;
+    net.sendChat(text);
+  };
+
+  function ensureIncident(): Promise<IncidentDesk> {
+    incidentLoading ??= import("./incident").then(({ IncidentDesk: Desk }) => {
+      incident = new Desk({
+        skins,
+        pois: config.pois,
+        mySkin: () => Math.max(0, mySkinIdx),
+        toast: showSysToast,
+        announce,
+        duel: (card, onWin) => void ensureThesis().then((office) => office.duel(card, onWin)).catch(thesisClosed),
+        onClose: () => { lastModalDismissAt = performance.now(); },
+      });
+      dialogue.extraOption = (id) => incident!.question(id);
+      return incident;
+    });
+    incidentLoading.catch(() => { incidentLoading = null; });
+    return incidentLoading;
+  }
+  document.getElementById("incident-btn")?.addEventListener("click", () => {
+    player.path.length = 0;
+    void ensureIncident().then((desk) => desk.open()).catch(() => showSysToast("🕵 The case file is missing (could not load). Try again in a moment.", 4200));
+  });
+
+  function ensureThesis(): Promise<ThesisOffice> {
     thesisLoading ??= import("./thesis").then(({ ThesisOffice: Office }) => (thesis = new Office({
       skins,
       author: () => ({ name: myName || "Anonymous", skin: Math.max(0, mySkinIdx) }),
-      announce: (text) => {
-        player.chatText = text;
-        player.chatUntil = performance.now() + 6000;
-        net.sendChat(text);
-      },
+      announce,
       onClose: () => { lastModalDismissAt = performance.now(); },
     })));
+    thesisLoading.catch(() => { thesisLoading = null; });
+    return thesisLoading;
+  }
+  const thesisClosed = () => showSysToast("📜 The Thesis Office is closed (could not load). Try again in a moment.", 4200);
+  async function openThesis(link?: string): Promise<void> {
     try {
-      const office = await thesisLoading;
+      const office = await ensureThesis();
       player.path.length = 0;
       if (!office.open(link)) showSysToast("📜 That thesis link is damaged. Ask its author for a fresh copy.", 4200);
     } catch {
-      thesisLoading = null;
-      showSysToast("📜 The Thesis Office is closed (could not load). Try again in a moment.", 4200);
+      thesisClosed();
     }
   }
   /** `#thesis=...`: a shared spell card. The hash is dropped so a refresh returns to campus. */
@@ -1152,6 +1186,10 @@ async function boot(): Promise<void> {
       void ensureInteriors();
       void renderer.ensureInteriorRendererReady(sprites);
       void ensureActivities();
+      void ensureIncident().then((desk) => {
+        // Give a newcomer time to look around first
+        if (desk.untouched) window.setTimeout(() => { if (desk.untouched && !isAnyUiBusy()) showSysToast(`🕵 This week's incident: ${desk.title}. The case file is in your Handbook.`, 5200); }, 14_000);
+      }).catch(() => {});
     };
     const ric = (window as Window & { requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number })
       .requestIdleCallback;
@@ -3046,11 +3084,14 @@ async function boot(): Promise<void> {
       if (keine) campusLife.checkHomeroom(Math.hypot(keine.x - player.x, keine.y - player.y));
     }
 
+    if (net.myId && !activeInterior) incident?.walk(player.x, player.y);
+
     const curGrid = activeGrid();
     const locked =
       dialogue.isOpen ||
       Boolean(activities?.isOpen) ||
       Boolean(thesis?.isOpen) ||
+      Boolean(incident?.isOpen) ||
       easterEggs.isModalOpen() ||
       isBatch3ModalOpen() ||
       hud.isModalOpen ||

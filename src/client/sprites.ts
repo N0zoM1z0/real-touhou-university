@@ -36,6 +36,7 @@ export interface InteractPresetDef {
 }
 
 export interface TownConfig {
+  pois: Array<{ name: string; x: number; y: number }>;
   townName: string;
   audio: string;
   tuning?: {

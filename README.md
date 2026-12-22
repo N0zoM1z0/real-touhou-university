@@ -59,6 +59,11 @@ Every interior features hand-crafted 16-bit Touhou pixel-art packs (`src/client/
 - **Survive it yourself:** a thesis only passes if its author clears it without a miss. Patchouli, Marisa and Yukari then mark it, and you can save the diploma.
 - **Share the link:** the card and your defence fit in the URL. Readers can watch the proof, which their own browser re-checks, or challenge the card.
 
+### The Weekly Incident
+- **A new mystery every Monday**, the same for everyone. Open the case file from the Handbook.
+- **Five clues:** search the scene, photograph it, and question three witnesses around campus. Some describe the culprit, some clear the innocent.
+- **Accuse, duel, banquet:** name the culprit, beat their spell card, and collect the group picture from the shrine.
+
 ### Signature Touhou Gameplay Systems
 - **Dynamic Gensokyo Incident Weather & Day/Night Cycle (`I`):** Smoothly cross-fade between the **Natural Sky**, **Scarlet Mist Incident (紅霧異変)**, **Imperishable Full Moon Night (永夜異変)** (with Misty Lake Full Moon reflection, boosted fireflies, and additive halos on lanterns, stalls, bonfires, vending machine, and bus headlights), and **Perfect Cherry Blossom Snow (春雪異変)** — persisted locally.
 - **Outdoor Spell-Card Fireworks (`G` / `Shift+G` / `↻`):** Declare celebratory mini-danmaku rings across 4 canonical patterns (*Hakurei Ofuda Ring*, *Mini Master Spark Stars*, *Cirno's ⑨ Frost Ring*, *Yukari Gap Petals*) while nearby outdoor NPCs react with local cheer bubbles.

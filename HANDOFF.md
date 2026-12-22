@@ -26,6 +26,7 @@ src/
 │   ├── campus_clock.ts         # Campus time, periods and daylight curves as pure functions of the server clock
 │   ├── routines.ts             # Where each wandering character goes, by time of day (POI names)
 │   ├── skits.ts                # Two-sided skits keyed by character pair + per-character small talk
+│   ├── incidents.ts            # Weekly mystery generator, suspects and their duel cards
 │   ├── spellcard.ts            # Danmaku Thesis: card format, share-link codec, deterministic simulator, marking
 │   ├── indoorNpc.ts            # Indoor NPC patrol & ambient chat simulation
 │   ├── grid.ts                 # TownGrid walkability, occupancy claims & bounded A* pathfinding
@@ -51,6 +52,7 @@ src/
 │   ├── handbook.ts             # Student Handbook panel; holds the former HUD pills under their old ids
 │   ├── arrival.ts              # First-visit admission letter and gap (lazy chunk)
 │   ├── portraits.ts            # Pixel portraits painted from sprites for characters without an illustration
+│   ├── incident.ts             # Weekly Incident case file, clue tracking and banquet picture (lazy chunk)
 │   ├── thesis.ts               # Danmaku Thesis Office UI (lazy chunk, full screen)
 │   ├── thesis_art.ts           # Baked bullet sprites, stage painter and diploma
 │   ├── unnoticed.ts            # Koishi's visibility rule (shared by 2D, 3D and the camera)
@@ -88,6 +90,8 @@ scripts/                        # Offline Python 3 + Pillow generators & QA tool
 
 tests/
 ├── engine.test.ts              # Unit, property, crowd-scale & Batch 1–4 gameplay tests
+├── incidents.test.ts           # 600 weeks solvable, every duel clearable
+├── solver.ts                   # Look-ahead player used by the spell-card tests
 ├── spellcard.test.ts           # Link codec, simulator, a solver that clears every reference card
 └── campus_life.test.ts         # Clock, skits, routines, homeroom, Koishi + a simulated campus day
 ```
@@ -135,6 +139,7 @@ tests/
 - Batch 3 persistence: `rtu.weather`, `rtu.spellStyle`, `rtu.catchdex`, `rtu.passport`
 - Campus life: `rtu.homeroom`
 - Thesis draft and its proof: `rtu.thesis`
+- Weekly Incident: `rtu.incident` = "week,clues,wrong,state,closed"
 
 ### World & Road Invariants
 - Every tile across the 3-tile-wide 216-tile Grand Campus Bus Loop must remain dry/paved (`K | H | V | A | B`) and walkable (`#` in `walkable.json`).

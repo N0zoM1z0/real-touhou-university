@@ -119,8 +119,11 @@ export class ThesisOffice {
   /** Inputs of the author's own clear; dropped as soon as the card changes. */
   private proof: Uint8Array | null = null;
   private graze = 0;
+  private guestGraze = 0;
   /** A thesis opened from a link, or null while working on one's own. */
   private guest: { card: SpellCard; replay: Uint8Array | null; graze: number } | null = null;
+  /** Set while the office hosts a duel: a win ends it and reports back. */
+  private duelWon: (() => void) | null = null;
   private layer = 0;
   private undo: string[] = [];
   private undoKey = "";
@@ -218,15 +221,28 @@ export class ThesisOffice {
     const shared = link ? decodeThesis(link) : null;
     if (link && !shared) return false;
     this.guest = shared;
+    this.duelWon = null;
+    this.show(shared ? "read" : "edit");
+    return true;
+  }
+
+  /** Straight into somebody's card; `onWin` runs once it is cleared and the office has closed. */
+  duel(card: SpellCard, onWin: () => void): void {
+    this.guest = { card, replay: null, graze: 0 };
+    this.duelWon = onWin;
+    this.attempts = 0;
+    this.show("ready");
+  }
+
+  private show(mode: Mode): void {
     if (!this.isOpen) {
       this.isOpen = true;
       this.root.classList.add("open");
       this.last = performance.now();
       this.raf = requestAnimationFrame(this.tick);
     }
-    this.enter(shared ? "read" : "edit");
+    this.enter(mode);
     this.root.focus({ preventScroll: true });
-    return true;
   }
 
   close(): void {
@@ -344,7 +360,15 @@ export class ThesisOffice {
 
   private finish(): void {
     const { cleared, graze } = runReplay(this.current, this.log);
-    if (this.guest) { this.graze = graze; playSfx("catch"); buzz("success"); this.enter("beaten"); return; }
+    if (this.duelWon) {
+      const won = this.duelWon;
+      playSfx("catch");
+      buzz("success");
+      this.close();
+      won();
+      return;
+    }
+    if (this.guest) { this.guestGraze = graze; playSfx("catch"); buzz("success"); this.enter("beaten"); return; }
     if (!cleared) { this.enter("edit"); return; }
     this.proof = this.log;
     this.graze = graze;
@@ -376,7 +400,7 @@ export class ThesisOffice {
     }
     if (e.key === "Escape") {
       e.preventDefault();
-      if (this.mode === "edit" || this.mode === "read") this.close();
+      if (this.mode === "edit" || this.mode === "read" || this.duelWon) this.close();
       else this.enter(this.guest ? "read" : "edit");
       return;
     }
@@ -637,7 +661,9 @@ export class ThesisOffice {
       h("p", { textContent: `${(this.sim.frame / FPS).toFixed(1)} seconds survived, ${left.toFixed(1)} to go. That was attempt ${this.attempts}.` }),
       h("p", { className: "note", textContent: this.guest ? "Dragging is relative: your finger can stay off the bullets." : "A thesis only counts if its author can clear it. No shame in lowering a slider." }),
       h("button", { type: "button", className: "go", textContent: "Try again (R)", onclick: () => this.enter("ready") }),
-      h("button", { type: "button", textContent: this.guest ? "Back to the thesis" : "Back to the desk", onclick: () => this.enter(this.guest ? "read" : "edit") })
+      this.duelWon
+        ? h("button", { type: "button", textContent: "Retreat for now", onclick: () => this.close() })
+        : h("button", { type: "button", textContent: this.guest ? "Back to the thesis" : "Back to the desk", onclick: () => this.enter(this.guest ? "read" : "edit") })
     );
   }
 
@@ -728,10 +754,10 @@ export class ThesisOffice {
 
   private renderBeaten(): void {
     const t = this.guest!;
-    const rival = t.replay ? (this.graze > t.graze ? `The author managed ${t.graze}. Bold of you.` : `The author grazed ${t.graze}.`) : "You are the first to prove it possible.";
+    const rival = t.replay ? (this.guestGraze > t.graze ? `The author managed ${t.graze}. Bold of you.` : `The author grazed ${t.graze}.`) : "You are the first to prove it possible.";
     this.side.replaceChildren(
       h("h2", { textContent: "Spell card captured" }),
-      h("p", { textContent: `You cleared ${t.card.name} by ${t.card.author} on attempt ${this.attempts}, with ${this.graze} graze. ${rival}` }),
+      h("p", { textContent: `You cleared ${t.card.name} by ${t.card.author} on attempt ${this.attempts}, with ${this.guestGraze} graze. ${rival}` }),
       h("button", { type: "button", className: "go", textContent: "Write a reply", onclick: () => { this.guest = null; this.enter("edit"); } }),
       h("div", { className: "row fill" },
         h("button", { type: "button", textContent: "Again", onclick: () => this.enter("ready") }),

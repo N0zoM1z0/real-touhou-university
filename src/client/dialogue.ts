@@ -5,7 +5,10 @@ import { pixelPortrait } from "./portraits";
 export interface DialogueOption {
   prompt: string;
   answer: string;
+  /** Close the dialogue and do this instead of answering */
   onSelect?: () => void;
+  /** Runs along with the answer */
+  onChosen?: () => void;
 }
 
 export interface DialogueJson {
@@ -18,6 +21,8 @@ export interface DialogueJson {
 export class DialogueController {
   isOpen = false;
   activeNpcId = 0;
+  /** Extra question for a character, e.g. about this week's incident. */
+  extraOption: ((charId: string) => DialogueOption | null) | null = null;
 
   get hasOptions(): boolean {
     return this.options.length > 0;
@@ -105,8 +110,10 @@ export class DialogueController {
     const speaker = data?.speakerName || fallbackName;
     const greetings = data?.greetings?.length ? data.greetings : ["Lovely breeze over Misty Lake today!"];
     const greet = greetings[Math.floor(Math.random() * greetings.length)];
-    this.open(speaker, greet, data?.options ?? [], npcId, data?.portrait);
-    if (!data?.portrait && dialogueFile) void this.setPixelPortrait(dialogueFile.replace(/\.json$/, ""));
+    const charId = dialogueFile?.replace(/\.json$/, "") ?? "";
+    const extra = charId ? this.extraOption?.(charId) : null;
+    this.open(speaker, greet, [...(extra ? [extra] : []), ...(data?.options ?? [])], npcId, data?.portrait);
+    if (!data?.portrait && charId) void this.setPixelPortrait(charId);
   }
 
   openLandmark(
@@ -254,6 +261,7 @@ export class DialogueController {
       opt.onSelect();
       return;
     }
+    opt.onChosen?.();
     this.startTyping(opt.answer);
     this.renderOptions();
   }
