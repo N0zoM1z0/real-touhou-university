@@ -1,6 +1,7 @@
 import { TownGrid, Vec2 } from "../shared/grid";
 import { Dir, vecToDir } from "../shared/protocol";
 import { buzz } from "./haptics";
+import { Drive, type DriveEvent, type DriveWorld } from "./drive";
 import { RemoteEntity } from "./net";
 import { WorldEntityDef } from "./sprites";
 
@@ -39,6 +40,17 @@ export class LocalPlayer {
   /** Optional 3D camera orbit yaw (radians) so WASD/Arrows follow screen-relative directions. */
   cameraYawRad = 0;
 
+  // Riding: free movement with weight, see `drive.ts`
+  readonly drive = new Drive();
+  ride = 0;
+  driving = false;
+  /** The trick key is down. */
+  trickHeld = false;
+  /** Tea, lamprey and other encouragement. */
+  haste = 1;
+  driveWorld: DriveWorld | null = null;
+  onDrive: ((events: readonly DriveEvent[]) => void) | null = null;
+
   /** Set by the host: is this tile part of the forest that hides the campus? */
   isHiddenForest: ((x: number, y: number) => boolean) | null = null;
   onTurnedAround: (() => void) | null = null;
@@ -67,6 +79,9 @@ export class LocalPlayer {
     this.visErrX = 0;
     this.visErrY = 0;
     if (dir !== undefined) this.dir = dir;
+    // Whoever puts us somewhere else also takes the speed away
+    this.driving = false;
+    this.drive.stop();
     this.moving = false;
     this.stepProgress = 0;
     this.path.length = 0;
@@ -82,6 +97,8 @@ export class LocalPlayer {
     this.visErrX = 0;
     this.visErrY = 0;
     this.dir = dir;
+    this.driving = false;
+    this.drive.stop();
     this.moving = false;
     this.stepProgress = 0;
     this.path.length = 0;
@@ -90,6 +107,8 @@ export class LocalPlayer {
     this.rerouteAttempts = 0;
     this.pending = null;
     this.engagedTarget = null;
+    this.driving = false;
+    this.drive.stop();
   }
 
   /**
@@ -188,6 +207,7 @@ export class LocalPlayer {
   }
 
   clearInput(): void {
+    this.trickHeld = false;
     this.keys.clear();
     this.lastHoriz = 0;
     this.lastVert = 0;
@@ -212,6 +232,7 @@ export class LocalPlayer {
 
   hasActiveMotion(): boolean {
     return (
+      this.driving ||
       this.moving ||
       this.path.length > 0 ||
       this.keys.size > 0 ||
@@ -309,6 +330,7 @@ export class LocalPlayer {
   ): void {
     this.prevX = this.x;
     this.prevY = this.y;
+    if (this.driveFixed(fixedDt, locked)) return;
     if (!this.moving) {
       this.stepProgress = 0;
       this.startNextStep(grid, myId, locked, entities, onInteract);
@@ -339,6 +361,69 @@ export class LocalPlayer {
         this.y = this.fromY + (this.toY - this.fromY) * this.stepProgress;
       }
     }
+  }
+
+  /** One step of a ride. False when there is nothing to ride, or a click is taking us somewhere tile by tile. */
+  private driveFixed(dt: number, locked: boolean): boolean {
+    const d = this.drive;
+    const world = this.driveWorld;
+    if (!world || this.ride === 0 || locked) {
+      if (this.driving) this.park();
+      return false;
+    }
+    const kd = this.getMoveInput(false);
+    const pushed = kd.x !== 0 || kd.y !== 0;
+    if (!this.driving) {
+      if (!pushed && !this.trickHeld) return false;
+      const n = this.moving ? this.speed / (Math.hypot(this.toX - this.fromX, this.toY - this.fromY) || 1) : 0;
+      d.stop();
+      d.start(this.x, this.y, (this.toX - this.fromX) * n, (this.toY - this.fromY) * n);
+      this.driving = true;
+      this.stepProgress = 0;
+    }
+    if (this.path.length > 0) {
+      if (d.overWater) this.path.length = this.pathIdx = 0;
+      else {
+        this.park();
+        return false;
+      }
+    }
+    if (pushed) {
+      this.dir = vecToDir(kd.x, kd.y, this.dir);
+      this.engagedTarget = null;
+    }
+    const fx = this.dir === Dir.Right ? 1 : this.dir === Dir.Left ? -1 : 0;
+    const fy = this.dir === Dir.Up ? 1 : this.dir === Dir.Down ? -1 : 0;
+    d.step(dt, this.ride, kd.x, kd.y, fx, fy, this.trickHeld, world, this.haste);
+    if (!d.active && !pushed) {
+      // Roll to the middle of the tile, where everything else expects us
+      const k = Math.min(1, dt * 9);
+      d.x += (Math.round(d.x) - d.x) * k;
+      d.y += (Math.round(d.y) - d.y) * k;
+    }
+    this.x = d.x;
+    this.y = d.y;
+    this.fromX = this.toX = Math.round(d.x);
+    this.fromY = this.toY = Math.round(d.y);
+    this.moving = d.speed > 0.4;
+    this.stepProgress = (this.stepProgress + d.speed * dt * 0.6) % 1;
+    if (d.events.length > 0) this.onDrive?.(d.events);
+    if (this.driving && !d.active && !pushed && Math.abs(d.x - this.toX) + Math.abs(d.y - this.toY) < 0.02) this.park();
+    return true;
+  }
+
+  /** Back to walking pace and whole tiles. */
+  private park(): void {
+    this.driving = false;
+    this.drive.stop();
+    this.moving = false;
+    this.stepProgress = 0;
+    const x = Math.round(this.x);
+    const y = Math.round(this.y);
+    this.visErrX += this.x - x;
+    this.visErrY += this.y - y;
+    this.x = this.prevX = this.fromX = this.toX = x;
+    this.y = this.prevY = this.fromY = this.toY = y;
   }
 
   findNearby(

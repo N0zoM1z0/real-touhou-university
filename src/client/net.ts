@@ -1,3 +1,4 @@
+import { packDir, rideOf, trickOf } from "../shared/rides";
 import type { ToyAsk, ToyEvent } from "../shared/toys";
 import { MarzulloClock } from "../shared/clock";
 import type { RoomActivityState } from "../shared/interiors";
@@ -40,6 +41,12 @@ const SAMPLE_MASK = SAMPLE_CAP - 1;
 /** Recycled RemoteEntity objects kept across AOI churn, room changes and reconnects. */
 const REMOTE_POOL_MAX = 256;
 
+/** Seated residents keep a bus or cable car seat in the ride flags; everybody else rides what the direction byte says. */
+function vehicleOf(flags: number, heading: number): VehicleKind {
+  if ((flags & FLAG_SITTING) !== 0) return (((flags & FLAG_RIDE_BIKE) !== 0 ? 1 : 0) + ((flags & FLAG_RIDE_MOTO) !== 0 ? 2 : 0)) as VehicleKind;
+  return rideOf(heading);
+}
+
 export interface RemoteEntity {
   id: number;
   name: string;
@@ -56,6 +63,8 @@ export interface RemoteEntity {
   talking: boolean;
   thought: boolean;
   vehicle: VehicleKind;
+  /** `TRICK_*` flags of their ride. */
+  trick: number;
   sitting: boolean;
   animTime: number;
   spawnedAt: number;
@@ -538,25 +547,23 @@ export class NetClient {
     stepParity: number,
     vehicle: VehicleKind = 0,
     typing = false,
-    sitting = false
+    sitting = false,
+    trick = 0
   ): void {
     if (!this.ws || this.ws.readyState !== WebSocket.OPEN || this.myId === 0) return;
-    const rideFlag = !sitting
-      ? (vehicle === 3 ? (FLAG_RIDE_BIKE | FLAG_RIDE_MOTO) : vehicle === 2 ? FLAG_RIDE_MOTO : vehicle === 1 ? FLAG_RIDE_BIKE : 0)
-      : 0;
+    const heading = packDir(dir, sitting ? 0 : vehicle, trick);
     const typingFlag = typing ? FLAG_THOUGHT : 0;
     const sitFlag = sitting ? FLAG_SITTING : 0;
-    const flags = (moving ? FLAG_MOVING : 0) | (stepParity ? FLAG_STEP_PARITY : 0) | rideFlag | typingFlag | sitFlag;
+    const flags = (moving ? FLAG_MOVING : 0) | (stepParity ? FLAG_STEP_PARITY : 0) | typingFlag | sitFlag;
     const wasMoving = (this.lastSentFlags & FLAG_MOVING) !== 0;
     // Flush immediately on start-of-walk, stop, direction change, mount/dismount, typing, or sit/stand
-    const prevRide = this.lastSentFlags & (FLAG_RIDE_BIKE | FLAG_RIDE_MOTO);
     const prevTyping = this.lastSentFlags & FLAG_THOUGHT;
     const prevSit = this.lastSentFlags & FLAG_SITTING;
     const urgent =
       (!wasMoving && moving) ||
       (wasMoving && !moving) ||
-      (this.lastSentDir !== -1 && dir !== this.lastSentDir) ||
-      (this.lastSentFlags !== -1 && (rideFlag !== prevRide || typingFlag !== prevTyping || sitFlag !== prevSit));
+      (this.lastSentDir !== -1 && heading !== this.lastSentDir) ||
+      (this.lastSentFlags !== -1 && (typingFlag !== prevTyping || sitFlag !== prevSit));
 
     const interval = this.posIntervalMs();
     if (!urgent && now - this.lastSendAt < interval) return;
@@ -566,14 +573,14 @@ export class NetClient {
     const dx = x - this.lastSentX;
     const dy = y - this.lastSentY;
     const moved = Number.isNaN(dx) || Math.abs(dx) + Math.abs(dy) > 0.003;
-    if (!urgent && !moved && dir === this.lastSentDir && flags === this.lastSentFlags) return;
+    if (!urgent && !moved && heading === this.lastSentDir && flags === this.lastSentFlags) return;
 
     this.lastSendAt = now;
     this.lastSentX = x;
     this.lastSentY = y;
-    this.lastSentDir = dir;
+    this.lastSentDir = heading;
     this.lastSentFlags = flags;
-    writePosInto(this.posView, x, y, dir, flags);
+    writePosInto(this.posView, x, y, heading, flags);
     this.ws.send(this.posBuf);
   }
 
@@ -586,7 +593,7 @@ export class NetClient {
     const interpDelay = this.smoothInterpDelay;
     const renderServerTime = this.clock.synced ? this.clock.serverNow(now) - interpDelay : 0;
     const alpha = 1 - Math.exp(-dt * 12);
-    const maxStep = Math.max(0.05, dt * 10.5);
+    const maxStep = Math.max(0.05, dt * 18);
     const maxStepSq = maxStep * maxStep;
 
     for (const r of this.entities.values()) {
@@ -854,7 +861,8 @@ export class NetClient {
         let r = this.entities.get(id);
         if (!r) {
           const meta = this.metaCache.get(id);
-          const vehicle = (((flags & FLAG_RIDE_BIKE) !== 0 ? 1 : 0) + ((flags & FLAG_RIDE_MOTO) !== 0 ? 2 : 0)) as VehicleKind;
+          const vehicle = vehicleOf(flags, u8[off - SNAPSHOT_ENTRY_BYTES + 6]!);
+          const trick = trickOf(u8[off - SNAPSHOT_ENTRY_BYTES + 6]!);
           const sitting = (flags & FLAG_SITTING) !== 0;
           const pooled = this.remotePool.pop();
           if (pooled) {
@@ -874,6 +882,7 @@ export class NetClient {
             r.talking = (flags & FLAG_TALKING) !== 0;
             r.thought = (flags & FLAG_THOUGHT) !== 0;
             r.vehicle = vehicle;
+            r.trick = trick;
             r.sitting = sitting;
             r.animTime = 0;
             r.spawnedAt = now;
@@ -898,6 +907,7 @@ export class NetClient {
               talking: (flags & FLAG_TALKING) !== 0,
               thought: (flags & FLAG_THOUGHT) !== 0,
               vehicle,
+              trick,
               sitting,
               animTime: 0,
               spawnedAt: now,
@@ -935,7 +945,8 @@ export class NetClient {
           r.stepParity = (flags & FLAG_STEP_PARITY) !== 0 ? 1 : 0;
           r.talking = (flags & FLAG_TALKING) !== 0;
           r.thought = (flags & FLAG_THOUGHT) !== 0;
-          r.vehicle = (((flags & FLAG_RIDE_BIKE) !== 0 ? 1 : 0) + ((flags & FLAG_RIDE_MOTO) !== 0 ? 2 : 0)) as VehicleKind;
+          r.vehicle = vehicleOf(flags, u8[off - SNAPSHOT_ENTRY_BYTES + 6]!);
+          r.trick = trickOf(u8[off - SNAPSHOT_ENTRY_BYTES + 6]!);
           r.sitting = (flags & FLAG_SITTING) !== 0;
           r.skinIdx = skinIdx;
           pushSample(r, serverMs, x, y);

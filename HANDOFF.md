@@ -46,7 +46,11 @@ src/
 │   ├── renderer.ts             # Strictly Y-sorted 3/4 Canvas 2D renderer, chunk culling, label atlas, transit passes
 │   ├── bus.ts                  # CampusBusSystem: 2 live vintage buses, panoramic passenger windows, HUD
 │   ├── transport.ts            # Kappa Catapult, 4 Aerial Cable Car lines (8 cabins), Misty Lake Rowboat, Yukari Gaps
-│   ├── vehicles.ts             # Personal ride overlays (Magic Broom, Kappa Scooter, Yin-Yang Hover-Orb)
+│   ├── drive.ts                # How rides handle: velocity, grip, bounces, the Space trick (no DOM, tested)
+│   ├── riding.ts               # The local rider: bumps, splashes, hints
+│   ├── ride_fx.ts              # Trails, skid marks, lean, lamps; same for local and remote riders
+│   ├── ride_sound.ts           # One quiet voice pitched by speed
+│   ├── vehicles.ts             # Ride sprites and seats (`sprites/rides/*.png` from `scripts/draw_rides.py`)
 │   ├── glow_cache.ts           # Pre-baked 64x64 offscreen radial glow texture cache (zero per-frame gradient allocs)
 │   ├── outdoor_fx.ts           # Viewport-culled 60fps biome particles & landmark atmospheric FX
 │   ├── easter_eggs.ts          # Time Stop, Myouren Bell, Hisoutensoku Salute, Hakurei Omikuji, Mochi Rhythm, Tewi traps
@@ -120,7 +124,9 @@ tests/
 - **`src/shared/bus_schedule.ts`:** Computes both buses' positions (`sampleBusAt(clockSec, busIdx)`) analytically from a periodic $C^1$ trapezoidal speed curve + 3.6s stop dwells (`LAP_PERIOD_SEC` ≈ 68s; Bus #1 and Bus #2 stay strictly 180° apart across 9 stops).
 - **`src/shared/cable_schedule.ts`:** Computes all 8 overhead Kappa Steam Gondolas across 4 aerial lines (13 physical towers, 4 shared interchange hubs) from the same synchronized `serverMs` clock with 2.6s station dwells.
 - **8-bit Pose Flag Encoding (`src/shared/protocol.ts`):**
-  - Human players use `FLAG_RIDE_BIKE (32)` / `FLAG_RIDE_MOTO (64)` (combined `96` = Yin-Yang Hover-Orb) and `FLAG_SITTING (128)` for benches.
+  - The direction byte of a position is `packDir(dir, ride, trick)`: 2 bits of direction, 4 of ride (`shared/rides.ts`), 2 of trick. Humans no longer use the `FLAG_RIDE_*` flags; `FLAG_SITTING (128)` is for benches.
+  - The server only checks `cap` (tiles a second) and where a ride may be: `waterRows` in `walkable.json` (from `derive_walkable.py`) is open to rides with `water: true`. `tests/rides.test.ts` holds every ride to its cap.
+  - Click-to-walk on a ride still goes tile by tile; keys and the d-pad go through `LocalPlayer.driveFixed`.
   - **Outdoor NPC riding a Campus Bus:** sets `FLAG_IS_NPC | FLAG_SITTING` (`moving = false`), using `FLAG_RIDE_MOTO` for `busIdx` (`0 | 1`) and `(FLAG_RIDE_BIKE, FLAG_STEP_PARITY)` for `seatIdx` (`0 | 1 | 2`).
   - **Outdoor NPC riding an Aerial Cable Car:** sets `FLAG_IS_NPC | FLAG_SITTING | FLAG_MOVING` (`moving = true`), using `(FLAG_RIDE_BIKE, FLAG_RIDE_MOTO)` for `lineIdx` (`0..3`) and `FLAG_STEP_PARITY` for `cabinIdx` (`0 | 1`).
   - `renderer.ts` routes bus and cable-car NPC riders cleanly into `CampusBusSystem.drawBuses(...)` and `TransportController.drawOverWorld(...)` respectively, and `player.ts` excludes them from ground click/talk targeting.

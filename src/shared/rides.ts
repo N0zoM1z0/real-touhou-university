@@ -1,0 +1,83 @@
+/**
+ * Rides (`rides.ts`): what both sides of the wire agree on. A ride is a number from 0 (on foot) to 15 that travels in
+ * the spare bits of the direction byte. How it handles is up to the browser of whoever is riding; the server only
+ * checks that nobody goes faster than `cap` or anywhere they cannot be.
+ */
+import type { Dir, VehicleKind } from "./protocol";
+
+export const enum Ride {
+  Foot = 0,
+  Broom = 1,
+  Scooter = 2,
+  Orb = 3,
+}
+
+export interface RideSpec {
+  key: string;
+  name: string;
+  /** The most the server will believe, in tiles a second. */
+  cap: number;
+  /** Can be over water. Whether it can stay there is another matter. */
+  water: boolean;
+  /** Cruising speed. */
+  top: number;
+  accel: number;
+  /** How fast sideways motion dies away: low is a drift, high is on rails. */
+  grip: number;
+  /** How fast it stops by itself. */
+  brake: number;
+  /** Speed kept when it hits something. */
+  bounce: number;
+  /** What `Space` does, for the button. */
+  trick: string;
+  hint: string;
+  /** On the ride rack. */
+  pitch: string;
+  /** Said out loud when getting on. */
+  hail: string;
+  /** On the button that parks it. */
+  park: string;
+}
+
+const FOOT: RideSpec = { key: "", name: "Foot", cap: 9.1, water: false, top: 4.2, accel: 0, grip: 0, brake: 0, bounce: 0, trick: "", hint: "", pitch: "", hail: "", park: "" };
+
+export const RIDES: ReadonlyArray<RideSpec> = [
+  FOOT,
+  {
+    key: "broom", name: "Magic broom", cap: 16, water: true, top: 7, accel: 12, grip: 2.1, brake: 3, bounce: 0.1,
+    trick: "Dash", hint: "It drifts. Hold Space, let go, and it will cross water, as long as you do not stop.",
+    pitch: "drifts, dashes, crosses water", hail: "Borrowing this. Until I die, da ze.", park: "Park broom",
+  },
+  {
+    key: "scooter", name: "Kappa scooter", cap: 18, water: false, top: 7.2, accel: 15, grip: 10, brake: 6.5, bounce: 0.1,
+    trick: "Steam", hint: "Hold Space to build up steam and let go in the green. Not after it.",
+    pitch: "grips the road, runs on steam", hail: "Kappa steam, full ahead!", park: "Park scooter",
+  },
+  {
+    key: "orb", name: "Yin-yang orb", cap: 17, water: false, top: 6.6, accel: 10, grip: 2.6, brake: 1.7, bounce: 1.12,
+    trick: "Launch", hint: "It bounces, and every bounce is faster. Hold Space to pull back and let go.",
+    pitch: "bounces off everything and enjoys it", hail: "The orb says it was my idea.", park: "Dismiss orb",
+  },
+];
+
+/** How many can be picked with the ride key. */
+export const RIDE_COUNT = RIDES.length;
+
+export function rideSpec(ride: number): RideSpec {
+  return RIDES[ride] ?? FOOT;
+}
+
+/** Flags beside the ride: something exciting is happening, or something has just gone wrong. */
+export const TRICK_BOOST = 1;
+export const TRICK_STALL = 2;
+
+/** Direction (2 bits), ride (4) and trick flags (2). */
+export function packDir(dir: Dir, ride: number, trick = 0): number {
+  return (dir & 3) | ((ride & 15) << 2) | ((trick & 3) << 6);
+}
+export function rideOf(byte: number): VehicleKind {
+  return ((byte >> 2) & 15) as VehicleKind;
+}
+export function trickOf(byte: number): number {
+  return (byte >> 6) & 3;
+}

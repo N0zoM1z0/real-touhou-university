@@ -40,7 +40,10 @@ Every interior features hand-crafted 16-bit Touhou pixel-art packs (`src/client/
   - Four synchronized aerial lines covering all six districts with swaying brass-and-cedar cabins, live minimap tracking, multi-line interchange transfer menus, and **autonomous Touhou NPC sky riders** gliding overhead.
 - **Aimable Kappa Human-Catapult** *(3 launch pads)*: 360° mouse/WASD aiming, glowing parabolic trajectory preview with green/red landing reticle, spring-recoil launch, spinning high-altitude flight, and shockwave landing.
 - **Free-Roaming Misty Lake Lotus Rowboat** *(4 lakeside piers)*: WASD/click steering across Misty Lake and Genbu Stream — glides smoothly underneath all 4 bridges, with animated oars, V-wake foam, `SPACE` oar dash, and **`F` (or Boat HUD button) to fish directly from the boat**.
-- **4 Personal Ride Modes (`B` key):** Foot → Marisa's Magic Broom (+65%) → Kappa Steam Scooter (+80%) → Hakurei Yin-Yang Hover-Orb (+95%).
+- **Rides that ride differently (`B` to change, `Space` for the trick):**
+  - **Magic broom:** drifts through corners. Hold `Space` and let go to dash, over water too, as long as you do not stop.
+  - **Kappa scooter:** grips the road and leaves rubber on it. Hold `Space` for steam and let go in the green for a jet; hold it too long and it is soot and an apology.
+  - **Yin-yang orb:** bounces off everything, residents included, and each bounce is faster until it tilts.
 - **Yukari Gap Rift Swirl-Warp** *(3 secret blinking rifts)* + **4 Yakumo Gap Express Stations**.
 
 ### Arriving
@@ -123,7 +126,8 @@ All 28 characters feature custom 16-bit 3×4 (`96×128`) sprite sheets, distinct
 | :--- | :--- |
 | `WASD` / Arrows / Click ground | Move / A* click-to-walk (or steer Lotus Rowboat / aim Catapult) |
 | `E` / Click NPC, door, bench, stop, or vehicle | Talk, enter hall, sit, wave down bus, board pier/cable car/catapult, or open landmark/station |
-| `B` / Handbook | Cycle **Foot** → **Magic Broom** → **Kappa Scooter** → **Yin-Yang Hover-Orb** |
+| `B` / Handbook | Next ride |
+| `Space` (on a ride) | Hold and let go: dash, steam or launch. Phones have a button |
 | `R` | Dismount personal ride or exit active transport |
 | `I` / Handbook | Cycle **Natural Sky** → **Scarlet Mist** → **Full Moon Night** → **Cherry Snow** |
 | `G` / `Shift+G` (or `↻` / touch long-press) | Cast **Spell-Card Firework** / Cycle between 4 Touhou patterns |

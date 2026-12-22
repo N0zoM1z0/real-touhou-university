@@ -1,3 +1,4 @@
+import { rideSpec } from "../shared/rides";
 import { VehicleKind } from "../shared/protocol";
 import { appUrl, BASE_PATH } from "./base";
 import { buzz } from "./haptics";
@@ -442,13 +443,14 @@ export class HudController {
   }
 
   setVehicle(vehicle: VehicleKind): void {
-    setValue(this.rideBtn, vehicle === 1 ? "Broom" : vehicle === 2 ? "Kappa scooter" : vehicle === 3 ? "Yin-yang orb" : "Foot");
+    setValue(this.rideBtn, rideSpec(vehicle).name);
     if (vehicle === 0) {
       this.dismountBtn.style.display = "none";
       return;
     }
-    this.dismountBtn.firstChild!.textContent = vehicle === 3 ? "Dismiss orb" : vehicle === 2 ? "Park scooter" : "Park broom";
+    this.dismountBtn.firstChild!.textContent = rideSpec(vehicle).park;
     this.dismountBtn.style.display = "inline-flex";
+    document.getElementById("trick-btn")!.firstChild!.textContent = rideSpec(vehicle).trick;
   }
 
   setBoost(label: string | null): void {

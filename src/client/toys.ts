@@ -14,6 +14,8 @@ import type { RemoteEntity } from "./net";
 import { playSfx } from "./sfx";
 import { RoughToys } from "./toys_rough";
 import { PartyToys } from "./toys_party";
+import type { Riding } from "./riding";
+import { nightAmount } from "../shared/campus_clock";
 import type { SelfMoves, Signature, Stage } from "./signatures";
 import type { SpriteBank, SpriteRef } from "./sprites";
 import type { FlightReport, TransportController } from "./transport";
@@ -108,13 +110,13 @@ export const STANDING = 99;
 
 type Lines = typeof import("./toy_lines");
 type Cast = Readonly<Record<string, Signature>>;
-const MAX_BOARDS = 220;
+const MAX_BOARDS = 380;
 const MAX_FX = 24;
 
 let puffRef: SpriteRef | null = null;
 let jetRef: SpriteRef | null = null;
 
-function pixelArt(w: number, h: number, draw: (box: (x: number, y: number, w: number, h: number, c: string) => void) => void): SpriteRef {
+export function pixelArt(w: number, h: number, draw: (box: (x: number, y: number, w: number, h: number, c: string) => void) => void): SpriteRef {
   const c = document.createElement("canvas");
   c.width = w;
   c.height = h;
@@ -185,8 +187,10 @@ export class ToyBox {
 
   readonly rough: RoughToys;
   readonly party: PartyToys;
+  /** Set once the campus is up; both renderers read its pictures through us. */
+  riding: Riding | null = null;
   /** Lanterns people are carrying, for the glow. */
-  readonly lights: Array<{ x: number; y: number; z: number }> = [];
+  readonly lights: Array<{ x: number; y: number; z: number; r: number; a: number }> = [];
   lightCount = 0;
 
   constructor(private readonly host: ToyHost) {
@@ -199,12 +203,7 @@ export class ToyBox {
       board: (ref: SpriteRef, x: number, y: number, z: number, w: number, h: number, rot?: number, alpha?: number) => this.board(ref, "", x, y, z, w, h, rot, alpha),
       person: (sheet: string, x: number, y: number, dir: Dir) => this.standing(sheet, x, y, 0, dir),
       standing: (sheet: string, x: number, y: number, z: number, dir: Dir, k: number, moving: boolean) => this.standing(sheet, x, y, z, dir, k, moving),
-      light: (x: number, y: number, z: number) => {
-        const l = (this.lights[this.lightCount++] ??= { x: 0, y: 0, z: 0 });
-        l.x = x;
-        l.y = y;
-        l.z = z;
-      },
+      light: (x: number, y: number, z: number) => this.light(x, y, z, 34, 0.44),
       sizeOf: (id: number, now: number) => this.rough.sizeOf(id, now),
       disguised: () => this.look >= 0,
       leafOff: () => this.wear(-1, performance.now()),
@@ -213,6 +212,15 @@ export class ToyBox {
     };
     this.rough = new RoughToys(lender);
     this.party = new PartyToys(lender);
+  }
+
+  private light(x: number, y: number, z: number, r: number, a: number): void {
+    const l = (this.lights[this.lightCount++] ??= { x: 0, y: 0, z: 0, r: 0, a: 0 });
+    l.x = x;
+    l.y = y;
+    l.z = z;
+    l.r = r;
+    l.a = a;
   }
 
   private where(id: number): { x: number; y: number; z: number } | null {
@@ -827,6 +835,12 @@ export class ToyBox {
     }
     this.rough.collect(now);
     this.party.collect(now);
+    this.riding?.fx.collect(this.put);
+    if (this.riding && !this.host.transport.isActive()) {
+      this.riding.fx.gauge(this.put, myX, myY, this.riding.ride, this.riding.charge);
+    }
+    const night = nightAmount(this.host.minute());
+    if (night > 0.05) this.riding?.fx.lamps((x, y, z, r) => this.light(x, y, z, r, 0.4 * night));
     if (Math.hypot(myX - VENT.x, myY - VENT.y) < 30) this.collectGeyser(now);
     for (const [id, at] of this.brollies) {
       const e = id ? this.host.entities().get(id) : null;

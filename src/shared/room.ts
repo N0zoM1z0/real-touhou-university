@@ -33,6 +33,7 @@ import { onDutyIndoors } from "./presence";
 import { BUS_STOPS } from "./bus_schedule";
 import { INTERIOR_DOORS } from "./interior_doors";
 import { HideSeek, Seek, SEEK_RANGE, type Hider } from "./hideseek";
+import { packDir, rideOf, rideSpec, trickOf } from "./rides";
 import { DISGUISE_BASE, isToyKind, type ToyAsk, type ToyEvent } from "./toys";
 import {
   BinOp,
@@ -172,6 +173,8 @@ export interface PlayerState {
   flags: number;
   talkingToNpcId: number;
   lastPosAt: number;
+  /** What they are riding, from the last position we believed. */
+  ride: number;
   /** Token-bucket movement allowance in tiles (absorbs brief network jitter bursts without allowing sustained speedhacks). */
   moveBudget: number;
   lastActiveAt: number;
@@ -1318,6 +1321,7 @@ export class TownRoomEngine {
       flags: 0,
       talkingToNpcId: 0,
       lastPosAt: now,
+      ride: 0,
       moveBudget: 3.0,
       lastActiveAt: now,
       lastChatAt: 0,
@@ -1767,6 +1771,7 @@ export class TownRoomEngine {
       const px = (((u8[1] | (u8[2] << 8)) << 16) >> 16) / COORD_SCALE;
       const py = (((u8[3] | (u8[4] << 8)) << 16) >> 16) / COORD_SCALE;
       const pdir = (u8[5] & 3) as Dir;
+      const pride = rideOf(u8[5]);
       const pflags = u8[6];
       const roomGrid = this.gridFor(state.roomId);
       const cx = Math.round(px);
@@ -1781,17 +1786,9 @@ export class TownRoomEngine {
       const canSit = isOutside || this.rooms[state.roomIdx].seats.size > 0;
       const isSitting = canSit && (pflags & FLAG_SITTING) !== 0;
       const wasSitting = canSit && (state.flags & FLAG_SITTING) !== 0;
-      const ridingOrb =
-        isOutside &&
-        !isSitting &&
-        (((pflags & (FLAG_RIDE_BIKE | FLAG_RIDE_MOTO)) === (FLAG_RIDE_BIKE | FLAG_RIDE_MOTO)) ||
-          ((state.flags & (FLAG_RIDE_BIKE | FLAG_RIDE_MOTO)) === (FLAG_RIDE_BIKE | FLAG_RIDE_MOTO)));
-      const ridingMoto =
-        isOutside && !isSitting && !ridingOrb && ((pflags & FLAG_RIDE_MOTO) !== 0 || (state.flags & FLAG_RIDE_MOTO) !== 0);
-      const ridingBike =
-        isOutside && !isSitting && !ridingOrb && !ridingMoto && ((pflags & FLAG_RIDE_BIKE) !== 0 || (state.flags & FLAG_RIDE_BIKE) !== 0);
-      const speedMult = ridingOrb ? 2.6 : ridingMoto ? 2.35 : ridingBike ? 2.1 : 1.45;
-      const maxSpeed = (this.config.tuning?.playerSpeed ?? 4.2) * speedMult + 3.0;
+      const ride = isOutside && !isSitting ? pride : 0;
+      const spec = rideSpec(ride);
+      const maxSpeed = isOutside && !isSitting ? Math.max(spec.cap, rideSpec(state.ride).cap) : rideSpec(0).cap;
       // Token-bucket headroom: refills continuously with elapsed time and absorbs bursty packet arrival after brief stalls
       const elapsedSec = Math.max(0, Math.min(1.5, (now - state.lastPosAt) / 1000));
       const maxBucket = Math.max(4.0, maxSpeed * 1.0 + 1.5);
@@ -1809,7 +1806,7 @@ export class TownRoomEngine {
         const alreadySeatedHere = wasSitting && state.cellX === cx && state.cellY === cy;
         if (!alreadySeatedHere) seatFull = this.seatOccupancy(state.roomIdx, cx, cy, state.id) >= 2;
       }
-      const tileOk = roomGrid.isWalkable(cx, cy) || (onSeat && !seatFull);
+      const tileOk = roomGrid.isWalkable(cx, cy) || (onSeat && !seatFull) || (spec.water && roomGrid.isWater(cx, cy));
       if (!tileOk || distSq > maxAllowed * maxAllowed) {
         writeCorrectInto(this.correctView, state.x, state.y, state.dir);
         sock.sendBinary(this.correctBuf);
@@ -1835,11 +1832,10 @@ export class TownRoomEngine {
       state.x = px;
       state.y = py;
       state.dir = pdir;
-      state.flags = isOutside
-        ? pflags & ~FLAG_IS_NPC
-        : pflags & ~(FLAG_IS_NPC | FLAG_RIDE_BIKE | FLAG_RIDE_MOTO | (canSit ? 0 : FLAG_SITTING));
+      state.ride = ride;
+      state.flags = pflags & ~(FLAG_IS_NPC | FLAG_RIDE_BIKE | FLAG_RIDE_MOTO | (canSit ? 0 : FLAG_SITTING));
       this.hashUpdate(state.id, state.roomIdx, state.x, state.y);
-      this.store.setPose(state.id, state.x, state.y, state.dir, state.flags, state.skinIdx);
+      this.store.setPose(state.id, state.x, state.y, packDir(pdir, ride, trickOf(u8[5])), state.flags, state.skinIdx);
     }
   }
 

@@ -535,7 +535,8 @@ export class Characters3DLayer {
         }
       }
 
-      slot.spriteMesh.rotation.y = cameraYawRad;
+      const lean = vehicle !== 0 && !sitting ? (opts.toys?.riding?.fx.leanOf(isLocal ? 0 : entitySeed) ?? 0) : 0;
+      slot.spriteMesh.rotation.set(0, cameraYawRad, -lean);
       const acc = accessoryOf(spritePath, isNpc, moving, talking, vehicle !== 0 || sitting, sun);
       slot.accMesh.visible = acc !== null;
       if (acc) {
@@ -557,7 +558,8 @@ export class Characters3DLayer {
 
       slot.rideGroup.visible = hasRide;
       if (hasRide) {
-        slot.rideGroup.rotation.y = dirToWorldYaw(worldDir);
+        slot.rideGroup.rotation.set(0, dirToWorldYaw(worldDir), 0);
+        slot.rideGroup.position.y = (opts.toys?.riding?.fx.hopPx(isLocal ? 0 : entitySeed, now) ?? 0) / TILE_PX;
         slot.broomMesh.visible = vehicle === 1;
         slot.scooterMesh.visible = vehicle === 2;
         slot.orbMesh.visible = vehicle === 3;

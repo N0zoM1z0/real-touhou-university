@@ -1,3 +1,5 @@
+import { Ride, RIDE_COUNT, RIDES, rideSpec } from "../shared/rides";
+import { Riding } from "./riding";
 import { formatCampusTime } from "../shared/campus_clock";
 import { DISGUISE_BASE, Flight } from "../shared/toys";
 import { ToyBox } from "./toys";
@@ -545,19 +547,19 @@ async function boot(): Promise<void> {
   function setVehicle(next: VehicleKind, announce = true): void {
     if (activeInterior && next !== 0) return;
     if (myVehicle === next) return;
-    myVehicle = next;
+    if (player.drive.overWater && !rideSpec(next).water) {
+      riding.overboard("Splash. That was not the place to get off.");
+      return;
+    }
+    myVehicle = player.ride = next;
+    riding.mounted(next);
     hud.setVehicle(myVehicle);
     persistPlayerState(true);
     if (next !== 0) {
-      playSfx(next === 3 ? "transit" : next === 2 ? "moto" : "bike");
+      playSfx(next === Ride.Orb ? "transit" : next === Ride.Scooter ? "moto" : "bike");
       buzz("selection");
       if (announce) {
-        const line =
-          next === 3
-            ? "☯ Summoned the Hakurei Yin-Yang Hover-Orb!"
-            : next === 2
-              ? "⚙ Hopped on Nitori's Kappa Steam Scooter!"
-              : "🧹 Mounted Marisa's Magic Broom!";
+        const line = rideSpec(next).hail;
         player.chatText = line;
         player.chatUntil = performance.now() + 3600;
         net.sendChat(line);
@@ -1613,40 +1615,28 @@ async function boot(): Promise<void> {
         "Designated parking rail for flying brooms, Kappa scooters, and Hakurei Yin-Yang Hover-Orbs!",
       ];
       const opts = [
-        {
-          prompt: myVehicle === 1 ? "🧹 Keep riding Magic Broom" : "🧹 Mount Marisa's Magic Broom (+65% speed)",
+        ...RIDES.slice(1).map((r, i) => ({
+          prompt: myVehicle === i + 1 ? `Keep the ${r.name.toLowerCase()}` : `${r.name}: ${r.pitch}`,
           answer: "",
-          onSelect: () => setVehicle(1, true),
-        },
-        {
-          prompt: myVehicle === 2 ? "⚙ Keep riding Kappa Scooter" : "⚙ Hop on Kappa Steam Scooter (+80% speed)",
-          answer: "",
-          onSelect: () => setVehicle(2, true),
-        },
-        {
-          prompt: myVehicle === 3 ? "☯ Keep riding Yin-Yang Orb" : "☯ Summon Hakurei Yin-Yang Hover-Orb (+95% speed!)",
-          answer: "",
-          onSelect: () => setVehicle(3, true),
-        },
+          onSelect: () => setVehicle((i + 1) as VehicleKind, true),
+        })),
         ...(myVehicle !== 0
           ? [
               {
-                prompt: "🅿️ Park ride & walk on foot",
+                prompt: "Park it and walk",
                 answer: "",
                 onSelect: () => setVehicle(0, true),
               },
             ]
           : []),
         {
-          prompt: "ℹ️ About Gensokyo Campus Rides",
+          prompt: "Read the notice on the rack",
           answer: infoFacts[Math.floor(Math.random() * infoFacts.length)],
         },
       ];
       dialogue.open(
-        "🧹 Gensokyo Broom & Kappa Ride Stand",
-        myVehicle !== 0
-          ? "Switch rides, summon a Yin-Yang Hover-Orb, or park on the rack!"
-          : "Pick a Gensokyo ride to zip across campus (press B to cycle or R to park anytime!):",
+        "Ride rack",
+        "They all handle differently. B changes ride, R parks it, and Space does whatever the ride does best.",
         opts
       );
       return;
@@ -2193,7 +2183,7 @@ async function boot(): Promise<void> {
     },
     onRideCycleClick: () => {
       if (activeInterior || transport.isActive() || busSystem.isRiding()) return;
-      const next = ((myVehicle + 1) % 4) as VehicleKind;
+      const next = ((myVehicle + 1) % RIDE_COUNT) as VehicleKind;
       setVehicle(next, true);
     },
     onTokenChange: (tok) => {
@@ -2679,12 +2669,17 @@ async function boot(): Promise<void> {
       return;
     }
     if ((e.key === "b" || e.key === "B") && !activeInterior) {
-      setVehicle(((myVehicle + 1) % 4) as VehicleKind, true);
+      setVehicle(((myVehicle + 1) % RIDE_COUNT) as VehicleKind, true);
       e.preventDefault();
       return;
     }
     if ((e.key === "r" || e.key === "R") && myVehicle !== 0 && !activeInterior) {
       setVehicle(0, true);
+      e.preventDefault();
+      return;
+    }
+    if (e.key === " " && player.ride !== 0) {
+      player.trickHeld = true;
       e.preventDefault();
       return;
     }
@@ -2728,6 +2723,7 @@ async function boot(): Promise<void> {
   });
   window.addEventListener("keyup", (e) => {
     transport.onKeyUp(e.key);
+    if (e.key === " ") player.trickHeld = false;
     player.onKeyUp(e.key);
   });
   window.addEventListener("blur", () => player.clearInput());
@@ -3079,6 +3075,33 @@ async function boot(): Promise<void> {
     window.clearTimeout(toyHold);
     toys.use(performance.now());
   });
+  const trickBtn = document.getElementById("trick-btn") as HTMLButtonElement;
+  const riding: Riding = new Riding({
+    grid,
+    player,
+    transport,
+    entities: () => net.entities,
+    ride: () => (activeInterior ? 0 : myVehicle),
+    setRide: (ride) => {
+      myVehicle = ride;
+      hud.setVehicle(ride);
+      persistPlayerState(true);
+    },
+    toast: showSysToast,
+    shake: (px, ms) => {
+      transport.shakeMag = px;
+      transport.shakeUntil = performance.now() + ms;
+    },
+    hop: (id) => toys.hop(id, performance.now()),
+  });
+  toys.riding = riding;
+  trickBtn.addEventListener("pointerdown", (e) => {
+    player.trickHeld = true;
+    trickBtn.setPointerCapture(e.pointerId);
+    e.preventDefault();
+  });
+  for (const end of ["pointerup", "pointercancel", "lostpointercapture"]) trickBtn.addEventListener(end, () => (player.trickHeld = false));
+  trickBtn.addEventListener("contextmenu", (e) => e.preventDefault());
   // After everything the first minute needs
   window.setTimeout(() => void toys.loadCast().catch(() => {}), 6000);
 
@@ -3168,13 +3191,12 @@ async function boot(): Promise<void> {
       }
     }
 
-    // Speed calculation: Touhou vehicles (Broom +65%, Scooter +80%, Yin-Yang Orb +95%) & tea/skewer boost
+    // Tea and skewers. On a ride this is only the pace of click-to-walk: the rest is in `drive.ts`
     const hasBoost = now < boostUntil;
-    const rideMult = !activeInterior
-      ? (myVehicle === 3 ? 1.95 : myVehicle === 2 ? 1.8 : myVehicle === 1 ? 1.65 : 1.0)
-      : 1.0;
-    const boostMult = hasBoost ? (rideMult > 1 ? 1.2 : 1.4) : 1.0;
-    player.speed = basePlayerSpeed * rideMult * boostMult;
+    player.ride = activeInterior || mySitting || transport.isActive() || busSystem.isRiding() || editor?.enabled ? 0 : myVehicle;
+    const boostMult = hasBoost ? (player.ride !== 0 ? 1.2 : 1.4) : 1.0;
+    player.speed = (player.ride !== 0 ? rideSpec(player.ride).top : basePlayerSpeed) * boostMult;
+    player.haste = hasBoost ? 1.2 : 1;
     const boostSec = hasBoost ? Math.ceil((boostUntil - now) / 1000) : 0;
     if (boostSec !== lastBoostSec) {
       lastBoostSec = boostSec;
@@ -3271,6 +3293,7 @@ async function boot(): Promise<void> {
       }
       while (simAccum >= FIXED_DT) {
         player.stepFixed(FIXED_DT, curGrid, net.myId, locked || mySitting, net.entities, interactWith);
+        riding.bumpInto(now);
         simAccum -= FIXED_DT;
       }
       if (!activeInterior && !locked && !mySitting && !editor?.enabled) {
@@ -3468,7 +3491,8 @@ async function boot(): Promise<void> {
         player.stepParity,
         activeInterior ? 0 : myVehicle,
         myTyping,
-        mySitting
+        mySitting,
+        riding.trick
       );
     } else if (!activeInterior && busSystem.isRiding()) {
       // Keep server AOI gliding smoothly with the live bus so fellow riders & roadside commuters stay visible all around the 216-tile loop!
@@ -3506,6 +3530,8 @@ async function boot(): Promise<void> {
     renderOpts.worldVersion = worldVersion;
     renderOpts.buildingList = buildingList;
     renderOpts.objectList = objectList;
+    riding.frame(now, dt, renderX, renderY, !activeInterior);
+    trickBtn.classList.toggle("on", player.ride !== 0);
     renderOpts.renderX = renderX;
     renderOpts.renderY = renderY;
     renderOpts.myName = myName;
