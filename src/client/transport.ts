@@ -410,11 +410,12 @@ function drawGondolaCabin(
       .filter((s) => s.trim().length > 0)
       .join(" · ");
     if (label.length > 0) {
-      ctx.font = "600 8px system-ui, sans-serif";
-      const nw = ctx.measureText(label).width;
-      ctx.fillStyle = "rgba(15, 23, 42, 0.78)";
-      ctx.fillRect(rx - nw / 2 - 4, ry - 35, nw + 8, 11);
-      ctx.fillStyle = "#e0f2fe";
+      ctx.font = "700 7px ui-monospace, Menlo, monospace";
+      ctx.lineJoin = "round";
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = "#2b2020";
+      ctx.strokeText(label, rx, ry - 29.5);
+      ctx.fillStyle = "#fffaf0";
       ctx.fillText(label, rx, ry - 29.5);
     }
 
@@ -516,11 +517,7 @@ export class TransportController {
   constructor(private cb: TransportCallbacks) {
     this.hudBar = document.createElement("div");
     this.hudBar.id = "transport-hud";
-    this.hudBar.style.cssText =
-      "position:fixed;left:50%;bottom:66px;transform:translateX(-50%);z-index:26;display:none;" +
-      "background:rgba(15,23,42,0.92);color:#fef9c3;border:2px solid #f59e0b;border-radius:12px;" +
-      "padding:8px 16px;font:600 13px/1.35 system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,0.45);" +
-      "text-align:center;pointer-events:auto;backdrop-filter:blur(6px);max-width:92vw;";
+    this.hudBar.className = "ride-slip";
     if (typeof document !== "undefined") {
       document.body.appendChild(this.hudBar);
     }
@@ -894,28 +891,28 @@ export class TransportController {
     if (this.mode === "catapult_aim") {
       const dist = Math.round(Math.hypot(this.targetX - this.catOriginX, this.targetY - this.catOriginY));
       const badge = this.targetValid
-        ? `<span style="color:#4ade80">● VALID LANDING (${dist} tiles)</span>`
-        : `<span style="color:#f87171">● WATER / BLOCKED — Aim elsewhere!</span>`;
+        ? `<span class="ok">● VALID LANDING (${dist} tiles)</span>`
+        : `<span class="no">● WATER / BLOCKED — Aim elsewhere!</span>`;
       this.hudBar.innerHTML =
-        `🎯 <b>KAPPA HUMAN-CATAPULT</b> · ${badge}<br>` +
-        `<span style="color:#cbd5e1;font-weight:500">Move Mouse or WASD to Aim · <b>Click / SPACE</b> to LAUNCH! · <b>ESC</b> to Hop Off</span>`;
+        `<b>KAPPA HUMAN-CATAPULT</b> · ${badge}<br>` +
+        `<span class="help">Move Mouse or WASD to Aim · <b>Click / SPACE</b> to LAUNCH! · <b>ESC</b> to Hop Off</span>`;
     } else if (this.mode === "catapult_fly") {
       const dist = Math.round(Math.hypot(this.flyToX - this.flyFromX, this.flyToY - this.flyFromY));
-      this.hudBar.innerHTML = `🚀 <b>AIRBORNE! KAPPA AIR-MAIL EXPRESS (${dist} tiles!)</b> · Hold onto your hat!!`;
+      this.hudBar.innerHTML = `<b>AIRBORNE! KAPPA AIR-MAIL EXPRESS (${dist} tiles!)</b> · Hold onto your hat!!`;
     } else if (this.mode === "cablecar") {
       this.hudBar.innerHTML =
-        `🚠 <b>${this.rideLine?.name ?? "Kappa Cable Car"}</b> → <span style="color:#7dd3fc">${this.rideDestName}</span><br>` +
-        `<span style="color:#cbd5e1;font-weight:500">Enjoy the panoramic Gensokyo sky view! · Press <b>SPACE / ESC</b> to hop off early</span>`;
+        `<b>${this.rideLine?.name ?? "Kappa Cable Car"}</b> → <span>${this.rideDestName}</span><br>` +
+        `<span class="help">Enjoy the panoramic Gensokyo sky view! · Press <b>SPACE / ESC</b> to hop off early</span>`;
     } else if (this.mode === "gap_warp") {
-      this.hudBar.innerHTML = `🌀 <b>Stepping through Yukari's Boundary Gap</b> → ${this.gapDestName}...`;
+      this.hudBar.innerHTML = `<b>Stepping through Yukari's Boundary Gap</b> → ${this.gapDestName}...`;
     } else if (this.mode === "boat") {
       const dockHint = this.boatCanDock
-        ? `<span style="color:#4ade80">⚓ Shore nearby — Press <b>E</b> to Dock!</span>`
-        : `<span style="color:#7dd3fc">🌊 Open Water (row under bridges too!)</span>`;
+        ? `<span class="ok">Shore nearby: press <b>E</b> to Dock!</span>`
+        : `<span>Open water</span>`;
       this.hudBar.innerHTML =
-        `🚣 <b>Misty Lake Lotus Skiff</b> · ${dockHint} ` +
-        `<button id="boat-fish-btn" type="button" style="margin-left:6px;background:rgba(2,132,199,0.9);color:#f0f9ff;border:1px solid #7dd3fc;border-radius:999px;padding:2px 9px;font-size:11.5px;font-weight:700;cursor:pointer;">🎣 Fish (F)</button><br>` +
-        `<span style="color:#cbd5e1;font-weight:500">WASD or Click Lake to Row · <b>SPACE</b> Oar Dash · <b>F</b> Fish Lake · <b>E / ESC</b> Dock Ashore</span>`;
+        `<b>Misty Lake Lotus Skiff</b> · ${dockHint} ` +
+        `<button id="boat-fish-btn" type="button" class="btn" style="margin-left:6px">Fish (F)</button><br>` +
+        `<span class="help">WASD or Click Lake to Row · <b>SPACE</b> Oar Dash · <b>F</b> Fish Lake · <b>E / ESC</b> Dock Ashore</span>`;
       const fishBtn = this.hudBar.querySelector<HTMLButtonElement>("#boat-fish-btn");
       if (fishBtn) {
         fishBtn.onclick = () => {
@@ -1361,7 +1358,7 @@ export class TransportController {
       ctx.stroke();
 
       // Compact floating distance pill right above landing target
-      const tag = this.targetValid ? `🎯 ${Math.round(dist)}t · FIRE!` : `✖ BLOCKED`;
+      const tag = this.targetValid ? `${Math.round(dist)} tiles` : "Not there";
       ctx.font = "bold 9px system-ui, sans-serif";
       const tw = ctx.measureText(tag).width + 10;
       ctx.fillStyle = "rgba(15, 23, 42, 0.88)";

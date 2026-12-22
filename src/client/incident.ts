@@ -10,6 +10,7 @@ import { buzz } from "./haptics";
 import { markdownVisibleLength, parseMarkdownLines, renderMarkdownToDom } from "./markdown";
 import { pixelPortrait } from "./portraits";
 import { playSfx } from "./sfx";
+import { setValue } from "./seal";
 import type { SkinDef } from "./sprites";
 import { safeLocalGet, safeLocalSet } from "./stored";
 import { drawSheet } from "./thesis_art";
@@ -152,7 +153,7 @@ export class IncidentDesk {
   }
 
   private sync(): void {
-    if (this.btn) this.btn.textContent = `🕵 Incident ${this.p.state === 2 ? "solved" : `${this.count}/${ALL_CLUES}`}`;
+    setValue(this.btn, this.p.state === 2 ? "solved" : `${this.count} of ${ALL_CLUES} clues`);
   }
 
   private find(i: number, how: string): void {

@@ -87,6 +87,7 @@ scripts/                        # Offline Python 3 + Pillow generators & QA tool
 ├── generate_touhou_interiors.py# Generates public/content/world/interiors.json (13 zones / 11 buildings)
 ├── generate_tileset.py         # Generates public/content/world/tileset.png (512x32, 16 tiles)
 ├── derive_walkable.py          # Recomputes walkable.json from tiles + footprints; run after every layout edit
+├── subset_fonts.py             # Cuts Shippori Mincho down to the characters the game shows
 ├── clean_cutouts.py            # Clears matte colour left inside sprite cut-outs; run before pack_atlases.py
 ├── generate_touhou_characters.py / process_touhou_characters.py / regame_char_pipeline.py
 ├── generate_touhou_dialogues.py# Generates 28 character dialogue JSON trees in public/content/dialogues/
@@ -152,6 +153,8 @@ tests/
 ### World & Road Invariants
 - Every tile across the 3-tile-wide 216-tile Grand Campus Bus Loop must remain dry/paved (`K | H | V | A | B`) and walkable (`#` in `walkable.json`).
 - `Boat` navigation (`isBoatWater` in `src/client/transport.ts`) permits water (`W`), bridge deck (`B`), and bridge rail (`R`) so rowboats pass cleanly under all four campus bridges.
+- **Paper and ink (`public/index.html`):** all panels share the tokens in `:root` and the `.paper` class. No emoji on screen: strings may start with one, and `src/client/seal.ts` turns it into a kanji seal or drops it. Use `sealLabel`/`setValue`, `showNotice`/`showPlace` (`notices.ts`) and `openSheet` (`sheet.ts`) for anything new.
+- **Fonts:** Shippori Mincho (OFL) is cut down to the characters in use. After adding a new kanji or kana, run `scripts/subset_fonts.py`; `tests/ui.test.ts` tells you when.
 - **Hidden forest (`N`):** the outer two rings of `tiles.json`. Never walkable; everything outside the map counts as `N`. `src/client/ground_art.ts` paints its treetops and mist, `terrain3d.ts` continues it as instanced treetops, and `LocalPlayer.turnAround` walks you back out. Water (`W`) exists only inside the map.
 - **Baked ground (`src/client/ground_art.ts`):** village earth, the borders where one ground creeps over another (`RANK`) and the forest edge are painted once per chunk. Keep per-frame ground work at zero.
 - **Lit windows (`src/client/window_light.ts`):** a new building needs its window boxes listed in `LIT`; both renderers use the same overlay.

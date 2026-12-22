@@ -1,3 +1,4 @@
+import { setValue } from "./seal";
 import type { TownGrid, Vec2 } from "../shared/grid";
 import type { Camera3DPreset, Renderer3DHandle, RenderFrameOpts, ViewMode } from "./render_types";
 import { TownRenderer } from "./renderer";
@@ -7,9 +8,9 @@ import { safeLocalGet, safeLocalSet } from "./stored";
 const STORAGE_VIEW_MODE_KEY = "rtu.viewMode";
 
 const PRESET_LABEL: Record<Camera3DPreset, string> = {
-  diorama: "◎ Diorama",
-  scenic: "◈ Scenic",
-  overview: "△ Aerial",
+  diorama: "Diorama",
+  scenic: "Scenic",
+  overview: "Aerial",
 };
 
 export interface CampusRendererHostCallbacks {
@@ -237,12 +238,12 @@ export class CampusRendererHost {
       this.viewBtn.classList.toggle("active-3d", want3D);
       this.viewBtn.setAttribute("aria-pressed", String(want3D));
       if (want3D && !this.renderer3D && !this.webglFailed) {
-        this.viewBtn.textContent = "🧊 3D…";
+        setValue(this.viewBtn, "3D, loading…");
       } else if (want3D) {
-        this.viewBtn.textContent = "🧊 3D (V)";
+        setValue(this.viewBtn, "3D");
         this.viewBtn.title = "Active: HD-2D 3D Campus — Click or press V for 2D Pixel mode";
       } else {
-        this.viewBtn.textContent = "🗺 2D (V)";
+        setValue(this.viewBtn, "2D");
         this.viewBtn.title = "Active: 2D Pixel Campus — Click or press V for HD-2D 3D mode";
       }
     }
@@ -296,7 +297,7 @@ export class CampusRendererHost {
       deg < 293 ? "E" : "NE";
     if (dir !== this.lastCompassDir) {
       this.lastCompassDir = dir;
-      this.camResetBtn.textContent = `🧭 ${dir}`;
+      this.camResetBtn.textContent = `${dir}`;
     }
   }
 

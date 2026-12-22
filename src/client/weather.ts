@@ -33,25 +33,25 @@ export interface WeatherMeta {
 export const WEATHER_MODES: ReadonlyArray<WeatherMeta> = [
   {
     id: "clear",
-    shortLabel: "⛅ Sky (I)",
+    shortLabel: "Clear",
     title: "Natural Sky",
     toast: "⛅ Incident Resolved — the sky follows the campus clock again.",
   },
   {
     id: "scarlet",
-    shortLabel: "🌫 Scarlet (I)",
+    shortLabel: "Scarlet mist",
     title: "Scarlet Mist Incident (紅霧異変)",
     toast: "🌫 Scarlet Mist Incident (紅霧異変) — Remilia dimmed the sun over Misty Lake!",
   },
   {
     id: "night",
-    shortLabel: "🌕 Full Moon (I)",
+    shortLabel: "Endless night",
     title: "Imperishable Full Moon Night (永夜異変)",
     toast: "🌕 Imperishable Night (永夜異変) — Campus lanterns & Misty Lake moonbeams glow!",
   },
   {
     id: "snow",
-    shortLabel: "❄ Snow (I)",
+    shortLabel: "Spring snow",
     title: "Perfect Cherry Blossom Snow (春雪異変)",
     toast: "❄ Spring Snow Incident (春雪異変) — Petals & snow swirl across Gensokyo!",
   },

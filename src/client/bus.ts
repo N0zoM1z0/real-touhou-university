@@ -404,17 +404,14 @@ function drawBusSprite(
   // Crisp roof badge when player is aboard, bus is boarding, or NPC commuters are riding inside!
   const totalRiders = riders.length + (isPlayerAboard ? 1 : 0);
   if (isPlayerAboard || stopped || riders.length > 0) {
-    const tag = isPlayerAboard
-      ? `🚌 ${bus.code} (ABOARD · ${totalRiders})`
-      : stopped
-        ? `🚌 ${bus.code} · BOARDING (${totalRiders})`
-        : `🚌 ${bus.code} · ${riders.length} ${riders.length === 1 ? "RIDER" : "RIDERS"}`;
-    ctx.font = "bold 8px system-ui, sans-serif";
-    const tw = ctx.measureText(tag).width + 8;
-    ctx.fillStyle = "rgba(15, 23, 42, 0.86)";
-    ctx.fillRect(Math.round(-tw / 2), -36, Math.round(tw), 12);
-    ctx.fillStyle = isPlayerAboard ? "#fef08a" : stopped ? "#86efac" : "#e0f2fe";
+    const tag = stopped && !isPlayerAboard ? `${bus.code}, boarding` : bus.code;
+    ctx.font = "700 7px ui-monospace, Menlo, monospace";
     ctx.textAlign = "center";
+    ctx.lineJoin = "round";
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = "#2b2020";
+    ctx.strokeText(tag, 0, -27);
+    ctx.fillStyle = isPlayerAboard ? "#fde68a" : "#fffaf0";
     ctx.fillText(tag, 0, -27);
     ctx.textAlign = "start";
   }
@@ -481,11 +478,7 @@ export class CampusBusSystem {
 
     this.hudBar = document.createElement("div");
     this.hudBar.id = "bus-hud";
-    this.hudBar.style.cssText =
-      "position:fixed;left:50%;bottom:66px;transform:translateX(-50%);z-index:26;display:none;" +
-      "background:rgba(15,23,42,0.93);color:#fef9c3;border:2px solid #dc2626;border-radius:12px;" +
-      "padding:8px 16px;font:600 13px/1.35 system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,0.45);" +
-      "text-align:center;pointer-events:auto;backdrop-filter:blur(6px);max-width:92vw;";
+    this.hudBar.className = "ride-slip";
     if (typeof document !== "undefined") {
       document.body.appendChild(this.hudBar);
     }
@@ -600,18 +593,17 @@ export class CampusBusSystem {
     const next = this.getNextStop(bus);
     const destStop = this.targetStopId ? findBusStopById(this.targetStopId) : null;
     const status = bus.atStopId
-      ? `<span style="color:#4ade80">● Stopped at ${findBusStopById(bus.atStopId)?.name ?? "Station"}</span>`
-      : `Next: <span style="color:#7dd3fc">${next.stop.name} (${next.etaSec}s)</span>`;
-    const autoNote = destStop ? ` · <span style="color:#fde047">🔔 Auto-Exit: ${destStop.shortName}</span>` : "";
+      ? `<span class="ok">● Stopped at ${findBusStopById(bus.atStopId)?.name ?? "Station"}</span>`
+      : `Next: <span>${next.stop.name} (${next.etaSec}s)</span>`;
+    const autoNote = destStop ? ` · <span>Getting off at ${destStop.shortName}</span>` : "";
     const ridersNote =
       this.fellowNames.length > 0
-        ? ` · <span style="color:#f9a8d4">👥 With: ${this.fellowNames.join(", ")}</span>`
+        ? ` · <span>With ${this.fellowNames.join(", ")}</span>`
         : "";
-    this.hudBar.style.borderColor = bus.livery === "hakurei" ? "#dc2626" : "#14b8a6";
     this.hudBar.style.display = "block";
     this.hudBar.innerHTML =
-      `🚌 <b>${bus.name}</b> · ${status}${autoNote}${ridersNote}<br>` +
-      `<span style="color:#cbd5e1;font-weight:500"><b>SPACE</b> Ring Next-Stop Bell · <b>E / ESC</b> Hop Off Anywhere</span>`;
+      `<b>${bus.name}</b> · ${status}${autoNote}${ridersNote}<br>` +
+      `<span class="help"><b>SPACE</b> Ring Next-Stop Bell · <b>E / ESC</b> Hop Off Anywhere</span>`;
   }
 
   tick(dt: number, grid: TownGrid, clockSec: number): void {

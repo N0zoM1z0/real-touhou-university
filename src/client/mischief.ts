@@ -2,6 +2,7 @@
  * Small mischief around campus: today's diary for Aya's front page, Reimu's donation ledger, Cirno's remedial class,
  * Yukari's lost property at Kourindou, and the Seven Wonders. Loaded in idle time; everything runs through dialogues.
  */
+import { setValue } from "./seal";
 import type { BunbunmaruStory } from "./camera_mode";
 import type { DialogueOption } from "./dialogue";
 import {
@@ -68,7 +69,7 @@ export class Mischief {
 
   private sync(): void {
     const n = bits(this.wonders);
-    if (this.btn) this.btn.textContent = `🕯 Wonders ${n === WONDERS.length ? 7 : n}/7`;
+    setValue(this.btn, `${n === WONDERS.length ? 7 : n}/7`);
   }
 
   /** Something worth printing happened. */

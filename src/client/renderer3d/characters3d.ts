@@ -651,9 +651,11 @@ export class Characters3DLayer {
     ctx.clearRect(0, 0, vw, vh);
 
     const maxDistSq = this.labelCount > 26 ? 260 : 580;
+    // The open dialogue sheet already shows what this pair is saying
+    const talkOpen = document.body.classList.contains("talking");
 
     // Pass 1: Nameplates (cached measureText widths!)
-    ctx.font = "600 11px ui-monospace, SFMono-Regular, Menlo, monospace";
+    ctx.font = "700 12px ui-monospace, Menlo, monospace";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
 
@@ -667,28 +669,17 @@ export class Characters3DLayer {
       const sy = pt.y - canvasRect.top;
       if (sx < -80 || sx > vw + 80 || sy < 46 || sy > vh + 20) continue;
 
-      const tw = this.measureCached(ctx, `n:${l.name}`, l.name);
-      const pw = tw + 10;
-      const ph = 16;
-      const bx = Math.round(sx - pw / 2);
-      const by = Math.round(sy - ph / 2);
-
-      ctx.fillStyle = l.isLocal ? "rgba(15, 23, 42, 0.82)" : "rgba(15, 23, 42, 0.68)";
-      ctx.beginPath();
-      ctx.roundRect(bx, by, pw, ph, 4);
-      ctx.fill();
-      if (l.isLocal) {
-        ctx.strokeStyle = "rgba(250, 204, 21, 0.6)";
-        ctx.lineWidth = 1;
-        ctx.stroke();
-      }
-      ctx.fillStyle = l.isLocal ? "#fef08a" : l.isNpc ? "#e0f2fe" : "#bbf7d0";
+      ctx.lineJoin = "round";
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = "#2b2020";
+      ctx.strokeText(l.name, sx, sy + 0.5);
+      ctx.fillStyle = l.isLocal ? "#fde68a" : l.isNpc ? "#fffaf0" : "#c9ecff";
       ctx.fillText(l.name, sx, sy + 0.5);
     }
 
     // Pass 2: Speech & typing bubbles
     ctx.font = "600 11.5px system-ui, -apple-system, sans-serif";
-    const drawBubbleBox = (sx: number, sy: number, text: string, warm = false) => {
+    const drawBubbleBox = (sx: number, sy: number, text: string) => {
       const trimmed = text.length > 52 ? `${text.slice(0, 51)}…` : text;
       const tw = this.measureCached(ctx, `b:${trimmed}`, trimmed);
       const bw = Math.min(270, tw + 16);
@@ -696,11 +687,11 @@ export class Characters3DLayer {
       const bx = Math.round(sx - bw / 2);
       const by = Math.round(sy - bh - 12);
 
-      ctx.fillStyle = warm ? "rgba(255, 251, 235, 0.96)" : "rgba(255, 255, 255, 0.95)";
-      ctx.strokeStyle = warm ? "#78350f" : "rgba(15, 23, 42, 0.45)";
+      ctx.fillStyle = "#f7efdc";
+      ctx.strokeStyle = "#2b2020";
       ctx.lineWidth = 1.25;
       ctx.beginPath();
-      ctx.roundRect(bx, by, bw, bh, 6);
+      ctx.roundRect(bx, by, bw, bh, 2);
       ctx.fill();
       ctx.stroke();
 
@@ -721,8 +712,8 @@ export class Characters3DLayer {
         ? l.chat
         : l.thought
           ? TYPING_FRAMES[Math.floor(nowMs / 350) % 3]!
-          : l.talking
-            ? "💬 …"
+          : l.talking && !(talkOpen && (l.isLocal || (l.isNpc && l.distSq < 12)))
+            ? "•••"
             : "";
       if (!text) continue;
       const pt = camera3d.projectWorldToClientScratch(l.wx, l.wy + 0.12, l.wz, canvasRect);
@@ -730,7 +721,7 @@ export class Characters3DLayer {
       const sx = pt.x - canvasRect.left;
       const sy = pt.y - canvasRect.top;
       if (sx < -120 || sx > vw + 120 || sy < 52 || sy > vh) continue;
-      drawBubbleBox(sx, sy, text, false);
+      drawBubbleBox(sx, sy, text);
     }
 
     if (extraBubbles) {
@@ -741,7 +732,7 @@ export class Characters3DLayer {
         const sx = pt.x - canvasRect.left;
         const sy = pt.y - canvasRect.top;
         if (sx < -120 || sx > vw + 120 || sy < 52 || sy > vh) continue;
-        drawBubbleBox(sx, sy, `${b.speaker}: ${b.text}`, true);
+        drawBubbleBox(sx, sy, `${b.speaker}: ${b.text}`);
       }
     }
   }

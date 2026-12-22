@@ -50,7 +50,10 @@ import { WeatherController } from "./weather";
 import { SpellFireworksController } from "./spell_fx";
 import { BunbunmaruCameraController } from "./camera_mode";
 import { FishingController, GENSOKYO_CATCHES } from "./fishing";
+import { showNotice, showPlace } from "./notices";
 import { PassportController } from "./passport";
+import { setValue } from "./seal";
+import { closeSheet, isSheetOpen } from "./sheet";
 import { AmbientCrittersController } from "./critters";
 
 function loadImage(src: string): Promise<HTMLImageElement> {
@@ -557,12 +560,10 @@ async function boot(): Promise<void> {
     }
   }
 
-  const districtEl = document.getElementById("district-banner");
   let lastDistrict = "";
   let lastDistrictInteriorId = "";
   let lastDistrictTx = NaN;
   let lastDistrictTy = NaN;
-  let districtHideAt = 0;
   let lastPromptScanAt = 0;
 
   const transport = new TransportController({
@@ -572,20 +573,11 @@ async function boot(): Promise<void> {
       player.pending = null;
       net.sendTransport(mode, x, y);
       persistPlayerState(true);
-      if (summary && districtEl) {
-        districtEl.textContent = summary;
-        districtEl.classList.add("show");
-        districtHideAt = performance.now() + 3200;
-      }
+      if (summary) showNotice(summary, 3200);
       if (mode === "catapult" && summary) passport.award("catapult_ace");
       else if (mode === "gap") passport.award("gap_traveler");
     },
-    onToast: (text) => {
-      if (!districtEl) return;
-      districtEl.textContent = text;
-      districtEl.classList.add("show");
-      districtHideAt = performance.now() + 2400;
-    },
+    onToast: (text) => showNotice(text, 2400),
     onBoatFish: () => {
       if (!activeInterior && !isBatch3ModalOpen()) {
         fishing.open("Misty Lake Lotus Rowboat");
@@ -603,27 +595,13 @@ async function boot(): Promise<void> {
       player.pending = null;
       net.sendTransport("bus", x, y);
       persistPlayerState(true);
-      if (summary && districtEl) {
-        districtEl.textContent = summary;
-        districtEl.classList.add("show");
-        districtHideAt = performance.now() + 3000;
-      }
+      if (summary) showNotice(summary, 3000);
     },
-    onToast: (text) => {
-      if (!districtEl) return;
-      districtEl.textContent = text;
-      districtEl.classList.add("show");
-      districtHideAt = performance.now() + 2400;
-    },
+    onToast: (text) => showNotice(text, 2400),
   });
 
   const easterEggs = new EasterEggController({
-    onToast: (text, durationMs = 3000) => {
-      if (!districtEl) return;
-      districtEl.textContent = text;
-      districtEl.classList.add("show");
-      districtHideAt = performance.now() + durationMs;
-    },
+    onToast: (text, durationMs = 3000) => showNotice(text, durationMs),
     onBubble: (text) => {
       player.chatText = text;
       player.chatUntil = performance.now() + 4800;
@@ -643,12 +621,7 @@ async function boot(): Promise<void> {
   });
 
   // --- Batch 3 Signature Touhou Gameplay Systems ---
-  const showSysToast = (text: string, durationMs = 3000) => {
-    if (!districtEl) return;
-    districtEl.textContent = text;
-    districtEl.classList.add("show");
-    districtHideAt = performance.now() + durationMs;
-  };
+  const showSysToast = (text: string, durationMs = 3000) => showNotice(text, durationMs);
   renderer.setCallbacks({ onToast: showSysToast });
   const weather = new WeatherController();
   const spellFx = new SpellFireworksController();
@@ -678,10 +651,7 @@ async function boot(): Promise<void> {
   });
   const openTimetable = () => {
     if (isAnyUiBusy() || transport.isActive() || busSystem.isRiding()) return;
-    const t = campusLife.timetable();
-    dialogue.open(t.speaker, t.text, [
-      { prompt: "📜 Danmaku Thesis Office", answer: "", onSelect: () => { dialogue.close(); void openThesis(); } },
-    ]);
+    campusLife.openTimetable(() => void openThesis());
   };
   document.getElementById("clock-pill")?.addEventListener("click", openTimetable);
   document.getElementById("timetable-btn")?.addEventListener("click", openTimetable);
@@ -693,16 +663,13 @@ async function boot(): Promise<void> {
   const passportBtn = document.getElementById("passport-btn");
 
   const syncWeatherBtn = () => {
-    if (weatherBtn) weatherBtn.textContent = weather.getMeta().shortLabel;
+    setValue(weatherBtn, weather.getMeta().shortLabel);
   };
   const syncSpellBtn = () => {
-    if (spellBtn) {
-      const st = spellFx.getStyle();
-      spellBtn.textContent = `${st.icon} ${st.shortName} (G)`;
-    }
+    setValue(spellBtn, spellFx.getStyle().shortName);
   };
   const syncPassportBtn = () => {
-    if (passportBtn) passportBtn.textContent = `🎴 Stamps ${passport.getCount()}/${passport.getTotal()}`;
+    setValue(passportBtn, `${passport.getCount()}/${passport.getTotal()}`);
   };
 
   const passport = new PassportController({
@@ -837,10 +804,10 @@ async function boot(): Promise<void> {
     },
   });
 
-  const isBatch3ModalOpen = () => fishing.isOpen() || passport.isOpen() || cameraMode.isOpen();
+  const isBatch3ModalOpen = () => fishing.isOpen() || isSheetOpen() || cameraMode.isOpen();
   const closeBatch3Modals = () => {
     fishing.close();
-    passport.close();
+    closeSheet();
     cameraMode.close();
   };
 
@@ -1663,12 +1630,7 @@ async function boot(): Promise<void> {
       player.chatUntil = performance.now() + 4800;
       net.sendChat(text);
     };
-    const showBannerToast = (text: string, durationMs = 2800) => {
-      if (!districtEl) return;
-      districtEl.textContent = text;
-      districtEl.classList.add("show");
-      districtHideAt = performance.now() + durationMs;
-    };
+    const showBannerToast = (text: string, durationMs = 2800) => showNotice(text, durationMs);
     const grantOutdoorBoost = (durationMs: number, label: string) => {
       boostUntil = performance.now() + durationMs;
       boostLabel = label;
@@ -2213,7 +2175,6 @@ async function boot(): Promise<void> {
     getName: () => myName,
     getSkinIdx: () => mySkinIdx,
     getSkinName: (i) => config.playableSkins[i]?.name ?? "Default",
-    skinCount: () => config.playableSkins.length,
     onNameChange: (name) => {
       myName = name;
       safeLocalSet("regame.name", name);
@@ -2337,8 +2298,8 @@ async function boot(): Promise<void> {
           renderer.snapCamera(px.x, px.y);
         }
         hasConnectedOnce = true;
-        hud.nameBtn.textContent = spectating ? "Spectating" : `Name: ${myName}`;
-        hud.skinBtn.textContent = `Char: ${skins[mySkinIdx]?.name ?? "Reimu"}`;
+        setValue(hud.nameBtn, spectating ? "Spectating" : myName);
+        setValue(hud.skinBtn, skins[mySkinIdx]?.name ?? "Reimu");
       },
       onStatus: (c, h, r, n) => hud.setStatus(c, h, r, n),
       getViewTiles: () => renderer.viewTiles(grid.tileSize),
@@ -3045,38 +3006,27 @@ async function boot(): Promise<void> {
       }
     }
 
-    if (districtEl) {
-      if (activeInterior) {
-        if (activeInterior.id !== lastDistrictInteriorId) {
-          lastDistrictInteriorId = activeInterior.id;
-          const dist = `${activeInterior.title} • ${activeInterior.subtitle}`;
-          lastDistrict = dist;
-          lastDistrictTx = NaN;
-          lastDistrictTy = NaN;
-          districtEl.textContent = dist;
-          districtEl.classList.add("show");
-          districtHideAt = now + 3400;
-        }
-      } else {
-        lastDistrictInteriorId = "";
-        const tx = Math.round(player.x);
-        const ty = Math.round(player.y);
-        if (tx !== lastDistrictTx || ty !== lastDistrictTy) {
-          lastDistrictTx = tx;
-          lastDistrictTy = ty;
-          const dist = detectDistrict(tx, ty);
-          if (dist !== lastDistrict) {
-            lastDistrict = dist;
-            districtEl.textContent = dist;
-            districtEl.classList.add("show");
-            districtHideAt = now + 2400;
-          }
-          passport.recordDistrict(dist);
-        }
+    if (activeInterior) {
+      if (activeInterior.id !== lastDistrictInteriorId) {
+        lastDistrictInteriorId = activeInterior.id;
+        lastDistrict = activeInterior.id;
+        lastDistrictTx = NaN;
+        lastDistrictTy = NaN;
+        showPlace(activeInterior.title, activeInterior.subtitle, 3400);
       }
-      if (districtHideAt > 0 && now >= districtHideAt) {
-        districtHideAt = 0;
-        districtEl.classList.remove("show");
+    } else {
+      lastDistrictInteriorId = "";
+      const tx = Math.round(player.x);
+      const ty = Math.round(player.y);
+      if (tx !== lastDistrictTx || ty !== lastDistrictTy) {
+        lastDistrictTx = tx;
+        lastDistrictTy = ty;
+        const dist = detectDistrict(tx, ty);
+        if (dist !== lastDistrict) {
+          lastDistrict = dist;
+          showPlace(dist);
+        }
+        passport.recordDistrict(dist);
       }
     }
 
@@ -3243,7 +3193,7 @@ async function boot(): Promise<void> {
         } else if (mySitting) {
           nearbyStation = null;
           player.nearbyTarget = null;
-          hud.setTalkPrompt("Stand Up 🪑 (E / WASD)", "stand", true);
+          hud.setTalkPrompt("Stand up", "stand", true);
         } else {
           nearbyStation = null;
           nearbyPortal = null;

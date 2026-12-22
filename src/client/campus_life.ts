@@ -12,8 +12,9 @@ import {
   type CampusPeriod,
   type PeriodId,
 } from "../shared/campus_clock";
-import type { DialogueOption } from "./dialogue";
+import { sealMark } from "./seal";
 import { playSfx } from "./sfx";
+import { closeSheet, openSheet } from "./sheet";
 import { safeLocalGet, safeLocalSet } from "./stored";
 
 const HOMEROOM_START = 8 * 60 + 30;
@@ -70,11 +71,15 @@ export class CampusLifeController {
       if (!first && p.id === "first") this.bellDay = this.day;
       if (!first && !quiet) this.announce(p);
     }
-    const text = `${p.icon} ${WEEKDAYS[this.day % 7]!.kanji} ${formatCampusTime(this.minute, 5)}`;
-    if (text !== this.lastPill && this.pill) {
-      this.lastPill = text;
-      this.pill.textContent = text;
-      this.pill.title = `${p.title} — open the campus timetable (T)`;
+    const day = WEEKDAYS[this.day % 7]!.kanji;
+    const text = formatCampusTime(this.minute, 5);
+    if (text + day !== this.lastPill && this.pill) {
+      this.lastPill = text + day;
+      const time = document.createElement("b"), note = document.createElement("small");
+      time.textContent = text;
+      note.textContent = p.title;
+      this.pill.replaceChildren(sealMark(day), time, note);
+      this.pill.setAttribute("aria-label", `${text}, ${p.title}. Open the timetable`);
     }
   }
 
@@ -96,16 +101,18 @@ export class CampusLifeController {
     else this.cb.onHeadbutt(this.headbutts);
   }
 
-  timetable(): { speaker: string; text: string; options: DialogueOption[] } {
+  /** The printed timetable. `onThesis` leads to the examiners. */
+  openTimetable(onThesis: () => void): void {
     const now = periodAt(this.minute);
     const day = WEEKDAYS[this.day % 7]!;
-    const rows = PERIODS.filter((p) => p.id !== "witching")
-      .map((p) => `${p.id === now.id ? "▶" : "·"} ${formatCampusTime(p.start)}  ${p.id === now.id ? `**${p.title}**` : p.title}`)
-      .join("\n");
-    return {
-      speaker: `${now.icon} Timetable — ${day.kanji}曜日 ${formatCampusTime(this.minute)}`,
-      text: `${rows}\n\nHomeroom: **${this.present}** present · **${this.headbutts}** headbutt${this.headbutts === 1 ? "" : "s"}`,
-      options: [],
-    };
+    const rows = PERIODS.filter((p) => p.id !== "witching").map((p) => {
+      const [, note = ""] = p.announce.split(" — ");
+      return `<tr${p.id === now.id ? ' class="now" aria-current="time"' : ""}><td>${formatCampusTime(p.start)}</td><td><b>${p.title}</b><small>${note.charAt(0).toUpperCase()}${note.slice(1)}</small></td></tr>`;
+    }).join("");
+    const body = document.createElement("div");
+    body.innerHTML = `<h2>Timetable</h2><p class="sub">${day.name} (${day.kanji}曜日), ${formatCampusTime(this.minute)}</p><table>${rows}</table>
+      <div class="foot"><span>Homeroom: ${this.present} present, ${this.headbutts} headbutt${this.headbutts === 1 ? "" : "s"}</span><button type="button" class="btn">Danmaku Thesis Office</button></div>`;
+    body.querySelector("button")!.addEventListener("click", () => { closeSheet(); onThesis(); });
+    openSheet({ label: "Timetable", body, shutKey: "t" });
   }
 }

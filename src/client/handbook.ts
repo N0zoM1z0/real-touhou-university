@@ -32,6 +32,7 @@ export class Handbook {
   private readonly panel = document.getElementById("handbook")!;
   private readonly btn = document.getElementById("handbook-btn")!;
   private readonly faces = document.getElementById("handbook-faces")!;
+  private readonly skinBtn = document.getElementById("skin-btn")!;
 
   constructor(private readonly skins: ReadonlyArray<SkinDef>, private readonly skin: () => number, private readonly onSkin: (idx: number) => void) {
     this.btn.addEventListener("click", () => this.toggle());
@@ -42,7 +43,10 @@ export class Handbook {
       // Give the keyboard back to the campus, or Space would press the button again
       b?.blur();
     });
-    document.getElementById("skin-btn")!.addEventListener("click", () => this.renderFaces());
+    this.skinBtn.addEventListener("click", () => {
+      this.faces.hidden = !this.faces.hidden;
+      this.skinBtn.setAttribute("aria-expanded", String(!this.faces.hidden));
+    });
     window.addEventListener("pointerdown", (e) => {
       const t = e.target as Node;
       if (this.isOpen && !this.panel.contains(t) && !this.btn.contains(t)) this.close();
@@ -71,6 +75,9 @@ export class Handbook {
   }
 
   private renderFaces(): void {
-    this.faces.replaceChildren(facePicker(this.skins, this.skin(), this.onSkin));
+    const card = document.getElementById("hb-face")!;
+    const show = (i: number) => { card.style.backgroundImage = `url("${appUrl(`content/sprites/${this.skins[i]!.sprite}`)}")`; };
+    show(this.skin());
+    this.faces.replaceChildren(facePicker(this.skins, this.skin(), (i) => { this.onSkin(i); show(i); }));
   }
 }
