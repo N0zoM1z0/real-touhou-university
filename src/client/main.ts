@@ -18,6 +18,11 @@ import {
 import { Dir, vecToDir, VehicleKind } from "../shared/protocol";
 import { TileMapData } from "../shared/tiles";
 import type { ActivityController } from "./activities";
+import type { ThesisOffice } from "./thesis";
+import type { IncidentDesk } from "./incident";
+import type { Mischief } from "./mischief";
+import type { CampusMusic } from "./campus_music";
+import { Handbook } from "./handbook";
 import { setAmbientEnabled, setAmbientPreset } from "./ambient";
 import { appUrl } from "./base";
 import { DialogueController } from "./dialogue";
@@ -39,6 +44,8 @@ import { TileMapRenderer } from "./tilemap";
 import { findCableLinesAtTower, getCableEtaToStation, TransportController, YUKARI_GAPS } from "./transport";
 import { BUS_STOPS, CampusBusSystem } from "./bus";
 import { EasterEggController } from "./easter_eggs";
+import { CampusLifeController } from "./campus_life";
+import { UnnoticedPresence } from "./unnoticed";
 import { WeatherController } from "./weather";
 import { SpellFireworksController } from "./spell_fx";
 import { BunbunmaruCameraController } from "./camera_mode";
@@ -265,6 +272,17 @@ async function boot(): Promise<void> {
   let minimapLoading: Promise<MinimapController> | null = null;
   let activities: ActivityController | null = null;
   let activitiesLoading: Promise<ActivityController> | null = null;
+  let thesis: ThesisOffice | null = null;
+  let incident: IncidentDesk | null = null;
+  let incidentLoading: Promise<IncidentDesk> | null = null;
+  let sceneInFrame = false;
+  let mischief: Mischief | null = null;
+  let wasFlying = false;
+  let music: CampusMusic | null = null;
+  let musicWanted = false;
+  let followMusic: ((x: number, y: number) => void) | null = null;
+  let musicFollowAt = 0;
+  let thesisLoading: Promise<ThesisOffice> | null = null;
   rebuildWorldIndex();
 
   const skins = [...config.playableSkins];
@@ -308,6 +326,11 @@ async function boot(): Promise<void> {
     const rawState = safeLocalGet("regame.state");
     if (rawState) savedState = JSON.parse(rawState);
   } catch {}
+  // A newcomer gets an admission letter. Handoffs, deep links, card captures and embeds go straight in
+  const newcomer =
+    !myName && !savedState && !isCardMode && window.top === window && !hash.has("thesis") && !hash.has("skin") &&
+    !["edit", "ch", "perf"].some((k) => new URLSearchParams(location.search).has(k));
+  const arrivalLoading = newcomer ? import("./arrival").catch(() => null) : null;
   if (!Number.isFinite(mySkinIdx) || mySkinIdx < 0 || mySkinIdx >= config.playableSkins.length) {
     mySkinIdx = Math.floor(Math.random() * config.playableSkins.length);
   }
@@ -622,6 +645,39 @@ async function boot(): Promise<void> {
   const weather = new WeatherController();
   const spellFx = new SpellFireworksController();
   const critters = new AmbientCrittersController();
+  const unnoticed = new UnnoticedPresence();
+  const campusLife = new CampusLifeController({
+    onToast: showSysToast,
+    onPresent: (total) => {
+      playSfx("stamp");
+      buzz("success");
+      const until = performance.now() + 30_000;
+      if (until > boostUntil) {
+        boostUntil = until;
+        boostLabel = "📜 On time!";
+      }
+      mischief?.note("present");
+      showSysToast(`📜 "Present!" — Keine marks you on time. (${total} total)`, 3800);
+    },
+    onHeadbutt: (total) => {
+      mischief?.note("headbutt");
+      easterEggs.headbutt(player.x, player.y, performance.now(), grid);
+      player.path.length = 0;
+      player.chatText = "💫 …I'm late, aren't I.";
+      player.chatUntil = performance.now() + 4200;
+      showSysToast(`💥 Dean Keine's Headbutt! "Tardiness is history repeating itself." (No. ${total})`, 4200);
+    },
+  });
+  const openTimetable = () => {
+    if (isAnyUiBusy() || transport.isActive() || busSystem.isRiding()) return;
+    const t = campusLife.timetable();
+    dialogue.open(t.speaker, t.text, [
+      { prompt: "📜 Danmaku Thesis Office", answer: "", onSelect: () => { dialogue.close(); void openThesis(); } },
+    ]);
+  };
+  document.getElementById("clock-pill")?.addEventListener("click", openTimetable);
+  document.getElementById("timetable-btn")?.addEventListener("click", openTimetable);
+  document.getElementById("thesis-btn")?.addEventListener("click", () => void openThesis());
   const weatherBtn = document.getElementById("weather-btn");
   const spellBtn = document.getElementById("spell-btn");
   const spellCycleBtn = document.getElementById("spell-cycle-btn");
@@ -638,7 +694,7 @@ async function boot(): Promise<void> {
     }
   };
   const syncPassportBtn = () => {
-    if (passportBtn) passportBtn.textContent = `📖 ${passport.getCount()}/${passport.getTotal()}`;
+    if (passportBtn) passportBtn.textContent = `🎴 Stamps ${passport.getCount()}/${passport.getTotal()}`;
   };
 
   const passport = new PassportController({
@@ -697,6 +753,7 @@ async function boot(): Promise<void> {
         }
         return tx >= minX && tx <= maxX && ty >= minY && ty <= maxY;
       };
+      sceneInFrame = !activeInterior && Boolean(incident?.photographed((x, y) => inViewfinder(x, y)));
       const visibleNpcs: string[] = [];
       for (const e of net.entities.values()) {
         if (inViewfinder(e.tx, e.ty, 0.6)) {
@@ -767,6 +824,8 @@ async function boot(): Promise<void> {
     onSnapComplete: (story) => {
       showSysToast(`📰 Bunbunmaru Scoop #${story.issueNo} printed! Ready to download!`, 3200);
       passport.award("aya_reporter");
+      mischief?.note("photo");
+      if (sceneInFrame) incident?.developPhoto();
     },
   });
 
@@ -831,7 +890,7 @@ async function boot(): Promise<void> {
   syncPassportBtn();
 
   const isAnyUiBusy = () =>
-    hud.isModalOpen || Boolean(activities?.isOpen) || easterEggs.isModalOpen() || isBatch3ModalOpen();
+    hud.isModalOpen || Boolean(activities?.isOpen) || Boolean(thesis?.isOpen) || Boolean(incident?.isOpen) || easterEggs.isModalOpen() || isBatch3ModalOpen();
 
   weatherBtn?.addEventListener("click", () => {
     if (isAnyUiBusy()) return;
@@ -1061,8 +1120,12 @@ async function boot(): Promise<void> {
             boostLabel = label;
             persistPlayerState(true);
           },
+          openThesisOffice: () => void openThesis(),
         });
-        ctrl.jukebox.onStateChange = (playing) => hud.setMusicDucked(playing);
+        ctrl.jukebox.onStateChange = (playing) => {
+          hud.setMusicDucked(playing);
+          music?.setDucked(playing || document.hidden);
+        };
         activities = ctrl;
         if (activeInterior) ctrl.setRoomState(activeInterior, activeRoomState);
         return ctrl;
@@ -1070,6 +1133,66 @@ async function boot(): Promise<void> {
     }
     return activitiesLoading;
   }
+
+  const announce = (text: string) => {
+    player.chatText = text;
+    player.chatUntil = performance.now() + 6000;
+    net.sendChat(text);
+  };
+
+  function ensureIncident(): Promise<IncidentDesk> {
+    incidentLoading ??= import("./incident").then(({ IncidentDesk: Desk }) => {
+      incident = new Desk({
+        skins,
+        pois: config.pois,
+        mySkin: () => Math.max(0, mySkinIdx),
+        toast: showSysToast,
+        announce,
+        onResult: (r) => mischief?.note(r),
+        duel: (card, onWin) => void ensureThesis().then((office) => office.duel(card, onWin)).catch(thesisClosed),
+        onClose: () => { lastModalDismissAt = performance.now(); },
+      });
+      dialogue.extraOptions.unshift((id) => incident!.question(id));
+      return incident;
+    });
+    incidentLoading.catch(() => { incidentLoading = null; });
+    return incidentLoading;
+  }
+  document.getElementById("incident-btn")?.addEventListener("click", () => {
+    player.path.length = 0;
+    void ensureIncident().then((desk) => desk.open()).catch(() => showSysToast("🕵 The case file is missing (could not load). Try again in a moment.", 4200));
+  });
+
+  function ensureThesis(): Promise<ThesisOffice> {
+    thesisLoading ??= import("./thesis").then(({ ThesisOffice: Office }) => (thesis = new Office({
+      skins,
+      author: () => ({ name: myName || "Anonymous", skin: Math.max(0, mySkinIdx) }),
+      announce,
+      onResult: (r) => mischief?.note(r),
+      onClose: () => { lastModalDismissAt = performance.now(); },
+    })));
+    thesisLoading.catch(() => { thesisLoading = null; });
+    return thesisLoading;
+  }
+  const thesisClosed = () => showSysToast("📜 The Thesis Office is closed (could not load). Try again in a moment.", 4200);
+  async function openThesis(link?: string): Promise<void> {
+    try {
+      const office = await ensureThesis();
+      player.path.length = 0;
+      if (!office.open(link)) showSysToast("📜 That thesis link is damaged. Ask its author for a fresh copy.", 4200);
+    } catch {
+      thesisClosed();
+    }
+  }
+  /** `#thesis=...`: a shared spell card. The hash is dropped so a refresh returns to campus. */
+  const takeThesisLink = () => {
+    const link = new URLSearchParams(location.hash.slice(1)).get("thesis");
+    if (!link) return;
+    try { history.replaceState(history.state, "", location.pathname + location.search); } catch {}
+    void openThesis(link);
+  };
+  window.addEventListener("hashchange", takeThesisLink);
+  document.addEventListener("visibilitychange", () => music?.setDucked(document.hidden || (activities?.jukebox.mode ?? 0) !== 0));
 
   // Pre-warm interior renderer + props atlas + interiors + activities right after world atlas finishes
   let interiorPrewarmScheduled = false;
@@ -1080,6 +1203,40 @@ async function boot(): Promise<void> {
       void ensureInteriors();
       void renderer.ensureInteriorRendererReady(sprites);
       void ensureActivities();
+      void import("./mischief").then(({ Mischief: M }) => {
+        const faces = new Map<string, HTMLImageElement>();
+        const face = () => {
+          const path = skins[Math.max(0, mySkinIdx)]?.sprite ?? "characters/reimu.png";
+          let img = faces.get(path);
+          if (!img) {
+            img = new Image();
+            img.src = appUrl(`content/sprites/${path}`);
+            faces.set(path, img);
+          }
+          return img;
+        };
+        mischief = new M({
+          pois: config.pois,
+          name: () => myName || "Anonymous",
+          sprite: face,
+          say: (id, speaker, text, options) => {
+            player.path.length = 0;
+            dialogue.openAs(id, speaker, text, options);
+          },
+          print: (picture, story) => cameraMode.printEdition(picture, story),
+          boost: (ms, label) => {
+            boostUntil = performance.now() + ms;
+            boostLabel = label;
+          },
+          announce,
+        });
+        face();
+        dialogue.extraOptions.push((id) => mischief!.question(id));
+      }).catch(() => {});
+      void ensureIncident().then((desk) => {
+        // Give a newcomer time to look around first
+        if (desk.untouched) window.setTimeout(() => { if (desk.untouched && !isAnyUiBusy()) showSysToast(`🕵 This week's incident: ${desk.title}. The case file is in your Handbook.`, 5200); }, 14_000);
+      }).catch(() => {});
     };
     const ric = (window as Window & { requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number })
       .requestIdleCallback;
@@ -1928,6 +2085,7 @@ async function boot(): Promise<void> {
           grid
         );
         passport.award("landmark_secret");
+        mischief?.note("coin");
         // Display the drawn Omikuji Fortune Slip cleanly after the coin lands (strictly guarded against room switches/modals!)
         clearOmikujiTimer();
         omikujiTimer = window.setTimeout(() => {
@@ -1962,7 +2120,7 @@ async function boot(): Promise<void> {
       };
       dialogue.open(
         "🪙 Hakurei Donation Box & Omikuji (おみくじ)",
-        "A weathered cedar donation box beside Hakurei Shrine. Toss a lucky 5-yen coin to draw a Touhou Omikuji slip?",
+        `A weathered cedar donation box beside Hakurei Shrine. Toss a lucky 5-yen coin to draw a Touhou Omikuji slip?${mischief && mischief.donated > 0 ? ` (You have given **${mischief.donated} yen** so far. It remembers.)` : ""}`,
         [
           {
             prompt: "🪙 Toss 5-Yen Coin & Draw Omikuji Fortune!",
@@ -2025,13 +2183,14 @@ async function boot(): Promise<void> {
     onMusicChange: (on) => {
       setAmbientEnabled(on);
       if (!config.audio) {
-        void ensureActivities().then((ctrl) => {
-          if (on) {
-            if (ctrl.jukebox.mode === 0) ctrl.jukebox.cycle();
-          } else {
-            ctrl.jukebox.stop();
-          }
-        });
+        musicWanted = on;
+        if (!on) activities?.jukebox.stop();
+        void import("./campus_music").then(({ CampusMusic: Score, districtBlend }) => {
+          music ??= Score.create();
+          followMusic = (x, y) => music?.follow(districtBlend(config.districts ?? [], x, y), campusLife.minute, Boolean(activeInterior), Boolean(thesis?.isFighting));
+          musicFollowAt = 0;
+          music?.setEnabled(musicWanted);
+        }).catch(() => showSysToast("🎼 The band could not be found (failed to load).", 3200));
       }
     },
     onRideCycleClick: () => {
@@ -2386,6 +2545,7 @@ async function boot(): Promise<void> {
   window.addEventListener("wheel", (ev) => { if (ev.ctrlKey) blockZoom(ev); }, gestureOpts);
 
   let lastModalDismissAt = 0;
+  const handbook = new Handbook(config.playableSkins, () => mySkinIdx, (idx) => hud.setSkin(idx));
   window.addEventListener("keydown", (e) => {
     if (hud.isModalOpen) {
       if (e.key === "Escape") {
@@ -2418,6 +2578,21 @@ async function boot(): Promise<void> {
     if (!dialogue.isOpen && !editor?.enabled && !e.metaKey && !e.ctrlKey && !e.altKey) {
       if (e.key === "i" || e.key === "I") {
         if (!e.repeat) triggerWeatherCycle();
+        e.preventDefault();
+        return;
+      }
+      if (e.key === "h" || e.key === "H") {
+        if (!e.repeat) handbook.toggle();
+        e.preventDefault();
+        return;
+      }
+      if (e.key === "Escape" && handbook.isOpen) {
+        handbook.close();
+        e.preventDefault();
+        return;
+      }
+      if (e.key === "t" || e.key === "T") {
+        if (!e.repeat) openTimetable();
         e.preventDefault();
         return;
       }
@@ -2788,6 +2963,12 @@ async function boot(): Promise<void> {
     return tx >= 0 ? "Hakurei Shrine & History Quarter" : "Bamboo Forest & Eientei Campus";
   }
 
+  /** Dean Keine at her outdoor post, if she is within sight. */
+  function keineNpc(): { x: number; y: number } | null {
+    for (const e of net.npcs.values()) if (e.name === "Dean Keine") return e;
+    return null;
+  }
+
   const profiler = new FrameTimeProfiler();
   const watchdog = new SlowFrameWatchdog();
   let watchFrames = 0;
@@ -2943,10 +3124,34 @@ async function boot(): Promise<void> {
       frozenTransitClockSec = null;
     }
 
+    const campusClockSec = net.getBusClockSec(now);
+    if (net.myId) campusLife.tick(campusClockSec, bootStage !== "shown");
+    weather.setCampusMinute(campusLife.minute);
+    unnoticed.tick(dt, net.entities.values(), player.x, player.y, player.dir, cameraMode.isOpen());
+    if (net.myId && !activeInterior && !dialogue.isOpen && !transport.isActive() && !busSystem.isRiding()) {
+      const keine = keineNpc();
+      if (keine) campusLife.checkHomeroom(Math.hypot(keine.x - player.x, keine.y - player.y));
+    }
+
+    if (musicWanted && followMusic && now >= musicFollowAt) {
+      musicFollowAt = now + 250;
+      const at = activeInterior ? returnOutdoorPos : player;
+      followMusic(at.x, at.y);
+    }
+    const flying = transport.mode === "catapult_fly";
+    if (flying && !wasFlying) mischief?.note("catapult");
+    wasFlying = flying;
+    if (net.myId && !activeInterior) {
+      incident?.walk(player.x, player.y);
+      if (campusLife.minute < 360 && !dialogue.isOpen && !isAnyUiBusy() && !transport.isActive() && !busSystem.isRiding()) mischief?.haunt(player.x, player.y);
+    }
+
     const curGrid = activeGrid();
     const locked =
       dialogue.isOpen ||
       Boolean(activities?.isOpen) ||
+      Boolean(thesis?.isOpen) ||
+      Boolean(incident?.isOpen) ||
       easterEggs.isModalOpen() ||
       isBatch3ModalOpen() ||
       hud.isModalOpen ||
@@ -2971,7 +3176,7 @@ async function boot(): Promise<void> {
         simAccum -= FIXED_DT;
       }
       if (!activeInterior && !locked && !mySitting && !editor?.enabled) {
-        easterEggs.checkTewiPitfall(player.x, player.y, now, grid);
+        if (easterEggs.checkTewiPitfall(player.x, player.y, now, grid)) mischief?.note("pitfall");
       }
       if (activeInterior && !player.moving) {
         const portal = interiorPortalAt(activeInterior, player.x, player.y);
@@ -3211,6 +3416,7 @@ async function boot(): Promise<void> {
       spellFx?: SpellFireworksController;
       passport?: PassportController;
       critters?: AmbientCrittersController;
+      unnoticedAlpha?: number;
     };
     ro.transport = transport;
     ro.busSystem = busSystem;
@@ -3219,6 +3425,7 @@ async function boot(): Promise<void> {
     ro.spellFx = spellFx;
     ro.passport = passport;
     ro.critters = critters;
+    ro.unnoticedAlpha = activeInterior ? 1 : unnoticed.alpha;
     renderOpts.mySkinIdx = mySkinIdx;
     renderOpts.myVehicle = activeInterior ? 0 : myVehicle;
     renderOpts.myTyping = myTyping;
@@ -3231,7 +3438,8 @@ async function boot(): Promise<void> {
     renderOpts.editMode = !activeInterior && Boolean(editor?.enabled);
     renderOpts.hoverTile = editor?.hoverTile ?? null;
     renderOpts.selectedEntityId = editor?.selectedEntityId ?? null;
-    renderer.render(renderOpts);
+    // The Thesis Office covers the whole screen, so the campus behind it is not drawn
+    if (!thesis?.isOpen) renderer.render(renderOpts);
 
     if (perfOn) profiler.to(FramePhase.Hud, performance.now());
     minimap?.render(now);
@@ -3242,6 +3450,16 @@ async function boot(): Promise<void> {
       window.clearTimeout(stallTimer2);
       bootCurtain.classList.add("gone");
       bootCurtain = null;
+      takeThesisLink();
+      void arrivalLoading?.then((m) => m?.openArrival(
+        config.playableSkins,
+        mySkinIdx,
+        (name, skin) => {
+          hud.setName(name);
+          hud.setSkin(skin);
+        },
+        () => showSysToast("📖 Welcome! Your Student Handbook is up here. Say hello to anyone you meet.", 5200)
+      ));
       // Stream non-spawn world atlas strictly after first frame is revealed
       loadWorldAtlas();
       // Interior art packs (code-split procedural painters) load in idle time so doors open instantly

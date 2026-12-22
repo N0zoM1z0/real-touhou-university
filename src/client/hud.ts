@@ -62,6 +62,18 @@ export class HudController {
     return this.verifyOpen || this.nameOpen;
   }
 
+  setSkin(idx: number): void {
+    this.skinBtn.textContent = `Char: ${this.cb.getSkinName(idx)}`;
+    this.cb.onSkinChange(idx);
+  }
+
+  setName(name: string): void {
+    const clean = name.trim().slice(0, 24);
+    if (!clean) return;
+    this.nameBtn.textContent = `Name: ${clean}`;
+    this.cb.onNameChange(clean);
+  }
+
   closeModals(): void {
     this.closeModalsFn();
   }
@@ -145,12 +157,7 @@ export class HudController {
       nameInput?.blur();
     };
     const commitName = () => {
-      const next = nameInput?.value.trim() ?? "";
-      if (next) {
-        const clean = next.slice(0, 24);
-        this.nameBtn.textContent = `Name: ${clean}`;
-        cb.onNameChange(clean);
-      }
+      this.setName(nameInput?.value ?? "");
       closeName();
     };
     this.nameBtn.addEventListener("click", () => {
@@ -163,11 +170,7 @@ export class HudController {
         nameInput.select();
       } else {
         const next = window.prompt("Enter your display name:", cb.getName());
-        if (next && next.trim()) {
-          const clean = next.trim().slice(0, 24);
-          this.nameBtn.textContent = `Name: ${clean}`;
-          cb.onNameChange(clean);
-        }
+        if (next) this.setName(next);
       }
     });
     nameSave?.addEventListener("click", commitName);
@@ -183,11 +186,7 @@ export class HudController {
       }
     });
 
-    this.skinBtn.addEventListener("click", () => {
-      const nextIdx = (cb.getSkinIdx() + 1) % cb.skinCount();
-      this.skinBtn.textContent = `Look: ${cb.getSkinName(nextIdx)}`;
-      cb.onSkinChange(nextIdx);
-    });
+    this.skinBtn.addEventListener("click", () => this.setSkin((cb.getSkinIdx() + 1) % cb.skinCount()));
 
     const showTempHint = (hint: string) => {
       this.statusHoldUntil = performance.now() + 5000;

@@ -1,3 +1,4 @@
+import { isUnnoticed } from "./unnoticed";
 import { decodeNpcBusSeat } from "../shared/bus_schedule";
 import { decodeNpcCable } from "../shared/cable_schedule";
 import { TownGrid, Vec2 } from "../shared/grid";
@@ -44,6 +45,7 @@ interface CharSlot {
   entityId: number;
   /** Squared pixel distance to the local player (crowd label LOD). */
   distSq: number;
+  alpha: number;
 }
 
 export interface SortedPlacement extends WorldEntityDef {
@@ -98,6 +100,21 @@ const CROWD_LOD_LABELS = 24;
 const POP_IN_MAX = 20;
 const CIURA_GAPS = [701, 301, 132, 57, 23, 10, 4, 1] as const;
 const TYPING_FRAMES = ["✎ •", "✎ ••", "✎ •••"];
+
+/** Where a sprite meets the ground, measured up from its bottom edge. */
+const SHADOW_FOOT = 5;
+const FLAT_OR_AFLOAT = ["floating_torii", "fishing_deck", "boat_pier", "gap_rift", "geyser_vent", "ice_floe", "hakurei_onsen"];
+const noShadowCache = new Map<string, boolean>();
+
+/** Things that float, hover or lie flat do not throw a standing shadow. */
+function castsNoShadow(sprite: string): boolean {
+  let v = noShadowCache.get(sprite);
+  if (v === undefined) {
+    v = FLAT_OR_AFLOAT.some((k) => sprite.includes(k));
+    noShadowCache.set(sprite, v);
+  }
+  return v;
+}
 
 function isBobbingSprite(sp?: string): boolean {
   return Boolean(
@@ -434,6 +451,7 @@ export class TownRenderer {
       buildingList, objectList, entities, local, renderX, renderY,
       myName, mySkinIdx, myVehicle, myTyping, mySitting, dialogueOpen, editMode, hoverTile, selectedEntityId, transport, busSystem, easterEggs, weather, spellFx, passport, critters,
     } = opts;
+    const unnoticedAlpha = opts.unnoticedAlpha ?? 1;
     const fxNow = !interior && easterEggs ? easterEggs.getFxNow(now) : now;
 
     const tDraw0 = this.perfOn ? performance.now() : 0;
@@ -720,6 +738,12 @@ export class TownRenderer {
       c.sitting = r.sitting;
       c.bouncePx = 0;
       c.entityId = r.id;
+      c.alpha = 1;
+      if (!interior && isUnnoticed(r.name, r.isNpc)) {
+        c.alpha = unnoticedAlpha;
+        c.name = "";
+        c.thought = false;
+      }
       if (age >= 1) {
         c.scale = 1;
       } else {
@@ -756,6 +780,7 @@ export class TownRenderer {
       lc.sitting = mySitting;
       lc.scale = 1;
       lc.entityId = 0;
+      lc.alpha = 1;
       lc.distSq = 0;
     }
 
@@ -878,9 +903,25 @@ export class TownRenderer {
     // Ground-shadow pass: every standing/riding shadow in one run of same-texture draws (batched),
     // before the Y-sorted pass so buildings in front still cover them. Seated shadows stay inline
     // (they must render on top of the bench they sit on).
+    if (!interior && weather) {
+      const sun = weather.sunShadow(now);
+      if (sun.alpha > 0.02) {
+        ctx.globalAlpha = sun.alpha;
+        for (let i = 0; i < count; i++) {
+          const ent = pool[i].ent;
+          if (!ent || !ent._img || !ent.sprite || ent._bobs || castsNoShadow(ent.sprite)) continue;
+          sprites.drawCastShadow(
+            ctx, ent.sprite, ent._img, ent._drawX!, ent._bottomY! - SHADOW_FOOT, Boolean(ent.flipX),
+            sun.lean, sun.length, worldScale, worldTx, worldTy
+          );
+        }
+        ctx.globalAlpha = 1;
+        ctx.setTransform(worldScale, 0, 0, worldScale, worldTx, worldTy);
+      }
+    }
     for (let i = 0; i < this.activeChars.length; i++) {
       const c = this.activeChars[i];
-      if (!c.sitting) sprites.drawShadow(ctx, c.px, c.py, c.dir, c.vehicle);
+      if (!c.sitting && c.alpha > 0.4) sprites.drawShadow(ctx, c.px, c.py, c.dir, c.vehicle);
     }
 
     for (let i = 0; i < count; i++) {
@@ -896,6 +937,8 @@ export class TownRenderer {
       }
       const c = item.char;
       if (c) {
+        if (c.alpha <= 0.02) continue;
+        ctx.globalAlpha = c.alpha;
         const drawPy = c.py - c.bouncePx;
         if (c.isLocal && !interior) {
           passport?.drawTrail(ctx, now, view, c.px, drawPy);
@@ -909,6 +952,7 @@ export class TownRenderer {
         } else {
           sprites.drawCharacter(ctx, c.sprite, c.px, drawPy, c.dir, c.moving, c.parity, c.phase, c.vehicle, c.sitting, false);
         }
+        ctx.globalAlpha = 1;
       } else {
         const ent = item.ent!;
         const sel = editMode && ent.id === selectedEntityId;
@@ -1011,7 +1055,7 @@ export class TownRenderer {
       slot = {
         px: 0, py: 0, sprite: "", dir: Dir.Down, moving: false, parity: 0, phase: 0,
         name: "", chat: "", isLocal: false, isNpc: false, talking: false, thought: false, vehicle: 0, sitting: false, scale: 1,
-        bouncePx: 0, entityId: 0, distSq: 0,
+        bouncePx: 0, entityId: 0, distSq: 0, alpha: 1,
       };
       this.charPool.push(slot);
     }
@@ -1468,6 +1512,7 @@ export class TownRenderer {
   }
 
   private drawLabel(c: CharSlot): void {
+    if (!c.name) return;
     // Crowd LOD: far characters skip nameplates unless they are chatting / typing / talking
     if (!c.isLocal && !c.chat && !c.thought && !c.talking && c.distSq > this.labelCutoffSq) return;
     const color = c.isLocal ? "#fde68a" : c.isNpc ? "#a5f3fc" : "#ffffff";

@@ -1,10 +1,14 @@
 import { appUrl } from "./base";
 import { MarkdownLine, markdownVisibleLength, parseMarkdownLines, renderMarkdownToDom } from "./markdown";
+import { pixelPortrait } from "./portraits";
 
 export interface DialogueOption {
   prompt: string;
   answer: string;
+  /** Close the dialogue and do this instead of answering */
   onSelect?: () => void;
+  /** Runs along with the answer */
+  onChosen?: () => void;
 }
 
 export interface DialogueJson {
@@ -17,6 +21,8 @@ export interface DialogueJson {
 export class DialogueController {
   isOpen = false;
   activeNpcId = 0;
+  /** Extra questions for a character, e.g. about this week's incident. */
+  readonly extraOptions: Array<(charId: string) => DialogueOption | null> = [];
 
   get hasOptions(): boolean {
     return this.options.length > 0;
@@ -61,6 +67,15 @@ export class DialogueController {
     this.cache.delete(dialogueFile);
   }
 
+  /** Characters without an illustration get a pixel portrait, painted from their own sprite. */
+  private async setPixelPortrait(charId: string): Promise<void> {
+    const gen = this.openGen;
+    const url = await pixelPortrait(charId);
+    if (!url || !this.portraitEl || gen !== this.openGen || !this.isOpen) return;
+    this.portraitEl.src = url;
+    this.portraitEl.style.display = "block";
+  }
+
   private setPortrait(portraitPath?: string): void {
     if (!this.portraitEl) return;
     if (portraitPath) {
@@ -95,7 +110,10 @@ export class DialogueController {
     const speaker = data?.speakerName || fallbackName;
     const greetings = data?.greetings?.length ? data.greetings : ["Lovely breeze over Misty Lake today!"];
     const greet = greetings[Math.floor(Math.random() * greetings.length)];
-    this.open(speaker, greet, data?.options ?? [], npcId, data?.portrait);
+    const charId = dialogueFile?.replace(/\.json$/, "") ?? "";
+    const extra = charId ? this.extraOptions.flatMap((f) => f(charId) ?? []) : [];
+    this.open(speaker, greet, [...extra, ...(data?.options ?? [])], npcId, data?.portrait);
+    if (!data?.portrait && charId) void this.setPixelPortrait(charId);
   }
 
   openLandmark(
@@ -141,6 +159,12 @@ export class DialogueController {
     this.startTyping(text);
     this.renderOptions();
     this.box.classList.add("open");
+  }
+
+  /** Speak as a character outside a server conversation. */
+  openAs(charId: string, speaker: string, text: string, options: DialogueOption[] = []): void {
+    this.open(speaker, text, options);
+    if (charId) void this.setPixelPortrait(charId);
   }
 
   close(): void {
@@ -243,6 +267,7 @@ export class DialogueController {
       opt.onSelect();
       return;
     }
+    opt.onChosen?.();
     this.startTyping(opt.answer);
     this.renderOptions();
   }

@@ -2,13 +2,14 @@
  * Dynamic Gensokyo Incident Weather & Day/Night Atmosphere Engine (`weather.ts`).
  *
  * Zero-dependency, 60fps viewport-culled Canvas 2D renderer supporting 4 canonical Touhou moods:
- *   - `clear`   : Clear Gensokyo Day (default sunlit campus)
+ *   - `clear`   : Natural sky (default): daylight, golden hour and lantern-lit night follow the campus clock
  *   - `scarlet` : Scarlet Mist Incident (紅霧異変) — crimson atmospheric haze & drifting mist ribbons
  *   - `night`   : Imperishable Full Moon Night (永夜異変) — indigo night wash, giant golden Full Moon
  *                 reflection on Misty Lake, boosted fireflies, and additive warm halos over EVERY
  *                 visible lantern, stall, bonfire, vending machine, cauldron, mushroom & bus headlight!
  *   - `snow`    : Perfect Cherry Blossom Snow (春雪異変) — pale twilight veil + swirling snow & sakura
  */
+import { goldenAmount, nightAmount, sunLean } from "../shared/campus_clock";
 import type { TownGrid } from "../shared/grid";
 import { Dir } from "../shared/protocol";
 import type { LiveBus } from "./bus";
@@ -31,9 +32,9 @@ export interface WeatherMeta {
 export const WEATHER_MODES: ReadonlyArray<WeatherMeta> = [
   {
     id: "clear",
-    shortLabel: "☀ Day (I)",
-    title: "Clear Gensokyo Day",
-    toast: "☀ Incident Resolved — Clear Sunlight over Gensokyo University!",
+    shortLabel: "⛅ Sky (I)",
+    title: "Natural Sky",
+    toast: "⛅ Incident Resolved — the sky follows the campus clock again.",
   },
   {
     id: "scarlet",
@@ -91,6 +92,50 @@ export class WeatherController {
   private prevMode: IncidentWeather = "clear";
   private transitionStart = 0;
   private readonly transitionMs = 800;
+  /** Natural light from the campus clock; only applies while no incident is running. */
+  private naturalNight = 0;
+  private naturalGolden = 0;
+  private lean = 0;
+
+  setCampusMinute(minute: number): void {
+    this.naturalNight = nightAmount(minute);
+    this.naturalGolden = goldenAmount(minute);
+    this.lean = sunLean(minute);
+  }
+
+  get natural(): { night: number; golden: number } | null {
+    return this.mode === "clear" ? { night: this.naturalNight, golden: this.naturalGolden } : null;
+  }
+
+  /** East-west position of the sun for 3D lighting: +1 east, -1 west. Incidents keep a fixed sun. */
+  get sunEast(): number {
+    return this.mode === "clear" && this.naturalNight < 0.9 ? -this.lean : 0.9;
+  }
+
+  /** What the world looks like right now, for code that only needs day/night (headlights, water, captions). */
+  visualMode(): IncidentWeather {
+    return this.mode === "clear" && this.naturalNight > 0.55 ? "night" : this.mode;
+  }
+
+  /** Darkness 0..1 including incidents. A natural night stays a little lighter than the Imperishable one. */
+  private nightWeight(now: number): number {
+    return Math.min(1, this.weightOf("night", now) + this.weightOf("clear", now) * this.naturalNight * 0.86);
+  }
+
+  /** Sun shadow for 2D placements: opacity, sideways lean and length (both relative to sprite height). */
+  sunShadow(now: number): { alpha: number; lean: number; length: number } {
+    const o = this.shadowOut;
+    const night = this.nightWeight(now);
+    const haze = this.weightOf("scarlet", now) * 0.55 + this.weightOf("snow", now) * 0.45;
+    o.alpha = 0.26 * (1 - night * 0.7) * (1 - haze);
+    // Incidents and moonlight have no travelling sun, so they use a fixed soft lean
+    const w = this.weightOf("clear", now) * (1 - this.naturalNight);
+    const lean = this.lean * w + 0.35 * (1 - w);
+    o.lean = lean * 0.72;
+    o.length = 0.26 + 0.1 * Math.abs(lean);
+    return o;
+  }
+  private readonly shadowOut = { alpha: 0, lean: 0, length: 0 };
 
   constructor() {
     const saved = safeLocalGet("rtu.weather");
@@ -130,7 +175,7 @@ export class WeatherController {
 
   /** Draw giant Full Moon reflection on Misty Lake UNDER entities/boats during Imperishable Night! */
   drawUnderWorld(ctx: CanvasRenderingContext2D, now: number, view: ViewRect, grid: TownGrid): void {
-    const nightW = this.weightOf("night", now);
+    const nightW = this.nightWeight(now);
     if (nightW <= 0.02) return;
     const t = now * 0.001;
     const ox = grid.originX;
@@ -166,9 +211,10 @@ export class WeatherController {
     buses?: ReadonlyArray<LiveBus>,
   ): void {
     const scarletW = this.weightOf("scarlet", now);
-    const nightW = this.weightOf("night", now);
+    const nightW = this.nightWeight(now);
+    const goldW = this.weightOf("clear", now) * this.naturalGolden;
     const snowW = this.weightOf("snow", now);
-    if (scarletW <= 0.01 && nightW <= 0.01 && snowW <= 0.01) return;
+    if (scarletW <= 0.01 && nightW <= 0.01 && snowW <= 0.01 && goldW <= 0.01) return;
 
     const t = now * 0.001;
     const vx = view.minX - 24;
@@ -177,6 +223,16 @@ export class WeatherController {
     const vh = view.maxY - view.minY + 48;
 
     ctx.save();
+
+    // 0. Golden hour: a warm multiply keeps the pixel art saturated instead of fogging it
+    if (goldW > 0.01) {
+      ctx.globalCompositeOperation = "multiply";
+      ctx.globalAlpha = 0.62 * goldW;
+      ctx.fillStyle = "#ffb27a";
+      ctx.fillRect(vx, vy, vw, vh);
+      ctx.globalCompositeOperation = "source-over";
+      ctx.globalAlpha = 1;
+    }
 
     // 1. Scarlet Mist Incident (紅霧異変) — warm crimson haze + drifting low mist ribbons (zero-alloc GPU sprites!)
     if (scarletW > 0.01) {

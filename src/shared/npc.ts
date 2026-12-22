@@ -27,6 +27,7 @@ import {
   PHYSICAL_CABLE_TOWERS,
   sampleCableCabinAt,
 } from "./cable_schedule";
+import { campusMinute, isAfterDark } from "./campus_clock";
 import { WorldStore } from "./ecs";
 import { TownGrid, Vec2, WorldData } from "./grid";
 import {
@@ -42,14 +43,20 @@ import {
   PlayerMeta,
   vecToDir,
 } from "./protocol";
+import { routineStops } from "./routines";
+import { Skit, skitLineMs, skitPartners, skitsFor, SMALL_TALK } from "./skits";
 import { SpatialHash } from "./spatial";
 
 export const MAX_NPC_ID = 4095;
 const MAX_PATHS_PER_TICK = 4;
 
-// All 12 grid offsets at Manhattan distance 1 or 2 for O(1) peer-chat lookup
-const PEER_DX = new Int8Array([1, -1, 0, 0, 2, -2, 0, 0, 1, 1, -1, -1]);
-const PEER_DY = new Int8Array([0, 0, 1, -1, 0, 0, 2, -2, 1, -1, 1, -1]);
+/** The same skit is not replayed on campus within this window. */
+const SKIT_REPEAT_MS = 240_000;
+
+// Grid offsets at Manhattan distance 1-2 (first 12, any pair) then 3 (last 12, only pairs with a skit)
+const PEER_DX = new Int8Array([1, -1, 0, 0, 2, -2, 0, 0, 1, 1, -1, -1, 3, -3, 0, 0, 2, 2, -2, -2, 1, 1, -1, -1]);
+const PEER_DY = new Int8Array([0, 0, 1, -1, 0, 0, 2, -2, 1, -1, 1, -1, 0, 0, 3, -3, 1, -1, 1, -1, 2, -2, 2, -2]);
+const PEER_NEAR = 12;
 
 export interface NpcPoi {
   name: string;
@@ -113,9 +120,22 @@ const CABLE_ONBOARD_BANTER_LINES = [
 export type NpcBusState = "none" | "walk_to_stop" | "wait_at_stop" | "riding" | "walk_to_poi";
 export type NpcCableState = "none" | "walk_to_tower" | "wait_at_tower" | "riding" | "walk_to_poi";
 
+/** A running two-sided conversation, owned by the wanderer who started it. */
+export interface ActiveSkit {
+  skit: Skit;
+  partnerId: number;
+  /** True when the owner plays part `a`. */
+  hostIsA: boolean;
+  next: number;
+  nextAt: number;
+}
+
 export interface ServerNpc {
   id: number;
   name: string;
+  /** Character id (dialogue file name without extension): keys skits and routines. */
+  charId: string;
+  skit: ActiveSkit | null;
   skinIdx: number;
   dialogue: string;
   stationary: boolean;
@@ -164,11 +184,25 @@ export interface ServerNpc {
   cableBanterCooldownUntil: number;
 }
 
+function charIdOf(dialogue: string | undefined): string {
+  return (dialogue ?? "").replace(/\.json$/, "");
+}
+
+/** Small talk for a character with no skit for this pairing. Shared gossip never has them talk about themselves. */
+export function smallTalkFor(charId: string, rnd: () => number = Math.random): string {
+  const own = SMALL_TALK[charId];
+  if (own && rnd() < 0.6) return own[Math.floor(rnd() * own.length)]!;
+  const pool = AMBIENT_PEER_CHAT_LINES.filter((l) => !charId || !l.toLowerCase().includes(charId));
+  return pool[Math.floor(rnd() * pool.length)]!;
+}
+
 export class NpcSystem {
   readonly npcs = new Map<number, ServerNpc>();
   private npcList: ServerNpc[] = [];
   private cachedMetaList: PlayerMeta[] | null = null;
   private repathCursor = 0;
+  private skitPlayedAt = new Map<Skit, number>();
+  private poiByName = new Map<string, NpcPoi>();
   npcSpeed = 2.2;
   pois: NpcPoi[] = [];
   busEnabled = false;
@@ -189,6 +223,8 @@ export class NpcSystem {
     this.cachedMetaList = null;
     this.repathCursor = 0;
     this.pois = config.pois ? [...config.pois] : [];
+    this.poiByName = new Map(this.pois.map((p) => [p.name, p]));
+    this.skitPlayedAt.clear();
     this.busEnabled = BUS_STOPS.every((s) => grid.isWalkable(s.x, s.y) && grid.isWalkable(s.dropX, s.dropY));
     this.cableEnabled = PHYSICAL_CABLE_TOWERS.every((t) => grid.isWalkable(t.dropX, t.dropY));
     let npcId = 1;
@@ -214,6 +250,8 @@ export class NpcSystem {
       const npc: ServerNpc = {
         id,
         name: fn.name,
+        charId: charIdOf(fn.dialogue),
+        skit: null,
         skinIdx,
         dialogue: fn.dialogue,
         stationary: true,
@@ -300,6 +338,8 @@ export class NpcSystem {
       const npc: ServerNpc = {
         id,
         name: w.name,
+        charId: charIdOf(w.dialogue),
+        skit: null,
         skinIdx,
         dialogue: w.dialogue,
         stationary: false,
@@ -571,6 +611,61 @@ export class NpcSystem {
     this.setPlayerTalk(npcId, playerId, 0, 0, false, now, grid);
   }
 
+  /** Where to go next: usually somewhere that suits the hour, sometimes to see a friend, otherwise anywhere. */
+  private pickPoi(npc: ServerNpc, minute: number): NpcPoi {
+    const roll = Math.random();
+    if (roll < 0.26) {
+      const friends = skitPartners(npc.charId);
+      if (friends.length > 0) {
+        const want = friends[Math.floor(Math.random() * friends.length)]!;
+        for (const other of this.npcList) {
+          if (other.charId === want && other.busState !== "riding" && other.cableState !== "riding") {
+            return { name: other.name, x: Math.round(other.x), y: Math.round(other.y) };
+          }
+        }
+      }
+    } else if (roll < 0.86) {
+      const stops = routineStops(npc.charId, minute);
+      if (stops && stops.length > 0) {
+        const poi = this.poiByName.get(stops[Math.floor(Math.random() * stops.length)]!);
+        if (poi) return poi;
+      }
+    }
+    return this.pois[Math.floor(Math.random() * this.pois.length)]!;
+  }
+
+  private pickSkit(npc: ServerNpc, other: ServerNpc, dark: boolean, now: number): Skit | null {
+    const list = skitsFor(npc.charId, other.charId, dark).filter(
+      (s) => now - (this.skitPlayedAt.get(s) ?? -Infinity) >= SKIT_REPEAT_MS
+    );
+    return list.length > 0 ? list[Math.floor(Math.random() * list.length)]! : null;
+  }
+
+  /** Speak the next line of a running skit, or drop it if either side has been called away. */
+  private tickSkit(
+    npc: ServerNpc,
+    now: number,
+    onPeerChat?: (id: number, name: string, text: string, x: number, y: number) => void
+  ): void {
+    const run = npc.skit;
+    if (!run) return;
+    const partner = this.npcs.get(run.partnerId);
+    if (!partner || npc.talkWithId !== partner.id || partner.talkWithId !== npc.id) {
+      npc.skit = null;
+      return;
+    }
+    if (now < run.nextAt) return;
+    const line = run.skit.lines[run.next];
+    if (!line) {
+      npc.skit = null;
+      return;
+    }
+    const speaker = (line[0] === "a") === run.hostIsA ? npc : partner;
+    onPeerChat?.(speaker.id, speaker.name, line[1], speaker.x, speaker.y);
+    run.next++;
+    run.nextAt = now + skitLineMs(line[1]);
+  }
+
   private countStopWaiters(stopId: string): number {
     let count = 0;
     for (let i = 0; i < this.npcList.length; i++) {
@@ -811,6 +906,8 @@ export class NpcSystem {
     if (n === 0) return;
 
     const clockSec = (serverMs ?? now) * 0.001;
+    const minute = campusMinute(clockSec);
+    const dark = isAfterDark(minute);
     let busPoses: [BusPose, BusPose] | null = null;
     if (this.busEnabled) {
       busPoses = [sampleBusAt(clockSec, 0), sampleBusAt(clockSec, 1)];
@@ -834,6 +931,7 @@ export class NpcSystem {
       if (--stepsLeft <= 0 || ((stepsLeft & 255) === 0 && deadline !== Infinity && performance.now() > deadline)) break;
       const npc = list[(start + k) % n];
 
+        if (npc.skit) this.tickSkit(npc, now, onPeerChat);
         if (npc.talkWithId !== 0) {
           if (npc.talkUntil > 0 && now >= npc.talkUntil) {
             npc.talkWithId = 0;
@@ -1194,16 +1292,25 @@ export class NpcSystem {
           npc.cableLineIdx = -1;
         }
 
-        // O(1) peer-chat lookup via grid occupancy on the 12 tiles at Manhattan distance 1..2
+        // O(1) peer-chat lookup via grid occupancy on the 24 tiles at Manhattan distance 1..3
         if (now > npc.chatCooldownUntil && npc.busState === "none" && npc.cableState === "none") {
-          for (let oi = 0; oi < 12; oi++) {
+          for (let oi = 0; oi < PEER_DX.length; oi++) {
             const occId = grid.getOccupant(npc.fromX + PEER_DX[oi], npc.fromY + PEER_DY[oi]);
-            if (occId <= npc.id || occId > MAX_NPC_ID) continue;
+            if (occId <= 0 || occId === npc.id || occId > MAX_NPC_ID) continue;
             const other = this.npcs.get(occId);
-            if (!other || other.stationary || other.moving || other.talkWithId !== 0 || other.busState !== "none" || other.cableState !== "none") continue;
+            if (!other || other.moving || other.talkWithId !== 0 || other.busState !== "none" || other.cableState !== "none") continue;
             if (now < other.chatCooldownUntil) continue;
+            const skit = this.pickSkit(npc, other, dark, now);
+            // Faculty at their posts and people three tiles away are only bothered when there is something to say
+            if (!skit && (other.stationary || oi >= PEER_NEAR)) continue;
 
-            const dur = 4500 + Math.random() * 3500;
+            let dur = 4500 + Math.random() * 3500;
+            if (skit) {
+              dur = 900;
+              for (const l of skit.lines) dur += skitLineMs(l[1]);
+              this.skitPlayedAt.set(skit, now);
+              npc.skit = { skit, partnerId: other.id, hostIsA: skit.a === npc.charId, next: 0, nextAt: now };
+            }
             npc.talkWithId = other.id;
             npc.talkUntil = now + dur;
             npc.dir = vecToDir(other.fromX - npc.fromX, other.fromY - npc.fromY, npc.dir);
@@ -1214,10 +1321,8 @@ export class NpcSystem {
             other.pathIdx = 0;
             this.syncToStore(npc, now);
             this.syncToStore(other, now);
-            if (onPeerChat) {
-              const line = AMBIENT_PEER_CHAT_LINES[Math.floor(Math.random() * AMBIENT_PEER_CHAT_LINES.length)];
-              onPeerChat(npc.id, npc.name, line, npc.x, npc.y);
-            }
+            if (skit) this.tickSkit(npc, now, onPeerChat);
+            else onPeerChat?.(npc.id, npc.name, smallTalkFor(npc.charId), npc.x, npc.y);
             break;
           }
           if (npc.talkWithId !== 0) continue;
@@ -1244,7 +1349,7 @@ export class NpcSystem {
             path = grid.findPath(npc.fromX, npc.fromY, poiTarget.x, poiTarget.y, npc.id, true, 1600);
           }
         } else if (this.pois.length > 0 && Math.random() < 0.64) {
-          const poi = this.pois[Math.floor(Math.random() * this.pois.length)]!;
+          const poi = this.pickPoi(npc, minute);
           // Multi-modal transit choice: balance between Kappa Aerial Cable Cars & Grand Campus Loop Bus!
           const preferCable = Math.random() < 0.52;
           const firstPlan = preferCable

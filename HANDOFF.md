@@ -23,6 +23,11 @@ src/
 │   ├── npc.ts                  # NpcSystem: fixed & wandering NPCs + Multi-Modal Bus & Cable Car Commuter FSM
 │   ├── bus_schedule.ts         # Deterministic periodic Campus Loop Bus timetable (C1 ease-in/out, 9 stops)
 │   ├── cable_schedule.ts       # Deterministic 4-line, 13-tower, 4-interchange-hub Aerial Cable Car schedule
+│   ├── campus_clock.ts         # Campus time, periods and daylight curves as pure functions of the server clock
+│   ├── routines.ts             # Where each wandering character goes, by time of day (POI names)
+│   ├── skits.ts                # Two-sided skits keyed by character pair + per-character small talk
+│   ├── incidents.ts            # Weekly mystery generator, suspects and their duel cards
+│   ├── spellcard.ts            # Danmaku Thesis: card format, share-link codec, deterministic simulator, marking
 │   ├── indoorNpc.ts            # Indoor NPC patrol & ambient chat simulation
 │   ├── grid.ts                 # TownGrid walkability, occupancy claims & bounded A* pathfinding
 │   ├── interiors.ts            # 13 interior zone schemas + runtime loader (`registerInteriors`)
@@ -43,6 +48,17 @@ src/
 │   ├── glow_cache.ts           # Pre-baked 64x64 offscreen radial glow texture cache (zero per-frame gradient allocs)
 │   ├── outdoor_fx.ts           # Viewport-culled 60fps biome particles & landmark atmospheric FX
 │   ├── easter_eggs.ts          # Time Stop, Myouren Bell, Hisoutensoku Salute, Hakurei Omikuji, Mochi Rhythm, Tewi traps
+│   ├── campus_music.ts         # Generative district score: shared tempo & progression, blended by position and hour
+│   ├── campus_life.ts          # Clock pill, bells, timetable & Keine's homeroom (`rtu.homeroom`)
+│   ├── handbook.ts             # Student Handbook panel; holds the former HUD pills under their old ids
+│   ├── arrival.ts              # First-visit admission letter and gap (lazy chunk)
+│   ├── portraits.ts            # Pixel portraits painted from sprites for characters without an illustration
+│   ├── incident.ts             # Weekly Incident case file, clue tracking and banquet picture (lazy chunk)
+│   ├── mischief.ts             # Diary & front page, donation ledger, remedial class, lost property, wonders (lazy chunk)
+│   ├── mischief_text.ts        # Their words, pure and unit-tested
+│   ├── thesis.ts               # Danmaku Thesis Office UI (lazy chunk, full screen)
+│   ├── thesis_art.ts           # Baked bullet sprites, stage painter and diploma
+│   ├── unnoticed.ts            # Koishi's visibility rule (shared by 2D, 3D and the camera)
 │   ├── weather.ts              # 4 Gensokyo Incident Weather modes, Misty Lake Full Moon reflection & night light blooms
 │   ├── spell_fx.ts             # 4 switchable Spell-Card Fireworks patterns (zero-alloc pool) + local NPC cheers
 │   ├── camera_mode.ts          # Aya's Bunbunmaru Newspaper draggable viewfinder & 640x820 front-page PNG generator
@@ -76,7 +92,13 @@ scripts/                        # Offline Python 3 + Pillow generators & QA tool
 └── render_map_qa.py            # Offline map composite & building-facade overlap checker -> assets_raw/qa/
 
 tests/
-└── engine.test.ts              # 83 comprehensive unit, property, crowd-scale & Batch 1–4 gameplay tests
+├── engine.test.ts              # Unit, property, crowd-scale & Batch 1–4 gameplay tests
+├── mischief.test.ts            # Front pages, quizzes and wonder sites
+├── campus_music.test.ts        # Themes stay in key, blends sum to one
+├── incidents.test.ts           # 600 weeks solvable, every duel clearable
+├── solver.ts                   # Look-ahead player used by the spell-card tests
+├── spellcard.test.ts           # Link codec, simulator, a solver that clears every reference card
+└── campus_life.test.ts         # Clock, skits, routines, homeroom, Koishi + a simulated campus day
 ```
 
 ---
@@ -97,6 +119,17 @@ tests/
   - `renderer.ts` routes bus and cable-car NPC riders cleanly into `CampusBusSystem.drawBuses(...)` and `TransportController.drawOverWorld(...)` respectively, and `player.ts` excludes them from ground click/talk targeting.
   - While the local player rides a bus or cable car, `main.ts` periodically sends `transport("bus" | "cablecar", ...)` so server AOI glides smoothly across the map.
 
+### Campus Clock, Skits & Natural Light
+- Campus time is `f(serverMs)` in `campus_clock.ts`, like the bus timetable. Never store it or send it over the wire. One day is 960 s and server clock 0 is 07:50.
+- `NpcSystem` owns skits: the wanderer who starts one is the host and speaks for both sides; `talkWithId` on both NPCs must stay linked or the skit is dropped (a player talking to either side breaks it cleanly). At least one side of every skit must be a wandering NPC, because fixed NPCs never move.
+- Weather mode `clear` means *natural sky*. Use `weather.visualMode()` when you only need day or night, and `weather.natural` to blend palettes.
+- 2D cast shadows are baked silhouettes drawn with one sheared `drawImage` each; add flat or floating sprites to `FLAT_OR_AFLOAT` in `renderer.ts`.
+
+### Danmaku Thesis Determinism
+- A link is `#thesis=<card>[.<replay>]`. The replay is only trusted after `runReplay` clears the card in the reader's browser.
+- `SpellSim` must stay bit-for-bit reproducible: 60 Hz steps, the quantized sine table, no `Math.sin`, `Math.atan2` or `Math.random` inside it. Any change to movement, spawning or hit sizes breaks every shared proof, so bump `CARD_VERSION` and keep the old path.
+- `PARAM_RANGE` is the wire format. Append only.
+
 ### Transport Mode Server Handshake
 - `ClientJsonMsg` includes `{ t: "transport", mode: "catapult" | "cablecar" | "gap" | "boat" | "bus", toX, toY }` handled authoritatively in `TownRoomEngine.onMessage()` (`src/shared/room.ts`) with walkability validation and 600ms rate limiting.
 
@@ -109,6 +142,10 @@ tests/
 ### Client `localStorage` Keys (`src/client/stored.ts`)
 - Core session: `regame.name`, `regame.skin`, `regame.tok`, `regame.state` (plus `sessionStorage`: `regame.sid`, `regame.ch`)
 - Batch 3 persistence: `rtu.weather`, `rtu.spellStyle`, `rtu.catchdex`, `rtu.passport`
+- Campus life: `rtu.homeroom`
+- Thesis draft and its proof: `rtu.thesis`
+- Small mischief: `rtu.diary` (today only) and `rtu.mischief` = "coins,lost bits,wonder bits"
+- Weekly Incident: `rtu.incident` = "week,clues,wrong,state,closed"
 
 ### World & Road Invariants
 - Every tile across the 3-tile-wide 216-tile Grand Campus Bus Loop must remain dry/paved (`K | H | V | A | B`) and walkable (`#` in `walkable.json`).
@@ -123,7 +160,7 @@ Before pushing to `main`:
 
 ```bash
 bun run check             # 0 TypeScript errors
-bun test                  # 83 pass, 0 fail (~138,494 assertions)
+bun test                  # 0 fail
 rm -rf public/dist/* && bun run build
 ```
 

@@ -43,8 +43,39 @@ Every interior features hand-crafted 16-bit Touhou pixel-art packs (`src/client/
 - **4 Personal Ride Modes (`B` key):** Foot → Marisa's Magic Broom (+65%) → Kappa Steam Scooter (+80%) → Hakurei Yin-Yang Hover-Orb (+95%).
 - **Yukari Gap Rift Swirl-Warp** *(3 secret blinking rifts)* + **4 Yakumo Gap Express Stations**.
 
+### Arriving
+- **Admission letter:** newcomers sign their name, choose a look and step onto the bridge through one of Yukari's gaps.
+- **Student Handbook (`H`):** student card, thesis, photo, stamps, sky, 3D and the rest live here, so the screen stays clear.
+
+### The Living Timetable
+- **Campus clock (`T`):** one shared 16-minute campus day with class periods, school bells and a timetable. Everyone on a server sees the same time; solo visitors can start at any hour with `?time=17:30`.
+- **Natural sky:** dawn, noon, golden hour and lantern-lit night follow the clock in 2D and 3D, with shadows that swing as the sun crosses campus.
+- **40 two-sided skits:** characters talk *to each other* according to who they are (Kaguya and Mokou, Sakuya and a sleeping Meiling), and wanderers keep routines: lectures by day, Mystia's by night.
+- **Homeroom:** be near Dean Keine at Hieda Hall for the 08:30 bell. Late arrivals meet her forehead.
+- **Koishi:** she is there until you look. Try the camera.
+
+### The Danmaku Thesis
+- **Write a spell card** at any Danmaku Practicum cabinet or from the timetable (`T`): up to four layers of rings, fans, aimed shots, rain and roses, with a live preview.
+- **Survive it yourself:** a thesis only passes if its author clears it without a miss. Patchouli, Marisa and Yukari then mark it, and you can save the diploma.
+- **Share the link:** the card and your defence fit in the URL. Readers can watch the proof, which their own browser re-checks, or challenge the card.
+
+### The Weekly Incident
+- **A new mystery every Monday**, the same for everyone. Open the case file from the Handbook.
+- **Five clues:** search the scene, photograph it, and question three witnesses around campus. Some describe the culprit, some clear the innocent.
+- **Accuse, duel, banquet:** name the culprit, beat their spell card, and collect the group picture from the shrine.
+
+### Small Mischief
+- **Today's paper:** Aya prints a front page about what you really did today, slightly slandered.
+- **Donation box:** it remembers every coin, and so does Reimu.
+- **Cirno's remedial class**, where only the ⑨ answer passes, and **Yukari's lost property**, confidently misidentified by Rinnosuke.
+- **The Seven Wonders of Campus**, between midnight and six, campus time. There are six.
+
+### The Campus Score
+- **Original music, played live by the browser** with no audio files: switch on BGM in the Handbook. Each district has its own melody and instrument, and they blend as you walk.
+- The band follows the hour, from a sleepy music box after midnight to full swing during clubs, and joins in when you defend a thesis.
+
 ### Signature Touhou Gameplay Systems
-- **Dynamic Gensokyo Incident Weather & Day/Night Cycle (`I`):** Smoothly cross-fade between **Clear Day**, **Scarlet Mist Incident (紅霧異変)**, **Imperishable Full Moon Night (永夜異変)** (with Misty Lake Full Moon reflection, boosted fireflies, and additive halos on lanterns, stalls, bonfires, vending machine, and bus headlights), and **Perfect Cherry Blossom Snow (春雪異変)** — persisted locally.
+- **Dynamic Gensokyo Incident Weather & Day/Night Cycle (`I`):** Smoothly cross-fade between the **Natural Sky**, **Scarlet Mist Incident (紅霧異変)**, **Imperishable Full Moon Night (永夜異変)** (with Misty Lake Full Moon reflection, boosted fireflies, and additive halos on lanterns, stalls, bonfires, vending machine, and bus headlights), and **Perfect Cherry Blossom Snow (春雪異変)** — persisted locally.
 - **Outdoor Spell-Card Fireworks (`G` / `Shift+G` / `↻`):** Declare celebratory mini-danmaku rings across 4 canonical patterns (*Hakurei Ofuda Ring*, *Mini Master Spark Stars*, *Cirno's ⑨ Frost Ring*, *Yukari Gap Petals*) while nearby outdoor NPCs react with local cheer bubbles.
 - **Aya's *Bunbunmaru Newspaper* Snapshot Mode (`P` — Shoot the Bullet):** Frame any campus moment (even mid-flight on a cable car, bus, or rowboat!) with a draggable live viewfinder and export a downloadable `640×820` vintage ***Bunbunmaru Shimbun (文々。新聞)*** front-page PNG featuring dynamically generated Aya headlines, reporter columns, captured NPCs/landmarks/rare critters, and a crimson Tengu Press hanko seal.
 - **Misty Lake Fishing Mini-Game & 12-Catch Gensokyo Catchdex:** Interactive Cast → Bite → Precision Reel Bar triggered from the Misty Lake Angling Pier or aboard the Lotus Rowboat (`F`), persisting 12 whimsical catches across 4 rarity tiers (*Common* to *Legendary*) with speed-boost bonuses on rare catches.
@@ -75,11 +106,13 @@ All 28 characters feature custom 16-bit 3×4 (`96×128`) sprite sheets, distinct
 | :--- | :--- |
 | `WASD` / Arrows / Click ground | Move / A* click-to-walk (or steer Lotus Rowboat / aim Catapult) |
 | `E` / Click NPC, door, bench, stop, or vehicle | Talk, enter hall, sit, wave down bus, board pier/cable car/catapult, or open landmark/station |
-| `B` / HUD Ride button | Cycle **Foot** → **Magic Broom** → **Kappa Scooter** → **Yin-Yang Hover-Orb** |
+| `B` / Handbook | Cycle **Foot** → **Magic Broom** → **Kappa Scooter** → **Yin-Yang Hover-Orb** |
 | `R` | Dismount personal ride or exit active transport |
-| `I` / HUD Weather button | Cycle **Clear Day** → **Scarlet Mist** → **Full Moon Night** → **Cherry Snow** |
+| `I` / Handbook | Cycle **Natural Sky** → **Scarlet Mist** → **Full Moon Night** → **Cherry Snow** |
 | `G` / `Shift+G` (or `↻` / touch long-press) | Cast **Spell-Card Firework** / Cycle between 4 Touhou patterns |
-| `P` / HUD Photo button | Open/close **Aya's Bunbunmaru Newspaper** live viewfinder (`SPACE` to snap!) |
+| `H` / HUD Handbook | Open the Student Handbook |
+| `T` / HUD clock | Open the campus timetable |
+| `P` / Handbook | Open/close **Aya's Bunbunmaru Newspaper** live viewfinder (`SPACE` to snap!) |
 | `F` *(while boating)* | Cast fishing line from the **Lotus Rowboat** into Misty Lake |
 | `Space` | Ring **Next-Stop Bell** (bus), **Oar Dash** (boat), **Launch** (catapult), **Snap** (camera), **Reel** (fishing), **Pound** (mochi), or **Bomb** (Danmaku) |
 | `M` | Toggle minimap (click to expand interactive click-to-walk map with live buses, 4 cable lines & scenic pins) |
@@ -95,7 +128,7 @@ Requires [Bun](https://bun.sh/) (zero npm runtime dependencies) and Python 3 + P
 
 ```bash
 bun run check   # TypeScript strict check (0 errors)
-bun test        # 83 property, gameplay & regression tests (~138,494 assertions)
+bun test        # Property, gameplay & regression tests
 bun run build   # Code-split browser bundle -> public/dist/
 bun run dev     # Build and start live multiplayer Bun server (http://localhost:3000)
 ```

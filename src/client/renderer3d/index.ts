@@ -116,6 +116,7 @@ export function createCampus3DRenderer(options: CreateCampus3DOptions): Renderer
   let qualityTier = 0; // 0=High, 1=Balanced (30Hz shadow / 0.75 DPR), 2=Performance (shadows off / 0.6 DPR)
   let shadowTick = 0;
   let lastSunX = NaN;
+  let lastSunEast = NaN;
   let lastSunZ = NaN;
   let lastEntVer = -1;
   let canvasRect = canvas.getBoundingClientRect();
@@ -163,6 +164,7 @@ export function createCampus3DRenderer(options: CreateCampus3DOptions): Renderer
     lastGrid = grid;
     const fxNow = easterEggs ? easterEggs.getFxNow(now) : now;
     const activeWeather: IncidentWeather = weather ? weather.mode : "clear";
+    const visualWeather: IncidentWeather = weather ? weather.visualMode() : "clear";
 
     if (dt > 0) fpsSmooth = fpsSmooth * 0.9 + (1 / dt) * 0.1;
 
@@ -196,12 +198,14 @@ export function createCampus3DRenderer(options: CreateCampus3DOptions): Renderer
     // Anchor shadow frustum cleanly around active camera target + throttle shadow pass to 30Hz (or immediate on snap/rebuild)
     const sx = Math.round(camera3d.target.x);
     const sz = Math.round(camera3d.target.z);
-    const sunMoved = sx !== lastSunX || sz !== lastSunZ;
+    const sunEast = Math.round((weather ? weather.sunEast : 0.9) * 40) / 40;
+    const sunMoved = sx !== lastSunX || sz !== lastSunZ || sunEast !== lastSunEast;
     if (sunMoved) {
       lastSunX = sx;
       lastSunZ = sz;
+      lastSunEast = sunEast;
       sunLight.target.position.set(sx, 0, sz);
-      sunLight.position.set(sx + 18, 28, sz + 16);
+      sunLight.position.set(sx + sunEast * 20, 28 - Math.abs(sunEast) * 6, sz + 16);
     }
     if (renderer.shadowMap.enabled) {
       const interval = qualityTier >= 1 ? 3 : 2;
@@ -225,9 +229,10 @@ export function createCampus3DRenderer(options: CreateCampus3DOptions): Renderer
       hemiLight,
       entities3d.lightAnchors,
       entities3d.buildVersion,
-      dpr
+      dpr,
+      weather ? weather.natural : null
     );
-    terrain.update(dt, fxNow, activeWeather, fog.color, fog.density);
+    terrain.update(dt, fxNow, visualWeather, fog.color, fog.density);
     entities3d.update(now, fxNow, camYaw, local.clickRing, tileData);
     const charCullR = camera3d.getPreset() === "overview" ? 36 : 26;
     characters3d.update(opts, camYaw, fxNow, charCullR);
@@ -252,7 +257,7 @@ export function createCampus3DRenderer(options: CreateCampus3DOptions): Renderer
       fxNow,
       dt,
       camYaw,
-      activeWeather,
+      visualWeather,
       tileData,
       sprites,
       mySpritePath,

@@ -4,6 +4,7 @@ import { decodeNpcCable } from "../../shared/cable_schedule";
 import { Dir, VehicleKind } from "../../shared/protocol";
 import { getTileCode, type TileMapData } from "../../shared/tiles";
 import type { BusPassenger } from "../bus";
+import { isUnnoticed } from "../unnoticed";
 import type { RenderFrameOpts } from "../render_types";
 import type { SpriteRef } from "../sprites";
 import type { CablePassenger } from "../transport";
@@ -567,6 +568,8 @@ export class Characters3DLayer {
 
       if (Math.abs(r.x - renderX) > cullRadius || Math.abs(r.y - renderY) > cullRadius) continue;
 
+      const unnoticed = isUnnoticed(r.name, r.isNpc);
+      if (unnoticed && (opts.unnoticedAlpha ?? 1) < 0.4) continue;
       const age = (now - r.spawnedAt) / 180;
       const scale = age >= 1 ? 1 : 1 - Math.pow(1 - Math.max(0, age), 3);
       const sprite = skins[r.skinIdx % skinCount]?.sprite ?? "characters/player.png";
@@ -582,12 +585,12 @@ export class Characters3DLayer {
         r.sitting,
         scale,
         0,
-        r.name,
+        unnoticed ? "" : r.name,
         now < r.chatUntil ? r.chatText : "",
         false,
         r.isNpc,
         r.talking,
-        r.thought,
+        r.thought && !unnoticed,
         r.id
       );
     }
@@ -656,6 +659,7 @@ export class Characters3DLayer {
 
     for (let i = 0; i < this.labelCount; i++) {
       const l = this.labelPool[i]!;
+      if (!l.name) continue;
       if (!l.isLocal && !l.chat && l.distSq > maxDistSq) continue;
       const pt = camera3d.projectWorldToClientScratch(l.wx, l.wy, l.wz, canvasRect);
       if (!pt.visible) continue;
