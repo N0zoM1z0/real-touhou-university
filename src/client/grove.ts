@@ -71,6 +71,8 @@ export class Grove {
   private toldLob = false;
   /** Set on the nights when the moon is not the moon. */
   fakeMoon = false;
+  /** Standing still for a reason of one's own. */
+  occupied = false;
 
   constructor(private readonly l: PartyLender) {}
 
@@ -256,7 +258,7 @@ export class Grove {
       return;
     }
     if (this.spent && Math.hypot(me.x - this.spent.x, me.y - this.spent.y) > 4) this.spent = null;
-    const still = !pushing && !this.spent && inGrove(me.x, me.y) && host.free() && host.onFoot() && !this.nearDuel() && me.x === this.stillX && me.y === this.stillY;
+    const still = !pushing && !this.occupied && !this.spent && inGrove(me.x, me.y) && host.free() && host.onFoot() && !this.nearDuel() && me.x === this.stillX && me.y === this.stillY;
     if (!still) {
       this.stillX = me.x;
       this.stillY = me.y;

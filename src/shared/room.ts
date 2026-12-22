@@ -15,6 +15,7 @@ import { BENCH_REST_MS, BENCHES, benchAt, benchOf, type BenchPose, type Gallop, 
 import { Frost, PRAISE_REACH, THAW_GRACE_SEC } from "./frost";
 import { inGrove } from "./grove";
 import { LongNight } from "./imperishable";
+import { Lunch } from "./somen";
 import { CORRIDOR, mayLoop, MOON, PERIOD } from "./moon";
 import { stray } from "./lost";
 import { packRam, RAM_REACH, RAM_REST_MS, ramOf } from "./ram";
@@ -1942,6 +1943,7 @@ export class TownRoomEngine {
     if (msg.k === "bench") return this.bolt(state, now);
     if (msg.k === "praise") return this.praise(state, now);
     if (msg.k === "hour") return this.claimHour(state, now);
+    if (msg.k === "somen") return this.slurp(state, now);
     if (msg.k === "jizo") return this.offer(state, msg.a !== 0, now);
     if (msg.k === "spud") {
       if (state.roomId === OUTSIDE && !state.spectating && Math.hypot(state.x - BONFIRE.x, state.y - BONFIRE.y) <= SPUD_REACH) this.potato.take(state.id, now);
@@ -1978,7 +1980,7 @@ export class TownRoomEngine {
       if (!at || Math.hypot(at.x - state.x, at.y - state.y) > BOO_REACH) return;
       ev.to = msg.to! | 0;
     }
-    if ((msg.k === "shoot" || msg.k === "husk" || msg.k === "lob") && (state.roomId !== OUTSIDE || state.spectating || !inGrove(state.x, state.y))) return;
+    if ((msg.k === "shoot" || msg.k === "husk" || msg.k === "lob" || msg.k === "bend") && (state.roomId !== OUTSIDE || state.spectating || !inGrove(state.x, state.y))) return;
     if (msg.k === "horn") ev.a = hornOf(state.kit);
     if (msg.k === "giant") {
       state.lastToyAt = now;
@@ -2121,6 +2123,24 @@ export class TownRoomEngine {
 
   private frostJson(x: number, y: number): string {
     return JSON.stringify({ t: "play", k: "praise", id: 0, skin: 0, x: Math.round(x), y: Math.round(y), a: 9, at: this.frost.at } satisfies ServerJsonMsg);
+  }
+
+  // ── Lunch ──
+
+  private readonly lunch = new Lunch();
+
+  private slurp(state: PlayerState, now: number): void {
+    if (state.spectating || state.roomId !== OUTSIDE || now - state.lastToyAt < TOY_INTERVAL_MS) return;
+    state.lastToyAt = now;
+    const n = this.lunch.claim((now - this.startTime) / 1000, state.x, state.y);
+    if (n >= 0) this.tellNear(state, { k: "somen", id: state.id, skin: state.skinIdx, x: Math.round(state.x), y: Math.round(state.y), a: n });
+  }
+
+  /** Everybody about, whoever did it included. */
+  private tellNear(state: PlayerState, ev: ToyEvent): void {
+    const json = JSON.stringify({ t: "play", ...ev } satisfies ServerJsonMsg);
+    this.queueAoiEvent(state.roomId, state.x, state.y, json, state.sock);
+    state.events.push(json);
   }
 
   // ── The night that does not end ──

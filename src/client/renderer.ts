@@ -1687,6 +1687,7 @@ export class TownRenderer {
       const b = list[i]!;
       const px = (b.x + 0.5 - grid.originX) * ts;
       const py = (maxY - b.y + 0.5) * ts;
+      ctx.globalAlpha = b.alpha;
       if (!b.ref && b.heading === STANDING) {
         const k = b.w / 32;
         ctx.save();
@@ -1700,7 +1701,6 @@ export class TownRenderer {
         drawFlyer(ctx, sprites, b.sheet, px, py, b.z, b.rot, b.heading, Dir.Down, now);
         continue;
       }
-      ctx.globalAlpha = b.alpha;
       if (b.rot) {
         ctx.save();
         ctx.translate(px, py + 12 - b.z);

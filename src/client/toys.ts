@@ -14,6 +14,7 @@ import type { RemoteEntity } from "./net";
 import { LEAP, MOON } from "../shared/moon";
 import { fakeMoonOn, longNight } from "../shared/imperishable";
 import type { Grove } from "./grove";
+import { Outings } from "./outings";
 import type { Imperishable } from "./imperishable";
 import type { Moonwalk } from "./moonwalk";
 import type { Trial } from "./trial";
@@ -215,6 +216,7 @@ export class ToyBox {
 
   readonly rough: RoughToys;
   readonly party: PartyToys;
+  readonly outings: Outings;
   /** Sumo and the hot potato, once there has been any. */
   brawl: Brawl | null = null;
   private readonly brawlSoon: ToyEvent[] = [];
@@ -254,6 +256,7 @@ export class ToyBox {
     this.lender = lender;
     this.rough = new RoughToys(lender);
     this.party = new PartyToys(lender);
+    this.outings = new Outings({ ...lender, hail: (text) => host.hail(text), soak: (why) => host.soak(why) });
   }
 
   private light(x: number, y: number, z: number, r: number, a: number): void {
@@ -278,7 +281,7 @@ export class ToyBox {
 
   /** Rooted to the spot, whatever the keys say. */
   holdsStill(): boolean {
-    return this.rough.frozen.has(0) || this.party.blind || (this.grove?.aloft ?? false);
+    return this.rough.frozen.has(0) || this.party.blind || (this.grove?.aloft ?? false) || this.outings.holds();
   }
 
   sizeOf(id: number, now: number): number {
@@ -456,7 +459,9 @@ export class ToyBox {
 
   /** Things of ours that people can stand in front of. */
   get solids(): ReadonlyArray<Solid> {
-    return this.strays?.solids ?? NOTHING;
+    const strays = this.strays?.solids ?? NOTHING;
+    const ours = this.outings.solids;
+    return ours.length === 0 ? strays : strays.length === 0 ? ours : [...strays, ...ours];
   }
 
   /** How tall somebody is just now: 1 is as usual. */
@@ -483,6 +488,7 @@ export class ToyBox {
   // ── From other people ──
 
   onEvent(ev: ToyEvent, now: number): void {
+    if (this.outings.on(ev, now)) return;
     switch (ev.k) {
       case "fly": {
         if (ev.tx === undefined || ev.ty === undefined) return;
@@ -598,6 +604,7 @@ export class ToyBox {
 
   /** How solid somebody looks. */
   alphaOf(id: number, now: number): number {
+    if (this.outings.hides(id)) return 0;
     const hidden = Math.min(this.long?.alpha(id) ?? 1, this.grove?.alpha(id) ?? 1, this.trial?.alpha(id) ?? 1);
     if (hidden < 1) return hidden;
     const f = this.fades.get(id);
@@ -1016,7 +1023,7 @@ export class ToyBox {
       this.moon.use(now);
       return true;
     }
-    if (this.rough.use(now) || this.party.use(now) || this.long?.use(now) || this.grove?.use(now)) return true;
+    if (this.rough.use(now) || this.party.use(now) || this.long?.use(now) || this.grove?.use(now) || this.outings.use(now)) return true;
     if (this.look >= 0) {
       this.wear(-1, now);
       return true;
@@ -1060,7 +1067,7 @@ export class ToyBox {
       this.residentsNotice(now);
     } else this.creep = null;
     const c = this.creep;
-    const slip = c && !this.host.transport.isActive() ? (c.awake ? "She is awake. Do not move." : "z z z  Meiling is asleep. Go.") : (this.brawl?.slip(now) ?? (outdoors ? this.long?.slip() : null) ?? this.grove?.slip(now) ?? this.party.slip(now));
+    const slip = c && !this.host.transport.isActive() ? (c.awake ? "She is awake. Do not move." : "z z z  Meiling is asleep. Go.") : (this.brawl?.slip(now) ?? (outdoors ? this.long?.slip() : null) ?? this.grove?.slip(now) ?? this.outings.slip(now) ?? this.party.slip(now));
     if (slip !== this.lastSlip) this.host.slip((this.lastSlip = slip), Boolean(c?.awake));
     for (let i = this.fx.length - 1; i >= 0; i--) if (now - this.fx[i]!.at >= this.fx[i]!.ms) this.fx.splice(i, 1);
     this.rough.tick(now, outdoors);
@@ -1073,12 +1080,16 @@ export class ToyBox {
     this.grove?.tick(now, outdoors);
     if (!this.long && longNight(clock) !== null) this.onLong(null, now);
     this.long?.tick(now, outdoors);
-    if (this.grove) this.grove.fakeMoon = fakeMoonOn(clock);
+    if (this.grove) {
+      this.grove.fakeMoon = fakeMoonOn(clock);
+      this.grove.occupied = this.outings.occupied();
+    }
     if (this.onMoon) this.landOnMoon();
     this.moon?.tick(now, this.onMoon);
     this.trial?.tick(now);
+    this.outings.tick(now, outdoors);
     if (this.party.blind !== this.blinded) this.host.blind((this.blinded = this.party.blind));
-    const toy = (this.onMoon ? this.moon?.label() : null) ?? this.rough.label() ?? this.party.label() ?? (outdoors ? (this.long?.label() ?? this.grove?.label()) : null) ?? (this.look >= 0 ? "Leaf off" : this.umbrella && outdoors ? "Boo!" : null);
+    const toy = (this.onMoon ? this.moon?.label() : null) ?? this.rough.label() ?? this.party.label() ?? (outdoors ? (this.long?.label() ?? this.grove?.label() ?? this.outings.label()) : null) ?? (this.look >= 0 ? "Leaf off" : this.umbrella && outdoors ? "Boo!" : null);
     const label = toy ?? (outdoors && this.cast ? (this.cast[this.host.skins[this.host.mySkin()]?.id ?? ""]?.name ?? null) : null);
     const ready = toy !== null || now >= this.readyAt;
     const key = `${label}|${ready}`;
@@ -1143,6 +1154,7 @@ export class ToyBox {
     this.grove?.collect(now);
     this.trial?.collect(now);
     this.long?.collect(now);
+    this.outings.collect(now);
     this.riding?.collect(this.put, myX, myY);
     const night = nightAmount(this.host.minute());
     if (night > 0.05) this.riding?.fx.lamps((x, y, z, r) => this.light(x, y, z, r, 0.4 * night));
