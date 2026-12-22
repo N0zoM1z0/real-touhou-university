@@ -89,6 +89,9 @@ const WARM_LIGHT_PROPS: Readonly<Record<string, WarmLightSpec>> = {
   "touhou/props/yukari_gap_rift.png": { r: 62, yFrac: 0.5, tint: "violet_gap" },
 };
 
+/** Left and right eye in dragon_statue.png. */
+export const DRAGON_EYES = [[38, 28], [47, 28]] as const;
+
 export class WeatherController {
   mode: IncidentWeather = "clear";
   private prevMode: IncidentWeather = "clear";
@@ -99,8 +102,10 @@ export class WeatherController {
   private naturalGolden = 0;
   private lean = 0;
   private mist = 0;
+  private day = 0;
 
-  setCampusMinute(minute: number): void {
+  setCampusMinute(minute: number, day = 0): void {
+    this.day = day;
     this.naturalNight = nightAmount(minute);
     this.naturalGolden = goldenAmount(minute);
     this.lean = sunLean(minute);
@@ -110,6 +115,20 @@ export class WeatherController {
   /** How deep the night is right now, 0..1, from the clock or an incident. */
   darkness(now: number): number {
     return this.nightWeight(now);
+  }
+
+  /** Is there a sun to hide from? */
+  sunlit(now: number): boolean {
+    return this.mode !== "scarlet" && this.nightWeight(now) < 0.4;
+  }
+
+  /** The dragon statue's eyes: white clear, blue rain, grey cloud, red for trouble. Right about seven days in ten. */
+  dragonEye(): string {
+    if (this.mode === "scarlet" || this.mode === "night") return "#ff3b30";
+    if (this.mode === "snow") return "#5aa9ff";
+    if (this.mist > 0.8) return "#8f97a3";
+    const luck = Math.abs(Math.sin((this.day + 1) * 127.1) * 43758.5453) % 1;
+    return luck < 0.7 ? "#ffffff" : luck < 0.85 ? "#5aa9ff" : "#8f97a3";
   }
 
   /** Mist on the lake, 0..1. Incidents bring their own. */
@@ -245,7 +264,10 @@ export class WeatherController {
     const nightW = this.nightWeight(now);
     const goldW = this.weightOf("clear", now) * this.naturalGolden;
     const snowW = this.weightOf("snow", now);
-    if (scarletW <= 0.01 && nightW <= 0.01 && snowW <= 0.01 && goldW <= 0.01) return;
+    if (scarletW <= 0.01 && nightW <= 0.01 && snowW <= 0.01 && goldW <= 0.01) {
+      this.drawDragonEyes(ctx, drawPool, drawCount);
+      return;
+    }
 
     const t = now * 0.001;
     const vx = view.minX - 24;
@@ -365,5 +387,16 @@ export class WeatherController {
     }
 
     ctx.restore();
+    this.drawDragonEyes(ctx, drawPool, drawCount);
+  }
+
+  /** Last of all, so they shine through the dark. */
+  private drawDragonEyes(ctx: CanvasRenderingContext2D, drawPool: ReadonlyArray<FxDrawSlot>, drawCount: number): void {
+    for (let i = 0; i < drawCount; i++) {
+      const ent = drawPool[i]?.ent;
+      if (ent?.sprite !== "touhou/dragon_statue.png" || ent._drawX === undefined || ent._drawY === undefined) continue;
+      ctx.fillStyle = this.dragonEye();
+      for (const [ex, ey] of DRAGON_EYES) ctx.fillRect(ent._drawX + ex, ent._drawY + ey, 3, 2);
+    }
   }
 }

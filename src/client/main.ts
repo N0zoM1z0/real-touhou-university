@@ -1,3 +1,5 @@
+import { clickThroughPerch, perchOf } from "./habits";
+import { lookalikeLine } from "./lookalike";
 import { TownGrid, Vec2, WorldData } from "../shared/grid";
 import {
   allInteriorDoors,
@@ -292,6 +294,8 @@ async function boot(): Promise<void> {
   for (const fn of config.fixedNpcs) {
     if (!skins.some((s) => s.sprite === fn.sprite)) skins.push({ id: fn.id, name: fn.name, sprite: fn.sprite });
   }
+
+  const spriteOfSkin = (i: number): string => skins[i]?.sprite ?? "";
 
   const hash = new URLSearchParams(location.hash.replace(/^#/, ""));
   let myName = hash.get("name") || safeLocalGet("regame.name");
@@ -1076,6 +1080,7 @@ async function boot(): Promise<void> {
   }
 
   const dialogue = new DialogueController((npcId) => net.sendTalk(npcId, false));
+  dialogue.greetingFor = (id) => lookalikeLine(id, skins[mySkinIdx]?.id ?? "");
 
   function ensureActivities(): Promise<ActivityController> {
     if (activities) return Promise.resolve(activities);
@@ -1653,7 +1658,7 @@ async function boot(): Promise<void> {
           {
             prompt: mySitting && seatedEntityId === target.entity.id
               ? "🚶 Step out of the Hot Spring"
-              : "♨ Hop in & Soak (Onsen Glow Speed Boost!)",
+              : "♨ Get in",
             answer: "",
             onSelect: () => {
               if (mySitting && seatedEntityId === target.entity.id) {
@@ -1664,7 +1669,7 @@ async function boot(): Promise<void> {
               playSfx("splash");
               grantOutdoorBoost(35000, "♨ Onsen Glow");
               sayOutdoorBubble("♨ Aah~ Warm Gensokyo spring water!");
-              showBannerToast("♨ Soaking at Hakurei Onsen! (Speed Boost active • WASD/E to step out)", 3200);
+              showBannerToast("♨ Hakurei Onsen. WASD or E to get out.", 3200);
             },
           },
           {
@@ -1714,7 +1719,7 @@ async function boot(): Promise<void> {
             },
           },
           {
-            prompt: "🌻 Water the Sunflowers (Sunlit Grace Speed Boost!)",
+            prompt: "🌻 Water the sunflowers",
             answer: "",
             onSelect: () => {
               playSfx("splash");
@@ -1848,13 +1853,13 @@ async function boot(): Promise<void> {
         "Sweet roasted aroma drifts through the crimson maple leaves. Foil-wrapped yaki-imo glow warmly in the embers!",
         [
           {
-            prompt: "🍠 Enjoy a Steaming Yaki-Imo (Autumn Warmth Speed Boost!)",
+            prompt: "🍠 Take a sweet potato",
             answer: "",
             onSelect: () => {
               playSfx("chat");
               grantOutdoorBoost(30000, "🍠 Autumn Warmth");
               sayOutdoorBubble("🍠 Hot roasted sweet potato — hofuhofu!");
-              showBannerToast("🍠 Minoriko Aki waves! (Autumn Harvest Speed Boost active!)", 3000);
+              showBannerToast("🍠 Too hot to hold, and gone in four bites.", 3000);
             },
           },
           {
@@ -1885,10 +1890,10 @@ async function boot(): Promise<void> {
             onSelect: () => {
               playSfx("gap");
               const outcomes = [
-                { boost: true, msg: "✨ Sparkling Starlight Brew! (Arcane Speed Boost active!)", bub: "✨ Starlight sparkles everywhere, ze!" },
+                { boost: true, msg: "✨ It tastes like a clear night. Your feet feel light.", bub: "✨ Starlight sparkles everywhere, ze!" },
                 { boost: false, msg: "🍄 Poof! Mild eyebrow levitation — Eientei Complaint #MED-05!", bub: "🍄 Whoa, my eyebrows floated?!" },
                 { boost: false, msg: "🌈 Violet mushroom confetti bursts safely over the glade!", bub: "🌈 Glowing Forest of Magic sparks!" },
-                { boost: true, msg: "⚡ Marisa's Turbo Broom Polish! (Arcane Speed Boost active!)", bub: "⚡ Smells like ozone & starlight!" },
+                { boost: true, msg: "⚡ That was broom polish. Your feet feel light.", bub: "⚡ Smells like ozone & starlight!" },
               ];
               const o = outcomes[Math.floor(Math.random() * outcomes.length)]!;
               if (o.boost) grantOutdoorBoost(25000, "🧪 Arcane Pep");
@@ -1915,10 +1920,10 @@ async function boot(): Promise<void> {
         "Retro Japanese beverage machine that drifted clean through the Hakurei Barrier.",
       ];
       const drinks = [
-        { label: "🧊 Cirno's 9% Frozen Ramune (30s Crisp Speed Boost)", boost: "🧊 9% Ramune", dur: 30000, bub: "🧊 Brain-freeze refreshing! (9/9)" },
-        { label: "🍵 Hourai Moonlit Cold Brew (35s Lunar Speed Boost)", boost: "🍵 Hourai Brew", dur: 35000, bub: "🍵 Smooth lunar cold brew~" },
-        { label: "🥒 Nitori's Kappa Cucumber Soda (30s Hydro Speed Boost)", boost: "🥒 Kappa Soda", dur: 30000, bub: "🥒 Crisp cucumber fizz!" },
-        { label: "🫖 Scarlet Mansion Iced Darjeeling (30s Tea Speed Boost)", boost: "🫖 Darjeeling", dur: 30000, bub: "🫖 Sakuya-grade iced tea~" },
+        { label: "🧊 Cirno's Frozen Ramune", boost: "🧊 9% Ramune", dur: 30000, bub: "🧊 Brain-freeze refreshing! (9/9)" },
+        { label: "🍵 Hourai Cold Brew", boost: "🍵 Hourai Brew", dur: 35000, bub: "🍵 Smooth lunar cold brew~" },
+        { label: "🥒 Kappa Cucumber Soda", boost: "🥒 Kappa Soda", dur: 30000, bub: "🥒 Crisp cucumber fizz!" },
+        { label: "🫖 Scarlet Iced Darjeeling", boost: "🫖 Darjeeling", dur: 30000, bub: "🫖 Sakuya-grade iced tea~" },
       ];
       const dispense = (d: (typeof drinks)[number]) => {
         playSfx("cablecar");
@@ -2853,7 +2858,8 @@ async function boot(): Promise<void> {
       player.handleTileClick(clickedTile, curGrid, net.myId, net.npcs, interiorEntities(activeInterior), interactWith);
       return;
     }
-    player.handleTileClick(clickedTile, grid, net.myId, net.npcs, interactables, interactWith);
+    const target = renderer.is3DActive() ? clickedTile : clickThroughPerch(clickedTile, net.npcs.values(), spriteOfSkin);
+    player.handleTileClick(target, grid, net.myId, net.npcs, interactables, interactWith);
   };
   canvas.addEventListener("pointerup", finishEditorOrClick);
   const onCanvasPointerCancel = () => {
@@ -3084,7 +3090,7 @@ async function boot(): Promise<void> {
 
     const campusClockSec = net.getBusClockSec(now);
     if (net.myId) campusLife.tick(campusClockSec, bootStage !== "shown");
-    weather.setCampusMinute(campusLife.minute);
+    weather.setCampusMinute(campusLife.minute, campusLife.day);
     unnoticed.tick(dt, net.entities.values(), player.x, player.y, player.dir, cameraMode.isOpen());
     if (net.myId && !activeInterior && !dialogue.isOpen && !transport.isActive() && !busSystem.isRiding()) {
       const keine = keineNpc();
@@ -3121,7 +3127,7 @@ async function boot(): Promise<void> {
       if (player.hasActiveMotion()) {
         curGrid.clearOccupants();
         for (const e of net.entities.values()) {
-          if (e.sitting) continue;
+          if (e.sitting || (!activeInterior && perchOf(spriteOfSkin(e.skinIdx), e.isNpc, e.moving))) continue;
           const dx = e.tx - player.x;
           const dy = e.ty - player.y;
           if (dx * dx + dy * dy <= 576) {

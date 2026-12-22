@@ -28,6 +28,7 @@ src/
 │   ├── skits.ts                # Two-sided skits keyed by character pair + per-character small talk
 │   ├── incidents.ts            # Weekly mystery generator, suspects and their duel cards
 │   ├── spellcard.ts            # Danmaku Thesis: card format, share-link codec, deterministic simulator, marking
+│   ├── presence.ts             # Duty hours of everybody with an indoor post: one copy of each character at a time
 │   ├── indoorNpc.ts            # Indoor NPC patrol & ambient chat simulation
 │   ├── grid.ts                 # TownGrid walkability, occupancy claims & bounded A* pathfinding
 │   ├── interiors.ts            # 13 interior zone schemas + runtime loader (`registerInteriors`)
@@ -128,6 +129,15 @@ tests/
 - `NpcSystem` owns skits: the wanderer who starts one is the host and speaks for both sides; `talkWithId` on both NPCs must stay linked or the skit is dropped (a player talking to either side breaks it cleanly). At least one side of every skit must be a wandering NPC, because fixed NPCs never move.
 - Weather mode `clear` means *natural sky*. Use `weather.visualMode()` when you only need day or night, and `weather.natural` to blend palettes.
 - 2D cast shadows are baked silhouettes drawn with one sheared `drawImage` each; add flat or floating sprites to `FLAT_OR_AFLOAT` in `renderer.ts`.
+
+### Residents: One of Each, With Habits
+- Characters with an indoor post exist as two entities (indoor and outdoor), but only one is ever *present*. `presence.ts` holds the hours; `TownRoomEngine.updatePresence` flips both sides in one call, and only while no player can see either. Skip `absent` NPCs in any new loop over `npcSystem.npcs` or `indoorNpcs.list`.
+- `tests/presence.test.ts` runs a whole campus day and fails on a doubled or missing character. A new indoor post needs an entry in `INDOOR_HOURS`. Keine must stay outside until homeroom ends at 10:15.
+- `beat` on a fixed NPC in `config.json` is a list of tiles to potter between (Reimu's sweeping). Vampires (`SUN_SHY` in `npc.ts`) keep to the lakeside by day and never ride by daylight at boot.
+- `src/client/habits.ts` is drawing only, shared by 2D and 3D: roof perches, the parasol, the broom, Meiling's nap. A perched character keeps their tile on the server, so `main.ts` leaves that tile unclaimed and sends clicks on the roof to it.
+- There is no shared pool of chatter. A character says their own lines (`skits.ts`) or nothing. Signs are written in the voice of whoever would have put them up; no brochure copy.
+- `generate_touhou_interiors.py` still reproduces `interiors.json` byte for byte. Change indoor text in both.
+- The dragon statue's eyes follow `weather.dragonEye()`: white clear, blue rain or snow, grey cloud, red incident. In clear weather they are wrong about three days in ten, on purpose.
 
 ### Danmaku Thesis Determinism
 - A link is `#thesis=<card>[.<replay>]`. The replay is only trusted after `runReplay` clears the card in the reader's browser.

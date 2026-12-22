@@ -1,3 +1,4 @@
+import { DRAGON_EYES } from "../weather";
 import * as THREE from "three";
 import { allInteriorDoors, INTERIORS, interiorsVersion } from "../../shared/interiors";
 import { getTileCode, type TileMapData } from "../../shared/tiles";
@@ -100,6 +101,8 @@ function isSeatedOpenAirBuilding(sp?: string): boolean {
 export class Entities3DLayer {
   readonly group = new THREE.Group();
   readonly lightAnchors: LanternLightAnchor[] = [];
+  /** Eyes of the dragon statue; the frame loop sets the colour. */
+  readonly dragonEyeMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
   buildVersion = 0;
 
   private buildingsGroup = new THREE.Group();
@@ -341,6 +344,13 @@ export class Entities3DLayer {
       fList.push(facadeGeo);
 
       this.addWindowPane(sp, ref, wx, baseY, facadeZ);
+      if (sp.endsWith("dragon_statue.png")) {
+        for (const [ex, ey] of DRAGON_EYES) {
+          const eye = new THREE.Mesh(this.trackGeo(new THREE.PlaneGeometry(3 / TILE_PX, 2 / TILE_PX)), this.dragonEyeMat);
+          eye.position.set(wx + (ex + 1.5 - ref.w / 2) / TILE_PX, baseY + (ref.h - ey - 1) / TILE_PX, facadeZ + 0.02);
+          this.buildingsGroup.add(eye);
+        }
+      }
 
       if (!isOpenAirStructure(sp)) {
         const pal = this.textures.sampleBuildingPalette(sp, ref);
@@ -1055,6 +1065,7 @@ export class Entities3DLayer {
     for (const m of this.doorMats) m.dispose();
     this.doorGeos.length = 0;
     this.doorMats.length = 0;
+    this.dragonEyeMat.dispose();
     this.shadowGeo.dispose();
     this.shadowMat.dispose();
     this.clickRingMesh.geometry.dispose();

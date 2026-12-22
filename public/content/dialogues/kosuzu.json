@@ -2,7 +2,7 @@
   "speakerName": "Kosuzu Motoori — Curator, Suzunaan Campus Bookshop",
   "greetings": [
     "Welcome to Suzunaan! Looking for textbooks, rare demon-script monographs, or a slightly cursed study guide?",
-    "Ooh, hi! We just got a crate of Outside World computer manuals—something about 'TypeScript' and 'WebAssembly'! Want a peek?"
+    "Oh, hi! A crate of Outside World manuals came in. They're all about something called *Windows*, and there isn't a single one in them!"
   ],
   "options": [
     {
@@ -10,8 +10,8 @@
       "answer": "Reimu checks the back shelf every Tuesday! Only three books tried to float away this week, which is a new campus record."
     },
     {
-      "prompt": "Do you carry the Touhou Source Reconstruction volumes?",
-      "answer": "Yes! Volumes TH01 through TH20, cross-referenced with Kappa Workshop's live `th08-web` terminal!"
+      "prompt": "Will you lend me anything on the shelf?",
+      "answer": "Every shelf that will let me. The numbered ones at the back are from the Kappa Workshop, and Nitori wants them returned dry."
     }
   ]
 }

@@ -297,7 +297,6 @@
     .ride-slip .ok { color: #2f6b3c; font-weight: 600; }
     .ride-slip .no { color: var(--seal); font-weight: 600; }
     .ride-slip .help { color: var(--ink-2); font-size: 14px; }
-    body.riding .hud-bottom, body.riding .dpad, body.riding #action-btn { display: none; }
 
     #editor-bar { display: none; position: fixed; top: 52px; left: 10px; right: 10px; align-items: center; gap: 6px; flex-wrap: wrap; z-index: 16; background: var(--paper); color: var(--ink); border: 1px solid var(--ink); padding: 6px 10px; font-size: 14px; }
     #editor-bar.open { display: flex; }
@@ -325,6 +324,8 @@
     }
     @media (pointer: coarse) {
       .dpad { display: grid; }
+      /* Above the arrows: rowing needs both */
+      .ride-slip { bottom: calc(210px + var(--safe-b)); }
       #action-btn { display: block; }
       .pill { min-height: 40px; }
       #dlg-options { max-height: 44dvh; }

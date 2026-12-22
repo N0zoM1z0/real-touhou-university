@@ -92,6 +92,7 @@ Every interior features hand-crafted 16-bit Touhou pixel-art packs (`src/client/
 All 28 characters feature custom 16-bit 3×4 (`96×128`) sprite sheets, distinct Touhou silhouettes, and campus dialogues (14 fixed faculty/staff + 14 wandering, bus-commuting & cable-car-riding characters):
 - **8 Core Faculty:** Reimu Hakurei, Yukari Yakumo, Keine Kamishirasawa, Patchouli Knowledge, Marisa Kirisame, Eirin Yagokoro, Nitori Kawashiro, Aya Shameimaru
 - **20 Staff, Scholars & Students:** Sakuya Izayoi, Remilia Scarlet, Flandre Scarlet, Cirno, Alice Margatroid, Youmu Konpaku, Yuyuko Saigyouji, Reisen U. Inaba, Kaguya Houraisan, Fujiwara no Mokou, Sanae Kochiya, Suwako Moriya, Hieda no Akyuu, Kosuzu Motoori, Rinnosuke Morichika, Mystia Lorelei, Hong Meiling, Ran Yakumo, Chen, Koishi Komeiji
+- **One of Each, With a Day of Their Own:** Everybody keeps hours. Keine takes homeroom outside and then goes in to teach, Patchouli gets one hour of evening air, Reimu sweeps the approach, Marisa and Aya sit on their roofs, Meiling dozes at the gate, and the Scarlets carry a parasol until sunset. Walk up to somebody wearing their own face and see what they say.
 
 ### Indoor Mini-Games & Clean-Room Audio
 - **60fps Spell-Card Danmaku Practicum** (inside *Boundary Hall*, *Seven-Day Lab*, *Kappa Workshop*, and *Hakurei Shrine*): `Shift` Focus Mode (slow precision + visible central hitbox), `Space` / `X` Spirit Bomb, Graze scoring across 4 Spell Cards (*Icicle Fall*, *Master Spark*, *Fantasy Seal*, *Wave & Particle*).

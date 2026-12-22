@@ -1,3 +1,4 @@
+import { accessoryOf, accessoryOffset, accessorySprite, dozing, PARASOL_HEADROOM, perchOf, type Accessory } from "../habits";
 import * as THREE from "three";
 import { decodeNpcBusSeat } from "../../shared/bus_schedule";
 import { decodeNpcCable } from "../../shared/cable_schedule";
@@ -17,6 +18,7 @@ interface CharVisualSlot {
   spriteMesh: THREE.Mesh;
   spriteGeo: THREE.PlaneGeometry;
   shadowMesh: THREE.Mesh;
+  accMesh: THREE.Mesh;
   rideGroup: THREE.Group;
   broomMesh: THREE.Group;
   scooterMesh: THREE.Group;
@@ -354,6 +356,11 @@ export class Characters3DLayer {
       orbMesh.visible = false;
       rideGroup.add(broomMesh, scooterMesh, orbMesh);
 
+      // Parasol or broom, a second card just in front of the first
+      const accMesh = new THREE.Mesh(this.accGeo, this.fallbackMat);
+      accMesh.visible = false;
+      spriteMesh.add(accMesh);
+
       root.add(shadowMesh, rideGroup, spriteMesh);
       this.group.add(root);
       slot = {
@@ -361,6 +368,7 @@ export class Characters3DLayer {
         spriteMesh,
         spriteGeo,
         shadowMesh,
+        accMesh,
         rideGroup,
         broomMesh,
         scooterMesh,
@@ -375,6 +383,22 @@ export class Characters3DLayer {
     }
     slot.root.visible = true;
     return slot;
+  }
+
+  private readonly accGeo = new THREE.PlaneGeometry(1, 1);
+  private readonly accMats = new Map<Accessory, THREE.MeshBasicMaterial>();
+
+  private accessoryMat(kind: Accessory): THREE.MeshBasicMaterial {
+    let m = this.accMats.get(kind);
+    if (!m) {
+      const map = new THREE.CanvasTexture(accessorySprite(kind));
+      map.colorSpace = THREE.SRGBColorSpace;
+      map.magFilter = map.minFilter = THREE.NearestFilter;
+      map.generateMipmaps = false;
+      m = new THREE.MeshBasicMaterial({ map, alphaTest: 0.5, side: THREE.DoubleSide });
+      this.accMats.set(kind, m);
+    }
+    return m;
   }
 
   private pushLabel(
@@ -432,6 +456,7 @@ export class Characters3DLayer {
     const sinYaw = Math.sin(cameraYawRad);
     const cosYaw = Math.cos(cameraYawRad);
 
+    const sun = Boolean(opts.weather?.sunlit(now));
     this.activeCount = 0;
     this.labelCount = 0;
     this.busPassengers.length = 0;
@@ -464,10 +489,18 @@ export class Characters3DLayer {
       // Seated characters shift cleanly forward (+0.14 South) onto the 3D cedar bench seat slats,
       // clear of the backrest at Z = -0.20!
       const seatZShift = sitting ? 0.14 : 0;
-      const wx = tileToWorldX(tx) + sinYaw * depthBias;
-      const wz = tileToWorldZ(ty) + seatZShift + cosYaw * depthBias;
-      const baseY = this.groundElevation(tx, ty, tileData);
+      let wx = tileToWorldX(tx) + sinYaw * depthBias;
+      let wz = tileToWorldZ(ty) + seatZShift + cosYaw * depthBias;
+      let baseY = this.groundElevation(tx, ty, tileData);
       slot.root.position.set(wx, baseY, wz);
+      const perch = perchOf(spritePath, isNpc, moving);
+      if (perch) {
+        // Sitting on the roof edge, in front of the painted facade
+        wx = tileToWorldX(perch.bx) + perch.dx / TILE_PX;
+        wz = tileToWorldZ(perch.by) + 0.62;
+        baseY += perch.up / TILE_PX - 0.3;
+        slot.root.position.set(wx, baseY, wz);
+      }
       slot.root.scale.setScalar(scale);
 
       const relDir = cameraRelativeDir(worldDir, cameraYawRad);
@@ -499,6 +532,15 @@ export class Characters3DLayer {
       }
 
       slot.spriteMesh.rotation.y = cameraYawRad;
+      const acc = accessoryOf(spritePath, isNpc, moving, talking, vehicle !== 0 || sitting, sun);
+      slot.accMesh.visible = acc !== null;
+      if (acc) {
+        const c = accessorySprite(acc);
+        const at = accessoryOffset(acc, worldDir, now);
+        slot.accMesh.material = this.accessoryMat(acc);
+        slot.accMesh.scale.set(c.width / TILE_PX, c.height / TILE_PX, 1);
+        slot.accMesh.position.set((at.x + c.width / 2) / TILE_PX, -(at.y + c.height / 2) / TILE_PX, 0.02);
+      }
 
       const hasRide = !sitting && vehicle !== 0;
       const hoverBob = hasRide ? Math.sin(fxNowMs * 0.008 + tx) * 0.045 : 0;
@@ -506,7 +548,7 @@ export class Characters3DLayer {
       const sitLift = sitting ? 0.18 : 0;
 
       slot.spriteMesh.position.y = 0.54 + bounceTiles + rideLift + hoverBob + sitLift;
-      slot.shadowMesh.visible = !sitting;
+      slot.shadowMesh.visible = !sitting && !perch;
       slot.shadowMesh.scale.setScalar(hasRide ? 1.28 : Math.max(0.55, 1 - bounceTiles * 0.35));
 
       slot.rideGroup.visible = hasRide;
@@ -527,7 +569,7 @@ export class Characters3DLayer {
       const ddy = ty - renderY;
       this.pushLabel(
         wx,
-        baseY + 1.24 + bounceTiles + rideLift + sitLift,
+        baseY + 1.24 + bounceTiles + rideLift + sitLift + (acc === "parasol" ? PARASOL_HEADROOM / TILE_PX : 0),
         wz,
         name,
         chat,
@@ -586,7 +628,7 @@ export class Characters3DLayer {
         scale,
         0,
         unnoticed ? "" : r.name,
-        now < r.chatUntil ? r.chatText : "",
+        now < r.chatUntil ? r.chatText : dozing(sprite, r.isNpc, r.moving || r.talking, now),
         false,
         r.isNpc,
         r.talking,
@@ -743,6 +785,11 @@ export class Characters3DLayer {
     }
     this.pool.length = 0;
     this.shadowGeo.dispose();
+    this.accGeo.dispose();
+    for (const m of this.accMats.values()) {
+      m.map?.dispose();
+      m.dispose();
+    }
     this.shadowMat.dispose();
     this.fallbackMat.dispose();
     for (const g of this.rideAssets.geos) g.dispose();

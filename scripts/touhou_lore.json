@@ -3,399 +3,381 @@
     "sakura_tree": {
       "speaker": "Gensokyo Sakura Tree",
       "facts": [
-        "Petals drift year-round near Boundary Hall. The Academic Calendar Committee has given up debating whether spring is late or early.",
-        "Saigyou Ayakashi's smaller, far more compliant cousin. Guaranteed 0% accidental spring-stealing incidents since Term 3.",
-        "Students claim sitting underneath before Keine's History exam adds +9% memory retention — mostly because it is too pretty to panic under."
+        "The petals never quite stop falling here. The Calendar Committee has given up deciding which spring they belong to.",
+        "Too pretty to panic under, which is why everyone revises history beneath it.",
+        "Yuyuko says hello to this one by name."
       ]
     },
     "bamboo_cluster": {
       "speaker": "Lost Bamboo Grove",
       "facts": [
-        "Tall stalks of the Bamboo Forest of the Lost. The University installed three-breath path markers after twelve freshmen walked in circles for a semester.",
-        "Eientei's Lunar Pharmacy harvests morning dew here. Please do not carve equations into the culms — Tewi replaces them with traps.",
-        "Every stalk looks identical until you walk past it twice and realize the clinic moved slightly to the left."
+        "You have passed this stalk before. Or it has passed you.",
+        "Three-breath path markers were installed after twelve freshmen walked in circles for a semester. The markers have since moved.",
+        "Something small and white watches from between the stalks, then doesn't."
       ]
     },
     "autumn_maple": {
       "speaker": "Youkai Mountain Maple",
       "facts": [
-        "Blazing crimson leaves personally audited by the Aki sisters every October. Peak foliage is mandatory on campus.",
-        "Tengu photographers perch on the upper branches to capture candid shots of professors arriving late to faculty senate.",
-        "Smells faintly of roasted sweet potatoes and wind-carried Bunbunmaru headlines."
+        "Every leaf has been looked over by the Aki sisters, twice.",
+        "Tengu wait on the upper branches for professors who are late.",
+        "It smells faintly of roasted sweet potato."
       ]
     },
     "cedar_tree": {
       "speaker": "Sacred Shrine Cedar",
       "facts": [
-        "Centuries-old mountain cedar transplanted from the Hakurei hillside. Its roots allegedly pass through two separate boundaries.",
-        "Standing beneath the canopy lowers your incident-stress index by 18% (self-reported, sample size: one drowsy shrine maiden).",
-        "Kanako once asked if Moriya Shrine could claim half the timber for faith-outreach banners. The motion was tabled indefinitely."
+        "Older than the barrier, and it leans a little toward the other side.",
+        "Kanako once asked whether Moriya could have half of it. Nobody has given her an answer yet."
       ]
     },
     "torii_gate": {
       "speaker": "Vermilion Torii Gate",
       "facts": [
-        "Walk calmly through the center boundary threshold — low-altitude broom flight is strictly banned within 12 paces of the gate.",
-        "Repainted every spring by students fulfilling Boundary Studies practicum credits.",
-        "A faint silver talisman tucked under the crossbeam keeps Outside World smartphones from receiving spam calls inside campus."
+        "No flying within twelve paces. Walk through the middle and you walk where the god walks, so keep to the side.",
+        "Repainted every spring by whoever failed Boundary Studies."
       ]
     },
     "stone_lantern": {
       "speaker": "Mossy Stone Toro Lantern",
       "facts": [
-        "Lit at dusk by tiny cooperative will-o'-the-wisps on a campus work-study stipend.",
-        "During full-moon nights near Eientei, the flame shifts subtly from warm amber to pale lunar silver.",
-        "Still works during mist anomalies when every Kappa streetlamp flickers."
+        "Lit at dusk by will-o'-the-wisps, who are paid by the hour.",
+        "On full-moon nights the flame turns from amber to silver."
       ]
     },
     "donation_box": {
       "speaker": "Hakurei Donation & Repair Box",
       "facts": [
-        "Officially labeled 'Campus Gate Maintenance Fund.' Reimu moved it back to Hakurei Shrine three times last month.",
-        "Administration gave up chaining it down and simply painted a polite return-to-campus arrow underneath.",
-        "Drop a coin for good luck on your Danmaku Practicum! (Receipts are not issued; karmic ROI varies wildly.)"
+        "Empty.",
+        "The administration tried to move it to the main gate. By morning it was back.",
+        "You drop a coin in. Somewhere behind the shrine, a broom stops moving."
       ]
     },
     "wooden_bench": {
       "speaker": "Campus Cedar Bench",
       "facts": [
-        "Press **E** to sit and watch Gensokyo walk by. Seats up to two scholars, or one sleeping gatekeeper.",
-        "Scored 99.9% comfort on the Hieda Chronicle Seating Survey (Cirno rated it '9/9, needs more ice').",
-        "Popular spot for reviewing Spell-Card Rules before your thesis defense."
+        "Press **E** to sit. Room for two scholars, or one gatekeeper lying down.",
+        "Cirno has rated this bench nine out of nine."
       ]
     },
     "lotus_boat": {
       "speaker": "Misty Lake Lotus Skiff",
       "facts": [
-        "Drifts peacefully across Misty Lake. Rumored to be chartered by fairies whenever the lake isn't frozen solid.",
-        "Please do not lean over the side to debate water-magic with Wakasagihime without a buoyancy talisman.",
-        "The pink lotus blossoms bloom even when Cirno attempts to flash-freeze the southern pier."
+        "It drifts wherever the fairies left it.",
+        "The lotus blooms even in the patch Cirno freezes."
       ]
     },
     "ice_floe": {
       "speaker": "Cirno's Study Ice Floe",
       "facts": [
-        "A suspiciously crisp geometric ice platform floating near the shore. Carved into the side: 'THE STRONGEST STUDY SPOT (9)'.",
-        "Keeps iced matcha cold indefinitely. Also freezes your inkwell if you linger past ten minutes.",
-        "Patchouli filed three complaints about ambient humidity drift; Cirno framed all three as diplomas."
+        "Carved into the side: THE STRONGEST STUDY SPOT ⑨.",
+        "Patchouli has filed three complaints about it. Cirno framed all three as diplomas."
       ]
     },
     "notice_board": {
       "speaker": "Gensokyo Campus Bulletin Board",
       "facts": [
-        "Pinned notices: 'Lost: 2 Grimoires (Marisa insists they followed her)' • 'Spring Spell-Card Festival Permits Due' • 'Misty Lake Ferry Delayed by Fog'.",
-        "A fresh Bunbunmaru extra is tacked over the official Provost memo. Nobody dares take it down before Aya finishes her second printing.",
-        "Tip: Press **M** to open the interactive campus map, or enter **Boundary Hall** & **Kappa Workshop** for playable Danmaku & Touhou archives!"
+        "*Lost: two grimoires.* Underneath, in another hand: *they followed me home, ze.*",
+        "A Bunbunmaru extra has been pasted over the Provost's memo. Nobody dares take it down.",
+        "*Ferry delayed by fog.* The notice is dated every day this month."
       ]
     },
     "paper_lantern_post": {
       "speaker": "Campus Paper Lantern Post",
       "facts": [
-        "Warm chochin lantern glowing along the lakeside promenade. Painted with the Touhou University seal.",
-        "Doubles as a broom-navigation beacon during Scarlet Mist weather alerts.",
-        "During the Night Festival, Mystia hangs spare menu cards from the crossbar."
+        "Warm paper light, and the university seal in red.",
+        "In heavy mist, brooms steer by it.",
+        "Mystia has hung a spare menu from the crossbar."
       ]
     },
     "campus_dorm_east": {
       "speaker": "Bamboo Pavilion Dorm (竹林学寮)",
       "facts": [
-        "Student residence nestled beside the Bamboo Forest of the Lost, governed by the Residential Compatibility Charter — wingspan, moon-phase sensitivity, and midnight chanting hours are all declared up front.",
-        "Second-floor balconies overlook the bamboo canopy; residents routinely hang freshly washed ofuda talismans out to dry.",
-        "Rumored to have a spare room key with no room number that has never been returned (Phantasm Seal Clue: 'A room door declined')."
+        "Residents declare wingspan, moon phase and chanting hours before moving in.",
+        "There is one key at the desk with no room number. It has never been asked for."
       ]
     },
     "campus_dorm_west": {
       "speaker": "Sakura Tea-House Dorm (桜花学寮)",
       "facts": [
-        "Traditional timber-and-plaster residence beneath the Hakurei sakura grove for visiting Human Village scholars and Outside World transfer students.",
-        "Includes a communal kotatsu lounge where Heated Debates on Spell-Card Ethics routinely turn into tea parties.",
-        "Every room comes with a complimentary umbrella (Kogasa insists on auditing the hallway rack every Friday)."
+        "There is a kotatsu in the lounge. Three students went under it in November.",
+        "Every room comes with an umbrella. Kogasa checks on them on Fridays."
       ]
     },
     "mushroom_grove": {
       "speaker": "Forest of Magic Glowing Spores",
       "facts": [
-        "Luminous sapphire-and-violet mushrooms thriving around Prof. Marisa's Seven-Day Magic Laboratory.",
-        "Marisa insists three varieties are 'mostly edible if fried with sufficient magical firepower.' Eientei Hospital disagrees.",
-        "Eientei Clinic classifies accidental sniffing as Complaint #MED-05: 'Unknown-mushroom exposure (mild levitation of eyebrows).'"
+        "They glow a little brighter when Marisa is near. Fear, possibly.",
+        "Marisa says three of these are edible. Eirin would like to know which three, and when.",
+        "Do not sniff. The eyebrows come down again by evening."
       ]
     },
     "wooden_signpost": {
       "speaker": "Bamboo Trail Signpost (迷いの道標)",
       "facts": [
-        "Weathered timber trail post marking the canonical Eientei approach: East Gate → Rabbit Stop (兎停) → Lantern Fork (灯) → Eientei Clinic.",
-        "A second arrow pointing toward the False Clearing (偽の開け地) has been rotated 180 degrees three times since breakfast. Suspicion falls squarely on Tewi.",
-        "Follow the warm paper lanterns through the jade bamboo floor — and never trust a shortcut that looks freshly swept."
+        "East Gate, Rabbit Stop, Lantern Fork, Eientei. In that order, if the order holds.",
+        "The second arrow has been turned round three times since breakfast.",
+        "Never trust a path that looks freshly swept."
       ]
     },
     "phantasm_gate": {
       "speaker": "Phantasm Dream Gate (幻想門)",
       "facts": [
-        "A shimmering twilight torii tucked in the northern mountain mist — rumored to be the entrance to Ninth Period: 'Practicum in Routes Not Taken.'",
-        "Step through the archway to enter the hidden **Phantasm Dream Lecture Hall** and inspect your **Six Phantasm Seals (答・票・異・鍵・課・路)**!",
-        "Faculty record: 'Doremy Sweet (denies teaching while awake) · −3 / +3 credits · Fourth floor, downstairs from the north stair.'"
+        "*Ninth Period: Practicum in Routes Not Taken.* There is no ninth period.",
+        "*Fourth floor, downstairs from the north stair.* The hall has two floors.",
+        "The mist inside is warm, and somebody in it is asleep."
       ]
     },
     "scarlet_clock_tower": {
       "speaker": "Scarlet Devil Clock Tower Pavilion",
       "facts": [
-        "Gothic lakeside annex of Scarlet Devil Mansion overlooking Misty Lake. Its golden clock face is kept to the millisecond by Head Maid Sakuya Izayoi.",
-        "Students occasionally report the chimes pausing for forty-five seconds right before a 9:00 AM exam — Sakuya denies everything.",
-        "Afternoon Darjeeling tea is served beneath the crimson banners whenever Remilia declares the sun 'sufficiently polite.'"
+        "Sakuya sets it herself. It has never been wrong, though it has sometimes stopped.",
+        "Students swear the chimes pause just before nine o'clock exams. Sakuya has no comment.",
+        "Tea is served below whenever Remilia finds the sun sufficiently polite."
       ]
     },
     "alice_dollhouse": {
       "speaker": "Alice Margatroid's Dollhouse Cottage",
       "facts": [
-        "Cozy half-timbered puppeteering studio nestled in the Forest of Magic. Tiny Shanghai and Hourai dolls wave cheerfully from the front porch!",
-        "Houses the Autonomous Grimoire Puppetry Seminar — please knock twice so the dolls put away their miniature lances before opening the door.",
-        "Marisa insists she only visits to 'compare broom aerodynamics,' though half of Alice's tea biscuits mysteriously vanish each visit."
+        "A small doll waves from the porch. A smaller one puts down its lance.",
+        "Please knock twice. The dolls need the time.",
+        "Half the tea biscuits vanish whenever Marisa comes to *compare brooms*."
       ]
     },
     "myouren_bell_pavilion": {
       "speaker": "Myouren Temple Bell Pavilion (梵鐘 · Case TU-IR-142)",
       "facts": [
-        "Ancient oxidized-bronze Bonshō bell overlooking Boundary Hall. Ringing it marks the close of eighth period across Gensokyo.",
-        "Central evidence in **Incident Case TU-IR-142**: Bunbunmaru printed 'Late Bell Rings' nine minutes *before* the striker moved, while Keine remembers eating one extra chime!",
-        "Listen closely — a faint golden resonance still ripples out across the courtyard every few seconds."
+        "The bell that ends eighth period. Lately it has been ending it early.",
+        "Bunbunmaru printed *Late Bell Rings* nine minutes before the striker moved. Keine remembers eating the extra chime.",
+        "If you stand still, it has not quite stopped."
       ]
     },
     "hisoutensoku_statue": {
       "speaker": "Hisoutensoku Giant Automaton Monument",
       "facts": [
-        "A '100% peaceful, totally inflatable-free meteorological observation monument' jointly engineered by Nitori Kawashiro and Kanako Yasaka.",
-        "Its amber visor pulses softly whenever Youkai Mountain wind-power hits peak load — and occasionally vents cucumber-scented steam.",
-        "Sanae maintains a three-binder enthusiast club dedicated to calculating its theoretical rocket-punch delta-v."
+        "Officially a weather balloon.",
+        "Kanako signed for it. Nitori built it. Neither will say what the visor is for.",
+        "Sanae keeps three binders on its rocket punch."
       ]
     },
     "saigyou_gazebo": {
       "speaker": "Saigyou Sakura Tea Gazebo",
       "facts": [
-        "Graceful blossom-covered arbor gifted by Hakugyokurou. Lady Yuyuko Saigyouji holds open-air tea and sakura-mochi salons here every afternoon.",
-        "Youmu Konpaku trims every branch with dual-blade precision so petals drift exclusively onto the tea tray, never into the teacups.",
-        "Warning: Leaving unattended bentos on the crimson bench results in immediate, polite disappearance."
+        "Yuyuko takes tea here in the afternoon, and dinner, and the bit in between.",
+        "Youmu trims the branches so the petals fall on the tray and never in the cup.",
+        "An unattended lunch box will not be here when you come back."
       ]
     },
     "dragon_statue": {
       "speaker": "Human Village Dragon God Statue (龍神像)",
       "facts": [
-        "Venerated stone monument overlooking the Human Village and Vermilion Bridge. Legend says its golden orb glows brighter whenever an incident begins.",
-        "Freshmen toss lucky charms at the base before the Hieda History Hall Entrance Exam.",
-        "Akyuu notes that the statue has watched over the village longer than any living professor — except possibly Yukari, who refuses to comment."
+        "Its eyes tell the day's weather. White for clear, blue for rain, grey for cloud. Red means go home.",
+        "The kappa who carved it added the forecast in secret. It is right about seven days in ten.",
+        "Akyuu has watched it for nine lifetimes. She still carries an umbrella."
       ]
     },
     "shrine_water_basin": {
       "speaker": "Shrine Chōzuya Purification Basin (手水舎)",
       "facts": [
-        "Cool mountain spring water fed through mossy bamboo spouts. Rinse both hands before approaching the main altar or rolling for spell-card luck!",
-        "Reimu insists students stop scooping water to cool down Marisa's overheated Mini-Hakkero."
+        "Left hand, right hand, then the mouth. The water is cold enough to count as a sermon.",
+        "Marisa has been asked to stop cooling her hakkero in it."
       ]
     },
     "onbashira_pillar": {
       "speaker": "Moriya Sacred Onbashira Pillar (御柱)",
       "facts": [
-        "One of four colossal cedar pillars bound in golden shimenawa framing Moriya Shrine on Youkai Mountain.",
-        "Kanako delivered all four down the mountain ridge at highway speed during Orientation Week. Repairs to the stone steps took three days."
+        "One of four great pillars bound in rope around Moriya Shrine.",
+        "Kanako brought all four down the ridge in a single night. The steps took three days to repair."
       ]
     },
     "festival_dango_stall": {
       "speaker": "Gensokyo Festival Dango & Takoyaki Yatai",
       "facts": [
-        "Steaming red-and-white festival cart serving tri-color hanami dango, sizzling takoyaki, and honeyed sweet potatoes between lectures!",
-        "Student discount: 50% off if you can dodge three gentle danmaku rings without spilling your skewers."
+        "Three colours on a stick: pink, white and green. Eat them in that order or Yuyuko will notice.",
+        "Anyone who can dodge three rings of bullets without spilling pays half."
       ]
     },
     "tea_parasol_set": {
       "speaker": "Red Wagasa Tea Parasol & Sakura Mochi Seat",
       "facts": [
-        "Traditional crimson paper umbrella shading a fresh pot of roasted hojicha and pink-white sakura mochi.",
-        "Ranked #1 outdoor study hangout by the Touhou University Student Council (tied with Cirno's Ice Floe, according to Cirno)."
+        "Roasted tea and a red umbrella. Nobody has ever seen who refills the pot."
       ]
     },
     "yukari_gap_rift": {
       "speaker": "Yukari's Floating Boundary Gap (スキマ)",
       "facts": [
-        "A softly bobbing crimson-ribboned tear in space-time. Yes, the golden eye really did just blink at you.",
-        "A tidy sign pinned to the lace reads: 'Express shortcut to next Thursday — Mind Your Step (Y.Y.).'"
+        "The eye blinks first.",
+        "A tidy sign is pinned to the ribbon. *Shortcut to next Thursday. Mind the step.*"
       ]
     },
     "cirno_ice_sculpture": {
       "speaker": "Cirno's Frozen Frog & '⑨' Ice Trophy",
       "facts": [
-        "A gleaming solid-ice masterpiece personally sculpted by the Strongest Ice Fairy in Gensokyo!",
-        "Don't worry — the frog inside is totally fine and hops straight back into Misty Lake every afternoon once Suwako glares at Cirno."
+        "There is a frog in it. The frog looks bored.",
+        "It hops back into the lake every afternoon, once Suwako has had a word."
       ]
     },
     "kappa_waterwheel": {
       "speaker": "Genbu Ravine Hydro Waterwheel",
       "facts": [
-        "Heavy timber paddlewheel churning Genbu Mountain Stream into clean hydro-electricity for Nitori's Kappa Joint Workshop.",
-        "Generates enough torque to power twelve CRT oscilloscopes and one suspiciously loud cucumber slicer."
+        "It turns the lathe, the lights, and one very loud cucumber slicer."
       ]
     },
     "marisa_broom_rack": {
       "speaker": "Campus Witch Broom Parking Rack",
       "facts": [
-        "Designated parking rail for flying brooms. Please tether your broom neatly before entering Voile Library or Boundary Hall!",
-        "Three brooms are currently parked here — one of them is still gently hovering two inches off the ground."
+        "Three brooms are parked here. One of them is still hovering.",
+        "Tether your broom. The last loose one enrolled."
       ]
     },
     "eientei_mortar": {
       "speaker": "Lunar Rabbit Mochi-Pounding Mortar (臼)",
       "facts": [
-        "Carved wooden usu mortar engraved with a tiny rabbit silhouette, overflowing with freshly pounded lunar mochi!",
-        "Tewi claims each batch boosts exam stamina; Reisen reminds everyone to check for surprise ginger fillings first."
+        "Pounded by rabbits, on a rhythm older than the university.",
+        "Reisen checks every batch for ginger. Tewi makes every batch."
       ]
     },
     "stone_jizo_statue": {
       "speaker": "Mossy Roadside Jizō Statue (お地蔵様)",
       "facts": [
-        "Gentle stone guardian wearing a hand-stitched crimson bib, watching over travelers along the Forest of Magic, Mountain, and Bamboo trails.",
-        "Narumi occasionally waves at passersby from nearby — leave a wildflower for safe passage through the Bamboo Forest of the Lost."
+        "The bib is new. Somebody changes it every season.",
+        "Leave a flower before you go into the bamboo."
       ]
     },
     "ema_wish_rack": {
       "speaker": "Shrine Ema Prayer Plaque Rack (絵馬掛け)",
       "facts": [
-        "Rows of wooden student wish plaques fluttering in the breeze: 'Pass Keine's History Final!' • 'Survive Marisa's Lab Demo!' • 'More Donations Please (R.H.)'.",
-        "One upside-down plaque written in ice-blue crayon reads: 'BE EVEN STRONGER THAN ⑨!!'"
+        "*Let me pass Keine's final.* *Let me survive Marisa's lab.* *More donations. (R.H.)*",
+        "One plaque hangs upside down, in blue crayon. *BE EVEN STRONGER.*"
       ]
     },
     "flower_sunflower_patch": {
       "speaker": "Yuuka's Golden Sunflower Patch",
       "facts": [
-        "Radiant tall sunflowers swaying gently in the Gensokyo breeze, personally tended under strict Garden-of-the-Sun etiquette.",
-        "Plucking a petal without Yuuka Kazami's written permission is classified by Campus Safety as a Category-5 Incident."
+        "They all turn to look at you, and then back at the sun.",
+        "Do not pick one. Do not think about picking one."
       ]
     },
     "kappa_catapult": {
       "speaker": "Nitori's Kappa Human-Launcher Catapult",
       "facts": [
-        "Press **E** to hop into the cushioned cedar launch spoon, aim 360° with Mouse or WASD, and press **Click / SPACE** to launch yourself soaring across Gensokyo!",
-        "Engineered by Prof. Nitori Kawashiro with triple-coiled cucumber-steel springs. Landing accuracy guaranteed to within three flowerbeds!"
+        "Press **E** to climb into the spoon. Aim, then **Click** or **Space**.",
+        "Nitori puts the accuracy at three flowerbeds. She does not say whose."
       ]
     },
     "kappa_cable_tower": {
       "speaker": "Kappa Aerial Steam Cable Car Station",
       "facts": [
-        "Press **E** to board a swaying brass-and-glass Kappa Steam Gondola! Four elevated skyway lines (13 stations · 4 interchange hubs) now span all six districts of Gensokyo University!",
-        "Powered 100% by Genbu Ravine hydro-turbines — look up to wave at fellow Touhou scholars gliding across the campus sky!"
+        "Press **E** to wait for a gondola. Four lines, and they all sway.",
+        "It runs on the mountain stream. When the stream sulks, so does the ropeway."
       ]
     },
     "boat_pier": {
       "speaker": "Misty Lake Lotus Skiff Boat Pier",
       "facts": [
-        "Press **E** to launch a cedar Misty Lake Lotus Rowboat! Row freely across Misty Lake and right under all four Vermilion Bridges up Genbu Stream!",
-        "Use **WASD** or click the water to steer, press **SPACE** for an Oar Dash splash boost, and press **E** near any shore or Cirno's Islet to dock!"
+        "Press **E** to take out a boat. **WASD** to row, **Space** to pull hard, **E** near a shore to land.",
+        "The boats come back on their own by morning, wet."
       ]
     },
     "touhou_bus_stop": {
       "speaker": "Gensokyo University Campus Loop Bus Stop",
       "facts": [
-        "Served continuously by **Hakurei Express (はくれい号)** and **Kappa Loop (かっぱ号)** along the widened 3-tile Grand Campus Stone Boulevard!",
-        "Press **E** to check live bus ETAs, pick your destination stop, or hop right aboard! While riding, press **SPACE** to ring the Next-Stop bell or **E/ESC** to hop off anywhere!"
+        "Two buses share the loop: the Hakurei (はくれい号) and the Kappa (かっぱ号). Press **E** to see which is nearer.",
+        "On board, **Space** rings the bell and **E** gets you off."
       ]
     },
     "hakurei_onsen": {
       "speaker": "Hakurei Rear Hot Spring (博麗神社裏温泉)",
       "facts": [
-        "A steaming geothermal rotemburo bath fed by the subterranean hot spring that erupted behind Hakurei Shrine during the Former Hell Geyser Incident.",
-        "Suika Ibuki routinely leaves a floating red lacquer sake saucer drifting on the turquoise water — somehow it never tips over.",
-        "Press **E** to soak in the warm spring water for a rejuvenating **Hot Spring Glow** campus speed boost!"
+        "It came up behind the shrine the winter the geysers did. Press **E** to get in.",
+        "A red sake dish floats on the water. It is never empty, and Suika is never here."
       ]
     },
     "geyser_vent": {
       "speaker": "Former Hell Subterranean Geyser Vent (旧地獄間欠泉)",
       "facts": [
-        "Deep basalt fissure venting harmless geothermal steam straight up from the Underground — inspected monthly by Nitori's Kappa Geothermal Lab.",
-        "On quiet evenings you can faintly hear Okuu calibrating the nuclear furnace two miles below (and Orin's cart wheels rumbling past).",
-        "Warning placard reads: 'Do NOT drop overdue library books down the shaft — Patchouli can still trace them.'"
+        "On quiet evenings you can hear Okuu humming, two miles down.",
+        "*Do NOT drop overdue books down the shaft. Patchouli can still trace them.*"
       ]
     },
     "sunflower_arbor": {
       "speaker": "Yuuka's Garden of the Sun Arbor (太陽の畑)",
       "facts": [
-        "A sunlit white-lattice pergola draped in towering golden sunflowers overlooking Genbu Stream and the Bamboo Forest.",
-        "Yuuka Kazami occasionally rests her crimson parasol here between afternoon strolls. Please admire the blossoms gently — never trample the beds!",
-        "Press **E** to sit beneath the sunflowers or help water the garden for a **Sunlit Garden Grace** boost!"
+        "Yuuka's parasol leans against the lattice. She is not far, then.",
+        "Press **E** to sit, or to water the beds. Not to do anything else."
       ]
     },
     "garden_fence": {
       "speaker": "Garden of the Sun Fence & Sign",
       "facts": [
-        "Hand-lettered wooden sign beside the white picket rail: 'Enjoy the sunlight. Step on a single petal and we shall discuss danmaku ethics. — Y.K.'",
-        "Even the campus fairies fly neatly above fence height here out of sheer survival instinct."
+        "*Enjoy the sunlight. Step on a petal and we shall discuss it. Y.K.*",
+        "Even the fairies fly above fence height here."
       ]
     },
     "festival_yagura": {
       "speaker": "Human Village Festival Yagura Stage (人里盆踊りやぐら)",
       "facts": [
-        "Two-tier cedar Bon-Odori drum tower draped in festive crimson-and-white kōhaku cloth at the southern anchor of the Central Sandō.",
-        "On festival evenings, Raiko Horikawa and the Prismriver Ensemble trade thunderous Taiko grooves while villagers dance beneath the glowing chochin lanterns.",
-        "Press **E** to beat the grand Taiko drum and send a celebratory rhythm across the Human Village!"
+        "Press **E** to beat the big drum. The village will pretend to mind.",
+        "On festival nights Raiko and the Prismrivers take turns, and nobody sleeps."
       ]
     },
     "kingyo_stall": {
       "speaker": "Summer Festival Kingyo-Sukui Stall (金魚すくい屋台)",
       "facts": [
-        "Blue-and-white striped festival yatai brimming with darting crimson ryukin and shimmering golden koi!",
-        "Press **E** to dip a delicate paper *poi* scoop and test your festival luck — steady hands win a Gensokyo goldfish!"
+        "Press **E** for a paper scoop. The goldfish have seen better hands than yours."
       ]
     },
     "suzunaan_bookstall": {
       "speaker": "Suzunaan Outdoor Bookstall Cart (鈴奈庵の露店)",
       "facts": [
-        "Kosuzu Motoori's sidewalk book cart displaying bargain-bin Gensokyo travelogues, calligraphy manuals, and lightly sealed youma scrolls.",
-        "A small chalk note reads: 'All books on the top shelf have been verified non-biting as of Tuesday morning.'"
+        "*Top shelf checked on Tuesday. Not biting as of Tuesday.*",
+        "The bargain bin is all travelogues, and one of them is still travelling."
       ]
     },
     "terakoya_desk": {
       "speaker": "Terakoya Open-Air Study Desk & Chalkboard",
       "facts": [
-        "Dean Keine's sunny outdoor calligraphy desk & chalkboard for fresh-air History and Spell-Card Ethics review.",
-        "Someone sketched a suspiciously triumphant '⑨' in the corner of today's timeline diagram — Keine left it up as a warning."
+        "Keine teaches out here when the weather allows, and when the roof does not.",
+        "Somebody has drawn a proud ⑨ in the corner of the timeline. Keine left it up as a warning."
       ]
     },
     "floating_torii": {
       "speaker": "Misty Lake Floating Vermilion Torii (霧の湖・水中鳥居)",
       "facts": [
-        "A serene lake-standing vermilion Torii rising straight out of Misty Lake, crowned with golden shimenawa rope and fluttering white shide.",
-        "Row a Misty Lake Lotus Skiff right beneath its archway for good fortune — Wakasagihime is rumored to sing softly near the stone pillars at dusk."
+        "It stands in the lake with nothing under it that anyone has found.",
+        "At dusk somebody sings near the posts. If you row closer, she stops."
       ]
     },
     "fishing_deck": {
       "speaker": "Misty Lake Angling Pier (霧の湖・釣り桟橋)",
       "facts": [
-        "Weathered cedar fishing deck overlooking the Floating Torii, stocked with bamboo poles, wicker creels, and a warm brass lantern.",
-        "Press **E** to cast a line into Misty Lake and see what whimsical Gensokyo catch bites your hook!"
+        "Press **E** to cast a line. The lake decides what you deserve."
       ]
     },
     "palanquin_anchor": {
       "speaker": "Palanquin Ship Golden Anchor Monument (聖輦船の錨)",
       "facts": [
-        "Monumental iron-and-gold anchor from Captain Minamitsu Murasa's flying Palanquin Ship, enshrined beside Myouren Bell Hill.",
-        "Its sapphire lotus crest still hums softly whenever high-altitude wind currents sweep down from Youkai Mountain."
+        "Murasa left it here the last time the ship came down. She says she can still feel it.",
+        "When the wind is high, it hums."
       ]
     },
     "autumn_bonfire": {
       "speaker": "Aki Sisters' Roasted Sweet-Potato Bonfire (焼き芋焚き火)",
       "facts": [
-        "Crackling crimson maple-leaf firepit personally tended by Shizuha and Minoriko Aki along the ridge trail to Moriya Shrine.",
-        "Press **E** to grab a steaming foil-wrapped *yaki-imo* roasted sweet potato for a cozy **Autumn Harvest Warmth** boost!"
+        "Press **E** for a sweet potato. Minoriko chose it, Shizuha provided the leaves."
       ]
     },
     "witch_cauldron": {
       "speaker": "Forest of Magic Bubbling Witch Cauldron (魔女の釜)",
       "facts": [
-        "A cast-iron arcane cauldron simmering over violet-blue embers near Alice's Dollhouse and Marisa's Seven-Day Lab.",
-        "Press **E** to give the glowing emerald brew a daring stir — side effects range from sparkling starlight to mild eyebrow levitation."
+        "Press **E** to stir it. Nobody remembers starting it."
       ]
     },
     "outside_vending": {
       "speaker": "Drifted Outside-World Vending Machine (外界の自販機)",
       "facts": [
-        "A nostalgic retro Japanese beverage machine that drifted clean through the Hakurei Barrier — still mysteriously humming with power beneath a Hakurei ofuda seal!",
-        "Rinnosuke insists it is 'an ancient ceremonial cold-alchemy shrine.' Press **E** to dispense a chilled Gensokyo campus beverage!"
+        "It hums, though nothing is plugged in. There is an ofuda over the coin slot.",
+        "Rinnosuke identified it at once: a vending machine, for selling drinks. He has been waiting three weeks for it to name a price."
       ]
     }
   },

@@ -55,9 +55,9 @@
       "speaker": "Scarlet Devil Mansion, Library Wing (Voile)",
       "portrait": "portraits/library-mobile.webp",
       "facts": [
-        "Home to 36,000+ arcane volumes curated by Prof. Patchouli Knowledge, overlooking the northern mist of Misty Lake.",
-        "Step through the crimson doors to explore the expanded **Voile Grand Reading Hall** with 7-element glowing bookcases, stained-glass lake views, and the Grimoire Archive!",
-        "Overdue policy: '120 years is insufficient to establish permanence.' (Currently under appeal by the Provost.)"
+        "Thirty-six thousand books, and one librarian who has read them and would rather not talk about it.",
+        "A card by the door. *Overdue fines are counted in years.* Marisa's is on a separate shelf.",
+        "The curtains are drawn. Daylight is bad for the books, and for most of the household."
       ]
     }
   },
@@ -101,9 +101,9 @@
       "speaker": "Seven-Day Elemental Laboratory",
       "portrait": "portraits/seven-day-laboratory-mobile.webp",
       "facts": [
-        "School of Magic Theory & Practice in the Forest of Magic — where Prof. Marisa Kirisame teaches 'Reproducible Failure' and Alice tests autonomous dolls.",
-        "Enter to try the Mini-Hakkero Spell Calibration bench and the live 60fps **Spell-Card Danmaku Practicum**!",
-        "Roof tile replacement budget: classified (Marisa insists the skylight was already open)."
+        "Marisa teaches *Reproducible Failure* here. So far the results agree.",
+        "Alice has the bench by the window. It is the only one without scorch marks.",
+        "The skylight was already open, says the person who came through it."
       ]
     }
   },
@@ -146,9 +146,9 @@
     "interact": {
       "speaker": "Scarlet Academic Gatehouse",
       "facts": [
-        "Western lakeside gate guarded by Hong Meiling. Visitor passes are checked with 100% vigilance between power naps.",
-        "Just north lies the Forest of Magic; just south crosses Scarlet Lake Bridge to Hakurei Gate.",
-        "Marisa flies over this gate an average of 4.7 times per week."
+        "The west gate. Meiling checks every visitor, between naps.",
+        "North is the Forest of Magic. South, over the bridge, is the shrine.",
+        "Marisa has never once used the gate."
       ]
     }
   },
@@ -232,12 +232,12 @@
     ],
     "label": "Boundary Hall",
     "interact": {
-      "speaker": "Boundary Hall — Touhou University Main Complex",
+      "speaker": "Boundary Hall",
       "portrait": "portraits/boundary-hall-mobile.webp",
       "facts": [
-        "Flagship 3-zone complex of Gensokyo National Touhou University! Walk through the doors to explore **Boundary Atrium**, **Sage's Gap Mezzanine**, and the **Spire Rooftop Overlook**!",
-        "Inside: Playable 60fps **Spell-Card Danmaku Practicum**, **Gensokyo Incident Investigation Board (`TU-IR-142`)**, Hieda Chronicle, and live faculty NPCs!",
-        "Crowned with a golden Yin-Yang spire tuned by Yukari Yakumo to keep the campus simultaneously inside and outside common sense."
+        "The hall stands exactly on the border, and has two addresses.",
+        "Atrium below, the gap mezzanine above, the spire above that. The stairs agree with this most days.",
+        "The golden spire was tuned by Yukari, so that the campus is inside and outside common sense at once."
       ]
     }
   },
@@ -280,9 +280,9 @@
     "interact": {
       "speaker": "Phantasm Dream Gate (幻想門 · Ninth Period)",
       "facts": [
-        "A shimmering twilight torii hidden in the misty northern cove between Misty Lake and Boundary Hall.",
-        "Step through the archway to enter the hidden **Ninth Period Dream Lecture Hall** ('Practicum in Routes Not Taken', Doremy Sweet, −3/+3 credits)!",
-        "Complete campus activities (Exam, Danmaku, Kourindou Appraisal, Eientei Triage, Incident TU-IR-142, Chronicle) to awaken all **Six Phantasm Seals (答・票・異・鍵・課・路)**!"
+        "A twilight arch at the edge of the mist. It was not on last year's map.",
+        "Six seals sleep inside: 答, 票, 異, 鍵, 課 and 路. Each part of campus life wakes one.",
+        "*Lecturer: Doremy Sweet (denies teaching while awake).*"
       ]
     }
   },
@@ -326,9 +326,9 @@
       "speaker": "Kappa Joint Workshop (Genbu Ravine)",
       "portrait": "portraits/kappa-lab-mobile.webp",
       "facts": [
-        "Prof. Nitori Kawashiro's waterwheel-powered robotics & danmaku-engineering lab beside the rushing Genbu Mountain Stream.",
-        "Step inside for the **Touhou Reconstruction & Local TH08 BGM Terminal** (`th08-web`, BYO legal `thbgm.dat` player, and Danmaku Practicum)!",
-        "Powered 100% by Genbu Ravine hydro-turbines and suspiciously enthusiastic cucumbers."
+        "Nitori's workshop, built over the stream so the wheel never has to stop.",
+        "The sign says *No Humans*. Underneath, smaller: *students are fine.*",
+        "It smells of hot brass and cucumber."
       ]
     }
   },
@@ -369,11 +369,11 @@
     ],
     "label": "Bunbunmaru Tengu Press",
     "interact": {
-      "speaker": "Bunbunmaru Tengu Press & Media School",
+      "speaker": "Bunbunmaru Tengu Press",
       "facts": [
-        "Headquarters of Prof. Aya Shameimaru's School of Tengu Journalism & Media on the eastern mountain wind-ridge.",
-        "Step inside to investigate **Incident Case TU-IR-142** (Bunbunmaru printed 'Late Bell Rings' nine minutes *before* the bell rang!) or post an anonymous scoop!",
-        "Motto: 'Fast as the wind, twice as dramatic, retractions available upon written appeal.'"
+        "Tomorrow's edition is usually out by this evening.",
+        "The motto over the door is *Fast as the wind*. The corrections are on page nine.",
+        "There is a box for anonymous tips. Aya watches it from the roof."
       ]
     }
   },
@@ -430,11 +430,11 @@
     ],
     "label": "Moriya Faith & Policy Hall",
     "interact": {
-      "speaker": "Moriya Shrine — Faith, Pluralism & Public Life",
+      "speaker": "Moriya Shrine",
       "facts": [
-        "Perched high on the Youkai Mountain autumn maple terrace, led by Sanae Kochiya, Kanako Yasaka, and Suwako Moriya.",
-        "Houses the Comparative Miracles Seminar and the Hisoutensoku Civic Robotics Display.",
-        "Their ridge wind-shrine generates 40% of East Campus's lantern power (and 100% of Hakurei Shrine's side-eye)."
+        "Two gods and a shrine maiden live here, and took the lake with them when they moved.",
+        "Sanae gives the tour. It ends at the donation box.",
+        "From this terrace you can see the Hakurei Shrine. They have checked."
       ]
     }
   },
@@ -518,12 +518,12 @@
     ],
     "label": "Hakurei Shrine",
     "interact": {
-      "speaker": "Hakurei Shrine & Main Gate — Campus Founding Sanctuary",
+      "speaker": "Hakurei Shrine",
       "portrait": "portraits/campus-hero-mobile.webp",
       "facts": [
-        "Canonical southwest origin of Gensokyo National Touhou University — 'From Hakurei Gate, never mistake a shortcut for the same road.'",
-        "Step inside to visit the expanded **Hakurei Shrine Sanctuary**, practice Spell-Card Rules, or leave an offering in the ledger!",
-        "Tea on the veranda is free; low-altitude broom flight within 12 paces of the Torii is strictly prohibited."
+        "*From Hakurei Gate, never mistake a shortcut for the same road.*",
+        "Tea on the veranda is free. The box is over there, if you were wondering.",
+        "The roof has been repaired in four different kinds of wood."
       ]
     }
   },
@@ -645,12 +645,12 @@
     ],
     "label": "Hieda History Hall",
     "interact": {
-      "speaker": "Hieda History Hall & Terakoya",
+      "speaker": "Hieda History Hall",
       "portrait": "portraits/hieda-history-hall-mobile.webp",
       "facts": [
-        "School of History, Memory & Village Studies — home of Dean Keine Kamishirasawa and Archivist Hieda no Akyuu.",
-        "Step inside to take the **Touhou University Entrance Exam**, investigate **Incident Case TU-IR-142**, and browse the Hieda Chronicle!",
-        "Every room is audited weekly to verify no lectures were accidentally erased during the last full moon."
+        "Akyuu writes history down here. Keine, on certain nights, takes some of it away.",
+        "The entrance exam is held at the middle lectern. Bring your own forehead.",
+        "Nine generations of the same handwriting line the back wall."
       ]
     }
   },
@@ -707,11 +707,11 @@
     ],
     "label": "Mystia's Night Sparrow",
     "interact": {
-      "speaker": "Mystia's Night Sparrow Campus Izakaya",
+      "speaker": "Mystia's Night Sparrow",
       "facts": [
-        "Lantern-lit village dining pavilion run by Mystia Lorelei. Famous for charcoal-grilled lamprey skewers and late-night study ramen.",
-        "Step inside for a warm skewer speed boost, Prismriver-style Jukebox tunes, and the dining guestbook!",
-        "Yuyuko Saigyouji holds the all-time dining-hall record (undisputed since Orientation Week)."
+        "Grilled lamprey, never chicken. Do not ask for chicken.",
+        "If the lanterns are getting hard to see, that is the singing. The eel helps.",
+        "Yuyuko holds the record. Nobody will say for what."
       ]
     }
   },
@@ -768,11 +768,11 @@
     ],
     "label": "Kourindou Antiques",
     "interact": {
-      "speaker": "Kourindou — Outside-Object Appraisal Desk",
+      "speaker": "Kourindou",
       "facts": [
-        "Curated by Rinnosuke Morichika. Step inside to run **Outside-Object Appraisals** — inspect drifting Outside World artifacts, test tsukumogami agency, and receive Rinnosuke's canonical ruling!",
-        "Currently displaying a cracked 'Pocket Glass Slab' and a 'Solar Calculating Talisman' (both marked 'not for sale yet').",
-        "No item has ever successfully been purchased on the first visit."
+        "Rinnosuke can tell you what anything is called and what it is for. How it works is your problem.",
+        "The best things in the window are marked *not for sale yet*.",
+        "The bell over the door rings a moment before you open it."
       ]
     }
   },
@@ -831,9 +831,9 @@
     "interact": {
       "speaker": "Suzunaan Campus Bookshop",
       "facts": [
-        "Run by Kosuzu Motoori — stocks official Touhou University textbooks, rare demon-script monographs, and `N0zoM1z0/th01..th20` source-reconstruction study guides.",
-        "Please report any textbook that begins whispering in your backpack to Boundary Hall.",
-        "Rumor says returning a forbidden overdue book opens one of the Six Phantasm Seals."
+        "Books to borrow, books to buy, and a shelf at the back that is neither.",
+        "If a book starts whispering in your bag, bring it back. Do not answer it.",
+        "Kosuzu can read any of them. That is the trouble."
       ],
       "action": {
         "label": "Browse Touhou University Website",
@@ -897,9 +897,9 @@
       "speaker": "Eientei University Hospital & Lunar Pharmacy",
       "portrait": "portraits/eientei-clinic-mobile.webp",
       "facts": [
-        "School of Lunar Medicine & Life Science nestled deep in the Bamboo Forest of the Lost, directed by Prof. Eirin Yagokoro and Chief Resident Reisen U. Inaba.",
-        "Step inside the expanded **Eientei Tatami Clinic & Moonlit Bamboo Pavilion** for the interactive **Eientei Triage Desk**, Hourai Herbal Tea speed boost, and Lunar Pharmacy!",
-        "Open 24 hours; full-moon traffic diverts through the pharmacy corridor."
+        "The clinic at the end of the bamboo. Everyone who finds it was lost.",
+        "Eirin can cure almost anything. The leaflet about the *almost* is quite long.",
+        "No clocks face the corridor. The princess finds them pushy."
       ]
     }
   },

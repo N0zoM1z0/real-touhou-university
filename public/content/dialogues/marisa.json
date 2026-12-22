@@ -2,16 +2,16 @@
   "speakerName": "Prof. Marisa Kirisame — Applied Magic & Prototyping",
   "portrait": "portraits/marisa-mobile.webp",
   "greetings": [
-    "Yo! Welcome to the flashiest campus in Gensokyo, ze! Wanna see how fast a Magic Broom clears Misty Lake?",
-    "Heya! Grab a broom from the rack or drop by the **Seven-Day Lab**—we're testing a totally reproducible Master Spark prototype!"
+    "Yo! You're new. Good, the old ones know when to duck, ze.",
+    "Mind the scorch mark. No, the other one. Welcome to **Applied Magic**!"
   ],
   "options": [
     {
       "prompt": "How do I ride a Magic Broom on campus?",
-      "answer": "Look for the **Magic Broom** button in the top HUD (or press `R` to dismount)! You'll zip across campus with a trail of gold stars—just don't fly low through Hakurei Gate, da ze!"
+      "answer": "Open your **Handbook** and look under *Travels by*. Pick the broom and hold on. Keep it high until you're past the shrine gate, or Reimu'll have words, ze."
     },
     {
-      "prompt": "Patchouli says two grimoires are missing from Revision 7...",
+      "prompt": "Patchouli says two of her grimoires are missing...",
       "answer": "Whoa, hey! I didn't *borrow* 'em—the books followed me out the door! I'm returning them right after I finish my thesis... eventually."
     },
     {

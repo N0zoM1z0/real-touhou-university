@@ -22,6 +22,8 @@ export interface DialogueJson {
 export class DialogueController {
   isOpen = false;
   activeNpcId = 0;
+  /** An opening line that replaces the usual greeting (somebody meeting their own face). */
+  greetingFor: ((charId: string) => string | null) | null = null;
   /** Extra questions for a character, e.g. about this week's incident. */
   readonly extraOptions: Array<(charId: string) => DialogueOption | null> = [];
 
@@ -114,8 +116,8 @@ export class DialogueController {
     }
     const speaker = data?.speakerName || fallbackName;
     const greetings = data?.greetings?.length ? data.greetings : ["Lovely breeze over Misty Lake today!"];
-    const greet = greetings[Math.floor(Math.random() * greetings.length)];
     const charId = dialogueFile?.replace(/\.json$/, "") ?? "";
+    const greet = this.greetingFor?.(charId) ?? greetings[Math.floor(Math.random() * greetings.length)]!;
     const extra = charId ? this.extraOptions.flatMap((f) => f(charId) ?? []) : [];
     this.open(speaker, greet, [...extra, ...(data?.options ?? [])], npcId, data?.portrait);
     if (!data?.portrait && charId) void this.setPixelPortrait(charId);

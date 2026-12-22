@@ -1,3 +1,4 @@
+import { accessoryOf, accessoryOffset, accessorySprite, dozing, PARASOL_HEADROOM, perchOf } from "./habits";
 import { isUnnoticed } from "./unnoticed";
 import { decodeNpcBusSeat } from "../shared/bus_schedule";
 import { decodeNpcCable } from "../shared/cable_schedule";
@@ -37,6 +38,10 @@ interface CharSlot {
   talking: boolean;
   thought: boolean;
   vehicle: VehicleKind;
+  /** Baseline to sort by when it is not the feet (0 = the feet). */
+  sortY: number;
+  /** Extra room above the head for a parasol, so the name does not sit on it. */
+  headroom: number;
   sitting: boolean;
   scale: number;
   /** Vertical pixel hop offset (e.g. Tewi pitfall bounce) so ground shadow & Y-sort stay planted! */
@@ -738,6 +743,8 @@ export class TownRenderer {
       c.thought = r.thought;
       c.vehicle = r.vehicle;
       c.sitting = r.sitting;
+      c.sortY = 0;
+      c.headroom = 0;
       c.bouncePx = 0;
       c.entityId = r.id;
       c.alpha = 1;
@@ -751,6 +758,18 @@ export class TownRenderer {
       } else {
         const inv = 1 - Math.max(0, age);
         c.scale = 1 - inv * inv * inv;
+      }
+      if (!interior) {
+        const perch = perchOf(c.sprite, r.isNpc, r.moving);
+        if (perch) {
+          // Up on the roof: drawn just in front of the building, and heard from there
+          c.px = (perch.bx + 0.5 - originX) * ts + perch.dx;
+          const foot = (maxY - perch.by + 0.5) * ts + 16;
+          c.py = foot - perch.up;
+          c.sortY = foot + 1;
+          c.sitting = true;
+        }
+        if (!c.chat) c.chat = dozing(c.sprite, r.isNpc, r.moving || r.talking, now);
       }
       if (c.scale < 0.99) poppingIn++;
     }
@@ -780,6 +799,8 @@ export class TownRenderer {
       this.dialogueOpen = dialogueOpen;
       lc.thought = myTyping;
       lc.vehicle = myVehicle;
+      lc.sortY = 0;
+      lc.headroom = 0;
       lc.sitting = mySitting;
       lc.scale = 1;
       lc.entityId = 0;
@@ -792,7 +813,9 @@ export class TownRenderer {
     for (let i = 0; i < this.activeChars.length; i++) {
       const c = this.activeChars[i];
       // Seated characters render cleanly IN FRONT of bench backrests / café chairs (layer 20, bottomY = py + 14)
-      if (c.sitting) {
+      if (c.sortY > 0) {
+        this.pushDraw(c.sortY, 25, c, null, null, -1, c.entityId);
+      } else if (c.sitting) {
         this.pushDraw(c.py + 18, 25, c, null, null, -1, c.entityId);
       } else {
         this.pushDraw(c.py + 11, 15, c, null, null, -1, c.entityId);
@@ -922,6 +945,7 @@ export class TownRenderer {
         ctx.setTransform(worldScale, 0, 0, worldScale, worldTx, worldTy);
       }
     }
+    const sun = !interior && weather !== null && weather !== undefined && weather.sunlit(now);
     for (let i = 0; i < this.activeChars.length; i++) {
       const c = this.activeChars[i];
       if (!c.sitting && c.alpha > 0.4) sprites.drawShadow(ctx, c.px, c.py, c.dir, c.vehicle);
@@ -954,6 +978,12 @@ export class TownRenderer {
           ctx.setTransform(worldScale, 0, 0, worldScale, worldTx, worldTy);
         } else {
           sprites.drawCharacter(ctx, c.sprite, c.px, drawPy, c.dir, c.moving, c.parity, c.phase, c.vehicle, c.sitting, false);
+        }
+        const acc = interior ? null : accessoryOf(c.sprite, c.isNpc, c.moving, c.talking, c.vehicle !== 0 || c.sitting, sun);
+        if (acc) {
+          if (acc === "parasol") c.headroom = PARASOL_HEADROOM;
+          const at = accessoryOffset(acc, c.dir, now);
+          ctx.drawImage(accessorySprite(acc), Math.round(c.px + at.x), Math.round(drawPy + at.y));
         }
         ctx.globalAlpha = 1;
       } else {
@@ -1057,7 +1087,7 @@ export class TownRenderer {
     if (!slot) {
       slot = {
         px: 0, py: 0, sprite: "", dir: Dir.Down, moving: false, parity: 0, phase: 0,
-        name: "", chat: "", isLocal: false, isNpc: false, talking: false, thought: false, vehicle: 0, sitting: false, scale: 1,
+        name: "", chat: "", isLocal: false, isNpc: false, talking: false, thought: false, vehicle: 0, sitting: false, sortY: 0, headroom: 0, scale: 1,
         bouncePx: 0, entityId: 0, distSq: 0, alpha: 1,
       };
       this.charPool.push(slot);
@@ -1523,7 +1553,7 @@ export class TownRenderer {
     const color = c.isLocal ? "#fde68a" : c.isNpc ? "#fffaf0" : "#c9ecff";
     const ns = this.getNameLabel(c.name, color);
     if (!ns || !this.labelAtlas) return;
-    const yName = Math.round((c.py - c.bouncePx - (c.sitting ? 29 : 22)) * 2) * 0.5;
+    const yName = Math.round((c.py - c.bouncePx - (c.sitting ? 29 : 22) - c.headroom) * 2) * 0.5;
     this.ctx.drawImage(this.labelAtlas.canvas, ns.sx, ns.sy, ns.sw, ns.sh, Math.round((c.px - ns.w / 2) * 2) * 0.5, yName - 7, ns.w, ns.h);
   }
 
@@ -1544,7 +1574,7 @@ export class TownRenderer {
       bs = this.getBubbleSprite("•••", "icon");
     }
     if (!bs) return;
-    const yName = Math.round((c.py - c.bouncePx - (c.sitting ? 29 : 22)) * 2) * 0.5;
+    const yName = Math.round((c.py - c.bouncePx - (c.sitting ? 29 : 22) - c.headroom) * 2) * 0.5;
     this.ctx.drawImage(bs.canvas, Math.round((c.px - bs.w / 2) * 2) * 0.5, yName - 8 - bs.h, bs.w, bs.h);
   }
 }

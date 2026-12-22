@@ -210,8 +210,8 @@ def build_interiors() -> list[dict]:
             # Giant 8-tile Hakurei Great Barrier Mural centerpiece on North Wall!
             {"id": "bh_mural", "sprite": "mural_hakurei_barrier", "x": 8, "y": 11, "w": 8, "h": 1, "blocks": False,
              "interact": {"speaker": "Great Hakurei Barrier Mural", "facts": [
-                 "A monumental fresco depicting Gensokyo's Great Hakurei Barrier: crimson sun, crescent moon, Mount Youkai, and the vermilion Torii.",
-                 "Commissioned jointly by Yukari Yakumo and Reimu Hakurei — though Reimu refused to pose for longer than five minutes."
+                 "The Great Hakurei Barrier, painted from both sides at once. Sun on the left, moon on the right, a torii in between.",
+                 "Yukari and Reimu commissioned it together. Reimu would not pose for longer than five minutes, and it shows.",
              ]}},
             {"id": "bh_shim_w", "sprite": "wall_shimenawa", "x": 2, "y": 11, "w": 4, "h": 1, "blocks": False},
             {"id": "bh_shim_e", "sprite": "wall_shimenawa", "x": 18, "y": 11, "w": 4, "h": 1, "blocks": False},
@@ -230,7 +230,7 @@ def build_interiors() -> list[dict]:
             # Scroll & Grimoire bookshelves along west & east walls
             {"id": "bh_shelf_w", "sprite": "bookshelf_scrolls", "x": 1, "y": 10, "w": 2, "h": 1, "blocks": True,
              "interact": {"speaker": "Boundary Hall Reference Scrolls", "facts": [
-                 "Contains the complete Touhou University Course Catalog and 14 revisions of the Spell-Card Rules."
+                 "The course catalogue, and fourteen revisions of the spell card rules. Revision nine is in crayon.",
              ]}},
             {"id": "bh_shelf_e", "sprite": "bookshelf_scrolls", "x": 21, "y": 10, "w": 2, "h": 1, "blocks": True},
             # Interactive station furniture
@@ -241,12 +241,12 @@ def build_interiors() -> list[dict]:
             {"id": "bh_bench_w", "sprite": "shrine_bench", "x": 2, "y": 6, "w": 2, "h": 1, "blocks": True,
              "seats": [{"x": 2.15, "y": 6, "dir": 0}, {"x": 3.15, "y": 6, "dir": 0}],
              "interact": {"speaker": "Atrium Cedar Bench", "facts": [
-                 "Plush vermilion cushions overlooking the Great Hakurei Yin-Yang Seal. Seats two scholars!"
+                 "Vermilion cushions, facing the seal. Somebody has left a tail hair on one.",
              ]}},
             {"id": "bh_bench_e", "sprite": "shrine_bench", "x": 20, "y": 6, "w": 2, "h": 1, "blocks": True,
              "seats": [{"x": 20.15, "y": 6, "dir": 0}, {"x": 21.15, "y": 6, "dir": 0}],
              "interact": {"speaker": "Atrium Cedar Bench", "facts": [
-                 "Ideal vantage point for watching Ran Yakumo audit the campus spatial hash."
+                 "A good place to watch Ran count the bridges again.",
              ]}},
             # Potted Sakura Bonsai Trees
             {"id": "bh_bonsai_w", "sprite": "sakura_bonsai", "x": 1, "y": 2, "w": 1, "h": 1, "blocks": True},
@@ -310,7 +310,7 @@ def build_interiors() -> list[dict]:
                 "accent": "#eab308",
                 "facts": [
                     "Charter of Gensokyo National Touhou University: Seven Schools united under the Great Hakurei Barrier.",
-                    "Climb the North-East stairs to visit Yukari's **Sage's Gap Mezzanine** and the **Boundary Spire Overlook** (panoramic Mount Youkai & Imperishable Moon vista)!"
+                    "The north-east stairs go up to the **Sage's Gap Mezzanine**, and a hatch goes on to the **spire**.",
                 ],
             },
         ],
@@ -325,9 +325,8 @@ def build_interiors() -> list[dict]:
                 "dir": 0,
                 "patrol": [{"x": 9, "y": 7}, {"x": 14, "y": 7}, {"x": 14, "y": 4}, {"x": 9, "y": 4}],
                 "lines": [
-                    "All 4 Misty Lake bridges and Gap Stations operating within 0.2 ms tolerance.",
-                    "Try the Spell-Card Danmaku Practicum on the northwest arcade cabinet!",
-                    "Take the northeast stairs up to Lady Yukari's Gap Mezzanine and the Spire Overlook."
+                    "All four bridges are within tolerance. I would like the fifth one explained.",
+                    "Lady Yukari's mezzanine is up the northeast stairs. She may be awake.",
                 ],
             },
             {
@@ -339,8 +338,8 @@ def build_interiors() -> list[dict]:
                 "y": 5,
                 "dir": 1,
                 "lines": [
-                    "Nyaa! Welcome to Boundary Hall! Look at the giant Hakurei Barrier mural!",
-                    "Hold Shift inside the Danmaku Practicum to see your tiny red hitbox!"
+                    "Nyaa! The barrier on the mural moves if you don't look!",
+                    "Hold Shift and you get really small! Your heart does, anyway.",
                 ],
             },
         ],
@@ -452,8 +451,8 @@ def build_interiors() -> list[dict]:
                 "y": 5,
                 "dir": 0,
                 "lines": [
-                    "You found the Mezzanine. Climb the northeast hatch for the Imperishable Moon & Mount Youkai panorama.",
-                    "The boundary between a playable pixel campus and a real university is wonderfully thin."
+                    "You found the mezzanine. I wonder which of us put it here.",
+                    "The line between a game and a university is wonderfully thin.",
                 ],
             }
         ],
@@ -493,8 +492,8 @@ def build_interiors() -> list[dict]:
             # Giant 4x3 Central Pagoda Yin-Yang Spire Dome!
             {"id": "br_spire_dome", "sprite": "spire_dome", "x": 9, "y": 4, "w": 4, "h": 3, "blocks": True,
              "interact": {"speaker": "Boundary Hall Yin-Yang Pagoda Spire", "facts": [
-                 "The crowned octagonal dome atop Boundary Hall — visible from every bridge on Misty Lake!",
-                 "A tiny weatherproof note taped to the brass finial reads: 'Marisa was here — even better view than my broom, ze!'"
+                 "You can see this dome from every bridge on the lake. It can see you, too.",
+                 "A tiny weatherproof note taped to the brass finial reads: 'Marisa was here — even better view than my broom, ze!'",
              ]}},
             # Brass Telescope aimed at Mount Youkai & the Imperishable Full Moon!
             {"id": "br_telescope", "sprite": "telescope", "x": 15, "y": 7, "w": 1, "h": 1, "blocks": True},
@@ -504,7 +503,7 @@ def build_interiors() -> list[dict]:
             {"id": "br_bench", "sprite": "shrine_bench", "x": 15, "y": 3, "w": 2, "h": 1, "blocks": True,
              "seats": [{"x": 15.15, "y": 3, "dir": 3}, {"x": 16.15, "y": 3, "dir": 3}],
              "interact": {"speaker": "Spire Stargazing Bench", "facts": [
-                 "Sit back and gaze across Misty Lake toward Scarlet Devil Mansion and Mount Youkai."
+                 "The lake, the mansion, and the mountain behind it. Bring something warm.",
              ]}},
             # Corner Rooftop Lanterns
             {"id": "br_lan_nw", "sprite": "lantern_stand", "x": 2, "y": 7, "w": 1, "h": 1, "blocks": True},
@@ -556,8 +555,8 @@ def build_interiors() -> list[dict]:
                 "y": 5,
                 "dir": 1,
                 "lines": [
-                    "Hehe~ You climbed all the way up to the spire! Look at the moon over Mount Youkai!",
-                    "The evening breeze up here carries sakura petals straight from Hakurei Shrine!"
+                    "You climbed all the way up! I was behind you!",
+                    "The wind up here comes from the shrine. It told me.",
                 ],
             }
         ],
@@ -594,7 +593,7 @@ def build_interiors() -> list[dict]:
         custom_props=[
             {"id": "vl_shelf_nw", "sprite": "voile_bookshelf", "x": 3, "y": 10, "w": 2, "h": 1, "blocks": True,
              "interact": {"speaker": "Fire & Water Grimoire Stack", "facts": [
-                 "Curated by Prof. Patchouli Knowledge. Top shelf: 'Seven-Day Elemental Resonance Vol. IV (Do Not Open Near Open Flames).'"
+                 "Fire on the top shelf, water on the one below. Patchouli says this is not a coincidence.",
              ]}},
             {"id": "vl_shelf_ne", "sprite": "voile_bookshelf", "x": 15, "y": 10, "w": 2, "h": 1, "blocks": True,
              "interact": {"speaker": "Sun, Moon & Boundary Stack", "facts": [
@@ -607,7 +606,7 @@ def build_interiors() -> list[dict]:
             {"id": "vl_bench_w", "sprite": "voile_bench", "x": 3, "y": 6, "w": 2, "h": 1, "blocks": True,
              "seats": [{"x": 3.15, "y": 6, "dir": 0}, {"x": 4.15, "y": 6, "dir": 0}],
              "interact": {"speaker": "Voile Velvet Reading Bench", "facts": [
-                 "Soft crimson velvet seating warmed by subtle fire-element floor runes."
+                 "Red velvet, warmed from below by a small and obedient fire rune.",
              ]}},
             {"id": "vl_bench_e", "sprite": "voile_bench", "x": 15, "y": 6, "w": 2, "h": 1, "blocks": True,
              "seats": [{"x": 15.15, "y": 6, "dir": 0}, {"x": 16.15, "y": 6, "dir": 0}]},
@@ -669,8 +668,8 @@ def build_interiors() -> list[dict]:
                 "y": 9,
                 "dir": 0,
                 "lines": [
-                    "Welcome to the Voile Grand Reading Hall. Please keep elemental sparks away from the parchment.",
-                    "If you spot Marisa carrying three glowing books, kindly tell her they are due this century."
+                    "Quietly, please. And no sparks.",
+                    "If Marisa passes you with three books, they are due this century.",
                 ],
             },
             {
@@ -683,8 +682,8 @@ def build_interiors() -> list[dict]:
                 "dir": 2,
                 "patrol": [{"x": 7, "y": 5}, {"x": 12, "y": 5}, {"x": 12, "y": 3}, {"x": 7, "y": 3}],
                 "lines": [
-                    "Fresh Darjeeling tea is served at the reading tables on the hour.",
-                    "I paused time for three seconds just now to straighten Shelf 4."
+                    "Tea is on the reading table. It was not there a second ago, no.",
+                    "I straightened shelf four while you blinked.",
                 ],
             },
         ],
@@ -727,7 +726,7 @@ def build_interiors() -> list[dict]:
              ]}},
             {"id": "sd_cauldron_w", "sprite": "witch_cauldron", "x": 7, "y": 8, "w": 1, "h": 1, "blocks": True,
              "interact": {"speaker": "Forest-of-Magic Glowing Brew", "facts": [
-                 "Simmering with luminescent blue mushrooms collected near Alice's house. Smells faintly like ozone and starlight."
+                 "Blue mushrooms from behind Alice's house. Alice does not know about the mushrooms.",
              ]}},
             {"id": "sd_cauldron_e", "sprite": "witch_cauldron", "x": 10, "y": 8, "w": 1, "h": 1, "blocks": True},
             {"id": "sd_hakkero_e", "sprite": "witch_hakkero_bench", "x": 13, "y": 8, "w": 2, "h": 1, "blocks": True},
@@ -737,7 +736,7 @@ def build_interiors() -> list[dict]:
              ]}},
             {"id": "sd_broom", "sprite": "witch_broom_rack", "x": 14, "y": 6, "w": 1, "h": 1, "blocks": True,
              "interact": {"speaker": "Marisa's Starlight Broom", "facts": [
-                 "Freshly waxed bamboo bristles sprouting tiny glowing Forest-of-Magic spores along the tail."
+                 "The bristles have been waxed. Something is growing on the tail, and she waters it.",
              ]}},
             {"id": "sd_bench_w", "sprite": "witch_bench", "x": 3, "y": 3, "w": 2, "h": 1, "blocks": True,
              "seats": [{"x": 3.15, "y": 3, "dir": 0}, {"x": 4.15, "y": 3, "dir": 0}]},
@@ -783,8 +782,8 @@ def build_interiors() -> list[dict]:
                 "y": 5,
                 "dir": 2,
                 "lines": [
-                    "Step right up and test your dodging on my Master Spark simulator, ze!",
-                    "Safety goggles are optional—starlight isn't!"
+                    "Stand there. No, a bit further back, ze.",
+                    "Goggles are for people who miss.",
                 ],
             },
             {
@@ -797,13 +796,13 @@ def build_interiors() -> list[dict]:
                 "dir": 1,
                 "patrol": [{"x": 11, "y": 5}, {"x": 12, "y": 6}, {"x": 12, "y": 4}],
                 "lines": [
-                    "Marisa, if your cauldron melts one more Shanghai doll ribbon I am moving my workshop across Misty Lake.",
-                    "Still, the star-pentacle magic circle on the floor is surprisingly well calibrated."
+                    "One more melted ribbon and I am moving my bench across the lake.",
+                    "The circle on the floor is well drawn. I did not say that to her.",
                 ],
             },
         ],
         initial_notes=[
-            {"author": "Marisa", "text": "Lab Rule #1: If it sparkles and shakes the roof tiles, log the parameters!"},
+            {"author": "Marisa", "text": "Lab rule one: if it shakes the roof, write down what you did, ze."},
         ],
         initial_score=14200,
         initial_score_by="Marisa Kirisame",
@@ -816,7 +815,7 @@ def build_interiors() -> list[dict]:
         building_id="bldg_kappa_workshop",
         title="Kappa Engineering Workshop (KPE)",
         door_label="Kappa Workshop",
-        subtitle="Genbu Hydro-Engineering Lab · Hisoutensoku Blueprint · th08-web & Legal thbgm.dat Terminal",
+        subtitle="Genbu Ravine · Lathes, Kettles & the thXX Terminal",
         theme="medialab",
         ambient="hall",
         art="workshops",
@@ -840,7 +839,7 @@ def build_interiors() -> list[dict]:
         custom_props=[
             {"id": "kp_crt_w", "sprite": "kappa_crt_terminal", "x": 3, "y": 9, "w": 2, "h": 1, "blocks": True,
              "interact": {"speaker": "Genbu Telemetry CRT Array", "facts": [
-                 "Live oscilloscope feed from Genbu Ravine's hydro-turbines and the clean-room thXX reconstruction bench."
+                 "Four green lines, one for each turbine in Genbu Ravine. The fifth line is Nitori's kettle.",
              ]}},
             {"id": "kp_wb_w", "sprite": "kappa_workbench", "x": 7, "y": 9, "w": 2, "h": 1, "blocks": True,
              "interact": {"speaker": "Hisoutensoku Blueprint Bench", "facts": [
@@ -850,7 +849,7 @@ def build_interiors() -> list[dict]:
             {"id": "kp_crt_e", "sprite": "kappa_crt_terminal", "x": 15, "y": 9, "w": 2, "h": 1, "blocks": True},
             {"id": "kp_cuke", "sprite": "kappa_cucumber_crate", "x": 3, "y": 7, "w": 1, "h": 1, "blocks": True,
              "interact": {"speaker": "Emergency Kappa Cucumber Reserve", "facts": [
-                 "Strictly for late-night debugging fuel. Nitori insists crisp cucumbers raise FPS by 9%."
+                 "For emergencies. There were nine this morning, and there has been no emergency.",
              ]}},
             {"id": "kp_rig", "sprite": "kappa_danmaku_rig", "x": 16, "y": 7, "w": 1, "h": 1, "blocks": True},
             {"id": "kp_bench_w", "sprite": "kappa_bench", "x": 3, "y": 4, "w": 2, "h": 1, "blocks": True,
@@ -898,8 +897,8 @@ def build_interiors() -> list[dict]:
                 "dir": 0,
                 "patrol": [{"x": 8, "y": 7}, {"x": 11, "y": 7}, {"x": 11, "y": 5}, {"x": 8, "y": 5}],
                 "lines": [
-                    "Check out the thXX Terminal! Launch th08-web or drop your own legal thbgm.dat locally!",
-                    "Zero retail files bundled—100% clean-room Kappa engineering!"
+                    "Mind the third drawer. It minds you.",
+                    "The jukebox takes your own discs. I don't sell any. I looked into it.",
                 ],
             },
             {
@@ -911,8 +910,8 @@ def build_interiors() -> list[dict]:
                 "y": 5,
                 "dir": 2,
                 "lines": [
-                    "Nitori said my ice magic is the STRONGEST liquid-cooling system in Gensokyo!",
-                    "Wait—why did the pressure gauge just freeze at ⑨?!"
+                    "I'm the cooling system! I'm the STRONGEST cooling system!",
+                    "Why did the dial stop at nine?",
                 ],
             },
         ],
@@ -956,7 +955,7 @@ def build_interiors() -> list[dict]:
             {"id": "tp_press_e", "sprite": "tengu_press_machine", "x": 13, "y": 8, "w": 2, "h": 1, "blocks": True},
             {"id": "tp_camera", "sprite": "tengu_camera_tripod", "x": 3, "y": 6, "w": 1, "h": 1, "blocks": True,
              "interact": {"speaker": "Aya's High-Speed Tengu Camera", "facts": [
-                 "Shutter speed rated for capturing danmaku mid-flight. The flash bulb still smells slightly like ozone."
+                 "It has caught a bullet in mid-air, and once, by accident, the truth.",
              ]}},
             {"id": "tp_stacks", "sprite": "tengu_news_stack", "x": 14, "y": 6, "w": 1, "h": 1, "blocks": True},
             {"id": "tp_bench_w", "sprite": "tengu_bench", "x": 3, "y": 3, "w": 2, "h": 1, "blocks": True,
@@ -1007,8 +1006,8 @@ def build_interiors() -> list[dict]:
                 "y": 5,
                 "dir": 2,
                 "lines": [
-                    "Ayaya! Leave a hot campus scoop on the newsroom board!",
-                    "Remember: speed of publication beats verifying both sides!"
+                    "Leave a scoop on the board. I'll find out who you are later.",
+                    "I check both sides of every story. Then I print the faster one.",
                 ],
             },
             {
@@ -1020,13 +1019,13 @@ def build_interiors() -> list[dict]:
                 "y": 5,
                 "dir": 1,
                 "lines": [
-                    "Aya! Yesterday's Moriya Shrine headline was 80% exaggeration—though our donations did go up!",
-                    "Wait, are you taking my photo right now?!"
+                    "Yesterday's headline about us was mostly wrong. Donations are up, though.",
+                    "Wait, are you taking my photo?",
                 ],
             },
         ],
         initial_notes=[
-            {"author": "Aya Shameimaru", "text": "SCOOP: Mysterious transfer student spotted testing every bench on campus!"},
+            {"author": "Aya Shameimaru", "text": "SCOOP: new student seen trying every bench on campus. Motive unknown."},
         ],
     ))
 
@@ -1036,7 +1035,7 @@ def build_interiors() -> list[dict]:
         building_id="bldg_eientei",
         title="Eientei University Hospital & Lunar Pharmacy",
         door_label="Eientei Lunar Clinic",
-        subtitle="Open 24 Hours · Bamboo Moon Pavilion · Interactive Lunar Triage & Hourai Tea",
+        subtitle="Bamboo Moon Pavilion · Triage & Hourai Tea",
         theme="cafe",
         ambient="library",
         art="eientei",
@@ -1116,8 +1115,8 @@ def build_interiors() -> list[dict]:
                 "y": 9,
                 "dir": 0,
                 "lines": [
-                    "Welcome to Eientei Hospital! Step up to the Triage Desk if you've suffered danmaku abrasion or mushroom exposure.",
-                    "Master Eirin brewed fresh Hourai Herbal Tea on the western brazier!"
+                    "Bullets, mushrooms or bamboo? Please pick a queue.",
+                    "The tea on the west brazier is Master's. One cup. ONE.",
                 ],
             },
             {
@@ -1130,8 +1129,8 @@ def build_interiors() -> list[dict]:
                 "dir": 0,
                 "patrol": [{"x": 13, "y": 11}, {"x": 17, "y": 11}, {"x": 13, "y": 11}],
                 "lines": [
-                    "The Imperishable Moon looks lovely from the engawa tonight, doesn't it?",
-                    "If Mokou asks where I am, tell her I am reviewing five impossible theses."
+                    "The moon looks loveliest from this engawa. I say so as somebody who has seen it from the other side.",
+                    "If Mokou asks where I am, tell her I am reviewing five impossible theses.",
                 ],
             },
         ],
@@ -1143,7 +1142,7 @@ def build_interiors() -> list[dict]:
         building_id="bldg_mystia",
         title="Mystia's Night Sparrow Dining Hall",
         door_label="Night Sparrow Izakaya",
-        subtitle="Warm Cedar Izakaya · Crimson Noren · Charcoal Lamprey Grill & Live Stage",
+        subtitle="Crimson Noren · Charcoal Lamprey & an Evening Song",
         theme="pub",
         ambient="hall",
         art="villagehalls",
@@ -1166,16 +1165,16 @@ def build_interiors() -> list[dict]:
         custom_props=[
             {"id": "my_barrel_nw", "sprite": "izakaya_barrel", "x": 3, "y": 8, "w": 1, "h": 1, "blocks": True,
              "interact": {"speaker": "Gensokyo Plum Sake Cask", "facts": [
-                 "Brewed in the Human Village — Suika and Yuugi are legally restricted to two ladles per visit."
+                 "Plum sake from the village. Suika and Yuugi are allowed two ladles each. The ladle has been replaced with a smaller one.",
              ]}},
             {"id": "my_grill_w", "sprite": "izakaya_grill_counter", "x": 5, "y": 8, "w": 2, "h": 1, "blocks": True,
              "interact": {"speaker": "Charcoal Lamprey Grill Counter", "facts": [
-                 "Sizzling skewers glazed in Mystia's secret sweet-soy tare! Instant remedy for late-night studying."
+                 "The sauce has not been changed since the cart days, only topped up.",
              ]}},
             {"id": "my_grill_c", "sprite": "izakaya_grill_counter", "x": 9, "y": 8, "w": 2, "h": 1, "blocks": True},
             {"id": "my_stage", "sprite": "izakaya_stage", "x": 13, "y": 8, "w": 2, "h": 1, "blocks": True,
              "interact": {"speaker": "Night Sparrow Acoustic Stage", "facts": [
-                 "Mystia's midnight karaoke & punk-bird performance corner — occasionally joined by Kyouko!"
+                 "Mystia sings here after dark. When Kyouko comes, the tea cups are moved off the shelf first.",
              ]}},
             {"id": "my_table_w", "sprite": "izakaya_low_table", "x": 3, "y": 6, "w": 2, "h": 1, "blocks": True},
             {"id": "my_table_e", "sprite": "izakaya_low_table", "x": 13, "y": 6, "w": 2, "h": 1, "blocks": True},
@@ -1226,8 +1225,8 @@ def build_interiors() -> list[dict]:
                 "dir": 0,
                 "patrol": [{"x": 6, "y": 9}, {"x": 11, "y": 9}, {"x": 6, "y": 9}],
                 "lines": [
-                    "Irasshaimase! Grab a hot lamprey skewer before your evening classes!",
-                    "Live song requests at the stage counter!"
+                    "Welcome! Eel's just off the coals!",
+                    "Any requests? I only know my own songs.",
                 ],
             },
             {
@@ -1239,8 +1238,8 @@ def build_interiors() -> list[dict]:
                 "y": 5,
                 "dir": 3,
                 "lines": [
-                    "Mmm~ The aroma of charcoal-grilled lamprey drifted all the way to Hakugyokurou!",
-                    "Mystia dear, put us down for twelve more plates—no, make it twenty!"
+                    "I could smell this from the other side.",
+                    "Twelve more, dear. No, twenty.",
                 ],
             },
             {
@@ -1252,14 +1251,14 @@ def build_interiors() -> list[dict]:
                 "y": 5,
                 "dir": 1,
                 "lines": [
-                    "Lady Yuyuko, our dining hall meal plan only covers six skewers per evening!",
-                    "Excuse me, transfer student—please don't encourage her second order!"
+                    "Lady Yuyuko, the meal plan covers six.",
+                    "Please do not encourage her.",
                 ],
             },
         ],
         initial_notes=[
             {"author": "Yuyuko", "text": "Five stars! Would eat twelve more skewers if Youmu stopped watching."},
-            {"author": "Mokou", "text": "Best midnight stop in the Bamboo Quarter."},
+            {"author": "Mokou", "text": "Couldn't see a thing on the way home. Worth it."},
         ],
     ))
 
@@ -1350,8 +1349,8 @@ def build_interiors() -> list[dict]:
                 "y": 5,
                 "dir": 1,
                 "lines": [
-                    "Try the Touhou University Entrance Exam at the center lectern!",
-                    "Every visitor's entry in the Chronicle becomes part of Gensokyo history."
+                    "The exam is at the middle lectern. I will remember how you do.",
+                    "You are in the Chronicle already. Page four hundred and something.",
                 ],
             },
             {
@@ -1363,8 +1362,8 @@ def build_interiors() -> list[dict]:
                 "y": 9,
                 "dir": 0,
                 "lines": [
-                    "Take a seat at any Terakoya desk! Today's lecture covers the founding of the Great Hakurei Barrier.",
-                    "And yes, Cirno—there WILL be a pop quiz on why nine is not the only prime number."
+                    "Sit anywhere. Today is the founding of the barrier.",
+                    "Yes, there will be a quiz. No, the answer is not nine.",
                 ],
             },
             {
@@ -1376,8 +1375,8 @@ def build_interiors() -> list[dict]:
                 "y": 5,
                 "dir": 3,
                 "lines": [
-                    "I brought three newly deciphered demon-script volumes from Suzunaan to compare with Akyuu's Chronicle!",
-                    "Don't worry, Prof. Keine checked that none of them bite anymore."
+                    "I brought three volumes to compare with Akyuu's. Only one of them is ticking.",
+                    "None of these bite any more. Keine checked.",
                 ],
             },
         ],
@@ -1416,13 +1415,13 @@ def build_interiors() -> list[dict]:
             {"id": "hs_lan_nw", "sprite": "shrine_lantern", "x": 3, "y": 8, "w": 1, "h": 1, "blocks": True},
             {"id": "hs_altar", "sprite": "shrine_altar", "x": 8, "y": 8, "w": 2, "h": 1, "blocks": True,
              "interact": {"speaker": "Hakurei Main Altar", "facts": [
-                 "Consecrated to the Great Hakurei Barrier. Polished to a mirror sheen—mostly when Reimu expects visitors."
+                 "Polished to a mirror whenever Reimu expects visitors. You can see roughly yourself.",
              ]}},
             {"id": "hs_lan_ne", "sprite": "shrine_lantern", "x": 14, "y": 8, "w": 1, "h": 1, "blocks": True},
             {"id": "hs_danmaku", "sprite": "shrine_danmaku_stand", "x": 3, "y": 6, "w": 1, "h": 1, "blocks": True},
             {"id": "hs_saisen", "sprite": "shrine_saisen", "x": 14, "y": 6, "w": 2, "h": 1, "blocks": True,
              "interact": {"speaker": "Hakurei Offering Box & Wish Ledger", "facts": [
-                 "A hand-painted sign reads: '100,000 yen donations receive instant incident-resolution priority!'"
+                 "A hand-painted sign. *Incidents are solved in order of donation.*",
              ]}},
             {"id": "hs_tea_tbl", "sprite": "shrine_tea_table", "x": 3, "y": 4, "w": 2, "h": 1, "blocks": True},
             {"id": "hs_bench_e", "sprite": "shrine_bench", "x": 13, "y": 4, "w": 2, "h": 1, "blocks": True,
@@ -1471,8 +1470,8 @@ def build_interiors() -> list[dict]:
                 "y": 6,
                 "dir": 0,
                 "lines": [
-                    "Pour yourself some tea and try the Spell-Card Practicum.",
-                    "Donations for roof repairs are always gratefully accepted."
+                    "There's tea. It's been used, but there's tea.",
+                    "The roof money goes on the roof. Mostly.",
                 ],
             },
             {
@@ -1484,8 +1483,8 @@ def build_interiors() -> list[dict]:
                 "y": 5,
                 "dir": 1,
                 "lines": [
-                    "Kero kero~ Just dropping by from Moriya Shrine for some veranda tea and sakura petals!",
-                    "Don't tell Reimu, I slipped a shiny gold coin into her saisen box."
+                    "Kero. Just visiting. Don't tell Kanako.",
+                    "I put a coin in her box. She'll be suspicious for a week.",
                 ],
             },
         ],
@@ -1587,8 +1586,8 @@ def build_interiors() -> list[dict]:
                 "y": 9,
                 "dir": 0,
                 "lines": [
-                    "Step up to the Appraisal Desk if you've found an Outside World relic drifting across campus.",
-                    "Fair warning: even after I name its true purpose, I will probably mark it 'not for sale yet.'"
+                    "Put it on the counter. I'll tell you what it is for.",
+                    "That one is not for sale yet. None of these are.",
                 ],
             },
             {
@@ -1600,8 +1599,8 @@ def build_interiors() -> list[dict]:
                 "y": 5,
                 "dir": 1,
                 "lines": [
-                    "Dropped by to warm up by Rinnosuke's kotatsu after guiding lost students out of the Bamboo Forest.",
-                    "Hands off that weird glowing keyboard—I still don't trust objects that light up in rainbow colors."
+                    "Just warming up before I go back in.",
+                    "That thing on the shelf lights up by itself. I know fire, and that isn't it.",
                 ],
             },
         ],
@@ -1695,8 +1694,8 @@ def build_interiors() -> list[dict]:
                 "dir": 0,
                 "patrol": [{"x": 7, "y": 5}, {"x": 11, "y": 5}, {"x": 11, "y": 4}, {"x": 7, "y": 4}],
                 "lines": [
-                    "You found the Ninth Period room! Fourth floor, downstairs from the north stair~",
-                    "Check the Six Phantasm Seals Altar — every campus adventure lights up another seal!"
+                    "You found ninth period! You're early. It hasn't happened yet.",
+                    "The altar likes you. It told me not to say.",
                 ],
             },
             {
@@ -1708,8 +1707,8 @@ def build_interiors() -> list[dict]:
                 "y": 6,
                 "dir": 2,
                 "lines": [
-                    "Ooh, a secret Extra-Stage classroom! Can I play the Phantasm Danmaku Practicum next?",
-                    "Don't tell Remi I snuck out of Scarlet Annex for Ninth Period!"
+                    "A secret classroom! Is it breakable?",
+                    "Don't tell my sister. She thinks I'm at home. I think I'm at home too.",
                 ],
             },
         ],
