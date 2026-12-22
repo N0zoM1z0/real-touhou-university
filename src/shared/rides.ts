@@ -10,7 +10,12 @@ export const enum Ride {
   Broom = 1,
   Scooter = 2,
   Orb = 3,
-  /** On the back of somebody else's; only ever drawn, never sent. */
+  Ufo = 4,
+  Genjii = 5,
+  Barrow = 6,
+  /** In somebody's barrow; like the next one, only ever drawn. */
+  Aboard = 13,
+  /** On the back of somebody else's; never sent. */
   Pillion = 14,
   /** Hooked on behind somebody. */
   Tow = 15,
@@ -32,6 +37,10 @@ export interface RideSpec {
   brake: number;
   /** Speed kept when it hits something. */
   bounce: number;
+  /** At home in water, at this speed. */
+  swim?: number;
+  /** Turns corners at full speed while the trick lasts. */
+  zigzag?: boolean;
   /** What `Space` does, for the button. */
   trick: string;
   hint: string;
@@ -62,11 +71,29 @@ export const RIDES: ReadonlyArray<RideSpec> = [
     trick: "Launch", hint: "It bounces, and every bounce is faster. Hold Space to pull back and let go.",
     pitch: "bounces off everything and enjoys it", hail: "The orb says it was my idea.", park: "Dismiss orb",
   },
+  {
+    key: "ufo", name: "Unidentified ride", cap: 17, water: true, top: 7.4, accel: 24, grip: 9, brake: 7, bounce: 0.1, zigzag: true,
+    trick: "Blink", hint: "Nobody agrees on what it is. Hold Space, let go, and it turns corners at full speed.",
+    pitch: "ask a friend what it looks like", hail: "What does it look like from over there?", park: "Lose UFO",
+  },
+  {
+    key: "genjii", name: "Genjii", cap: 17, water: true, top: 2.4, accel: 3, grip: 5, brake: 4, bounce: 0, swim: 10.5,
+    trick: "Old days", hint: "He is slow on land and has stories. In water he remembers how fast he used to be.",
+    pitch: "an old turtle, very fast in water", hail: "Up you get, Genjii.", park: "Thank Genjii",
+  },
+  {
+    key: "barrow", name: "Orin's barrow", cap: 13, water: false, top: 5.8, accel: 9, grip: 7, brake: 6, bounce: 0.2,
+    trick: "Run", hint: "Press E beside a resident to collect them, and E again to tip everybody out. Friends climb in by themselves.",
+    pitch: "room for three, no questions asked", hail: "Bring out your drowsy!", park: "Leave barrow",
+  },
 ];
 
 const TOW: RideSpec = { ...FOOT, key: "cushion", name: "Passenger", cap: 21, water: true, trick: "Cheer", park: "Let go" };
 /** Further than this from whoever they hold on to, and a passenger is on foot as far as the server cares. */
 export const TOW_REACH = 14;
+
+/** How many residents fit behind one player. */
+export const LOAD_MAX = 6;
 
 /** How many can be picked with the ride key. */
 export const RIDE_COUNT = RIDES.length;

@@ -24,6 +24,8 @@ export const enum DriveEvent {
   Ashore,
   /** Stopped over water. */
   Sink,
+  /** Genjii has remembered something. */
+  Story,
 }
 
 /** After this many bounces in a row the orb has had enough. */
@@ -95,25 +97,32 @@ export class Drive {
       ix /= len;
       iy /= len;
     }
+    const swims = spec.swim !== undefined;
+    const swimming = swims && this.overWater;
     this.trick(dt, ride, len > 0 ? ix : fx, len > 0 ? iy : fy, hold);
 
-    let top = spec.top * haste;
+    let top = (swimming ? spec.swim! : spec.top) * haste;
     if (this.charge > 0 && ride !== Ride.Scooter) top *= 0.45;
     if (this.stall > 0) top = 0;
     const loose = this.boost > 0;
-    if (len > 0) {
+    if (len > 0 && loose && spec.zigzag) {
+      const v = this.speed;
+      this.vx = ix * v;
+      this.vy = iy * v;
+      this.slide = 0;
+    } else if (len > 0) {
       const along = this.vx * ix + this.vy * iy;
       let sx = this.vx - along * ix;
       let sy = this.vy - along * iy;
       const keep = Math.exp(-(loose ? 1.6 : spec.grip) * dt);
       sx *= keep;
       sy *= keep;
-      const next = along < top ? Math.min(top, along + spec.accel * dt) : loose ? along : Math.max(top, along - (2.2 + spec.grip * 0.7) * dt);
+      const next = along < top ? Math.min(top, along + (swimming ? 12 : spec.accel) * dt) : loose ? along : Math.max(top, along - (2.2 + spec.grip * 0.7) * dt);
       this.vx = ix * next + sx;
       this.vy = iy * next + sy;
       this.slide = Math.hypot(sx, sy);
     } else {
-      const drag = loose ? 0.5 : this.stall > 0 ? 7 : this.overWater ? 0.9 : this.combo > 0 ? 0.3 : spec.brake;
+      const drag = loose ? 0.5 : this.stall > 0 ? 7 : this.overWater ? (swims ? 1.6 : 0.9) : this.combo > 0 ? 0.3 : spec.brake;
       const k = Math.exp(-drag * dt);
       this.vx *= k;
       this.vy *= k;
@@ -128,14 +137,22 @@ export class Drive {
       this.events.push(wet ? DriveEvent.OverWater : DriveEvent.Ashore);
       if (!wet) this.air = 0.7;
     }
-    this.slow = wet && this.speed < HOVER ? this.slow + dt : 0;
+    this.slow = wet && !swims && this.speed < HOVER ? this.slow + dt : 0;
     if (this.slow > 0.22) {
       this.slow = 0;
       this.events.push(DriveEvent.Sink);
     }
   }
 
+  private told = false;
+
   private trick(dt: number, ride: number, dx: number, dy: number, hold: boolean): void {
+    if (ride === Ride.Genjii && !this.overWater) {
+      if (hold && !this.told) this.events.push(DriveEvent.Story);
+      this.told = hold;
+      this.charge = 0;
+      return;
+    }
     if (hold && this.stall <= 0 && this.boost <= 0) {
       this.charge += dt / (ride === Ride.Scooter ? 1.25 : 0.75);
       if (ride !== Ride.Scooter) this.charge = Math.min(1, this.charge);
@@ -158,7 +175,7 @@ export class Drive {
       this.boost = green ? 0.85 : 0.3 + c * 0.2;
     } else {
       this.power = c;
-      v = ride === Ride.Orb ? 7 + c * 7 : 8 + c * 6;
+      v = ride === Ride.Orb ? 7 + c * 7 : ride === Ride.Barrow ? 7 + c * 3 : 8 + c * 6;
       this.boost = ride === Ride.Orb ? 0.4 : 0.3 + c * 0.7;
     }
     const n = Math.hypot(dx, dy) || 1;
@@ -170,7 +187,7 @@ export class Drive {
   /** Water is a wall, unless we are already flying. */
   private free(x: number, y: number, spec: RideSpec, world: DriveWorld): boolean {
     if (world.land(x, y)) return true;
-    return spec.water && (this.boost > 0 || this.air > 0 || this.overWater) && world.water(x, y);
+    return spec.water && (spec.swim !== undefined || this.boost > 0 || this.air > 0 || this.overWater) && world.water(x, y);
   }
 
   private move(dt: number, spec: RideSpec, world: DriveWorld): void {

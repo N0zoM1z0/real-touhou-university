@@ -552,7 +552,7 @@ async function boot(): Promise<void> {
       return true;
     }
     const by = riding.offer();
-    if (by) riding.takeHold(by.id, performance.now());
+    if (by) riding.accept(by.id, performance.now());
     return by !== null;
   }
 
@@ -570,18 +570,12 @@ async function boot(): Promise<void> {
       return;
     }
     myVehicle = player.ride = next;
-    riding.mounted(next);
+    riding.mounted(next, announce);
     hud.setVehicle(myVehicle);
     persistPlayerState(true);
     if (next !== 0) {
       playSfx(next === Ride.Orb ? "transit" : next === Ride.Scooter ? "moto" : "bike");
       buzz("selection");
-      if (announce) {
-        const line = rideSpec(next).hail;
-        player.chatText = line;
-        player.chatUntil = performance.now() + 3600;
-        net.sendChat(line);
-      }
     } else if (announce) {
       buzz("light");
     }
@@ -3120,7 +3114,11 @@ async function boot(): Promise<void> {
     hop: (id) => toys.hop(id, performance.now()),
     send: (ask) => net.sendToy(ask),
     myId: () => net.myId,
-    name: () => myName,
+    hail: (line) => {
+      player.chatText = line;
+      player.chatUntil = performance.now() + 3600;
+      net.sendChat(line);
+    },
   });
   toys.riding = riding;
   trickBtn.addEventListener("pointerdown", (e) => {
@@ -3476,9 +3474,9 @@ async function boot(): Promise<void> {
                                                       : getNearbyPromptLabel(nearby, config);
           const lift = locked ? null : riding.offer();
           if (riding.towed) {
-            hud.setTalkPrompt("Let go", "ride", false);
+            hud.setTalkPrompt("Let go", "hitch", false);
           } else if (lift) {
-            hud.setTalkPrompt(`Get on behind ${lift.name}`, "ride", true);
+            hud.setTalkPrompt(lift.label, "hitch", true);
           } else if (passingBus) {
             hud.setTalkPrompt(nearbyLabel, "ride", true);
           } else if (nearbyDoor) {

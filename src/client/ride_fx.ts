@@ -50,6 +50,10 @@ const MARK_MS = 5200;
 const HOP_MS = 260;
 export const FACE: Record<number, readonly [number, number]> = { [Dir.Down]: [0, -1], [Dir.Up]: [0, 1], [Dir.Left]: [-1, 0], [Dir.Right]: [1, 0] };
 
+function puff(ride: number): "star" | "petal" | "steam" | "dust" {
+  return ride === Ride.Broom || ride === Ride.Ufo ? "star" : ride === Ride.Orb ? "petal" : ride === Ride.Genjii || ride === Ride.Barrow ? "dust" : "steam";
+}
+
 export class RideFx {
   private readonly riders = new Map<number, Rider>();
   private readonly bits: Bit[] = [];
@@ -62,7 +66,7 @@ export class RideFx {
 
   // ── Little pictures ──
 
-  private ref(name: "star" | "steam" | "petal" | "pearl" | "dust" | "drop" | "soot" | "spark" | "white" | "green" | "amber" | "red" | "ink" | "rope"): SpriteRef {
+  private ref(name: "star" | "steam" | "petal" | "pearl" | "dust" | "drop" | "soot" | "spark" | "white" | "green" | "amber" | "red" | "ink" | "rope" | "wisp"): SpriteRef {
     let r = this.refs.get(name);
     if (r) return r;
     const dot = (w: number, h: number, c: string) => this.art(w, h, (box) => box(0, 0, w, h, c));
@@ -88,6 +92,14 @@ export class RideFx {
           box(0, 3, 12, 5, "#2b2735");
           box(1, 2, 10, 7, "#423c50");
           box(3, 2, 4, 3, "#625a72");
+        });
+        break;
+      case "wisp":
+        r = this.art(5, 7, (box) => {
+          box(2, 0, 1, 7, "#78beff");
+          box(1, 2, 3, 5, "#78beff");
+          box(0, 4, 5, 2, "#78beff");
+          box(2, 3, 1, 3, "#eaf6ff");
         });
         break;
       case "petal":
@@ -188,9 +200,9 @@ export class RideFx {
     if (ride !== r.ride) {
       if (!gone) {
         r.mountedAt = now;
-        const seat = ride >= Ride.Pillion || r.ride >= Ride.Pillion;
+        const seat = ride >= Ride.Aboard || r.ride >= Ride.Aboard;
         // Falling off into the lake has its own splash
-        if (!seat && (ride !== 0 || !this.water(x, y))) this.ring(ride === Ride.Broom ? "star" : ride === Ride.Orb ? "petal" : "steam", x, y, 8, 8, 1.8, 24);
+        if (!seat && (ride !== 0 || !this.water(x, y))) this.ring(puff(ride), x, y, 8, 8, 1.8, 24);
       }
       r.ride = ride;
     }
@@ -207,8 +219,7 @@ export class RideFx {
     if (rose & TRICK_BOOST) {
       const n = r.speed > 0.1 ? r.speed : 1;
       const [hx, hy] = r.speed > 0.1 ? [r.vx / n, r.vy / n] : [fx, fy];
-      const kind = ride === Ride.Broom ? "star" : ride === Ride.Orb ? "petal" : "steam";
-      this.ring(kind, x - hx * 0.6, y - hy * 0.5, 8, 14, 3.4, 34);
+      this.ring(this.water(x, y) ? "drop" : puff(ride), x - hx * 0.6, y - hy * 0.5, 8, 14, 3.4, 34);
     }
     if (rose & TRICK_STALL) this.ring("soot", x, y, 22, 12, 2.2, 46);
     this.trail(now, dt, r, fx, fy, lift);
@@ -245,6 +256,9 @@ export class RideFx {
       if (r.ride === Ride.Broom) this.bit(this.ref("star"), bx, by, 5 + Math.random() * 8, -hx * 0.8 + j, -hy * 0.5, 8, 0.55 + Math.random() * 0.4, boost ? 10 : 6, -7, 14, j * 6);
       else if (r.ride === Ride.Scooter) this.bit(this.ref(boost && j > 0 ? "spark" : "steam"), bx, by, 14 + Math.random() * 6, -hx * (boost ? 3 : 0.7), -hy * (boost ? 3 : 0.7), 22, 0.6, boost ? 9 : 5, 11);
       else if (r.ride === Ride.Orb) this.bit(this.ref(j > 0.2 ? "pearl" : "petal"), bx, by, 4 + Math.random() * 10, j * 1.2, 0.2, 12, 0.7, 5, -2, 30, j * 8);
+      else if (r.ride === Ride.Ufo) this.bit(this.ref(j > 0.17 ? "red" : j < -0.17 ? "green" : "amber"), bx, by, 3 + Math.random() * 6, j, 0, 5, 0.7, boost ? 5 : 3, -3);
+      else if (r.ride === Ride.Barrow && Math.random() < 0.4) this.bit(this.ref("wisp"), r.x + j * 0.8, r.y, 14 + Math.random() * 14, -hx * 0.4, 0, 20, 0.9, 5, -3);
+      else if (r.ride === Ride.Genjii && Math.random() < 0.3) this.bit(this.ref("dust"), bx, by, 1, j, 0, 8, 0.6, 5, 9);
     }
     // Sideways, or stopping in a hurry: rubber on the road, dust from the wheels
     const lateral = Math.abs(r.vx * fy - r.vy * fx);
@@ -314,7 +328,7 @@ export class RideFx {
   /** Lamps after dark. */
   lamps(light: (x: number, y: number, z: number, r: number) => void): void {
     for (const r of this.riders.values()) {
-      if (r.ride === 0 || r.ride >= Ride.Pillion) continue;
+      if (r.ride === 0 || r.ride >= Ride.Aboard) continue;
       const [fx, fy] = FACE[r.dir]!;
       light(r.x + fx * 0.8, r.y + fy * 0.5, 10, 26);
       if (r.ride === Ride.Scooter) light(r.x + fx * 2, r.y + fy * 1.7, 0, 44);

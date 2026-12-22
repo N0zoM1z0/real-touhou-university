@@ -33,7 +33,7 @@ import { onDutyIndoors } from "./presence";
 import { BUS_STOPS } from "./bus_schedule";
 import { INTERIOR_DOORS } from "./interior_doors";
 import { HideSeek, Seek, SEEK_RANGE, type Hider } from "./hideseek";
-import { packDir, Ride, rideOf, rideSpec, TOW_REACH, trickOf } from "./rides";
+import { LOAD_MAX, packDir, Ride, rideOf, rideSpec, TOW_REACH, trickOf } from "./rides";
 import { DISGUISE_BASE, isToyKind, type ToyAsk, type ToyEvent } from "./toys";
 import {
   BinOp,
@@ -2069,6 +2069,10 @@ export class TownRoomEngine {
     const on = msg.a !== 0;
     if (now - state.lastHitchAt < (on ? 300 : 60) || state.spectating) return true;
     state.lastHitchAt = now;
+    if (msg.a === 3) {
+      this.load(state, typeof msg.to === "number" ? msg.to | 0 : 0, now);
+      return true;
+    }
     const to = on && typeof msg.to === "number" ? msg.to | 0 : 0;
     if (!on && state.hitch === 0) return true;
     if (on) {
@@ -2082,6 +2086,47 @@ export class TownRoomEngine {
     state.hitch = to;
     this.queueAoiEvent(OUTSIDE, state.x, state.y, JSON.stringify({ t: "play", ...ev } satisfies ServerJsonMsg), state.sock);
     return true;
+  }
+
+  /** A resident into the barrow, or (`id` 0) everybody out of it. */
+  private load(state: PlayerState, id: number, now: number): void {
+    const { carried, npcs } = this.npcSystem;
+    if (id === 0) {
+      for (const [n, by] of [...carried]) if (by === state.id) this.unload(n, now);
+      return;
+    }
+    const npc = npcs.get(id);
+    let n = 0;
+    for (const by of carried.values()) if (by === state.id) n++;
+    if (!npc || state.ride !== Ride.Barrow || n >= LOAD_MAX || Math.hypot(npc.x - state.x, npc.y - state.y) > 3.5) return;
+    if (this.npcSystem.pickUp(id, state.id, this.grid)) this.tellHitch(npc, 1, state.id);
+  }
+
+  private unload(id: number, now: number): void {
+    this.npcSystem.putDown(id, this.grid, now);
+    this.tellHitch(this.npcSystem.npcs.get(id)!, 0, 0);
+  }
+
+  private tellHitch(npc: { id: number; skinIdx: number; x: number; y: number }, a: number, to: number): void {
+    this.queueAoiEvent(OUTSIDE, npc.x, npc.y, JSON.stringify({ t: "play", k: "hitch", id: npc.id, skin: npc.skinIdx, x: Math.round(npc.x * 10) / 10, y: Math.round(npc.y * 10) / 10, a, to } satisfies ServerJsonMsg));
+  }
+
+  private carriedToldAt = 0;
+
+  private carryResidents(now: number): void {
+    const { carried, npcs } = this.npcSystem;
+    if (carried.size === 0) return;
+    const tell = now - this.carriedToldAt > 4000;
+    if (tell) this.carriedToldAt = now;
+    for (const [id, by] of [...carried]) {
+      const state = this.stateAt(by);
+      if (!state || state.spectating || state.roomId !== OUTSIDE || state.ride !== Ride.Barrow) {
+        this.unload(id, now);
+        continue;
+      }
+      this.npcSystem.carryTo(id, state.x, state.y, state.dir, now);
+      if (tell) this.tellHitch(npcs.get(id)!, 2, by);
+    }
   }
 
   private victimAt(id: number, roomId: string): { x: number; y: number } | null {
@@ -2156,6 +2201,7 @@ export class TownRoomEngine {
 
     const serverMs = now - this.startTime;
     this.updatePresence(now);
+    this.carryResidents(now);
     this.npcSystem.tick(dt, now, this.grid, this.onNpcPeerChat, serverMs);
     if (this.traps.size > 0) this.springTraps(now);
     this.lastTickAt = now;

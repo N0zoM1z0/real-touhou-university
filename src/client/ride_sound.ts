@@ -17,6 +17,9 @@ const VOICES: ReadonlyArray<Voice | null> = [
   { type: "noise", base: 320, perTile: 95, q: 1.4, gain: 0.05, chop: 0 },
   { type: "square", base: 46, perTile: 5, q: 0.7, gain: 0.016, chop: 2.1 },
   { type: "sine", base: 150, perTile: 22, q: 0.7, gain: 0.022, chop: 0.7 },
+  { type: "triangle", base: 300, perTile: 60, q: 0.7, gain: 0.018, chop: 1.3 },
+  { type: "noise", base: 420, perTile: 40, q: 0.8, gain: 0.03, chop: 0.25 },
+  { type: "square", base: 190, perTile: 14, q: 3, gain: 0.006, chop: 0.9 },
 ];
 
 export class RideSound {

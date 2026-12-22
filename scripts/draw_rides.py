@@ -227,7 +227,215 @@ def cushion(face: str, front: bool, f: int) -> Pad:
     return p
 
 
-RIDES = {"broom": broom, "scooter": scooter, "orb": orb, "cushion": cushion}
+# ── Nue's UFO: nobody agrees on it ──
+
+MIST, MIST_D = (232, 238, 246), (168, 182, 204)
+
+
+def ufo_saucer(face: str, front: bool, f: int) -> Pad:
+    p = Pad(W, H)
+    if front:
+        p.oval(32, 39, 19, 4.4, lambda u, v: RED_L if v < -0.4 else RED_D if v > 0.35 else RED)
+        for k in range(5):
+            on = (k + f) % 2
+            p.box(17 + k * 7, 39, 3, 2, GOLD_L if on else (110, 226, 170))
+        return p
+    p.oval(32, 37, 19, 5, RED_D)
+    p.oval(32, 44, 7, 2.6, STEEL_D)
+    p.oval(32, 44, 4, 1.4, GOLD_L if f else GOLD)
+    return p
+
+
+def ufo_kettle(face: str, front: bool, f: int) -> Pad:
+    p = Pad(W, H)
+    if not front:
+        for i in range(15):
+            a = math.pi * i / 14
+            p.box(int(32 - math.cos(a) * 15), int(33 - math.sin(a) * 19), 2, 2, STEEL_D)
+        return p
+    p.oval(32, 38, 14, 7.5, lambda u, v: WOOD_L if v < -0.5 else WOOD_D if v > 0.5 else (178, 104, 58))
+    p.box(20, 33, 25, 2, GOLD)
+    if face != "up":
+        for i in range(9):
+            p.box(44 + i, 39 - i, 4, 4, (178, 104, 58))
+            p.box(44 + i, 39 - i, 4, 1, WOOD_L)
+        p.box(53, 27 - f * 2, 3, 2, MIST)
+        p.box(55, 23 - f, 4, 3, MIST)
+    p.box(29, 45, 7, 2, RED if f else GOLD)
+    return p
+
+
+def ufo_tub(face: str, front: bool, f: int) -> Pad:
+    p = Pad(W, H)
+    if not front:
+        p.oval(32, 33, 18, 4, MIST_D)
+        for k, x in enumerate((17, 22, 42, 46)):
+            p.oval(x, 30 - (k + f) % 2, 3, 3, (255, 255, 255))
+        return p
+    for i in range(12):
+        w = 18 - (i * i) // 22
+        p.box(32 - w, 33 + i, 2 * w + 1, 1, (255, 255, 255) if i < 2 else WHITE if i < 8 else SHADE)
+    p.box(18, 45, 4, 2, GOLD)
+    p.box(43, 45, 4, 2, GOLD)
+    p.oval(46, 30, 4, 3, STRAW)
+    p.oval(49, 27, 2.4, 2.4, STRAW_L)
+    p.box(51, 27, 3, 1, (240, 120, 40))
+    p.box(49, 26, 1, 1, INK)
+    return p
+
+
+def ufo_carp(face: str, front: bool, f: int) -> Pad:
+    p = Pad(W, H)
+    if not front:
+        for i in range(9):
+            p.box(6 + i, 37 - (8 - i) // 2 - f, 1, 2 + (8 - i), RED if i % 3 else WHITE)
+        return p
+    p.oval(32, 39, 19, 6.4, lambda u, v: RED if (math.sin(u * 7) + v) > 0.45 else (255, 255, 255) if v < 0.3 else SHADE)
+    p.oval(47, 37, 2.6, 2.6, (255, 255, 255))
+    p.box(47, 36, 2, 2, INK)
+    p.box(50, 41, 2, 1, RED_D)
+    p.box(29, 44 + f, 6, 3, RED_L)
+    return p
+
+
+def ufo_box(face: str, front: bool, f: int) -> Pad:
+    p = Pad(W, H)
+    if not front:
+        p.box(16, 31, 33, 5, WOOD_D)
+        p.box(12, 29 + f, 6, 3, WOOD_L)
+        p.box(47, 30 - f, 6, 3, WOOD_L)
+        return p
+    p.box(17, 34, 31, 13, WOOD)
+    p.box(17, 34, 31, 2, WOOD_L)
+    p.box(45, 36, 3, 11, WOOD_D)
+    # UFO, in marker pen
+    for x, rows in ((21, ("1.1", "1.1", "1.1", "1.1", "111")), (28, ("111", "1..", "11.", "1..", "1..")), (35, ("111", "1.1", "1.1", "1.1", "111"))):
+        for y, r in enumerate(rows):
+            for k, c in enumerate(r):
+                if c == "1":
+                    p.box(x + k * 2, 37 + y * 2 - (y > 2), 2, 2, INK)
+    return p
+
+
+def ufo_moon(face: str, front: bool, f: int) -> Pad:
+    p = Pad(W, H)
+    if front:
+        return p
+    for y in range(20, 49):
+        for x in range(8, 58):
+            u, v = (x - 32) / 21, (y - 29) / 17
+            if u * u + v * v < 1 and ((x - 32) / 19) ** 2 + ((y - 21) / 16.5) ** 2 > 1:
+                p.dot(x, y, GOLD_L if v < 0.55 else GOLD)
+    p.box(23, 42, 3, 2, GOLD)
+    p.box(39, 41, 2, 2, GOLD)
+    p.box(31, 44 - f, 2, 1, WHITE)
+    return p
+
+
+# ── Genjii ──
+
+MOSS, MOSS_D, MOSS_L = (98, 140, 82), (62, 98, 62), (146, 184, 112)
+SHELL, SHELL_D, SHELL_L = (134, 98, 62), (92, 64, 46), (182, 142, 92)
+
+
+def genjii(face: str, front: bool, f: int) -> Pad:
+    p = Pad(W, H)
+
+    def shell(rx: float, ry: float, cy: float) -> None:
+        def shade(u: float, v: float):
+            if v > 0.62:
+                return SHELL_L
+            line = abs(math.sin(u * 4.4)) < 0.13 or abs(v + 0.15) < 0.07
+            return SHELL_D if line else SHELL_L if v < -0.62 else SHELL
+
+        p.oval(32, cy, rx, ry, shade)
+
+    if face == "right":
+        if front:
+            return p
+        for x, k in ((18, 0), (42, 1)):
+            p.oval(x + (f if k else -f), 44, 5, 3, MOSS_D)
+        p.oval(13, 41, 3, 2, MOSS)
+        shell(17, 9, 38)
+        # Neck, head, brows and a beard that has seen things
+        p.box(47, 35, 5, 6, MOSS)
+        p.oval(54, 33 + f, 5, 4.4, lambda u, v: MOSS_L if v < -0.4 else MOSS)
+        p.box(55, 32 + f, 2, 2, INK)
+        p.box(53, 29 + f, 5, 2, WHITE)
+        p.box(54, 37 + f, 5, 3, WHITE)
+        p.box(55, 40 + f, 3, 3, WHITE)
+    elif face == "down":
+        if not front:
+            for s in (-1, 1):
+                p.oval(32 + s * 14, 43, 4, 3, MOSS_D)
+            shell(16, 9, 36)
+        else:
+            p.oval(32, 43 + f, 6, 5, lambda u, v: MOSS_L if v < -0.4 else MOSS)
+            for s in (-1, 1):
+                p.box(32 + s * 3 - (s < 0), 42 + f, 2, 2, INK)
+                p.box(32 + s * 3 - 1 - (s < 0), 39 + f, 4, 2, WHITE)
+            p.box(29, 46 + f, 7, 3, WHITE)
+            p.box(31, 49 + f, 3, 2, WHITE)
+    else:
+        if not front:
+            p.oval(32, 24, 5, 4.4, MOSS)
+            p.box(28, 22, 9, 2, WHITE)
+        else:
+            for s in (-1, 1):
+                p.oval(32 + s * 13, 44 - (f if s > 0 else 0), 4, 3, MOSS_D)
+            p.oval(32, 47, 2, 2, MOSS)
+            shell(16, 7, 40)
+    return p
+
+
+# ── Orin's barrow ──
+
+
+def barrow(face: str, front: bool, f: int) -> Pad:
+    p = Pad(W, H)
+
+    def flame(x: int, y: int) -> None:
+        p.box(x, y - 4 - f, 2, 5, (120, 190, 255))
+        p.box(x - 1, y - 2, 4, 3, (120, 190, 255))
+        p.box(x, y - 1, 2, 2, (232, 246, 255))
+
+    if face == "right":
+        if front:
+            # Handles over the hands
+            for i in range(14):
+                p.box(28 + i, 35 + i // 7, 1, 2, WOOD_D)
+            p.box(27, 34, 3, 3, INK)
+        else:
+            p.box(43, 41, 2, 5, WOOD_D)
+            for i in range(10):
+                p.box(40 - i // 5, 31 + i, 21 - i // 2, 1, WOOD_L if i < 2 else WOOD if i % 4 else WOOD_D)
+            p.box(41, 33, 17, 1, RED)
+            wheel(p, 53, 42, 4, f, RED_L)
+            flame(60, 32)
+    elif face == "down":
+        if front:
+            for i in range(11):
+                p.box(22 + i // 4, 36 + i, 21 - i // 2, 1, WOOD_L if i < 2 else WOOD if i % 4 else WOOD_D)
+            p.box(23, 38, 19, 1, RED)
+            wheel(p, 32, 48, 4, f, RED_L)
+            flame(19, 40)
+            flame(44, 40)
+    else:
+        if not front:
+            for i in range(9):
+                p.box(22 + i // 4, 22 + i, 21 - i // 2, 1, WOOD_L if i < 2 else WOOD if i % 4 else WOOD_D)
+            flame(20, 24)
+            flame(43, 24)
+        else:
+            p.box(24, 30, 2, 8, WOOD_D)
+            p.box(39, 30, 2, 8, WOOD_D)
+    return p
+
+
+RIDES = {
+    "broom": broom, "scooter": scooter, "orb": orb, "cushion": cushion, "genjii": genjii, "barrow": barrow,
+    "ufo0": ufo_saucer, "ufo1": ufo_kettle, "ufo2": ufo_tub, "ufo3": ufo_carp, "ufo4": ufo_box, "ufo5": ufo_moon,
+}
 
 
 def sheet(paint) -> Image.Image:

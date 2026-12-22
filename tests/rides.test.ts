@@ -4,7 +4,9 @@ import REAL_WORLD from "../public/content/world/walkable.json";
 import { Convoy, type Head } from "../src/client/convoy";
 import { Drive, DriveEvent, STEAM_GREEN, type DriveWorld } from "../src/client/drive";
 import { LocalPlayer } from "../src/client/player";
+import { rideSheet, seen } from "../src/client/vehicles";
 import { TownGrid } from "../src/shared/grid";
+import type { NpcSystem } from "../src/shared/npc";
 import { BinOp, Dir, encodePos, FLAG_MOVING } from "../src/shared/protocol";
 import { type RoomSocket, TownRoomEngine } from "../src/shared/room";
 import { packDir, Ride, rideOf, RIDES, trickOf, TRICK_BOOST, TRICK_STALL } from "../src/shared/rides";
@@ -40,6 +42,7 @@ describe("rides", () => {
   test("nothing outruns what the server believes, whatever is held", () => {
     for (let ride = 1; ride < RIDES.length; ride++) {
       const d = new Drive();
+      if (RIDES[ride]!.swim) d.start(12, 0);
       let seed = 7;
       let far = 0;
       for (let i = 0; i < 30 * 120; i++) {
@@ -294,5 +297,81 @@ describe("rides", () => {
     hold(pal, 0, 0);
     say(pal, pal.state.x, Ride.Tow);
     expect(pal.state.ride).toBe(Ride.Foot);
+  });
+
+  test("Genjii crawls on land, flies through water and never sinks; the UFO turns corners at full speed", () => {
+    const d = new Drive();
+    d.start(8, 0);
+    expect(run(d, 1.2, Ride.Genjii, 1, 0, false, LAKE)).toContain(DriveEvent.OverWater);
+    expect(run(d, 2, Ride.Genjii, 0, 0, false, LAKE)).not.toContain(DriveEvent.Sink);
+    const sea: DriveWorld = { land: () => false, water: () => true };
+    run(d, 2, Ride.Genjii, 1, 0, false, sea);
+    expect(d.speed).toBeGreaterThan(10);
+    const dry = new Drive();
+    const said = run(dry, 1, Ride.Genjii, 1, 0, true, OPEN);
+    expect(dry.speed).toBeLessThan(2.6);
+    expect(said.filter((e) => e === DriveEvent.Story)).toHaveLength(1);
+
+    const u = new Drive();
+    run(u, 0.9, Ride.Ufo, 0, 0, true, OPEN);
+    run(u, 0.1, Ride.Ufo, 1, 0, false, OPEN);
+    const v = u.speed;
+    u.step(DT, Ride.Ufo, 0, 1, 0, 1, false, OPEN);
+    expect(u.vy).toBeGreaterThan(v - 0.1);
+    expect(u.vx).toBe(0);
+  });
+
+  test("a UFO is something, and the same thing for a while, to whoever looks", () => {
+    expect(seen(Ride.Broom, 5, 0)).toBe(Ride.Broom);
+    const forms = new Set<number>();
+    for (let id = 0; id < 60; id++) {
+      const a = seen(Ride.Ufo, id, 1000);
+      expect(a).toBe(seen(Ride.Ufo, id, 1500));
+      expect(rideSheet(a)).toMatch(/^rides\/ufo[0-5]\.png$/);
+      forms.add(a);
+    }
+    expect(forms.size).toBeGreaterThan(3);
+  });
+
+  test("residents ride in the barrow, and are put down on dry land when it is gone", () => {
+    let now = 50_000;
+    const room = new TownRoomEngine(REAL_WORLD as never, REAL_CONFIG as never, {}, () => now);
+    const heard: string[] = [];
+    const sock: RoomSocket = { sendText: (t) => void heard.push(t), sendBinary: (m) => void heard.push(new TextDecoder().decode(m instanceof Uint8Array ? m : new Uint8Array(m))), close: () => {} };
+    const me = room.onOpen(sock);
+    room.onMessage(sock, JSON.stringify({ t: "hello", name: "Rin", roomId: "outside", x: -20, y: -6, dir: Dir.Right }));
+    const sys = (room as unknown as { npcSystem: NpcSystem }).npcSystem;
+    const free = [...sys.npcs.values()].filter((n) => sys.isFree(n));
+    expect(free.length).toBeGreaterThan(3);
+    const npc = free[0]!;
+    npc.x = npc.fromX = npc.toX = me.x + 1;
+    npc.y = npc.fromY = npc.toY = me.y;
+    const ask = (to: number) => {
+      now += 400;
+      room.onMessage(sock, JSON.stringify({ t: "play", k: "hitch", x: 0, y: 0, a: 3, to }));
+    };
+    const push = (ride: number, x = me.x) => {
+      now += 200;
+      room.onMessage(sock, encodePos(x, me.y, packDir(Dir.Right, ride), FLAG_MOVING));
+      room.tick();
+    };
+    ask(npc.id);
+    expect(sys.carried.size).toBe(0);
+    push(Ride.Barrow);
+    ask(npc.id);
+    expect(sys.carried.get(npc.id)).toBe(me.id);
+    push(Ride.Barrow, me.x + 1);
+    push(Ride.Barrow, me.x + 1);
+    expect([npc.x, npc.y]).toEqual([me.x, me.y]);
+    expect(sys.isFree(npc)).toBe(false);
+    // Off the barrow: out they come
+    push(Ride.Foot);
+    push(Ride.Foot);
+    expect(sys.carried.size).toBe(0);
+    expect(new TownGrid(REAL_WORLD).isWalkable(Math.round(npc.x), Math.round(npc.y))).toBe(true);
+    const news = heard.join("").match(/"k":"hitch"[^}]*"a":\d/g)!.map((m) => m.slice(-1));
+    expect(news[0]).toBe("1");
+    expect(news.at(-1)).toBe("0");
+    for (let i = 0; i < 30; i++) push(Ride.Foot);
   });
 });

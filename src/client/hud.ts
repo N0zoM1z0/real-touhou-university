@@ -38,6 +38,7 @@ const PROMPT_VERBS = {
   ride: { words: "Ride", button: "Ride" },
   sit: { words: "Sit on", button: "Sit" },
   stand: { words: "", button: "Stand" },
+  hitch: { words: "", button: "Go" },
 } as const;
 
 export class HudController {
@@ -396,7 +397,7 @@ export class HudController {
 
   setTalkPrompt(
     label: string | null,
-    kind: "npc" | "world" | "enter" | "station" | "ride" | "sit" | "stand" = "npc",
+    kind: "npc" | "world" | "enter" | "station" | "ride" | "sit" | "stand" | "hitch" = "npc",
     engaged = false
   ): void {
     const show = Boolean(label);
@@ -417,7 +418,7 @@ export class HudController {
       this.promptEl.classList.toggle("show", show);
       this.actionBtn.disabled = !show;
     }
-    const nextEngaged = show && (engaged || kind === "enter" || kind === "station" || kind === "ride" || kind === "sit" || kind === "stand");
+    const nextEngaged = show && (engaged || kind === "enter" || kind === "station" || kind === "ride" || kind === "hitch" || kind === "sit" || kind === "stand");
     if (nextEngaged !== this.lastPromptEngaged) {
       this.lastPromptEngaged = nextEngaged;
       this.promptEl.classList.toggle("engaged", nextEngaged);

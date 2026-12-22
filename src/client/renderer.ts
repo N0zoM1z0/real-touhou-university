@@ -1,3 +1,4 @@
+import { seen as seenRide } from "./vehicles";
 import { drawGlow } from "./glow_cache";
 import { disguiseOf, lookSprite } from "../shared/toys";
 import { STANDING, type ToyBox } from "./toys";
@@ -756,7 +757,7 @@ export class TownRenderer {
       c.isNpc = r.isNpc;
       c.talking = r.talking;
       c.thought = r.thought;
-      c.vehicle = r.vehicle;
+      c.vehicle = seenRide(r.vehicle, r.id, now);
       c.sitting = r.sitting;
       c.sortY = 0;
       c.headroom = 0;
@@ -836,7 +837,7 @@ export class TownRenderer {
       lc.talking = dialogueOpen;
       this.dialogueOpen = dialogueOpen;
       lc.thought = myTyping;
-      lc.vehicle = myVehicle;
+      lc.vehicle = seenRide(myVehicle, 0, now);
       lc.sortY = 0;
       lc.headroom = (lc.scale - 1) * 34 + (disguiseOf(mySkinIdx) ? thingHeadroom(sprites, mySpritePath) : 0) + (toys ? toys.headroom(0) : 0);
       lc.sitting = mySitting;

@@ -459,7 +459,7 @@ export class LocalPlayer {
     let bestWorld: WorldEntityDef | null = null;
     let bestScore = Infinity;
     for (const e of entities.values()) {
-      if (!e.isNpc || e.sitting) continue;
+      if (!e.isNpc || e.sitting || e.vehicle !== 0) continue;
       const dx = e.x - this.x;
       const dy = e.y - this.y;
       const d2 = dx * dx + dy * dy;

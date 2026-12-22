@@ -4,7 +4,7 @@
  */
 import type { TownGrid } from "../shared/grid";
 import type { VehicleKind } from "../shared/protocol";
-import { Ride, rideSpec, TRICK_BOOST, TRICK_STALL } from "../shared/rides";
+import { LOAD_MAX, Ride, rideSpec, TRICK_BOOST, TRICK_STALL } from "../shared/rides";
 import { Flight, type ToyAsk, type ToyEvent } from "../shared/toys";
 import { Convoy, type Head } from "./convoy";
 import { DriveEvent, TILT } from "./drive";
@@ -28,12 +28,25 @@ export interface RidingHost {
   hop(id: number): void;
   send(ask: ToyAsk): void;
   myId(): number;
-  name(): string;
+  /** Out loud. */
+  hail(text: string): void;
 }
 
 const OUCH = ["Hey! Watch it!", "There's a bell for that!", "My tea!", "Keine is going to hear about this.", "This is a footpath!", "…Did that have a licence plate?", "Slow DOWN!", "I felt the wind of that."];
 const CHEERS = ["Wheee!", "Faster!", "Again! Again!", "I regret nothing!", "Is this safe? Never mind!", "Choo choo!"];
+const SCOOPED = ["I was only resting my eyes.", "…Is this the bus?", "I am not dead, you know.", "Oh. Comfortable, actually.", "Mind the hat!"];
 const PINBALL = ["Ow! I'm not a bumper!", "Boing yourself!", "Do I look like a wall?", "How many points was that?", "TILT!"];
+
+const STORIES = [
+  "The shrine maiden rode me before she could fly. She steered with her heels.",
+  "In my day a lake had one fairy, and she said good morning.",
+  "I had this beard before it was fashionable, and also after.",
+  "Everybody is in such a hurry. Where is it all going? The pond is right here.",
+  "I once raced a rabbit. I will not say who won. It was me.",
+  "They used to be five screens long, the old days.",
+  "Do not mention my speed. Mention it in the water.",
+  "She said she would be back to fetch me. That was some reincarnations ago.",
+];
 
 export class Riding {
   readonly fx: RideFx;
@@ -70,11 +83,20 @@ export class Riding {
     return this.host.player.drive.charge;
   }
 
-  mounted(ride: VehicleKind): void {
-    if (ride === 0 || this.hinted.has(ride)) return;
-    this.hinted.add(ride);
-    this.host.toast(rideSpec(ride).hint, 5200);
+  /** Nothing is said about the ones passed over on the way to the one that was wanted. */
+  mounted(ride: VehicleKind, announce: boolean): void {
+    window.clearTimeout(this.settling);
+    if (ride === 0) return;
+    this.settling = window.setTimeout(() => {
+      if (this.host.ride() !== ride) return;
+      if (announce) this.host.hail(rideSpec(ride).hail);
+      if (this.hinted.has(ride)) return;
+      this.hinted.add(ride);
+      this.host.toast(rideSpec(ride).hint, 5200);
+    }, 800);
   }
+
+  private settling = 0;
 
   // ── Holding on to somebody ──
 
@@ -83,10 +105,11 @@ export class Riding {
   }
 
   /** Somebody on a ride, close enough to climb on behind. */
-  offer(): { id: number; name: string } | null {
+  offer(): { id: number; label: string } | null {
     if (this.towed) return null;
+    if (this.host.ride() === Ride.Barrow) return this.cargo();
     const { player } = this.host;
-    let best: { id: number; name: string } | null = null;
+    let best: RemoteEntity | null = null;
     let bestD = 2.2;
     for (const e of this.host.entities().values()) {
       if (e.isNpc || e.vehicle === 0 || this.convoy.root(e.id) === 0) continue;
@@ -96,8 +119,52 @@ export class Riding {
         best = e;
       }
     }
-    return best;
+    return best && { id: best.id, label: `${best.vehicle === Ride.Barrow ? "Climb in with" : "Get on behind"} ${best.name}` };
   }
+
+  /** With the barrow in our hands: somebody to collect, or a load to tip out (id 0). */
+  private cargo(): { id: number; label: string } | null {
+    const { player } = this.host;
+    const load = this.convoy.train(0).filter((id) => this.host.entities().get(id)?.isNpc).length;
+    let best: RemoteEntity | null = null;
+    let bestD = 1.9;
+    if (load < LOAD_MAX) {
+      for (const e of this.host.entities().values()) {
+        if (!e.isNpc || e.sitting || e.vehicle !== 0 || e.talking) continue;
+        const d = Math.hypot(e.x - player.x, e.y - player.y);
+        if (d < bestD) {
+          bestD = d;
+          best = e;
+        }
+      }
+    }
+    if (best) return { id: best.id, label: `Collect ${best.name}` };
+    return load > 0 ? { id: 0, label: load === 1 ? "Tip them out" : `Tip out all ${load}` } : null;
+  }
+
+  /** `E`: whatever was offered. */
+  accept(id: number, now: number): void {
+    const { host } = this;
+    if (host.ride() !== Ride.Barrow) {
+      this.takeHold(id, now);
+      return;
+    }
+    if (now - this.askedAt < 350) return;
+    this.askedAt = now;
+    host.send({ k: "hitch", x: host.player.x, y: host.player.y, a: 3, to: id });
+    if (id === 0) {
+      const names = this.convoy.train(0).filter((n) => host.entities().get(n)?.isNpc);
+      const bath = Math.hypot(host.player.x + 34, host.player.y + 19.5) < 5;
+      host.toast(bath ? `${names.length} delivered to the hot spring, warm and only slightly surprised.` : names.length >= 3 ? `${names.length} tipped out. Orin counts them twice: all alive. Pity.` : "Tipped out, gently, more or less.", 3600);
+      playSfx("land");
+      return;
+    }
+    window.setTimeout(() => {
+      if (host.ride() === Ride.Barrow && !this.convoy.train(0).includes(id)) host.toast(`${host.entities().get(id)?.name ?? "They"} is not going anywhere.`, 2400);
+    }, 1400);
+  }
+
+  private askedAt = 0;
 
   takeHold(id: number, now: number): void {
     const { host } = this;
@@ -111,7 +178,7 @@ export class Riding {
     this.convoy.link(0, to, now);
     this.tell(to, 1, now);
     playSfx("bike");
-    host.toast(`On behind ${host.entities().get(root)?.name ?? "them"}. Space to cheer, R to let go.`, 4200);
+    host.toast(`${host.entities().get(root)?.vehicle === Ride.Barrow ? "In with" : "On behind"} ${host.entities().get(root)?.name ?? "them"}. Space to cheer, R to let go.`, 4200);
   }
 
   private tell(to: number, a: number, now: number): void {
@@ -160,7 +227,14 @@ export class Riding {
     this.convoy.link(ev.id, to, now);
     if (before || ev.a !== 1 || this.convoy.root(ev.id) !== 0) return;
     const n = this.convoy.train(0).length + 1;
-    const name = this.host.entities().get(ev.id)?.name ?? "Somebody";
+    const who = this.host.entities().get(ev.id);
+    const name = who?.name ?? "Somebody";
+    if (who?.isNpc) {
+      who.chatText = SCOOPED[ev.id % SCOOPED.length]!;
+      who.chatUntil = now + 2600;
+      playSfx("land");
+      return;
+    }
     this.host.toast(n >= 3 ? `${name} hooks on. That is a train now, with ${n} behind you.` : `${name} is on behind you.`, 3600);
     playSfx("bike");
   }
@@ -199,6 +273,10 @@ export class Riding {
       e.dir = p.dir;
       e.vehicle = p.ride;
       e.moving = moving;
+      if (e.isNpc && now > e.chatUntil + 1500) {
+        e.chatText = "z z z";
+        e.chatUntil = now + 1700;
+      }
     }
     if (mine !== Ride.Tow) {
       if (this.convoy.aheadOf(0) !== null) {
@@ -227,10 +305,12 @@ export class Riding {
   }
 
   /** How we are drawn: behind the rider, or on a cushion. */
-  seat: VehicleKind = Ride.Tow;
+  private seat: VehicleKind = Ride.Tow;
   get drawnRide(): VehicleKind {
     return this.towed ? this.seat : this.host.ride();
   }
+
+  private story = Math.floor(Math.random() * 8);
 
   private happened(events: readonly DriveEvent[]): void {
     const { host } = this;
@@ -240,7 +320,7 @@ export class Riding {
     for (const e of events) {
       switch (e) {
         case DriveEvent.Launch:
-          playSfx(ride === Ride.Broom ? "spell" : ride === Ride.Scooter && d.power >= 1 ? "catapult" : ride === Ride.Orb ? "boing" : "transit");
+          playSfx(ride === Ride.Broom ? "spell" : ride === Ride.Scooter && d.power >= 1 ? "catapult" : ride === Ride.Orb ? "boing" : ride === Ride.Genjii ? "splash" : ride === Ride.Ufo ? "gap" : "transit");
           if (d.power >= 1) host.shake(3, 160);
           break;
         case DriveEvent.Burst:
@@ -266,6 +346,10 @@ export class Riding {
           break;
         case DriveEvent.Ashore:
           this.fx.ring("drop", player.x, player.y, 0, 6, 1.6, 50);
+          break;
+        case DriveEvent.Story:
+          player.chatText = `Genjii: “${STORIES[this.story++ % STORIES.length]!}”`;
+          player.chatUntil = performance.now() + 5200;
           break;
         case DriveEvent.Sink:
           this.overboard("Splash. A broom over water has to be going somewhere.");

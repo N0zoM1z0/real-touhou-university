@@ -12,7 +12,7 @@ import type { SpriteRef } from "../sprites";
 import type { CablePassenger } from "../transport";
 import type { Camera3DController } from "./camera3d";
 import { BRIDGE_Y, cameraRelativeDir, GROUND_Y, TILE_PX, tileToWorldX, tileToWorldZ } from "./coords";
-import { RIDE_H, RIDE_MID, RIDE_W, rideCell, rideLook, rideSheet } from "../vehicles";
+import { RIDE_H, RIDE_MID, RIDE_W, rideCell, rideLook, rideSheet, seen } from "../vehicles";
 import type { TextureBridge3D } from "./textures3d";
 
 interface CharVisualSlot {
@@ -384,7 +384,7 @@ export class Characters3DLayer {
         r.moving,
         r.stepParity,
         r.animTime % 1,
-        r.vehicle,
+        r.sitting ? r.vehicle : seen(r.vehicle, r.id, now),
         r.sitting,
         opts.toys ? scale * opts.toys.sizeOf(r.id, now) : scale,
         opts.toys ? (opts.toys.hopPx(r.id, now) + (opts.toys.riding?.fx.hopPx(r.id, now) ?? 0)) / TILE_PX : 0,
@@ -411,7 +411,7 @@ export class Characters3DLayer {
         local.moving,
         local.stepParity,
         local.stepProgress,
-        myVehicle,
+        seen(myVehicle, 0, now),
         mySitting,
         opts.toys ? opts.toys.sizeOf(0, now) : 1,
         bouncePx / TILE_PX,

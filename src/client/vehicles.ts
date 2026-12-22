@@ -27,6 +27,8 @@ export interface RideLook {
   shadow: number;
   /** A second seat this far behind, in tiles; without one the passenger is towed. */
   pillion?: number;
+  /** The first three passengers sit in front, in the tray. */
+  tray?: boolean;
   /** On their own two feet: pushing rather than riding. */
   walks?: boolean;
 }
@@ -37,17 +39,42 @@ const LOOKS: ReadonlyArray<RideLook> = [
   { lift: 4, seat: 0, crop: 3, hover: true, shadow: 17, pillion: 0.5 },
   { lift: 5, seat: -2, crop: 3, hover: false, shadow: 17, pillion: 0.42 },
   { lift: 8, seat: 0, crop: 0, hover: false, shadow: 11 },
+  { lift: 5, seat: 0, crop: 5, hover: true, shadow: 17, pillion: 0.4 },
+  { lift: 7, seat: -3, crop: 3, hover: false, shadow: 18, pillion: 0.4 },
+  { lift: 0, seat: 0, crop: 0, hover: false, shadow: 12, walks: true, tray: true },
 ];
 
+/** What a UFO can turn out to be. The sheets are `ufo0` onwards. */
+const UFOS: ReadonlyArray<RideLook> = [
+  { lift: 5, seat: 0, crop: 5, hover: true, shadow: 17, pillion: 0.4 },
+  { lift: 7, seat: 0, crop: 8, hover: true, shadow: 13 },
+  { lift: 4, seat: -3, crop: 9, hover: true, shadow: 17 },
+  { lift: 6, seat: 0, crop: 5, hover: true, shadow: 17, pillion: 0.4 },
+  { lift: 3, seat: 0, crop: 10, hover: true, shadow: 15 },
+  { lift: 2, seat: 0, crop: 0, hover: true, shadow: 15 },
+];
+/** Drawn numbers from here on are UFOs. */
+const UFO_BASE = 32;
+const EYES = Math.floor(Math.random() * 1e6);
+
+/** The ride as this pair of eyes sees it. It never stays what it was for long. */
+export function seen(ride: VehicleKind, rider: number, now: number): VehicleKind {
+  if (ride !== Ride.Ufo) return ride;
+  const h = Math.imul(EYES + rider * 7919 + Math.floor(now / 38_000) * 104_729, 0x9e3779b1) >>> 16;
+  return (UFO_BASE + (h % UFOS.length)) as VehicleKind;
+}
+
+const ABOARD: RideLook = { lift: -4, seat: 0, crop: 13, hover: false, shadow: 1 };
 const CUSHION: RideLook = { lift: 3, seat: 0, crop: 4, hover: true, shadow: 11 };
 const BEHIND: RideLook = { lift: 5, seat: 0, crop: 5, hover: false, shadow: 1 };
 
 export function rideLook(ride: number): RideLook {
-  return LOOKS[ride] ?? (ride === Ride.Tow ? CUSHION : ride === Ride.Pillion ? BEHIND : PLAIN);
+  return LOOKS[ride] ?? UFOS[ride - UFO_BASE] ?? (ride === Ride.Aboard ? ABOARD : ride === Ride.Tow ? CUSHION : ride === Ride.Pillion ? BEHIND : PLAIN);
 }
 
 /** Empty when there is nothing to draw but the rider. */
 export function rideSheet(ride: number): string {
+  if (ride >= UFO_BASE) return `rides/ufo${ride - UFO_BASE}.png`;
   const { key } = rideSpec(ride);
   return key && `rides/${key}.png`;
 }

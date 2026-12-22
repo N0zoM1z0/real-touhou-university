@@ -18,7 +18,7 @@ export interface Place {
   x: number;
   y: number;
   dir: Dir;
-  ride: Ride.Pillion | Ride.Tow;
+  ride: Ride.Aboard | Ride.Pillion | Ride.Tow;
   /** What the one in front stands on, for the rope. */
   fx: number;
   fy: number;
@@ -126,7 +126,7 @@ export class Convoy {
     for (const [id, l] of [...this.links]) {
       const h = head(id);
       // Their own word for it can be a moment behind the news
-      if (now > l.until || !h || (h.ride < Ride.Pillion && now - l.at > 1500)) this.unlink(id);
+      if (now > l.until || !h || (h.ride < Ride.Aboard && now - l.at > 1500)) this.unlink(id);
     }
     for (const id of riders) {
       if (this.links.has(id)) continue;
@@ -142,7 +142,8 @@ export class Convoy {
   }
 
   private line(root: number, h: Head, t: Trail): void {
-    const { pillion } = rideLook(h.ride);
+    const { pillion, tray } = rideLook(h.ride);
+    let aboard = 0;
     let dist = 0.25;
     let walked = 0;
     let k = 0;
@@ -151,6 +152,13 @@ export class Convoy {
     let front: { x: number; y: number } = h;
     let first = true;
     for (const id of this.train(root)) {
+      if (tray && aboard < 3) {
+        // Squeezed in at the front. Seen from the side the tray hides their knees
+        const across = FACE_X[h.dir]!;
+        const n = aboard++;
+        this.places.push({ id, x: h.x + (across ? across * (0.72 + n * 0.3) : (n - 0.5 - (n > 1 ? 1 : 0)) * 0.34), y: h.y + (across ? 0.02 : FACE_Y[h.dir]! * 0.42) + n * 0.004, dir: h.dir, ride: Ride.Aboard, fx: h.x, fy: h.y, root });
+        continue;
+      }
       if (first && pillion) {
         first = false;
         const side = FACE_X[h.dir]! !== 0;
