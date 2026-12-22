@@ -9,7 +9,7 @@ A playable, zero-dependency TypeScript + HTML5 Canvas 2D pixel-art pocket-world 
 
 ## Campus Highlights
 
-### 88×56 Gensokyo University Pocket-World (267 Entities · 29 POIs · 61 Atlas Sprites)
+### 88×56 Gensokyo University Pocket-World (284 Entities · 29 POIs · 100 Atlas Sprites)
 Six themed districts radiating from **Vermilion Shrine Bridge `(0, 0)`** across **Misty Lake** and **Genbu Stream**, enriched with viewport-culled 60fps biome particles (sakura petals, Bamboo Forest fireflies, Youkai Mountain maple leaves, Forest of Magic spores, Misty Lake sunlit glints & fairy frost):
 
 | Region | District | Key Landmarks, Scenic Spots & Enterable Halls |
@@ -64,6 +64,14 @@ Every interior features hand-crafted 16-bit Touhou pixel-art packs (`src/client/
 - **Five clues:** search the scene, photograph it, and question three witnesses around campus. Some describe the culprit, some clear the innocent.
 - **Accuse, duel, banquet:** name the culprit, beat their spell card, and collect the group picture from the shrine.
 
+### Toys
+No quests, no points. Friends nearby see all of it.
+- **Shoot the gap:** aim the kappa catapult at one of Yukari's rifts and come out of another, still spinning, up to three in a row. Lakes and roofs are allowed now, and uncomfortable.
+- **Okuu's geyser:** stand on the vent south of the hot spring and wait for the "CAUTION!". Hold a direction on the way up and land in the bath.
+- **Don't wake Meiling:** tell her you could walk right up to her while she naps. Move only while she snores.
+- **Kogasa's umbrella:** borrow it by the shrine path and open it right behind somebody (`X`). All 28 have their own way of being startled. From the front it is an umbrella.
+- **A leaf on your head:** Mamizou's beginners' class turns you into a stone lantern, a jizo, a vending machine, a tanuki or somebody's umbrella. Residents notice, more or less.
+
 ### Small Mischief
 - **Today's paper:** Aya prints a front page about what you really did today, slightly slandered.
 - **Donation box:** it remembers every coin, and so does Reimu.
@@ -111,6 +119,7 @@ All 28 characters feature custom 16-bit 3×4 (`96×128`) sprite sheets, distinct
 | `R` | Dismount personal ride or exit active transport |
 | `I` / Handbook | Cycle **Natural Sky** → **Scarlet Mist** → **Full Moon Night** → **Cherry Snow** |
 | `G` / `Shift+G` (or `↻` / touch long-press) | Cast **Spell-Card Firework** / Cycle between 4 Touhou patterns |
+| `X` / purple button | Use the toy you are holding: open Kogasa's umbrella, or take the leaf off |
 | `H` / HUD Handbook | Open the Student Handbook |
 | `T` / HUD clock | Open the campus timetable |
 | `P` / Handbook | Open/close **Aya's Bunbunmaru Newspaper** live viewfinder (`SPACE` to snap!) |

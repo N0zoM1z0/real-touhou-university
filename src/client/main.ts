@@ -1,3 +1,5 @@
+import { DISGUISE_BASE, Flight } from "../shared/toys";
+import { ToyBox } from "./toys";
 import { clickThroughPerch, perchOf } from "./habits";
 import { lookalikeLine } from "./lookalike";
 import { TownGrid, Vec2, WorldData } from "../shared/grid";
@@ -571,14 +573,23 @@ async function boot(): Promise<void> {
   let lastPromptScanAt = 0;
 
   const transport = new TransportController({
-    onArrive: (x, y, mode, summary) => {
+    onLaunch: (leg) => net.sendToy({ k: "fly", ...leg }),
+    catchFall: (x, y) => Math.abs(x + 34) <= 1.7 && Math.abs(y + 19.5) <= 1.3,
+    onArrive: (x, y, mode, summary, flight) => {
       player.snapTo(x, y);
       player.path.length = 0;
       player.pending = null;
       net.sendTransport(mode, x, y);
       persistPlayerState(true);
       if (summary) showNotice(summary, 3200);
-      if (mode === "catapult" && summary) passport.award("catapult_ace");
+      if (flight) {
+        if (flight.bath) {
+          const spring = worldEntities.find((e) => e.sprite?.includes("hakurei_onsen"));
+          if (spring) sitOnEntity(spring);
+        }
+        toys.landed(flight, flight.bath);
+      }
+      if (mode === "catapult" && flight?.style === Flight.Catapult) passport.award("catapult_ace");
       else if (mode === "gap") passport.award("gap_traveler");
     },
     onToast: (text) => showNotice(text, 2400),
@@ -846,6 +857,7 @@ async function boot(): Promise<void> {
       }
       return;
     }
+    net.sendToy({ k: "spell", x: player.x, y: player.y, a: spellFx.styleIndex });
     buzz("selection");
     player.chatText = res.style.playerBubble;
     player.chatUntil = now + 3800;
@@ -1540,6 +1552,13 @@ async function boot(): Promise<void> {
       );
       return;
     }
+    if (!activeInterior && target.kind === "world" && toys.interact(target.entity.interactPreset, performance.now())) {
+      buzz("selection");
+      player.path.length = 0;
+      player.pending = null;
+      player.engagedTarget = null;
+      return;
+    }
     if (!activeInterior && target.kind === "world" && target.entity.sprite?.includes("yukari_gap_rift")) {
       buzz("selection");
       player.path.length = 0;
@@ -2183,12 +2202,12 @@ async function boot(): Promise<void> {
     onNameChange: (name) => {
       myName = name;
       safeLocalSet("regame.name", name);
-      net.updateMeta(myName, mySkinIdx);
+      net.updateMeta(myName, lookIdx());
     },
     onSkinChange: (idx) => {
       mySkinIdx = idx;
       safeLocalSet("regame.skin", String(idx));
-      net.updateMeta(myName, mySkinIdx);
+      net.updateMeta(myName, lookIdx());
     },
     onChat: (text) => {
       player.chatText = text;
@@ -2307,6 +2326,7 @@ async function boot(): Promise<void> {
         setValue(hud.skinBtn, skins[mySkinIdx]?.name ?? "Reimu");
       },
       onStatus: (c, h, r, n) => hud.setStatus(c, h, r, n),
+      onToy: (ev) => toys.onEvent(ev, performance.now()),
       getViewTiles: () => renderer.viewTiles(grid.tileSize),
       onChannel: (ch) => {
         myChannel = ch;
@@ -2664,6 +2684,11 @@ async function boot(): Promise<void> {
       e.preventDefault();
       return;
     }
+    if (e.key === "x" || e.key === "X") {
+      if (!e.repeat) toys.use(performance.now());
+      e.preventDefault();
+      return;
+    }
     if (e.key === "e" || e.key === "E") {
       if (mySitting) { standUp(); e.preventDefault(); return; }
       if (!activeInterior && !transport.isActive() && !busSystem.isRiding()) {
@@ -2950,6 +2975,59 @@ async function boot(): Promise<void> {
   let watchAt = performance.now();
 
   // Reusable render option object (zero per-frame object allocations at 60-120 Hz)
+  let toySlip: HTMLElement | null = null;
+  const toyBtn = document.getElementById("toy-btn") as HTMLButtonElement;
+  const lookIdx = () => (toys.look >= 0 ? DISGUISE_BASE + toys.look : mySkinIdx);
+  const toys: ToyBox = new ToyBox({
+    grid,
+    me: player,
+    transport,
+    skins,
+    entities: () => net.entities,
+    clockSec: (at) => net.getBusClockSec(at),
+    free: () => Boolean(net.myId) && !activeInterior && !dialogue.isOpen && !isAnyUiBusy() && !transport.isActive() && !busSystem.isRiding() && !mySitting && !editor?.enabled,
+    onFoot: () => myVehicle === 0 && !mySitting && !busSystem.isRiding(),
+    settle: () => {
+      if (mySitting) standUp(true);
+      if (myVehicle !== 0) setVehicle(0, false);
+      player.path.length = 0;
+      player.pending = null;
+      player.engagedTarget = null;
+    },
+    send: (ask) => net.sendToy(ask),
+    wear: () => net.updateMeta(myName, lookIdx()),
+    toast: showSysToast,
+    say: (text, ms = 3000) => {
+      player.chatText = text;
+      player.chatUntil = performance.now() + ms;
+    },
+    dialogue: (speaker, text, options) => dialogue.open(speaker, text, options),
+    fireworks: (x, y, style) => spellFx.burst(x, y, grid, style),
+    shake: (px, ms) => {
+      transport.shakeMag = px;
+      transport.shakeUntil = performance.now() + ms;
+    },
+    slip: (text, alarm) => {
+      if (!toySlip) {
+        toySlip = document.createElement("div");
+        toySlip.className = "ride-slip";
+        document.body.appendChild(toySlip);
+      }
+      toySlip.style.display = text ? "block" : "none";
+      toySlip.innerHTML = "";
+      const b = document.createElement("b");
+      b.textContent = text;
+      if (alarm) b.className = "no";
+      toySlip.append(b);
+    },
+    button: (label) => {
+      toyBtn.classList.toggle("on", label !== null);
+      if (label) toyBtn.firstChild!.textContent = label;
+    },
+  });
+  dialogue.extraOptions.push((id) => toys.dare(id));
+  toyBtn.addEventListener("click", () => toys.use(performance.now()));
+
   const renderOpts = {
     now: 0,
     dt: 0,
@@ -3102,7 +3180,9 @@ async function boot(): Promise<void> {
       const at = activeInterior ? returnOutdoorPos : player;
       followMusic(at.x, at.y);
     }
-    const flying = transport.mode === "catapult_fly";
+    transport.setPad(player.pad.x, player.pad.y);
+    if (net.myId) toys.tick(now, !activeInterior);
+    const flying = transport.flightStyle === Flight.Catapult;
     if (flying && !wasFlying) mischief?.note("catapult");
     wasFlying = flying;
     if (net.myId && !activeInterior) {
@@ -3140,7 +3220,10 @@ async function boot(): Promise<void> {
         simAccum -= FIXED_DT;
       }
       if (!activeInterior && !locked && !mySitting && !editor?.enabled) {
-        if (easterEggs.checkTewiPitfall(player.x, player.y, now, grid)) mischief?.note("pitfall");
+        if (easterEggs.checkTewiPitfall(player.x, player.y, now, grid)) {
+          mischief?.note("pitfall");
+          net.sendToy({ k: "hop", x: player.x, y: player.y });
+        }
       }
       if (activeInterior && !player.moving) {
         const portal = interiorPortalAt(activeInterior, player.x, player.y);
@@ -3380,6 +3463,7 @@ async function boot(): Promise<void> {
       spellFx?: SpellFireworksController;
       passport?: PassportController;
       critters?: AmbientCrittersController;
+      toys?: ToyBox;
       unnoticedAlpha?: number;
     };
     ro.transport = transport;
@@ -3389,8 +3473,9 @@ async function boot(): Promise<void> {
     ro.spellFx = spellFx;
     ro.passport = passport;
     ro.critters = critters;
+    ro.toys = toys;
     ro.unnoticedAlpha = activeInterior ? 1 : unnoticed.alpha;
-    renderOpts.mySkinIdx = mySkinIdx;
+    renderOpts.mySkinIdx = lookIdx();
     renderOpts.myVehicle = activeInterior ? 0 : myVehicle;
     renderOpts.myTyping = myTyping;
     renderOpts.mySitting = mySitting;

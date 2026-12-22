@@ -1,5 +1,6 @@
 import { accessoryOf, accessoryOffset, accessorySprite, dozing, PARASOL_HEADROOM, perchOf, type Accessory } from "../habits";
 import * as THREE from "three";
+import { disguiseOf, lookSprite } from "../../shared/toys";
 import { decodeNpcBusSeat } from "../../shared/bus_schedule";
 import { decodeNpcCable } from "../../shared/cable_schedule";
 import { Dir, VehicleKind } from "../../shared/protocol";
@@ -452,7 +453,6 @@ export class Characters3DLayer {
   update(opts: RenderFrameOpts, cameraYawRad: number, fxNowMs: number, cullRadius = 30): void {
     const { now, skins, sprites, entities, local, renderX, renderY, myName, mySkinIdx, myVehicle, myTyping, mySitting, dialogueOpen, transport, busSystem, easterEggs, tilemap } = opts;
     const tileData = tilemap?.getData() ?? null;
-    const skinCount = Math.max(1, skins.length);
     const sinYaw = Math.sin(cameraYawRad);
     const cosYaw = Math.cos(cameraYawRad);
 
@@ -510,6 +510,8 @@ export class Characters3DLayer {
       }
 
       const ref: SpriteRef | null = sprites.get(spritePath);
+      const thing = spritePath.startsWith("touhou/");
+      const extraH = thing && ref ? ref.h / TILE_PX - 1.06 : 0;
       if (ref) {
         const mat = this.textures.getLitAtlasMaterial(ref.img, "char");
         if (slot.spriteMesh.material !== mat) {
@@ -522,7 +524,9 @@ export class Characters3DLayer {
           slot.lastSx !== ref.sx ||
           slot.lastSy !== ref.sy
         ) {
-          this.textures.applyCharFrameUV(slot.spriteGeo, ref, col, relDir);
+          if (thing) this.textures.applySpriteRefUV(slot.spriteGeo, ref);
+          else this.textures.applyCharFrameUV(slot.spriteGeo, ref, col, relDir);
+          slot.spriteMesh.scale.set(thing ? ref.w / TILE_PX / 1.06 : 1, thing ? ref.h / TILE_PX / 1.06 : 1, 1);
           slot.lastSprite = spritePath;
           slot.lastCol = col;
           slot.lastRow = relDir;
@@ -547,7 +551,7 @@ export class Characters3DLayer {
       const rideLift = vehicle === 3 ? 0.34 : vehicle === 1 ? 0.28 : vehicle === 2 ? 0.24 : 0;
       const sitLift = sitting ? 0.18 : 0;
 
-      slot.spriteMesh.position.y = 0.54 + bounceTiles + rideLift + hoverBob + sitLift;
+      slot.spriteMesh.position.y = 0.54 + extraH / 2 + bounceTiles + rideLift + hoverBob + sitLift;
       slot.shadowMesh.visible = !sitting && !perch;
       slot.shadowMesh.scale.setScalar(hasRide ? 1.28 : Math.max(0.55, 1 - bounceTiles * 0.35));
 
@@ -569,7 +573,7 @@ export class Characters3DLayer {
       const ddy = ty - renderY;
       this.pushLabel(
         wx,
-        baseY + 1.24 + bounceTiles + rideLift + sitLift + (acc === "parasol" ? PARASOL_HEADROOM / TILE_PX : 0),
+        baseY + 1.24 + Math.max(0, extraH) + bounceTiles + rideLift + sitLift + (acc === "parasol" ? PARASOL_HEADROOM / TILE_PX : 0) + (opts.toys ? opts.toys.headroom(isLocal ? 0 : entitySeed) / TILE_PX : 0),
         wz,
         name,
         chat,
@@ -584,7 +588,7 @@ export class Characters3DLayer {
     // 1. Remote players & NPCs
     for (const r of entities.values()) {
       if (r.isNpc && r.sitting) {
-        const sprite = skins[r.skinIdx % skinCount]?.sprite ?? "characters/player.png";
+        const sprite = lookSprite(skins, r.skinIdx);
         const chat = now < r.chatUntil ? r.chatText : "";
         if (r.moving) {
           const cab = decodeNpcCable(r.vehicle, r.stepParity);
@@ -608,13 +612,14 @@ export class Characters3DLayer {
         continue;
       }
 
+      if (opts.toys?.isAloft(r.id)) continue;
       if (Math.abs(r.x - renderX) > cullRadius || Math.abs(r.y - renderY) > cullRadius) continue;
 
       const unnoticed = isUnnoticed(r.name, r.isNpc);
       if (unnoticed && (opts.unnoticedAlpha ?? 1) < 0.4) continue;
       const age = (now - r.spawnedAt) / 180;
       const scale = age >= 1 ? 1 : 1 - Math.pow(1 - Math.max(0, age), 3);
-      const sprite = skins[r.skinIdx % skinCount]?.sprite ?? "characters/player.png";
+      const sprite = lookSprite(skins, r.skinIdx);
       placeCharacter(
         r.x,
         r.y,
@@ -626,9 +631,9 @@ export class Characters3DLayer {
         r.vehicle,
         r.sitting,
         scale,
-        0,
-        unnoticed ? "" : r.name,
-        now < r.chatUntil ? r.chatText : dozing(sprite, r.isNpc, r.moving || r.talking, now),
+        opts.toys ? opts.toys.hopPx(r.id, now) / TILE_PX : 0,
+        unnoticed || disguiseOf(r.skinIdx) ? "" : r.name,
+        now < r.chatUntil ? r.chatText : dozing(sprite, r.isNpc, r.moving || r.talking),
         false,
         r.isNpc,
         r.talking,
@@ -640,8 +645,8 @@ export class Characters3DLayer {
     // 2. Local player
     const hideLocal = Boolean(transport?.hidesGroundPlayer()) || Boolean(busSystem?.isRiding());
     if (!hideLocal) {
-      const bouncePx = easterEggs ? easterEggs.getPlayerBouncePx(now) : 0;
-      const mySprite = skins[mySkinIdx % skinCount]?.sprite ?? "characters/player.png";
+      const bouncePx = (easterEggs ? easterEggs.getPlayerBouncePx(now) : 0) + (opts.toys ? opts.toys.hopPx(0, now) : 0);
+      const mySprite = lookSprite(skins, mySkinIdx);
       placeCharacter(
         renderX,
         renderY,

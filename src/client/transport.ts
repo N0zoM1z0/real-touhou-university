@@ -16,6 +16,9 @@
  *      - Swirling crimson-violet fold animation warping between secret Gap Rifts across campus.
  */
 import {
+  Flight, FROM_GAP, FROM_ROOF, GAP_Z, ROOF_Z, TO_GAP, flightShape, flightZ, type FlightShape,
+} from "../shared/toys";
+import {
   ALL_CABLE_STATIONS,
   CABLE_LINES,
   CABINS_PER_LINE,
@@ -80,8 +83,22 @@ interface ImpactRing {
   color: string;
 }
 
+/** What happened between take-off and landing. */
+export interface FlightReport {
+  style: number;
+  tiles: number;
+  gaps: number;
+  water: boolean;
+  roof: boolean;
+  /** Came down in the hot spring. */
+  bath: boolean;
+}
+
 export interface TransportCallbacks {
-  onArrive: (x: number, y: number, mode: "catapult" | "cablecar" | "gap" | "boat", summary?: string) => void;
+  onArrive: (x: number, y: number, mode: "catapult" | "cablecar" | "gap" | "boat", summary?: string, flight?: FlightReport) => void;
+  /** Off the ground (again): tell whoever is watching. */
+  catchFall?: (x: number, y: number) => boolean;
+  onLaunch?: (leg: { x: number; y: number; tx: number; ty: number; a: number }) => void;
   onToast: (text: string) => void;
   onBoatFish?: () => void;
 }
@@ -120,6 +137,86 @@ function snapWalkable(grid: TownGrid, gx: number, gy: number, maxR = 3): { x: nu
     if (bestD2 < Infinity) return { x: bestX, y: bestY, ok: true };
   }
   return { x: rx, y: ry, ok: false };
+}
+
+/**
+ * Which rift you come out of, and where that throws you. Heading and distance are kept; the rift chosen is the one with
+ * the most open campus ahead of it, so a shot always comes out the same way.
+ */
+export function exitGap(used: ReadonlyArray<number>, dx: number, dy: number, dist: number, grid: TownGrid): { gap: number; x: number; y: number; into: number } {
+  const minX = grid.originX + 3, maxX = grid.originX + grid.width - 4;
+  const minY = grid.originY + 3, maxY = grid.originY + grid.height - 4;
+  let best = { gap: 0, x: 0, y: 0, into: -1, run: -1 };
+  const fresh = YUKARI_GAPS.map((_, i) => i).filter((i) => !used.includes(i));
+  // Every rift used up: out of the first one again
+  for (const i of fresh.length > 0 ? fresh : [used[0]!]) {
+    const g = YUKARI_GAPS[i]!;
+    let run = dist;
+    if (dx > 0.001) run = Math.min(run, (maxX - g.x) / dx);
+    if (dx < -0.001) run = Math.min(run, (minX - g.x) / dx);
+    if (dy > 0.001) run = Math.min(run, (maxY - g.y) / dy);
+    if (dy < -0.001) run = Math.min(run, (minY - g.y) / dy);
+    if (run <= best.run) continue;
+    const x = g.x + dx * run;
+    const y = g.y + dy * run;
+    const into = YUKARI_GAPS.findIndex((o, j) => j !== i && !used.includes(j) && Math.hypot(o.x - x, o.y - y) <= 2.2);
+    best = { gap: i, x: into >= 0 ? YUKARI_GAPS[into]!.x : x, y: into >= 0 ? YUKARI_GAPS[into]!.y : y, into, run };
+  }
+  return best;
+}
+
+let auraSprite: HTMLCanvasElement | null = null;
+
+function aura(): HTMLCanvasElement {
+  if (auraSprite) return auraSprite;
+  auraSprite = document.createElement("canvas");
+  auraSprite.width = auraSprite.height = 80;
+  const g = auraSprite.getContext("2d")!;
+  const r = g.createRadialGradient(40, 40, 3, 40, 40, 38);
+  r.addColorStop(0, "rgba(254, 240, 138, 0.48)");
+  r.addColorStop(0.6, "rgba(56, 189, 248, 0.2)");
+  r.addColorStop(1, "rgba(56, 189, 248, 0)");
+  g.fillStyle = r;
+  g.fillRect(0, 0, 80, 80);
+  return auraSprite;
+}
+
+/** Anybody (or anything) in mid-air: shadow on the ground, speed lines, and the spin. */
+export function drawFlyer(
+  ctx: CanvasRenderingContext2D, sprites: SpriteBank, sprite: string, px: number, py: number, z: number,
+  spin: number, heading: number, dir: Dir, now: number
+): void {
+  const alt = Math.min(1, z / 200);
+  const sh = Math.max(0.38, 1 - alt * 0.55);
+  ctx.fillStyle = `rgba(15, 23, 42, ${(0.34 - alt * 0.14).toFixed(2)})`;
+  ctx.beginPath();
+  ctx.ellipse(px, py + 2, 12 * sh, 6 * sh, 0, 0, Math.PI * 2);
+  ctx.fill();
+  const y = py - z;
+  ctx.drawImage(aura(), Math.round(px - 40), Math.round(y - 52));
+  ctx.strokeStyle = "rgba(255, 255, 255, 0.72)";
+  ctx.lineWidth = 1.5;
+  const c = Math.cos(heading), s = Math.sin(heading);
+  ctx.beginPath();
+  for (let k = -1; k <= 1; k++) {
+    const sx = px - s * k * 9 - c * 10;
+    const sy = y - 10 + c * k * 9 - s * 10;
+    ctx.moveTo(sx, sy);
+    ctx.lineTo(sx - c * 16, sy - s * 16);
+  }
+  ctx.stroke();
+  ctx.save();
+  ctx.translate(Math.round(px), Math.round(y - 10));
+  ctx.rotate(spin);
+  const k = 1 + alt * 0.58;
+  ctx.scale(k, k);
+  if (sprite.startsWith("characters/")) {
+    sprites.drawCharacter(ctx, sprite, 0, 4, dir, true, Math.floor(now / 90) & 1, 0, 0, false, false);
+  } else {
+    const ref = sprites.get(sprite);
+    if (ref) ctx.drawImage(ref.img, ref.sx, ref.sy, ref.w, ref.h, -ref.w / 2, -ref.h / 2, ref.w, ref.h);
+  }
+  ctx.restore();
 }
 
 /** Check whether tile `(gx, gy)` is navigable open water (or water passing under a Vermilion Bridge!). */
@@ -457,9 +554,18 @@ export class TransportController {
   private targetX = 0;
   private targetY = 0;
   private targetValid = true;
+  /** The aim is on one of Yukari's rifts. */
+  private aimGap = -1;
   private flyStartAt = 0;
-  private flyDurMs = 1200;
-  private flyPeakPx = 150;
+  private flyFlags = 0;
+  private flyShape: FlightShape = flightShape(0, 10);
+  /** Rifts already used on this flight, and the one at the end of this leg. */
+  private flyGaps: number[] = [];
+  private flyIntoGap = -1;
+  private report: FlightReport = { style: 0, tiles: 0, gaps: 0, water: false, roof: false, bath: false };
+  private tileData: TileMapData | null = null;
+  private pad = { x: 0, y: 0 };
+  private hand: { x: number; y: number; at: number } | null = null;
   private flyFromX = 0;
   private flyFromY = 0;
   private flyToX = 0;
@@ -527,6 +633,11 @@ export class TransportController {
     return this.mode !== "idle";
   }
 
+  /** What threw us, while in the air. */
+  get flightStyle(): Flight | null {
+    return this.mode === "catapult_fly" ? this.report.style : null;
+  }
+
   /** World tile coordinate that the camera should smoothly track while using transport. */
   getCameraTarget(): { x: number; y: number } | null {
     if (this.mode === "catapult_aim") {
@@ -575,6 +686,7 @@ export class TransportController {
       targetX: this.targetX,
       targetY: this.targetY,
       targetValid: this.targetValid,
+      aimGap: this.aimGap >= 0,
       flyFromX: this.flyFromX,
       flyFromY: this.flyFromY,
       flyToX: this.flyToX,
@@ -761,25 +873,8 @@ export class TransportController {
   fireCatapult(grid: TownGrid, now: number): boolean {
     if (this.mode !== "catapult_aim") return false;
     this.recomputeAimTarget(grid);
-    if (!this.targetValid) {
-      this.cb.onToast("⚠️ That spot is deep water or blocked! Aim for a green target!");
-      return false;
-    }
-
-    this.mode = "catapult_fly";
-    this.flyFromX = this.catOriginX;
-    this.flyFromY = this.catOriginY;
-    this.flyToX = this.targetX;
-    this.flyToY = this.targetY;
-    this.flyCurX = this.flyFromX;
-    this.flyCurY = this.flyFromY;
-    this.flyCurZ = 0;
-    this.flySpin = 0;
-    this.flyStartAt = now;
-
-    const dist = Math.hypot(this.flyToX - this.flyFromX, this.flyToY - this.flyFromY);
-    this.flyDurMs = Math.max(850, Math.min(1850, 620 + dist * 38));
-    this.flyPeakPx = Math.min(240, 88 + dist * 4.6);
+    this.beginFlight(Flight.Catapult);
+    this.leg(this.catOriginX, this.catOriginY, this.targetX, this.targetY, Flight.Catapult, now, this.aimGap);
 
     // Launch recoil burst + screen shake + comedic BOING-WHOOSH!
     this.shakeUntil = now + 260;
@@ -790,6 +885,126 @@ export class TransportController {
     playSfx("catapult");
     this.updateHud();
     return true;
+  }
+
+  /** Thrown by something other than the catapult: a geyser, a gatekeeper. */
+  throwPlayer(style: Flight, x: number, y: number, tx: number, ty: number, grid: TownGrid, now: number): void {
+    this.beginFlight(style);
+    this.keysHeld.clear();
+    this.leg(x, y, tx, ty, style, now);
+    const p = tileToPx(x, y, grid);
+    this.rings.push({ px: p.px, py: p.py, age: 0, maxAge: 0.5, color: style === Flight.Geyser ? "#e0f2fe" : "#fde047" });
+    this.shakeUntil = now + 260;
+    this.shakeMag = 6;
+    this.updateHud();
+  }
+
+  private beginFlight(style: Flight): void {
+    this.mode = "catapult_fly";
+    this.flyGaps.length = 0;
+    this.report = { style, tiles: 0, gaps: 0, water: false, roof: false, bath: false };
+  }
+
+  private leg(x: number, y: number, tx: number, ty: number, flags: number, now: number, intoGap = -1): void {
+    this.flyIntoGap = intoGap;
+    if (intoGap >= 0) flags |= TO_GAP;
+    this.flyFromX = this.flyCurX = x;
+    this.flyFromY = this.flyCurY = y;
+    this.flyToX = tx;
+    this.flyToY = ty;
+    this.flyFlags = flags;
+    this.flyShape = flightShape(flags, Math.hypot(tx - x, ty - y));
+    this.flyCurZ = this.flyShape.z0;
+    this.flyStartAt = now;
+    this.cb.onLaunch?.({ x, y, tx, ty, a: flags });
+  }
+
+  /** Arrow buttons on a phone. */
+  setPad(x: number, y: number): void {
+    this.pad.x = x;
+    this.pad.y = y;
+  }
+
+  private held(...keys: string[]): boolean {
+    return keys.some((k) => this.keysHeld.has(k));
+  }
+
+  /**
+   * The end of a leg. A rift throws you out of another one with the same speed and heading; water and roofs send you
+   * on to the nearest dry ground; anything else is a landing.
+   */
+  private endLeg(now: number, grid: TownGrid): void {
+    const { flyFromX: fx, flyFromY: fy, flyToX: tx, flyToY: ty } = this;
+    const at = tileToPx(tx, ty, grid);
+    const dist = Math.hypot(tx - fx, ty - fy);
+    const style = this.flyFlags & 15;
+    if (style !== Flight.Toss) this.report.tiles += dist;
+    if (this.flyIntoGap >= 0) {
+      this.flyGaps.push(this.flyIntoGap);
+      this.report.gaps++;
+      this.rings.push({ px: at.px, py: at.py - GAP_Z, age: 0, maxAge: 0.5, color: "#c084fc" });
+      const out = exitGap(this.flyGaps, (tx - fx) / dist, (ty - fy) / dist, Math.max(9, dist), grid);
+      const g = YUKARI_GAPS[out.gap]!;
+      const p = tileToPx(g.x, g.y, grid);
+      this.spawnBurst(p.px, p.py - GAP_Z, 20, ["#c084fc", "#f43f5e", "#f5d0fe", "#facc15"]);
+      this.rings.push({ px: p.px, py: p.py - GAP_Z, age: 0, maxAge: 0.6, color: "#f43f5e" });
+      playSfx("gap");
+      this.leg(g.x, g.y, out.x, out.y, Flight.Catapult | FROM_GAP, now, out.into);
+      if (out.into < 0) this.hand = { x: g.x, y: g.y, at: now };
+      this.updateHud();
+      return;
+    }
+    const bath = style !== Flight.Toss && Boolean(this.cb.catchFall?.(tx, ty));
+    this.report.bath = bath;
+    if (bath) {
+      this.spawnBurst(at.px, at.py, 34, ["#e0f2fe", "#99f6e4", "#ffffff", "#5eead4"]);
+      playSfx("splash");
+    }
+    const spot = snapWalkable(grid, tx, ty, bath ? 4 : 1);
+    if (!spot.ok && style !== Flight.Toss) {
+      const water = isBoatWater(this.tileData, tx, ty);
+      const shore = snapWalkable(grid, tx, ty, 16);
+      if (shore.ok) {
+        if (water) {
+          this.report.water = true;
+          this.spawnBurst(at.px, at.py, 34, ["#e0f2fe", "#7dd3fc", "#ffffff", "#38bdf8"]);
+          this.rings.push({ px: at.px, py: at.py, age: 0, maxAge: 0.8, color: "#e0f2fe" });
+          playSfx("splash");
+        } else {
+          this.report.roof = true;
+          this.spawnBurst(at.px, at.py - ROOF_Z, 14, ["#d6d3d1", "#a8a29e", "#fde047"]);
+          playSfx("boing");
+        }
+        this.shakeUntil = now + 180;
+        this.shakeMag = 5;
+        this.leg(tx, ty, shore.x, shore.y, Flight.Toss | (water ? 0 : FROM_ROOF), now);
+        this.updateHud();
+        return;
+      }
+    }
+    const tiles = Math.round(this.report.tiles);
+    const isRecord = this.report.style === Flight.Catapult && tiles > this.bestFlightTiles;
+    if (isRecord) this.bestFlightTiles = tiles;
+    this.spawnBurst(at.px, at.py, 26, ["#fef08a", "#f9a8d4", "#7dd3fc", "#ffffff"]);
+    this.rings.push({ px: at.px, py: at.py, age: 0, maxAge: 0.65, color: "#fde047" });
+    this.rings.push({ px: at.px, py: at.py, age: 0.1, maxAge: 0.75, color: "#f472b6" });
+    this.shakeUntil = now + 200;
+    this.shakeMag = 5.5;
+    playSfx("land");
+    this.mode = "idle";
+    this.keysHeld.clear();
+    this.hudBar.style.display = "none";
+    const r = this.report;
+    const how = r.bath
+      ? ""
+      : r.water
+      ? "Something with a tail threw you back out of the lake."
+      : r.roof
+        ? "You slid off a roof. It has been reported."
+        : r.gaps > 0
+          ? r.gaps === 1 ? "In at one gap, out at another." : `${r.gaps} gaps in one flight. Somebody applauded, once.`
+          : r.style === Flight.Catapult ? "Feet first, more or less." : "";
+    this.cb.onArrive(spot.x, spot.y, "catapult", how ? `${tiles} tiles${isRecord ? ", your best yet" : ""}. ${how}` : undefined, { ...r, tiles });
   }
 
   onKeyDown(key: string, grid: TownGrid, now: number): boolean {
@@ -808,6 +1023,10 @@ export class TransportController {
         this.keysHeld.add(k);
         return true;
       }
+    }
+    if (this.mode === "catapult_fly") {
+      this.keysHeld.add(k);
+      return true;
     }
     if (this.mode === "cablecar" && (k === " " || k === "r" || k === "e")) {
       this.cancel(grid);
@@ -859,10 +1078,13 @@ export class TransportController {
     const maxY = grid.originY + grid.height - 3;
     const cx = Math.max(minX, Math.min(maxX, rawX));
     const cy = Math.max(minY, Math.min(maxY, rawY));
-    const snapped = snapWalkable(grid, cx, cy, 2);
+    this.aimGap = YUKARI_GAPS.findIndex((g) => Math.hypot(g.x - rawX, g.y - rawY) <= 1.8);
+    const gap = YUKARI_GAPS[this.aimGap];
+    const snapped = gap ?? snapWalkable(grid, cx, cy, 1);
     this.targetX = snapped.x;
     this.targetY = snapped.y;
-    this.targetValid = snapped.ok;
+    // Lakes and roofs are allowed. They are just not comfortable.
+    this.targetValid = Boolean(gap) || (snapped as { ok?: boolean }).ok === true;
   }
 
   private spawnBurst(px: number, py: number, count: number, colors: string[]): void {
@@ -890,15 +1112,26 @@ export class TransportController {
     this.hudBar.style.display = "block";
     if (this.mode === "catapult_aim") {
       const dist = Math.round(Math.hypot(this.targetX - this.catOriginX, this.targetY - this.catOriginY));
-      const badge = this.targetValid
-        ? `<span class="ok">● VALID LANDING (${dist} tiles)</span>`
-        : `<span class="no">● WATER / BLOCKED — Aim elsewhere!</span>`;
+      const badge = this.aimGap >= 0
+        ? `<span class="gap">straight into the gap</span>`
+        : this.targetValid
+          ? `<span class="ok">${dist} tiles, dry ground</span>`
+          : isBoatWater(this.tileData, this.targetX, this.targetY)
+            ? `<span class="no">${dist} tiles, and wet</span>`
+            : `<span class="no">${dist} tiles, onto a roof</span>`;
       this.hudBar.innerHTML =
-        `<b>KAPPA HUMAN-CATAPULT</b> · ${badge}<br>` +
-        `<span class="help">Move Mouse or WASD to Aim · <b>Click / SPACE</b> to LAUNCH! · <b>ESC</b> to Hop Off</span>`;
+        `<b>Kappa Catapult</b> · ${badge}<br>` +
+        `<span class="help">Aim with the pointer or WASD. <b>Click</b> or <b>Space</b> to let go. <b>Esc</b> to climb out.</span>`;
     } else if (this.mode === "catapult_fly") {
-      const dist = Math.round(Math.hypot(this.flyToX - this.flyFromX, this.flyToY - this.flyFromY));
-      this.hudBar.innerHTML = `<b>AIRBORNE! KAPPA AIR-MAIL EXPRESS (${dist} tiles!)</b> · Hold onto your hat!!`;
+      const style = this.flyFlags & 15;
+      this.hudBar.innerHTML =
+        style === Flight.Geyser
+          ? `<b>Caution. Caution. Caution.</b><br><span class="help">WASD to steer. The hot spring is just next door.</span>`
+          : style === Flight.Kick
+            ? `<b>Meiling was awake.</b>`
+            : this.flyFlags & FROM_GAP
+              ? `<b>Out the other side.</b> Hold on to your hat.`
+              : `<b>Airborne.</b> Hold on to your hat.`;
     } else if (this.mode === "cablecar") {
       this.hudBar.innerHTML =
         `<b>${this.rideLine?.name ?? "Kappa Cable Car"}</b> → <span>${this.rideDestName}</span><br>` +
@@ -927,6 +1160,7 @@ export class TransportController {
   }
 
   tick(dt: number, now: number, grid: TownGrid, tileData: TileMapData | null = null): void {
+    this.tileData = tileData;
     // Update particles & shockwave rings
     for (let i = this.particles.length - 1; i >= 0; i--) {
       const p = this.particles[i]!;
@@ -968,11 +1202,21 @@ export class TransportController {
         this.updateHud();
       }
     } else if (this.mode === "catapult_fly") {
-      const u = Math.min(1, (now - this.flyStartAt) / this.flyDurMs);
+      const u = Math.min(1, (now - this.flyStartAt) / this.flyShape.durMs);
+      if ((this.flyFlags & 15) === Flight.Geyser && u < 0.96) {
+        const ix = (this.held("d", "arrowright") ? 1 : 0) - (this.held("a", "arrowleft") ? 1 : 0) + this.pad.x;
+        const iy = (this.held("w", "arrowup") ? 1 : 0) - (this.held("s", "arrowdown") ? 1 : 0) + this.pad.y;
+        const nx = this.flyToX + ix * dt * 6.5;
+        const ny = this.flyToY + iy * dt * 6.5;
+        if (Math.hypot(nx - this.flyFromX, ny - this.flyFromY) < 13) {
+          this.flyToX = Math.max(grid.originX + 2, Math.min(grid.originX + grid.width - 3, nx));
+          this.flyToY = Math.max(grid.originY + 2, Math.min(grid.originY + grid.height - 3, ny));
+        }
+      }
       this.flyCurX = this.flyFromX + (this.flyToX - this.flyFromX) * u;
       this.flyCurY = this.flyFromY + (this.flyToY - this.flyFromY) * u;
-      this.flyCurZ = 4 * this.flyPeakPx * u * (1 - u);
-      this.flySpin = u * Math.PI * 4.5;
+      this.flyCurZ = flightZ(this.flyShape, u);
+      this.flySpin = u * this.flyShape.spin;
 
       // Spawn airborne starlight & steam contrail behind flying player
       if (Math.random() < 0.72) {
@@ -989,24 +1233,7 @@ export class TransportController {
         });
       }
 
-      if (u >= 1) {
-        const dist = Math.round(Math.hypot(this.flyToX - this.flyFromX, this.flyToY - this.flyFromY));
-        const isRecord = dist > this.bestFlightTiles;
-        if (isRecord) this.bestFlightTiles = dist;
-        const landPx = tileToPx(this.flyToX, this.flyToY, grid);
-        this.spawnBurst(landPx.px, landPx.py, 26, ["#fef08a", "#f9a8d4", "#7dd3fc", "#ffffff"]);
-        this.rings.push({ px: landPx.px, py: landPx.py, age: 0, maxAge: 0.65, color: "#fde047" });
-        this.rings.push({ px: landPx.px, py: landPx.py, age: 0.1, maxAge: 0.75, color: "#f472b6" });
-        this.shakeUntil = now + 200;
-        this.shakeMag = 5.5;
-        playSfx("land");
-        this.mode = "idle";
-        this.hudBar.style.display = "none";
-        const msg = isRecord
-          ? `🎯 Bullseye! ${dist}-tile Kappa Air-Mail Flight! (New Record!)`
-          : `🎯 Safe Landing! ${dist}-tile Kappa Catapult Flight!`;
-        this.cb.onArrive(this.flyToX, this.flyToY, "catapult", msg);
-      }
+      if (u >= 1) this.endLeg(now, grid);
     } else if (this.mode === "cablecar") {
       if (this.rideSegIdx < this.rideWaypoints.length - 1) {
         const a = this.rideWaypoints[this.rideSegIdx]!;
@@ -1272,7 +1499,7 @@ export class TransportController {
       ctx.stroke();
 
       // Ground projection line (crisp dotted line from catapult to landing target)
-      ctx.strokeStyle = this.targetValid ? "rgba(22, 163, 74, 0.55)" : "rgba(220, 38, 38, 0.55)";
+      ctx.strokeStyle = this.aimGap >= 0 ? "rgba(147, 51, 234, 0.7)" : this.targetValid ? "rgba(22, 163, 74, 0.55)" : "rgba(220, 38, 38, 0.55)";
       ctx.lineWidth = 2;
       ctx.setLineDash([5, 5]);
       ctx.beginPath();
@@ -1307,7 +1534,9 @@ export class TransportController {
         ctx.beginPath();
         ctx.arc(ax, ay - az - 18, r + 1.3, 0, Math.PI * 2);
         ctx.fill();
-        ctx.fillStyle = this.targetValid
+        ctx.fillStyle = this.aimGap >= 0
+          ? (i % 2 === 0 ? "#c084fc" : "#f43f5e")
+          : this.targetValid
           ? (i % 2 === 0 ? "#fde047" : "#2dd4bf")
           : "#f87171";
         ctx.beginPath();
@@ -1317,8 +1546,8 @@ export class TransportController {
 
       // Pulsing Landing Target Reticle on the ground with crisp dark contrast ring!
       const pulse = 1 + 0.14 * Math.sin(t * 7);
-      const retCol = this.targetValid ? "#22c55e" : "#ef4444";
-      ctx.fillStyle = this.targetValid ? "rgba(34, 197, 94, 0.28)" : "rgba(239, 68, 68, 0.28)";
+      const retCol = this.aimGap >= 0 ? "#a855f7" : this.targetValid ? "#22c55e" : "#ef4444";
+      ctx.fillStyle = this.aimGap >= 0 ? "rgba(168, 85, 247, 0.3)" : this.targetValid ? "rgba(34, 197, 94, 0.28)" : "rgba(239, 68, 68, 0.28)";
       ctx.beginPath();
       ctx.ellipse(p1.px, p1.py, 19 * pulse, 12 * pulse, 0, 0, Math.PI * 2);
       ctx.fill();
@@ -1344,7 +1573,7 @@ export class TransportController {
       ctx.stroke();
 
       // Compact floating distance pill right above landing target
-      const tag = this.targetValid ? `${Math.round(dist)} tiles` : "Not there";
+      const tag = this.aimGap >= 0 ? "Into the gap" : `${Math.round(dist)} tiles`;
       ctx.font = "bold 9px system-ui, sans-serif";
       const tw = ctx.measureText(tag).width + 10;
       ctx.fillStyle = "rgba(15, 23, 42, 0.88)";
@@ -1357,59 +1586,37 @@ export class TransportController {
 
     // 4. AIRBORNE PARABOLIC CATAPULT FLIGHT RENDERING (HIGH ALTITUDE + SPIN + GROUND SHADOW + WIND!)
     if (this.mode === "catapult_fly") {
-      const pt = tileToPx(this.flyCurX, this.flyCurY, grid);
-      const u = Math.min(1, (now - this.flyStartAt) / this.flyDurMs);
-      const altFrac = Math.sin(u * Math.PI); // 0 at ground, 1 at peak apex
-
-      // Shrinking ground shadow gliding across rivers, roofs, and trees far below!
-      const shScale = Math.max(0.38, 1 - altFrac * 0.55);
-      ctx.fillStyle = `rgba(15, 23, 42, ${0.34 - altFrac * 0.14})`;
-      ctx.beginPath();
-      ctx.ellipse(pt.px, pt.py + 2, 12 * shScale, 6 * shScale, 0, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Faint pulsing target ring ahead so you can watch yourself zero in on the bullseye!
+      const u = Math.min(1, (now - this.flyStartAt) / this.flyShape.durMs);
       const dst = tileToPx(this.flyToX, this.flyToY, grid);
-      ctx.strokeStyle = "rgba(254, 240, 138, 0.55)";
-      ctx.lineWidth = 1.5;
-      ctx.beginPath();
-      ctx.ellipse(dst.px, dst.py, 14 * (1 - u * 0.4), 8 * (1 - u * 0.4), 0, 0, Math.PI * 2);
-      ctx.stroke();
-
-      // Perspective-scaled spinning airborne player!
-      const airScale = 1 + altFrac * 0.58;
-      const airY = pt.py - this.flyCurZ;
-
-      // Glowing golden-cyan flight aura behind airborne player
-      const aura = ctx.createRadialGradient(pt.px, airY - 12, 3, pt.px, airY - 12, 26 * airScale);
-      aura.addColorStop(0, "rgba(254, 240, 138, 0.48)");
-      aura.addColorStop(0.6, "rgba(56, 189, 248, 0.2)");
-      aura.addColorStop(1, "rgba(56, 189, 248, 0)");
-      ctx.fillStyle = aura;
-      ctx.fillRect(pt.px - 44, airY - 56, 88, 88);
-
-      // Dynamic wind speedlines around airborne character
-      const angle = Math.atan2(dst.py - pt.py, dst.px - pt.px);
-      ctx.strokeStyle = "rgba(255, 255, 255, 0.72)";
-      ctx.lineWidth = 1.5;
-      for (let k = -1; k <= 1; k++) {
-        const perpX = -Math.sin(angle) * k * 9;
-        const perpY = Math.cos(angle) * k * 9;
-        const sx = pt.px + perpX - Math.cos(angle) * 10;
-        const sy = airY - 10 + perpY - Math.sin(angle) * 10;
+      if (this.flyIntoGap < 0) {
+        ctx.strokeStyle = "rgba(254, 240, 138, 0.55)";
+        ctx.lineWidth = 1.5;
         ctx.beginPath();
-        ctx.moveTo(sx, sy);
-        ctx.lineTo(sx - Math.cos(angle) * 16, sy - Math.sin(angle) * 16);
+        ctx.ellipse(dst.px, dst.py, 14 * (1 - u * 0.4), 8 * (1 - u * 0.4), 0, 0, Math.PI * 2);
         ctx.stroke();
       }
+      const pt = tileToPx(this.flyCurX, this.flyCurY, grid);
+      drawFlyer(ctx, sprites, playerSprite, pt.px, pt.py, this.flyCurZ, this.flySpin, Math.atan2(dst.py - pt.py, dst.px - pt.px), playerDir, now);
+    }
 
-      // Draw spinning airborne Touhou character!
-      ctx.save();
-      ctx.translate(Math.round(pt.px), Math.round(airY - 10));
-      ctx.rotate(this.flySpin);
-      ctx.scale(airScale, airScale);
-      sprites.drawCharacter(ctx, playerSprite, 0, 12, playerDir, true, Math.floor(now / 90) & 1, 0, 0, false, false);
-      ctx.restore();
+    // Somebody waves from the last rift
+    if (this.hand) {
+      const age = (now - this.hand.at) / 1500;
+      if (age >= 1) this.hand = null;
+      else {
+        const p = tileToPx(this.hand.x, this.hand.y, grid);
+        const wave = Math.sin(now * 0.018) * 3;
+        const rise = Math.min(1, age * 6, (1 - age) * 6) * 13;
+        const x = Math.round(p.px - 4 + wave);
+        const y = Math.round(p.py - GAP_Z - rise);
+        ctx.fillStyle = "#7c5aa8";
+        ctx.fillRect(Math.round(p.px - 3), y + 7, 6, Math.round(rise));
+        ctx.fillStyle = "#3a2450";
+        ctx.fillRect(x - 1, y - 1, 10, 9);
+        ctx.fillStyle = "#fffafa";
+        ctx.fillRect(x, y + 2, 8, 5);
+        for (let i = 0; i < 4; i++) ctx.fillRect(x + i * 2, y - (i === 0 ? 0 : 2), 1, 4);
+      }
     }
 
     // 5. YUKARI BOUNDARY GAP SWIRL-WARP ANIMATION!

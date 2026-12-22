@@ -1,3 +1,4 @@
+import type { ToyAsk, ToyEvent } from "./toys";
 import type { RoomActivityState } from "./interiors";
 
 /**
@@ -77,6 +78,7 @@ export type ServerJsonMsg =
   | { t: "unwatch"; ids: number[] }
   | { t: "meta"; id: number; name: string; skinIdx: number }
   | { t: "chat"; id: number; name: string; text: string }
+  | ({ t: "play" } & ToyEvent)
   /** `resync`: the server rejected a transition and re-sends the current room (+ a full snapshot). */
   | { t: "room"; roomId: string; x: number; y: number; activity?: RoomActivityState; resync?: boolean }
   | { t: "room_state"; roomId: string; activity: RoomActivityState }
@@ -108,6 +110,7 @@ export type ClientJsonMsg =
   | { t: "meta"; name?: string; skinIdx?: number }
   | { t: "chat"; text: string }
   | { t: "talk"; npcId: number; active: boolean }
+  | ({ t: "play" } & ToyAsk)
   | { t: "transit"; station: string }
   | { t: "enter"; buildingId: string; door?: string }
   | { t: "portal"; id: string }

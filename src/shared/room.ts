@@ -30,6 +30,7 @@ import { DEFAULT_CHANNEL_POLICY } from "./channels";
 import { MAX_NPC_ID, NpcConfigData, NpcSystem } from "./npc";
 import { campusMinute } from "./campus_clock";
 import { onDutyIndoors } from "./presence";
+import { isToyKind, type ToyAsk, type ToyEvent } from "./toys";
 import {
   BinOp,
   ClientJsonMsg,
@@ -80,6 +81,10 @@ export const AOI_VIEW_MARGIN = 3;
 export const AOI_MIN_RADIUS = 8;
 /** Extra tiles an already-watched entity may drift past the AOI edge before it is unwatched. */
 const AOI_HYSTERESIS = 2;
+/** Toys: how often one player may set one off, how close a fright has to be, and how long a victim is left alone. */
+const TOY_INTERVAL_MS = 250;
+const BOO_REACH = 3;
+const BOO_REST_MS = 5000;
 /** Min gap between full room resyncs for one client (rejected enter/portal spam must not force crowd-sized work). */
 const ROOM_RESYNC_MIN_MS = 500;
 const ONLINE_BROADCAST_MS = 2000;
@@ -173,6 +178,7 @@ export interface PlayerState {
   /** Bumped (engine-wide sequence) whenever name/skin changes. */
   metaRev: number;
   lastTalkAt: number;
+  lastToyAt: number;
   lastRoomActionAt: number;
   lastRoomSwitchAt: number;
   /** Last full room resync (`resyncRoom`); further rejections inside ROOM_RESYNC_MIN_MS are coalesced. */
@@ -724,12 +730,12 @@ export class TownRoomEngine {
     for (let i = 0; i < n; i++) {
       const st = this.stateAt(scratch[i]);
       if (!st || st.sock === except || st.roomIdx !== room.idx) continue;
-      if (this.inAoi(st, cx, cy, AOI_HYSTERESIS)) st.events.push(json);
+      if (this.inAoi(st, cx, cy, AOI_HYSTERESIS) && st.events[st.events.length - 1] !== json) st.events.push(json);
     }
     if (roomId === OUTSIDE && this.spectators.size > 0) {
       for (const [sock, spec] of this.spectators) {
         if (sock === except || spec.roomId !== roomId) continue;
-        if (this.inAoi(spec, cx, cy, AOI_HYSTERESIS)) spec.events.push(json);
+        if (this.inAoi(spec, cx, cy, AOI_HYSTERESIS) && spec.events[spec.events.length - 1] !== json) spec.events.push(json);
       }
     }
   }
@@ -1312,6 +1318,7 @@ export class TownRoomEngine {
       metaJson: null,
       metaRev: ++this.metaRevSeq,
       lastTalkAt: 0,
+      lastToyAt: -Infinity,
       lastRoomActionAt: 0,
       lastRoomSwitchAt: 0,
       lastRoomResyncAt: -Infinity,
@@ -1533,6 +1540,8 @@ export class TownRoomEngine {
             sock
           );
         }
+      } else if (msg.t === "play" && !state.spectating) {
+        this.relayToy(state, msg, now);
       } else if (msg.t === "talk" && !state.spectating && typeof msg.npcId === "number") {
         // Always accept dialogue releases (`active: false`) so quick closes never freeze NPCs
         const indoor = this.isIndoorNpcId(msg.npcId);
@@ -1859,6 +1868,54 @@ export class TownRoomEngine {
       this.store.removeEntity(state.id);
     }
     this.releaseTalk(state, this.nowFn());
+  }
+
+  /**
+   * Pass a toy on to whoever can see it. Nothing here changes anybody's position: a prank is a picture.
+   * Everything is a bounded number, so there is no text to moderate.
+   */
+  private relayToy(state: PlayerState, msg: ToyAsk, now: number): void {
+    if (!isToyKind(msg.k) || now - state.lastToyAt < TOY_INTERVAL_MS) return;
+    const inMap = (x: unknown, y: unknown): boolean =>
+      typeof x === "number" && typeof y === "number" && Number.isFinite(x) && Number.isFinite(y) && Math.abs(x) < 200 && Math.abs(y) < 200;
+    if (!inMap(msg.x, msg.y)) return;
+    const q = (n: number) => Math.round(n * 10) / 10;
+    const ev: ToyEvent = { k: msg.k, id: state.id, skin: state.skinIdx, x: q(msg.x), y: q(msg.y) };
+    if (typeof msg.a === "number" && Number.isFinite(msg.a)) ev.a = Math.floor(msg.a) & 255;
+    if (msg.k === "fly") {
+      if (state.roomId !== OUTSIDE || !inMap(msg.tx, msg.ty)) return;
+      ev.tx = q(msg.tx!);
+      ev.ty = q(msg.ty!);
+    } else {
+      ev.x = q(state.x);
+      ev.y = q(state.y);
+    }
+    if (msg.k === "boo" && msg.to) {
+      const to = typeof msg.to === "number" ? msg.to | 0 : 0;
+      const at = this.victimAt(to, state.roomId);
+      if (!at || Math.hypot(at.x - state.x, at.y - state.y) > BOO_REACH) return;
+      const last = this.booedAt.get(to) ?? -Infinity;
+      if (now - last < BOO_REST_MS) return;
+      if (this.booedAt.size > 256) this.booedAt.clear();
+      this.booedAt.set(to, now);
+      ev.to = to;
+    }
+    state.lastToyAt = now;
+    const json = JSON.stringify({ t: "play", ...ev } satisfies ServerJsonMsg);
+    this.queueAoiEvent(state.roomId, ev.x, ev.y, json, state.sock);
+    // A flight is worth watching from where it comes down, too
+    if (ev.tx !== undefined && ev.ty !== undefined) this.queueAoiEvent(OUTSIDE, ev.tx, ev.ty, json, state.sock);
+  }
+
+  private readonly booedAt = new Map<number, number>();
+
+  private victimAt(id: number, roomId: string): { x: number; y: number } | null {
+    const indoor = this.indoorNpcs.npcs.get(id);
+    if (indoor) return indoor.absent || indoor.roomId !== roomId ? null : indoor;
+    const npc = this.npcSystem.npcs.get(id);
+    if (npc) return roomId !== OUTSIDE || npc.absent || npc.busState === "riding" || npc.cableState === "riding" ? null : npc;
+    const player = this.stateAt(id);
+    return player && player.roomId === roomId && !player.spectating ? player : null;
   }
 
   private broadcastMeta(state: PlayerState): void {

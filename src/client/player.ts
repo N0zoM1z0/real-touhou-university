@@ -173,6 +173,11 @@ export class LocalPlayer {
     return false;
   }
 
+  /** The arrow buttons on a phone, as held. */
+  get pad(): Readonly<Vec2> {
+    return this.dpadDir;
+  }
+
   onKeyUp(key: string): void {
     this.keys.delete(key.toLowerCase());
   }

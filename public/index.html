@@ -254,6 +254,10 @@
     .dpad button { background: rgba(27, 18, 48, 0.62); color: var(--paper); border: 1px solid rgba(247, 239, 220, 0.4); border-radius: 2px; font-size: 17px; }
     .dpad button:active { background: var(--crimson); }
     #action-btn { display: none; position: fixed; right: calc(20px + var(--safe-r)); bottom: calc(82px + var(--safe-b)); z-index: 16; width: 72px; height: 72px; border-radius: 50%; border: 3px solid var(--paper); background: var(--crimson); color: #fff; font: 600 17px/1 var(--serif); box-shadow: var(--edge); }
+    #toy-btn { display: none; position: fixed; right: calc(20px + var(--safe-r)); bottom: calc(66px + var(--safe-b)); z-index: 16; align-items: center; gap: 8px; padding: 8px 14px; border: 0; border-radius: 3px; background: #6b3fa0; color: #fff; font: 600 15px/1.2 var(--serif); box-shadow: var(--edge); cursor: pointer; }
+    #toy-btn.on { display: flex; }
+    #toy-btn .key { color: #e6d6f7; }
+    body.talking #toy-btn, body.card-capture #toy-btn { display: none; }
     #action-btn:disabled { opacity: 0.4; background: var(--night); box-shadow: none; }
 
     /* Rooms and games */
@@ -296,6 +300,7 @@
     .ride-slip b { font-weight: 600; }
     .ride-slip .ok { color: #2f6b3c; font-weight: 600; }
     .ride-slip .no { color: var(--seal); font-weight: 600; }
+    .ride-slip .gap { color: #6b3fa0; font-weight: 600; }
     .ride-slip .help { color: var(--ink-2); font-size: 14px; }
 
     #editor-bar { display: none; position: fixed; top: 52px; left: 10px; right: 10px; align-items: center; gap: 6px; flex-wrap: wrap; z-index: 16; background: var(--paper); color: var(--ink); border: 1px solid var(--ink); padding: 6px 10px; font-size: 14px; }
@@ -327,6 +332,8 @@
       /* Above the arrows: rowing needs both */
       .ride-slip { bottom: calc(210px + var(--safe-b)); }
       #action-btn { display: block; }
+      #toy-btn { right: calc(104px + var(--safe-r)); bottom: calc(92px + var(--safe-b)); min-height: 52px; border-radius: 26px; }
+      #toy-btn .key { display: none; }
       .pill { min-height: 40px; }
       #dlg-options { max-height: 44dvh; }
       #dlg-options button, .hb-row, .trails button, .btn, .act-btn { min-height: 44px; }
@@ -511,6 +518,7 @@
     <span></span><button type="button" data-dir="0,-1" aria-label="South">▼</button><span></span>
   </div>
   <button id="action-btn" type="button" disabled>Use</button>
+  <button id="toy-btn" type="button"><span></span><span class="key">X</span></button>
 
   <div class="hud-bottom">
     <textarea id="chat-input" rows="1" maxlength="200" placeholder="Say something (Enter)" aria-label="Chat"></textarea>

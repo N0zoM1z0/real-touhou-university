@@ -28,6 +28,7 @@ src/
 │   ├── skits.ts                # Two-sided skits keyed by character pair + per-character small talk
 │   ├── incidents.ts            # Weekly mystery generator, suspects and their duel cards
 │   ├── spellcard.ts            # Danmaku Thesis: card format, share-link codec, deterministic simulator, marking
+│   ├── toys.ts                 # Toys both sides agree on: relayed events, flight arcs, geyser and nap clocks, disguises
 │   ├── presence.ts             # Duty hours of everybody with an indoor post: one copy of each character at a time
 │   ├── indoorNpc.ts            # Indoor NPC patrol & ambient chat simulation
 │   ├── grid.ts                 # TownGrid walkability, occupancy claims & bounded A* pathfinding
@@ -88,6 +89,7 @@ scripts/                        # Offline Python 3 + Pillow generators & QA tool
 ├── generate_touhou_interiors.py# Generates public/content/world/interiors.json (13 zones / 11 buildings)
 ├── generate_tileset.py         # Generates public/content/world/tileset.png (512x32, 16 tiles)
 ├── derive_walkable.py          # Recomputes walkable.json from tiles + footprints; run after every layout edit
+├── draw_toys.py                # Kogasa's umbrella, the tanuki and his leaves
 ├── draw_places.py              # Gap Stations and bamboo groves
 ├── subset_fonts.py             # Cuts Shippori Mincho down to the characters the game shows
 ├── clean_cutouts.py            # Clears matte colour left inside sprite cut-outs; run before pack_atlases.py
@@ -138,6 +140,14 @@ tests/
 - There is no shared pool of chatter. A character says their own lines (`skits.ts`) or nothing. Signs are written in the voice of whoever would have put them up; no brochure copy.
 - `generate_touhou_interiors.py` still reproduces `interiors.json` byte for byte. Change indoor text in both.
 - The dragon statue's eyes follow `weather.dragonEye()`: white clear, blue rain or snow, grey cloud, red incident. In clear weather they are wrong about three days in ten, on purpose.
+
+### Toys
+- `{ t: "play", k, … }` is the only message toys use. `TownRoomEngine.relayToy` accepts the kinds in `TOY_KINDS`, checks and rounds every number, allows one per 250 ms and passes it to whoever is in view. It never carries text and never moves anybody. Anything other than a flight happens where the server says the player is.
+- What a toy *looks* like is decided on each screen from shared pure functions (`flightShape`, `geyserAt`, `napAt`), so an eruption or a nap is the same moment for everybody without a message.
+- `src/client/toys.ts` holds the state. `collect()` returns the frame's billboards (flyers, umbrellas, smoke, water) and both renderers draw that one list; add new effects there, not in a renderer.
+- A flight is a series of legs in `transport.ts` (`leg` / `endLeg`): a rift, a roof or water at the end starts another one. Only the last landing is sent as `transport`. Use `throwPlayer` to launch somebody (yourself only).
+- Looks from `DISGUISE_BASE` (240) up are things. Use `lookSprite(skins, skinIdx)`, never `skins[i % n]`, to turn a look into a sprite.
+- Lines are in `toy_lines.ts`, loaded on first use. `tests/toys.test.ts` wants a startled line for every playable look.
 
 ### Danmaku Thesis Determinism
 - A link is `#thesis=<card>[.<replay>]`. The replay is only trusted after `runReplay` clears the card in the reader's browser.

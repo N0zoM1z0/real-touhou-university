@@ -2474,12 +2474,7 @@
     "y": -24,
     "pivotX": 27.5,
     "pivotY": 16,
-    "footprint": [
-      [
-        0,
-        0
-      ]
-    ],
+    "footprint": [],
     "interactPreset": "geyser_vent"
   },
   {
@@ -5930,5 +5925,39 @@
       ]
     ],
     "interactPreset": "bamboo_cluster"
+  },
+  {
+    "id": "prop_295",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/kogasa_umbrella.png",
+    "x": -21,
+    "y": -21,
+    "pivotX": 15,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "kogasa_umbrella"
+  },
+  {
+    "id": "prop_296",
+    "kind": "prop",
+    "layer": 18,
+    "sprite": "touhou/props/tanuki_leaves.png",
+    "x": -29,
+    "y": -21,
+    "pivotX": 24,
+    "pivotY": 16,
+    "footprint": [
+      [
+        0,
+        0
+      ]
+    ],
+    "interactPreset": "tanuki_leaves"
   }
 ]

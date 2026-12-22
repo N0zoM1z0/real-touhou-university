@@ -1,0 +1,543 @@
+/**
+ * Toys (`toys.ts`): borrowing Kogasa's umbrella, wearing a leaf, standing on Okuu's vent, creeping up on Meiling, and
+ * other people doing the same. State is here; both renderers draw what `collect` hands them.
+ */
+import type { TownGrid } from "../shared/grid";
+import { Dir } from "../shared/protocol";
+import {
+  DISGUISE_BASE, DISGUISES, Flight, GEYSER_BLOW, GEYSER_WARNING, disguiseOf, flightShape, flightZ, geyserAt, lookSprite, napAt,
+  type FlightShape, type ToyAsk, type ToyEvent,
+} from "../shared/toys";
+import type { DialogueOption } from "./dialogue";
+import { napping } from "./habits";
+import type { RemoteEntity } from "./net";
+import { playSfx } from "./sfx";
+import type { SpriteBank, SpriteRef } from "./sprites";
+import type { FlightReport, TransportController } from "./transport";
+
+const HOP_MS = 560;
+const HOP_PX = 26;
+const BROLLY_MS = 1400;
+const POOF_MS = 620;
+export const VENT = { x: -35, y: -24 };
+const GATE = { x: -33, y: 8 };
+const LINE = { x: -32, y: -3 };
+/** A step already begun may be finished after she looks up. */
+const GRACE_SEC = 0.45;
+
+export interface ToyHost {
+  readonly grid: TownGrid;
+  readonly me: { x: number; y: number; dir: Dir; moving: boolean };
+  readonly transport: TransportController;
+  readonly skins: ReadonlyArray<{ id: string; sprite: string }>;
+  entities(): Map<number, RemoteEntity>;
+  clockSec(now: number): number;
+  /** Outdoors with both feet on the ground, and nothing open. */
+  free(): boolean;
+  onFoot(): boolean;
+  /** Off any ride and seat. */
+  settle(): void;
+  send(ask: ToyAsk): void;
+  /** Wear this look, for everybody. -1 is one's own face. */
+  wear(look: number): void;
+  toast(text: string, ms?: number): void;
+  say(text: string, ms?: number): void;
+  dialogue(speaker: string, text: string, options: DialogueOption[]): void;
+  fireworks(x: number, y: number, style: number): void;
+  shake(px: number, ms: number): void;
+  button(label: string | null): void;
+  /** A slip of paper at the foot of the screen, for as long as it matters. */
+  slip(text: string | null, alarm?: boolean): void;
+}
+
+interface Aloft {
+  id: number;
+  skin: number;
+  x: number;
+  y: number;
+  tx: number;
+  ty: number;
+  at: number;
+  shape: FlightShape;
+}
+
+/** One picture for a renderer to put into the world. Reused from frame to frame. */
+export interface Billboard {
+  ref: SpriteRef | null;
+  /** Set for a person: the sheet to take a frame from. */
+  sheet: string;
+  x: number;
+  y: number;
+  /** Centre, in pixels above the ground. */
+  z: number;
+  w: number;
+  h: number;
+  rot: number;
+  alpha: number;
+  /** Which way a flyer is going, in screen radians. */
+  heading: number;
+}
+
+type Lines = typeof import("./toy_lines");
+
+let puffRef: SpriteRef | null = null;
+let jetRef: SpriteRef | null = null;
+
+function pixelArt(w: number, h: number, draw: (box: (x: number, y: number, w: number, h: number, c: string) => void) => void): SpriteRef {
+  const c = document.createElement("canvas");
+  c.width = w;
+  c.height = h;
+  const g = c.getContext("2d")!;
+  draw((x, y, bw, bh, col) => {
+    g.fillStyle = col;
+    g.fillRect(x, y, bw, bh);
+  });
+  return { img: c, sx: 0, sy: 0, w, h };
+}
+
+function puff(): SpriteRef {
+  return (puffRef ??= pixelArt(16, 14, (box) => {
+    box(4, 1, 7, 12, "#d9d3e6");
+    box(1, 4, 14, 7, "#d9d3e6");
+    box(2, 3, 11, 8, "#f4f0fa");
+    box(4, 2, 6, 10, "#f4f0fa");
+    box(4, 4, 5, 3, "#ffffff");
+  }));
+}
+
+function jet(): SpriteRef {
+  return (jetRef ??= pixelArt(18, 32, (box) => {
+    box(2, 0, 14, 32, "#8fd0ee");
+    box(4, 0, 10, 32, "#c6ecfa");
+    box(7, 0, 4, 32, "#ffffff");
+    for (let y = 0; y < 32; y += 8) {
+      box(0, y + 2, 3, 4, "#8fd0ee");
+      box(15, y + 5, 3, 4, "#8fd0ee");
+      box(5, y, 2, 5, "#ffffff");
+      box(12, y + 4, 2, 4, "#e6f8ff");
+    }
+  }));
+}
+
+export class ToyBox {
+  /** Kogasa's umbrella is with us. */
+  umbrella = false;
+  /** Index into the looks, or -1. */
+  look = -1;
+  private readonly hops = new Map<number, number>();
+  private readonly brollies = new Map<number, number>();
+  private readonly aloft: Aloft[] = [];
+  private readonly poofs: Array<{ x: number; y: number; at: number }> = [];
+  private readonly boards: Billboard[] = [];
+  private boardCount = 0;
+  private lines: Lines | null = null;
+  private lastBlow = -1;
+  private lastWarn = -1;
+  private lastBooAt = -Infinity;
+  private lastButton: string | null = null;
+  private lastSlip: string | null = null;
+  private noticeAt = 0;
+  private stillSince = 0;
+  private readonly noticed = new Set<number>();
+  private creep: { since: number; tries: number; awake: boolean } | null = null;
+
+  constructor(private readonly host: ToyHost) {}
+
+  private withLines(fn: (l: Lines) => void): void {
+    if (this.lines) return fn(this.lines);
+    void import("./toy_lines").then((l) => fn((this.lines = l))).catch(() => {});
+  }
+
+  // ── From other people ──
+
+  onEvent(ev: ToyEvent, now: number): void {
+    switch (ev.k) {
+      case "fly": {
+        if (ev.tx === undefined || ev.ty === undefined) return;
+        const i = this.aloft.findIndex((f) => f.id === ev.id);
+        if (i >= 0) this.aloft.splice(i, 1);
+        if (this.aloft.length >= 12) this.aloft.shift();
+        const shape = flightShape(ev.a ?? 0, Math.hypot(ev.tx - ev.x, ev.ty - ev.y));
+        this.aloft.push({ id: ev.id, skin: ev.skin, x: ev.x, y: ev.y, tx: ev.tx, ty: ev.ty, at: now, shape });
+        break;
+      }
+      case "hop":
+        this.hops.set(ev.id, now);
+        break;
+      case "spell":
+        this.host.fireworks(ev.x, ev.y, ev.a ?? 0);
+        break;
+      case "poof":
+        this.poof(ev.x, ev.y, now);
+        break;
+      case "boo":
+        this.brollies.set(ev.id, now);
+        if (ev.to) this.startle(ev.to, now);
+        break;
+    }
+  }
+
+  /** `id` 0 is us. */
+  hop(id: number, now: number): void {
+    this.hops.set(id, now);
+  }
+
+  hopPx(id: number, now: number): number {
+    const at = this.hops.get(id);
+    if (at === undefined) return 0;
+    const u = (now - at) / HOP_MS;
+    if (u >= 1) {
+      this.hops.delete(id);
+      return 0;
+    }
+    return Math.max(0, 4 * HOP_PX * u * (1 - u));
+  }
+
+  /** An open umbrella pushes the name plate up. */
+  headroom(id: number): number {
+    return this.brollies.has(id) ? 40 : 0;
+  }
+
+  /** In the air, so not standing where the server last saw them. */
+  isAloft(id: number): boolean {
+    for (const f of this.aloft) if (f.id === id) return true;
+    return false;
+  }
+
+  private poof(x: number, y: number, now: number): void {
+    if (this.poofs.length >= 8) this.poofs.shift();
+    this.poofs.push({ x, y, at: now });
+    playSfx("gap");
+  }
+
+  // ── Kogasa's umbrella ──
+
+  private startle(id: number, now: number): void {
+    this.withLines((l) => {
+      const e = this.host.entities().get(id);
+      const mine = !e;
+      this.hops.set(mine ? 0 : id, now);
+      playSfx("boing");
+      if (!e) {
+        this.host.shake(4, 200);
+        return;
+      }
+      const who = this.host.skins.find((s) => s.sprite === lookSprite(this.host.skins, e.skinIdx))?.id ?? "";
+      e.chatText = disguiseOf(e.skinIdx) ? l.BOO_THING : (l.BOO[who] ?? l.BOO_ANYONE);
+      e.chatUntil = now + 4200;
+    });
+  }
+
+  /** Open it. Behind somebody it works; anywhere else it is an umbrella. */
+  private boo(now: number): void {
+    if (now - this.lastBooAt < 1500) return;
+    this.lastBooAt = now;
+    this.brollies.set(0, now);
+    const { me } = this.host;
+    let best: RemoteEntity | null = null;
+    let bestD = 2.3;
+    for (const e of this.host.entities().values()) {
+      if (e.sitting) continue;
+      const d = Math.hypot(e.x - me.x, e.y - me.y);
+      if (d < bestD) {
+        bestD = d;
+        best = e;
+      }
+    }
+    if (best && isBehind(me.x - best.x, me.y - best.y, best.dir)) {
+      this.host.send({ k: "boo", x: me.x, y: me.y, to: best.id });
+      this.startle(best.id, now);
+      return;
+    }
+    this.host.send({ k: "boo", x: me.x, y: me.y });
+    playSfx("step");
+    this.host.say("Urameshiyaaa!", 1500);
+    const seen = best;
+    if (seen) {
+      this.withLines((l) => {
+        seen.chatText = l.BOO_FRONT[Math.floor(Math.random() * l.BOO_FRONT.length)]!;
+        seen.chatUntil = now + 2600;
+      });
+    }
+  }
+
+  // ── The leaf ──
+
+  wear(look: number, now: number): void {
+    if (look === this.look) return;
+    this.look = look;
+    this.noticed.clear();
+    this.noticeAt = now + 2500;
+    if (look >= 0) this.host.settle();
+    this.host.wear(look >= 0 ? DISGUISE_BASE + look : -1);
+    this.poof(this.host.me.x, this.host.me.y, now);
+    this.host.send({ k: "poof", x: this.host.me.x, y: this.host.me.y });
+  }
+
+  private residentsNotice(now: number): void {
+    const { me } = this.host;
+    if (me.moving) this.stillSince = now;
+    if (this.look < 0 || now < this.noticeAt) return;
+    this.noticeAt = now + 900;
+    for (const e of this.host.entities().values()) {
+      if (!e.isNpc || e.sitting || e.talking || this.noticed.has(e.id) || now < e.chatUntil) continue;
+      if (Math.hypot(e.x - me.x, e.y - me.y) > 4) continue;
+      this.noticed.add(e.id);
+      this.noticeAt = now + 5200;
+      const moved = now - this.stillSince < 700;
+      const thing = DISGUISES[this.look]!.id;
+      this.withLines((l) => {
+        const pool = moved ? l.MOVED : l.NOTICED[thing]!;
+        e.chatText = pool[Math.floor(Math.random() * pool.length)]!;
+        e.chatUntil = now + 3800;
+      });
+      if (this.noticed.size > 12) this.noticed.clear();
+      return;
+    }
+  }
+
+  // ── Meiling ──
+
+  /** Her dare, offered in conversation. */
+  dare(charId: string): DialogueOption | null {
+    if (charId !== "meiling" || !this.host.onFoot()) return null;
+    return {
+      prompt: this.creep ? "One more try." : "I could walk right up to you while you nap.",
+      answer: "",
+      onSelect: () => {
+        this.creep = { since: 0, tries: 0, awake: true };
+        this.kick(performance.now(), "Oh? From the line, then. HAI-YAH!");
+      },
+    };
+  }
+
+  private kick(now: number, line: string): void {
+    const c = this.creep!;
+    c.tries++;
+    c.since = now;
+    this.meilingSays(line, now);
+    playSfx("headbutt");
+    this.host.settle();
+    this.host.transport.throwPlayer(Flight.Kick, this.host.me.x, this.host.me.y, LINE.x, LINE.y, this.host.grid, now);
+  }
+
+  private meilingSays(text: string, now: number): void {
+    for (const e of this.host.entities().values()) {
+      if (e.isNpc && lookSprite(this.host.skins, e.skinIdx) === "characters/meiling.png") {
+        e.chatText = text;
+        e.chatUntil = now + 3200;
+      }
+    }
+  }
+
+  private creepTick(now: number, clock: number): void {
+    const c = this.creep;
+    if (!c || this.host.transport.isActive()) return;
+    const { me } = this.host;
+    const d = Math.hypot(me.x - GATE.x, me.y - GATE.y);
+    if (d > 18 || now - c.since > 90_000 || !this.host.onFoot()) {
+      this.creep = null;
+      return;
+    }
+    const nap = napAt(clock);
+    if (c.awake === nap.asleep) {
+      c.awake = !nap.asleep;
+      if (c.awake) {
+        this.meilingSays("…!", now - 2300);
+        playSfx("chat");
+      }
+    }
+    if (d <= 1.6) {
+      this.creep = null;
+      playSfx("stamp");
+      this.withLines((l) => this.meilingSays(l.MEILING_LOST[c.tries % l.MEILING_LOST.length]!, now));
+      this.host.toast(`You put a flower on Meiling's hat. ${c.tries === 1 ? "First try" : `${c.tries} tries`}, ${((now - c.since) / 1000).toFixed(1)} seconds.`, 4200);
+      return;
+    }
+    // Only between the line and the gate, so walking off is always allowed
+    if (!nap.asleep && nap.into > GRACE_SEC && me.moving && me.y > LINE.y - 2) {
+      this.withLines((l) => this.creep && this.kick(now, l.MEILING_CAUGHT[(c.tries - 1) % l.MEILING_CAUGHT.length]!));
+    }
+  }
+
+  // ── Okuu ──
+
+  private geyserTick(now: number, clock: number): void {
+    const { me } = this.host;
+    const near = Math.hypot(me.x - VENT.x, me.y - VENT.y);
+    const g = geyserAt(clock);
+    if (near > 9) {
+      this.lastBlow = g.n;
+      return;
+    }
+    if (this.lastBlow === g.n && g.until < GEYSER_WARNING && this.lastWarn !== g.n) {
+      this.lastWarn = g.n;
+      playSfx("mecha");
+      if (this.host.free()) this.host.toast("From a long way down: “CAUTION! CAUTION!”", 2600);
+    }
+    if (g.until < GEYSER_WARNING) this.host.shake(near < 4 ? 1.6 : 0.8, 90);
+    if (this.lastBlow !== g.n) {
+      // Only when the hour comes round while we are here, not when the clock is set for the first time
+      const next = g.n === this.lastBlow + 1 && this.lastBlow >= 0;
+      this.lastBlow = g.n;
+      if (!next || g.since > 1) return;
+      playSfx("splash");
+      this.host.shake(7, 420);
+      if (near <= 1.6 && this.host.free()) {
+        this.host.settle();
+        const a = Math.random() * Math.PI * 2;
+        this.host.transport.throwPlayer(Flight.Geyser, me.x, me.y, VENT.x + 1 + Math.cos(a) * 2.5, VENT.y + 1 + Math.sin(a), this.host.grid, now);
+        playSfx("catapult");
+      }
+    }
+  }
+
+  // ── Interactions ──
+
+  interact(preset: string | undefined, now: number): boolean {
+    if (preset === "kogasa_umbrella") {
+      this.host.dialogue(
+        "Lost Umbrella",
+        this.umbrella ? "The stand is empty. The umbrella is on your shoulder, breathing." : "It has been leaning here since morning. It has one eye open. The tag says: *If found, please be surprised.*",
+        [
+          this.umbrella
+            ? { prompt: "Put it back", answer: "", onSelect: () => { this.umbrella = false; this.host.toast("It pretends to be asleep.", 2200); } }
+            : { prompt: "Borrow it", answer: "", onSelect: () => { this.umbrella = true; this.withLines(() => {}); this.host.toast("Get right behind somebody and press X. From the front it is only an umbrella.", 4600); } },
+          { prompt: "Whose is it?", answer: "Kogasa Tatara's. She *is* it, more or less. She lives on being a surprise and has not eaten since Tuesday." },
+        ]
+      );
+      return true;
+    }
+    if (preset === "tanuki_leaves") {
+      this.host.dialogue("Mamizou's Leaves", "A sign in a neat old hand. *Beginners' class. Take one leaf, put it on your head, think of furniture.*", [
+        ...(this.look >= 0 ? [{ prompt: "Take the leaf off", answer: "", onSelect: () => this.wear(-1, performance.now()) }] : []),
+        ...DISGUISES.flatMap((d, i) => (i === this.look ? [] : [{ prompt: d.name, answer: "", onSelect: () => { this.wear(i, performance.now()); this.host.toast("Stand still and nobody will know. X takes the leaf off.", 3600); } }])),
+      ]);
+      return true;
+    }
+    if (preset === "geyser_vent") {
+      const wait = Math.ceil(geyserAt(this.host.clockSec(now)).until);
+      this.host.dialogue("Hot Air Vent (旧地獄間欠泉)", `Warm air, and somebody humming two miles down. The rock is worn smooth in the shape of two feet. Next one in about ${wait} seconds.`, [
+        { prompt: "What happens then?", answer: "You go up. Hold a direction on the way and you can choose what you land in. The hot spring is just north." },
+        { prompt: "Who is humming?", answer: "Okuu. She is supposed to shout *Caution!* first, and she does, but she is two miles down." },
+      ]);
+      return true;
+    }
+    return false;
+  }
+
+  /** X, or the button. */
+  use(now: number): boolean {
+    if (this.look >= 0) {
+      this.wear(-1, now);
+      return true;
+    }
+    if (this.umbrella && this.host.free()) {
+      this.boo(now);
+      return true;
+    }
+    return false;
+  }
+
+  landed(f: FlightReport, bath: boolean): void {
+    if (f.style === Flight.Geyser) {
+      this.host.toast(bath ? "Straight into the hot spring. Okuu is told, and is delighted." : `${f.tiles} tiles, and a little damp.`, 3200);
+    } else if (bath) {
+      this.host.toast("Straight into the hot spring. Nobody was using it. They are now.", 3200);
+    }
+  }
+
+  tick(now: number, outdoors: boolean): void {
+    for (let i = this.aloft.length - 1; i >= 0; i--) {
+      if (now - this.aloft[i]!.at >= this.aloft[i]!.shape.durMs) this.aloft.splice(i, 1);
+    }
+    for (let i = this.poofs.length - 1; i >= 0; i--) if (now - this.poofs[i]!.at >= POOF_MS) this.poofs.splice(i, 1);
+    for (const [id, at] of this.brollies) if (now - at >= BROLLY_MS) this.brollies.delete(id);
+    const clock = this.host.clockSec(now);
+    napping.clock = clock;
+    if (outdoors) {
+      this.geyserTick(now, clock);
+      this.creepTick(now, clock);
+      this.residentsNotice(now);
+    } else this.creep = null;
+    const c = this.creep;
+    const slip = c && !this.host.transport.isActive() ? (c.awake ? "She is awake. Do not move." : "z z z  Meiling is asleep. Go.") : null;
+    if (slip !== this.lastSlip) this.host.slip((this.lastSlip = slip), Boolean(c?.awake));
+    const label = this.look >= 0 ? "Leaf off" : this.umbrella && outdoors ? "Boo!" : null;
+    if (label !== this.lastButton) this.host.button((this.lastButton = label));
+  }
+
+  // ── Pictures ──
+
+  private board(ref: SpriteRef | null, sheet: string, x: number, y: number, z: number, w: number, h: number, rot = 0, alpha = 1, heading = 0): void {
+    if (this.boardCount >= 48) return;
+    const b = (this.boards[this.boardCount] ??= { ref: null, sheet: "", x: 0, y: 0, z: 0, w: 0, h: 0, rot: 0, alpha: 1, heading: 0 });
+    this.boardCount++;
+    b.ref = ref;
+    b.sheet = sheet;
+    b.x = x;
+    b.y = y;
+    b.z = z;
+    b.w = w;
+    b.h = h;
+    b.rot = rot;
+    b.alpha = alpha;
+    b.heading = heading;
+  }
+
+  /** Everything the toys add to the world this frame; the first `count` entries of `list` are valid. */
+  collect(now: number, myX: number, myY: number, sprites: SpriteBank): { list: ReadonlyArray<Billboard>; count: number } {
+    this.boardCount = 0;
+    for (const f of this.aloft) {
+      const u = Math.max(0, Math.min(1, (now - f.at) / f.shape.durMs));
+      this.board(null, lookSprite(this.host.skins, f.skin), f.x + (f.tx - f.x) * u, f.y + (f.ty - f.y) * u, flightZ(f.shape, u), 32, 32, u * f.shape.spin, 1, Math.atan2(f.y - f.ty, f.tx - f.x));
+    }
+    if (Math.hypot(myX - VENT.x, myY - VENT.y) < 30) this.collectGeyser(now);
+    for (const [id, at] of this.brollies) {
+      const e = id ? this.host.entities().get(id) : null;
+      if (id && !e) continue;
+      const u = (now - at) / BROLLY_MS;
+      const k = Math.min(1, u * 9) * (u > 0.85 ? (1 - u) / 0.15 : 1);
+      const ref = sprites.get("touhou/props/kogasa_open.png");
+      if (ref) this.board(ref, "", e ? e.x : myX, e ? e.y : myY, 30 + 6 * k, ref.w * (0.3 + 0.7 * k), ref.h * k, Math.sin(now * 0.03) * 0.06);
+    }
+    for (const p of this.poofs) {
+      const u = (now - p.at) / POOF_MS;
+      for (let i = 0; i < 7; i++) {
+        const a = i * 0.9 + 0.4;
+        const r = 6 + u * 20;
+        const s = (1 - u) * (i % 2 ? 17 : 13) + 3;
+        this.board(puff(), "", p.x + (Math.cos(a) * r) / 32, p.y, 12 + Math.sin(a) * r * 0.7 + u * 10, s, s * 0.88, 0, 1 - u * u);
+      }
+    }
+    return { list: this.boards, count: this.boardCount };
+  }
+
+  private collectGeyser(now: number): void {
+    const g = geyserAt(this.host.clockSec(now));
+    const t = now * 0.001;
+    // Always a wisp or two, more as the time comes
+    const warm = g.until < GEYSER_WARNING ? 1 : 0;
+    for (let i = 0; i < 2 + warm * 3; i++) {
+      const u = (t * (0.28 + warm * 0.4) + i * 0.37) % 1;
+      this.board(puff(), "", VENT.x + Math.sin(i * 2.1 + u * 3) * 0.22, VENT.y, 6 + u * (30 + warm * 26), 7 + u * 8, 6 + u * 7, 0, (1 - u) * 0.7);
+    }
+    if (g.since >= GEYSER_BLOW) return;
+    const k = Math.min(1, g.since * 5) * Math.min(1, (GEYSER_BLOW - g.since) * 1.4);
+    const top = 150 * k + Math.sin(t * 21) * 5;
+    for (let z = 0; z < top; z += 30) this.board(jet(), "", VENT.x, VENT.y, Math.min(top, z + 16), 18 + Math.sin(t * 24 + z) * 2.4, 32);
+    for (let i = 0; i < 9; i++) {
+      const u = (t * 1.6 + i / 9) % 1;
+      const a = i * 2.4;
+      this.board(puff(), "", VENT.x + Math.cos(a) * (0.2 + u * 0.9), VENT.y, Math.max(4, top - u * u * top * 0.8 + 6), 15 - u * 7, 13 - u * 6, 0, 0.95 - u * 0.5);
+    }
+  }
+}
+
+/** `dx, dy` runs from the victim to the prankster. */
+export function isBehind(dx: number, dy: number, dir: Dir): boolean {
+  const fx = dir === Dir.Left ? -1 : dir === Dir.Right ? 1 : 0;
+  const fy = dir === Dir.Down ? -1 : dir === Dir.Up ? 1 : 0;
+  const len = Math.hypot(dx, dy) || 1;
+  return (dx * fx + dy * fy) / len < -0.35;
+}

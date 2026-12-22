@@ -10,6 +10,8 @@ import { Fx3DLayer } from "./fx3d";
 import { Landmarks3DBuilder } from "./landmarks3d";
 import { Terrain3DLayer } from "./terrain3d";
 import { TextureBridge3D } from "./textures3d";
+import { lookSprite } from "../../shared/toys";
+import { Toys3DLayer } from "./toys3d";
 import { Transit3DLayer } from "./transit3d";
 import { Weather3DLayer } from "./weather3d";
 
@@ -98,6 +100,7 @@ export function createCampus3DRenderer(options: CreateCampus3DOptions): Renderer
   );
   const characters3d = new Characters3DLayer(textures);
   const transit3d = new Transit3DLayer(textures);
+  const toys3d = new Toys3DLayer(textures);
   const weather3d = new Weather3DLayer();
   const fx3d = new Fx3DLayer();
   const extraBubbles: Extra3DBubble[] = [];
@@ -107,6 +110,7 @@ export function createCampus3DRenderer(options: CreateCampus3DOptions): Renderer
   scene.add(entities3d.group);
   scene.add(characters3d.group);
   scene.add(transit3d.group);
+  scene.add(toys3d.group);
   scene.add(fx3d.group);
 
   let vw = window.innerWidth || 1;
@@ -252,7 +256,7 @@ export function createCampus3DRenderer(options: CreateCampus3DOptions): Renderer
     );
 
     extraBubbles.length = 0;
-    const mySpritePath = opts.skins[opts.mySkinIdx % Math.max(1, opts.skins.length)]?.sprite ?? "characters/player.png";
+    const mySpritePath = lookSprite(opts.skins, opts.mySkinIdx);
     transit3d.update(
       now,
       fxNow,
@@ -268,6 +272,8 @@ export function createCampus3DRenderer(options: CreateCampus3DOptions): Renderer
       characters3d.cablePassengers,
       extraBubbles
     );
+
+    toys3d.update(now, camYaw, renderX, renderY, sprites, opts.toys);
 
     // 4. Render Three.js 3D scene
     renderer.render(scene, camera3d.camera);
@@ -400,6 +406,7 @@ export function createCampus3DRenderer(options: CreateCampus3DOptions): Renderer
       canvas.removeEventListener("webglcontextlost", onLost);
       weather3d.dispose();
       transit3d.dispose();
+      toys3d.dispose();
       fx3d.dispose();
       terrain.dispose();
       entities3d.dispose();
