@@ -2,6 +2,7 @@
  * Server-authoritative NPC simulation (spawning, wandering, POI & multi-modal Bus / Aerial Cable Car commuting, peer chat, player talk state).
  * Runs under cooperative gas metering with O(1) grid-based peer lookup and bounded per-tick A*.
  */
+import { FEAST, isFeast, paradeAt, PARADE_GAP, PARADE_MAX, paradePoint } from "./parade";
 import {
   BUS_COUNT,
   BUS_STOPS,
@@ -164,7 +165,70 @@ export function smallTalkFor(charId: string, rnd: () => number = Math.random): s
   return own ? own[Math.floor(rnd() * own.length)]! : "";
 }
 
+interface Errand {
+  x: number;
+  y: number;
+  pace: number;
+  retryAt: number;
+}
+
 export class NpcSystem {
+  /** Residents who have somewhere to be, instead of their day. */
+  readonly errands = new Map<number, Errand>();
+  /** Who is walking behind Suika, first in line first. */
+  private readonly marchers: number[] = [];
+
+  /** Can we ask them to go somewhere? */
+  isFree(npc: ServerNpc): boolean {
+    const about = (s: string) => s !== "riding" && !s.startsWith("wait");
+    return !npc.absent && !npc.stationary && npc.talkWithId === 0 && !npc.skit && about(npc.busState) && about(npc.cableState) && !this.errands.has(npc.id);
+  }
+
+  errand(id: number, x: number, y: number, pace: number): void {
+    const e = this.errands.get(id);
+    if (!e) {
+      this.errands.set(id, { x, y, pace, retryAt: 0 });
+      // Whatever they were walking to catch can go without them
+      const npc = this.npcs.get(id);
+      if (npc) {
+        npc.busState = "none";
+        npc.cableState = "none";
+        npc.cableLineIdx = -1;
+      }
+    } else {
+      if (Math.hypot(e.x - x, e.y - y) > 0.5) e.retryAt = 0;
+      e.x = x;
+      e.y = y;
+      e.pace = pace;
+    }
+  }
+
+  /** The night parade: whoever Suika passes falls in, and stays for the lamprey. */
+  private tickParade(minute: number): void {
+    const d = paradeAt(minute);
+    if (d < 0) {
+      for (const id of this.marchers) this.errands.delete(id);
+      this.marchers.length = 0;
+      return;
+    }
+    const feast = isFeast(minute);
+    if (!feast && this.marchers.length < PARADE_MAX) {
+      const s = paradePoint(d);
+      for (const npc of this.npcList) {
+        if (this.marchers.length >= PARADE_MAX) break;
+        // She sends a few of herself round to knock first; after that it is whoever she passes
+        if (Math.hypot(npc.x - s.x, npc.y - s.y) > (this.marchers.length < 5 ? 30 : 9) || !this.isFree(npc)) continue;
+        this.marchers.push(npc.id);
+        this.errand(npc.id, s.x, s.y, 3.2);
+      }
+    }
+    for (let i = 0; i < this.marchers.length; i++) {
+      const a = (i / Math.max(1, this.marchers.length)) * Math.PI * 2;
+      const p = feast ? { x: FEAST.x + Math.cos(a) * 3.2, y: FEAST.y + Math.sin(a) * 1.8 } : paradePoint(d - PARADE_GAP * (i + 1));
+      this.errand(this.marchers[i]!, Math.round(p.x), Math.round(p.y), 3.2);
+    }
+  }
+
   readonly npcs = new Map<number, ServerNpc>();
   private npcList: ServerNpc[] = [];
   private cachedMetaList: PlayerMeta[] | null = null;
@@ -906,6 +970,7 @@ export class NpcSystem {
 
     const clockSec = (serverMs ?? now) * 0.001;
     const minute = campusMinute(clockSec);
+    this.tickParade(minute);
     const dark = isAfterDark(minute);
     let busPoses: [BusPose, BusPose] | null = null;
     if (this.busEnabled) {
@@ -1160,13 +1225,14 @@ export class NpcSystem {
           }
         }
 
+        const errand = this.errands.size > 0 ? this.errands.get(npc.id) : undefined;
         let arrivedThisTick = false;
         let leftoverDist = 0;
         if (npc.moving) {
           const dx = npc.toX - npc.fromX;
           const dy = npc.toY - npc.fromY;
           const dist = dx !== 0 && dy !== 0 ? Math.SQRT2 : 1;
-          npc.stepProgress += (dt * speed) / dist;
+          npc.stepProgress += (dt * (errand ? errand.pace : speed)) / dist;
           if (npc.stepProgress >= 1) {
             leftoverDist = (npc.stepProgress - 1) * dist;
             grid.release(npc.fromX, npc.fromY, npc.id);
@@ -1183,6 +1249,11 @@ export class NpcSystem {
           }
         }
 
+        if (errand && npc.pathIdx < npc.path.length) {
+          // Whoever they are after has moved on
+          const goal = npc.path[npc.path.length - 1]!;
+          if (Math.hypot(goal.x - errand.x, goal.y - errand.y) > 2) npc.path.length = npc.pathIdx = 0;
+        }
         if (npc.pathIdx < npc.path.length) {
           const next = npc.path[npc.pathIdx];
           if (grid.claim(next.x, next.y, npc.id)) {
@@ -1250,6 +1321,19 @@ export class NpcSystem {
         if (npc.thoughtUntil > 0 && now >= npc.thoughtUntil) {
           npc.thoughtUntil = 0;
           this.syncToStore(npc, now);
+        }
+
+        if (errand) {
+          if (now < errand.retryAt || pathsUsed >= MAX_PATHS_PER_TICK) continue;
+          if (Math.hypot(errand.x - npc.fromX, errand.y - npc.fromY) < 0.9) continue;
+          pathsUsed++;
+          const goal = grid.findNearestWalkable(errand.x, errand.y, 4, npc.id);
+          const way = goal && (goal.x !== npc.fromX || goal.y !== npc.fromY) ? grid.findPath(npc.fromX, npc.fromY, goal.x, goal.y, npc.id, true, 1600) : null;
+          if (way && way.length > 0) {
+            npc.path = way;
+            npc.pathIdx = 0;
+          } else errand.retryAt = now + 700;
+          continue;
         }
 
         if (now < npc.pauseUntil) continue;

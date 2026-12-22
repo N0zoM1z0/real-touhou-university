@@ -1,3 +1,4 @@
+import type { ToyAsk, ToyEvent } from "../shared/toys";
 import { MarzulloClock } from "../shared/clock";
 import type { RoomActivityState } from "../shared/interiors";
 import { appUrl } from "./base";
@@ -92,6 +93,7 @@ export interface NetCallbacks {
   onCorrect: (x: number, y: number, dir: Dir) => void;
   onRoom?: (roomId: string, x: number, y: number, activity?: RoomActivityState) => void;
   onRoomState?: (roomId: string, activity: RoomActivityState) => void;
+  onToy?: (ev: ToyEvent) => void;
   getSpawnHint?: () => HelloSpawnHint | null;
   /** Current viewport size in tiles; drives the server-side AOI window for this client. */
   getViewTiles?: () => { w: number; h: number } | null;
@@ -414,6 +416,11 @@ export class NetClient {
     this.preferredName = name;
     this.preferredSkin = skinIdx;
     this.sendJson({ t: "meta", name, skinIdx });
+  }
+
+  /** Set off a toy that others can see (`shared/toys.ts`). */
+  sendToy(ask: ToyAsk): void {
+    this.sendJson({ t: "play", ...ask });
   }
 
   sendChat(text: string): void {
@@ -744,6 +751,8 @@ export class NetClient {
         if (this.pendingChat.size >= 128) this.pendingChat.clear();
         this.pendingChat.set(msg.id, { text: msg.text, until: performance.now() + 2000 });
       }
+    } else if (msg.t === "play") {
+      this.cb.onToy?.(msg);
     } else if (msg.t === "reset") {
       // Server cleared every watched set and will re-send the full AOI on its next tick
       this.clearEntities();

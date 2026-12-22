@@ -287,70 +287,106 @@
     51,
     59
   ],
-  "touhou/props/yukari_gap_rift.png": [
+  "touhou/props/kogasa_open.png": [
     642,
+    736,
+    52,
+    56
+  ],
+  "touhou/props/yukari_gap_rift.png": [
+    696,
     736,
     39,
     56
   ],
   "touhou/props/wooden_signpost.png": [
-    683,
+    737,
     736,
     28,
     56
   ],
+  "touhou/props/tanuki_leaves.png": [
+    767,
+    736,
+    58,
+    54
+  ],
   "touhou/props/cirno_ice_sculpture.png": [
-    713,
+    827,
     736,
     39,
     54
   ],
   "touhou/props/flower_sunflower_patch.png": [
-    754,
+    868,
     736,
     52,
     53
   ],
   "touhou/props/autumn_bonfire.png": [
-    808,
+    922,
     736,
     64,
     52
   ],
   "touhou/props/garden_fence.png": [
-    874,
-    736,
+    2,
+    812,
     57,
     52
   ],
   "touhou/props/notice_board.png": [
-    933,
-    736,
+    61,
+    812,
     40,
     52
   ],
+  "touhou/props/kogasa_umbrella.png": [
+    103,
+    812,
+    30,
+    52
+  ],
   "touhou/props/stone_jizo_statue.png": [
-    975,
-    736,
+    135,
+    812,
     26,
     48
   ],
+  "touhou/props/tewi_shovel.png": [
+    163,
+    812,
+    30,
+    46
+  ],
   "touhou/props/ice_floe.png": [
-    2,
+    195,
     812,
     64,
     45
   ],
   "touhou/props/eientei_mortar.png": [
-    68,
+    261,
     812,
     50,
     40
   ],
+  "touhou/props/miracle_mallet.png": [
+    313,
+    812,
+    40,
+    40
+  ],
   "touhou/props/mushroom_grove.png": [
-    120,
+    355,
     812,
     52,
     36
+  ],
+  "touhou/props/tanuki_tail.png": [
+    409,
+    812,
+    22,
+    18
   ]
 }

@@ -1,3 +1,7 @@
+import { drawGlow } from "./glow_cache";
+import { disguiseOf, lookSprite } from "../shared/toys";
+import { STANDING, type ToyBox } from "./toys";
+import { drawFlyer } from "./transport";
 import { accessoryOf, accessoryOffset, accessorySprite, dozing, PARASOL_HEADROOM, perchOf } from "./habits";
 import { isUnnoticed } from "./unnoticed";
 import { decodeNpcBusSeat } from "../shared/bus_schedule";
@@ -126,6 +130,17 @@ function isBobbingSprite(sp?: string): boolean {
   return Boolean(
     sp && (sp.endsWith("lotus_boat.png") || sp.endsWith("ice_floe.png") || sp.endsWith("yukari_gap_rift.png"))
   );
+}
+
+/** The vent is a hole with a rim: whoever stands on it is in front of all of it. */
+function sunken(sprite: string | null | undefined): number {
+  return sprite?.endsWith("geyser_vent.png") ? 34 : 0;
+}
+
+/** Things are taller than people; what they say goes above them. */
+function thingHeadroom(sprites: SpriteBank, path: string): number {
+  const ref = sprites.get(path);
+  return ref ? Math.max(0, ref.h - 34) : 0;
 }
 
 export class TownRenderer {
@@ -356,7 +371,7 @@ export class TownRenderer {
           p._drawY = drawY;
           p._w = w;
           p._h = h;
-          p._bottomY = drawY + h;
+          p._bottomY = drawY + h - sunken(p.sprite);
           minX = drawX;
           minY = drawY;
           maxX = drawX + w;
@@ -427,7 +442,7 @@ export class TownRenderer {
         p._drawY = drawY;
         p._w = w;
         p._h = h;
-        p._bottomY = drawY + h;
+        p._bottomY = drawY + h - sunken(p.sprite);
 
         const cx0 = Math.floor(drawX) >> CHUNK_SHIFT;
         const cx1 = Math.floor(drawX + w) >> CHUNK_SHIFT;
@@ -456,7 +471,7 @@ export class TownRenderer {
     const {
       now, dt, simMs, rttMs, jitterMs, slowLine, grid, groundImg, tilemap, interior, sprites, skins, worldVersion,
       buildingList, objectList, entities, local, renderX, renderY,
-      myName, mySkinIdx, myVehicle, myTyping, mySitting, dialogueOpen, editMode, hoverTile, selectedEntityId, transport, busSystem, easterEggs, weather, spellFx, passport, critters,
+      myName, mySkinIdx, myVehicle, myTyping, mySitting, dialogueOpen, editMode, hoverTile, selectedEntityId, transport, busSystem, easterEggs, weather, spellFx, passport, critters, toys,
     } = opts;
     const unnoticedAlpha = opts.unnoticedAlpha ?? 1;
     const fxNow = !interior && easterEggs ? easterEggs.getFxNow(now) : now;
@@ -688,7 +703,6 @@ export class TownRenderer {
     const charMaxX = viewMaxX + 56;
     const charMinY = viewMinY - 72;
     const charMaxY = viewMaxY + 56;
-    const skinCount = skins.length;
 
     this.activeChars.length = 0;
     const busPassengers: BusPassenger[] = [];
@@ -697,7 +711,7 @@ export class TownRenderer {
     for (const r of entities.values()) {
       // Outdoor NPCs with FLAG_SITTING are riding either a Campus Loop Bus (!moving) or Aerial Cable Car (moving)!
       if (!interior && r.isNpc && r.sitting) {
-        const sprite = skins[r.skinIdx % skinCount]?.sprite ?? "characters/player.png";
+        const sprite = lookSprite(skins, r.skinIdx);
         const chat = now < r.chatUntil ? r.chatText : "";
         if (r.moving) {
           const cab = decodeNpcCable(r.vehicle, r.stepParity);
@@ -720,6 +734,7 @@ export class TownRenderer {
         }
         continue;
       }
+      if (!interior && toys?.isAloft(r.id)) continue;
       const px = (r.x + 0.5 - originX) * ts;
       const py = (maxY - r.y + 0.5) * ts;
       if (px < charMinX || px > charMaxX || py < charMinY || py > charMaxY) continue;
@@ -730,7 +745,7 @@ export class TownRenderer {
       c.distSq = ddx * ddx + ddy * ddy;
       c.px = px;
       c.py = py;
-      c.sprite = skins[r.skinIdx % skinCount]?.sprite ?? "characters/player.png";
+      c.sprite = lookSprite(skins, r.skinIdx);
       c.dir = r.dir;
       c.moving = r.moving;
       c.parity = r.stepParity;
@@ -745,8 +760,21 @@ export class TownRenderer {
       c.sitting = r.sitting;
       c.sortY = 0;
       c.headroom = 0;
-      c.bouncePx = 0;
+      c.bouncePx = toys ? toys.hopPx(r.id, now) : 0;
       c.entityId = r.id;
+      if (disguiseOf(r.skinIdx)) {
+        c.name = "";
+        c.headroom = thingHeadroom(sprites, c.sprite);
+      }
+      if (toys) {
+        c.headroom += toys.headroom(r.id);
+        c.dir = toys.dirOf(r.id, r.dir, now);
+        const seen = toys.alphaOf(r.id, now);
+        if (seen < 1) {
+          c.alpha *= seen;
+          c.name = "";
+        }
+      }
       c.alpha = 1;
       if (!interior && isUnnoticed(r.name, r.isNpc)) {
         c.alpha = unnoticedAlpha;
@@ -769,25 +797,35 @@ export class TownRenderer {
           c.sortY = foot + 1;
           c.sitting = true;
         }
-        if (!c.chat) c.chat = dozing(c.sprite, r.isNpc, r.moving || r.talking, now);
+        if (!c.chat) c.chat = dozing(c.sprite, r.isNpc, r.moving || r.talking);
       }
       if (c.scale < 0.99) poppingIn++;
     }
     if (poppingIn > POP_IN_MAX) {
       for (let i = 0; i < this.activeChars.length; i++) this.activeChars[i].scale = 1;
     }
+    if (toys) {
+      for (let i = 0; i < this.activeChars.length; i++) {
+        const c = this.activeChars[i];
+        const k = toys.sizeOf(c.entityId, now);
+        if (k === 1) continue;
+        c.scale *= k;
+        c.headroom += (k - 1) * 34;
+      }
+    }
     this.labelCutoffSq = this.computeLabelCutoff();
 
     const hideLocal = !interior && (Boolean(transport?.hidesGroundPlayer()) || Boolean(busSystem?.isRiding()));
-    const bouncePx = !interior && easterEggs ? easterEggs.getPlayerBouncePx(now) : 0;
-    const mySpritePath = skins[mySkinIdx % skinCount]?.sprite ?? "characters/player.png";
+    const bouncePx = (!interior && easterEggs ? easterEggs.getPlayerBouncePx(now) : 0) + (toys ? toys.hopPx(0, now) : 0);
+    const mySpritePath = lookSprite(skins, mySkinIdx);
     if (!hideLocal) {
       const lc = this.allocChar();
       lc.px = targetPxX;
       lc.py = targetPxY;
       lc.bouncePx = bouncePx;
       lc.sprite = mySpritePath;
-      lc.dir = local.dir;
+      const seen = toys ? toys.alphaOf(0, now) : 1;
+      lc.dir = toys ? toys.dirOf(0, local.dir, now) : local.dir;
       lc.moving = local.moving;
       lc.parity = local.stepParity;
       lc.phase = local.stepProgress;
@@ -800,11 +838,11 @@ export class TownRenderer {
       lc.thought = myTyping;
       lc.vehicle = myVehicle;
       lc.sortY = 0;
-      lc.headroom = 0;
+      lc.headroom = (lc.scale - 1) * 34 + (disguiseOf(mySkinIdx) ? thingHeadroom(sprites, mySpritePath) : 0) + (toys ? toys.headroom(0) : 0);
       lc.sitting = mySitting;
-      lc.scale = 1;
+      lc.scale = toys ? toys.sizeOf(0, now) : 1;
       lc.entityId = 0;
-      lc.alpha = 1;
+      lc.alpha = seen;
       lc.distSq = 0;
     }
 
@@ -970,7 +1008,7 @@ export class TownRenderer {
         if (c.isLocal && !interior) {
           passport?.drawTrail(ctx, now, view, c.px, drawPy);
         }
-        if (c.scale < 0.99) {
+        if (c.scale < 0.99 || c.scale > 1.01) {
           // Spawn pop-in: direct scaled transform (no save/restore state stack)
           const s = worldScale * c.scale;
           ctx.setTransform(s, 0, 0, s, worldTx + Math.round(c.px) * worldScale, worldTy + Math.round(drawPy + 10) * worldScale);
@@ -1026,6 +1064,7 @@ export class TownRenderer {
       weather?.drawOverWorld(ctx, fxNow, view, grid, pool, count, busSystem?.buses);
       critters?.drawGlowOverWorld(ctx, fxNow, view, grid);
       spellFx?.drawOverWorld(ctx, fxNow, view);
+      if (toys) this.drawToys(ctx, toys, now, renderX, renderY, grid, sprites);
       easterEggs?.drawOverWorld(ctx, now, view, grid, hideLocal ? NaN : targetPxX, targetPxY - bouncePx);
     }
 
@@ -1544,6 +1583,45 @@ export class TownRenderer {
     if (style === "chat") this.bubbleBytes += bytes;
     cache.set(text, cached);
     return cached;
+  }
+
+  private drawToys(ctx: CanvasRenderingContext2D, toys: ToyBox, now: number, myX: number, myY: number, grid: TownGrid, sprites: SpriteBank): void {
+    const { list, count } = toys.collect(now, myX, myY, sprites);
+    const ts = grid.tileSize;
+    const maxY = grid.originY + grid.height - 1;
+    for (let i = 0; i < count; i++) {
+      const b = list[i]!;
+      const px = (b.x + 0.5 - grid.originX) * ts;
+      const py = (maxY - b.y + 0.5) * ts;
+      if (!b.ref && b.heading === STANDING) {
+        const k = b.w / 32;
+        ctx.save();
+        ctx.translate(px, py + 16 - b.z);
+        ctx.scale(k, k);
+        sprites.drawCharacter(ctx, b.sheet, 0, 0, toys.dirOf(0, b.dir, now), b.moving, Math.floor(now / 160) & 1, 0, 0, false, true);
+        ctx.restore();
+        continue;
+      }
+      if (!b.ref) {
+        drawFlyer(ctx, sprites, b.sheet, px, py, b.z, b.rot, b.heading, Dir.Down, now);
+        continue;
+      }
+      ctx.globalAlpha = b.alpha;
+      if (b.rot) {
+        ctx.save();
+        ctx.translate(px, py + 12 - b.z);
+        ctx.rotate(b.rot);
+        ctx.drawImage(b.ref.img, b.ref.sx, b.ref.sy, b.ref.w, b.ref.h, -b.w / 2, -b.h / 2, b.w, b.h);
+        ctx.restore();
+      } else {
+        ctx.drawImage(b.ref.img, b.ref.sx, b.ref.sy, b.ref.w, b.ref.h, Math.round(px - b.w / 2), Math.round(py + 12 - b.z - b.h / 2), Math.round(b.w), Math.round(b.h));
+      }
+    }
+    ctx.globalAlpha = 1;
+    for (let i = 0; i < toys.lightCount; i++) {
+      const l = toys.lights[i]!;
+      drawGlow(ctx, (l.x + 0.5 - grid.originX) * ts, (maxY - l.y + 0.5) * ts + 12 - l.z, 34, "warm_lantern", 0.42 + 0.06 * Math.sin(now * 0.006 + i));
+    }
   }
 
   private drawLabel(c: CharSlot): void {

@@ -3,6 +3,7 @@
  * Reimu with her broom, and a parasol over whichever Scarlet is out in the sun. Shared by both renderers.
  */
 import { Dir } from "../shared/protocol";
+import { napAt } from "../shared/toys";
 
 export interface Perch {
   /** Building tile, offset from its centre and height above its foot, in world pixels. */
@@ -35,11 +36,14 @@ export function clickThroughPerch(
   return tile;
 }
 
+/** The server clock Meiling naps by, so that she wakes at the same moment for everybody. */
+export const napping = { clock: 0 };
+
 /** Meiling, between visitors. */
-export function dozing(sprite: string, isNpc: boolean, busy: boolean, now: number): string {
+export function dozing(sprite: string, isNpc: boolean, busy: boolean): string {
   if (!isNpc || busy || sprite !== "characters/meiling.png") return "";
-  const beat = Math.floor(now / 900) % 6;
-  return beat < 3 ? "z ".repeat(beat + 1).trim() : "";
+  const nap = napAt(napping.clock);
+  return nap.asleep ? "z ".repeat(Math.min(3, 1 + Math.floor(nap.into / 0.5))).trim() : "";
 }
 
 /** How far a parasol pushes the name plate up, in world pixels. */

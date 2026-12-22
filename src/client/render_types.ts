@@ -1,3 +1,4 @@
+import type { ToyBox } from "./toys";
 import type { TownGrid, Vec2 } from "../shared/grid";
 import type { InteriorDef } from "../shared/interiors";
 import type { VehicleKind } from "../shared/protocol";
@@ -54,6 +55,7 @@ export interface RenderFrameOpts {
   spellFx?: SpellFireworksController | null;
   passport?: PassportController | null;
   critters?: AmbientCrittersController | null;
+  toys?: ToyBox | null;
   /** Opacity of the character nobody notices (see `unnoticed.ts`). */
   unnoticedAlpha?: number;
 }

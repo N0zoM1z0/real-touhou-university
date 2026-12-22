@@ -9,7 +9,7 @@ A playable, zero-dependency TypeScript + HTML5 Canvas 2D pixel-art pocket-world 
 
 ## Campus Highlights
 
-### 88×56 Gensokyo University Pocket-World (267 Entities · 29 POIs · 61 Atlas Sprites)
+### 88×56 Gensokyo University Pocket-World (284 Entities · 29 POIs · 100 Atlas Sprites)
 Six themed districts radiating from **Vermilion Shrine Bridge `(0, 0)`** across **Misty Lake** and **Genbu Stream**, enriched with viewport-culled 60fps biome particles (sakura petals, Bamboo Forest fireflies, Youkai Mountain maple leaves, Forest of Magic spores, Misty Lake sunlit glints & fairy frost):
 
 | Region | District | Key Landmarks, Scenic Spots & Enterable Halls |
@@ -64,6 +64,22 @@ Every interior features hand-crafted 16-bit Touhou pixel-art packs (`src/client/
 - **Five clues:** search the scene, photograph it, and question three witnesses around campus. Some describe the culprit, some clear the innocent.
 - **Accuse, duel, banquet:** name the culprit, beat their spell card, and collect the group picture from the shrine.
 
+### Toys
+No quests, no points. Friends nearby see all of it.
+- **Shoot the gap:** aim the kappa catapult at one of Yukari's rifts and come out of another, still spinning, up to three in a row. Lakes and roofs are allowed now, and uncomfortable.
+- **Okuu's geyser:** stand on the vent south of the hot spring and wait for the "CAUTION!". Hold a direction on the way up and land in the bath.
+- **Don't wake Meiling:** tell her you could walk right up to her while she naps. Move only while she snores.
+- **Kogasa's umbrella:** borrow it by the shrine path and open it right behind somebody (`X`). All 28 have their own way of being startled. From the front it is an umbrella.
+- **One key, one nature:** `X` does what your character is known for, and all 28 have one. Marisa's Master Spark kicks her backwards, Yukari steps through a wall, Mokou goes up like a volcano, Alice's dolls march behind her, and nobody notices Koishi.
+- **Onbashira ride:** sit on one of the four pillars at the Moriya Shrine. Kanako has been practising. It ends in the stream.
+- **Human curling:** dare Cirno to freeze you, then push off and slide until something stops you. Hit a friend who is also a block of ice and they go on instead.
+- **The miracle mallet**, by the Kourindou lane, makes you thumb-sized or enormous for a minute. Small things fly further; big ones land like an earthquake.
+- **Tewi's shovel:** dig one pitfall and walk away. You will hear who found it, wherever you are.
+- **A telephone** rings at night. You do not own a telephone.
+- **A leaf on your head:** Mamizou's beginners' class turns you into a stone lantern, a jizo, a vending machine, a tanuki or somebody's umbrella. Residents notice, more or less.
+- **Hide and seek:** ask at Mamizou's leaves. Chen (or whoever is free) counts to nine and comes looking for a minute. Seekers see anything that moves and sniff at what they pass. With friends about, one of you can seek instead.
+- **The tiny night parade:** at 18:40 every campus evening Suika leaves the shrine with a lantern. Walk behind her and you get one too, along with whoever she passes on the long way round to Mystia's, where there is lamprey, singing and rather too many Suikas.
+
 ### Small Mischief
 - **Today's paper:** Aya prints a front page about what you really did today, slightly slandered.
 - **Donation box:** it remembers every coin, and so does Reimu.
@@ -111,6 +127,7 @@ All 28 characters feature custom 16-bit 3×4 (`96×128`) sprite sheets, distinct
 | `R` | Dismount personal ride or exit active transport |
 | `I` / Handbook | Cycle **Natural Sky** → **Scarlet Mist** → **Full Moon Night** → **Cherry Snow** |
 | `G` / `Shift+G` (or `↻` / touch long-press) | Cast **Spell-Card Firework** / Cycle between 4 Touhou patterns |
+| `X` / button by the corner | What your character is known for. With a toy in hand: open Kogasa's umbrella, or take the leaf off (`Shift+X` or hold: send the umbrella home) |
 | `H` / HUD Handbook | Open the Student Handbook |
 | `T` / HUD clock | Open the campus timetable |
 | `P` / Handbook | Open/close **Aya's Bunbunmaru Newspaper** live viewfinder (`SPACE` to snap!) |

@@ -204,22 +204,15 @@ export class SpellFireworksController {
     };
   }
 
-  cast(
-    gx: number,
-    gy: number,
-    now: number,
-    grid: TownGrid,
-    entities?: Iterable<RemoteEntity>,
-  ): SpellCastResult {
-    const style = this.getStyle();
-    const elapsed = now - this.lastCastAt;
-    if (elapsed < COOLDOWN_MS) {
-      return { ok: false, style, reactedCount: 0, remainingMs: Math.ceil(COOLDOWN_MS - elapsed) };
-    }
-    this.lastCastAt = now;
-    this.lastCastStyleName = style.spellCard;
-    playSfx("spell");
+  get styleIndex(): number {
+    return this.styleIdx;
+  }
 
+  /** The fireworks alone, in any of the styles: ours, or somebody else's. */
+  burst(gx: number, gy: number, grid: TownGrid, which: number): void {
+    const styleIdx = which % SPELL_STYLES.length;
+    const style = SPELL_STYLES[styleIdx]!;
+    playSfx("spell");
     const maxY = grid.originY + grid.height - 1;
     const px = (gx + 0.5 - grid.originX) * TS;
     const py = (maxY - gy + 0.5) * TS - 6;
@@ -231,7 +224,7 @@ export class SpellFireworksController {
     ring.py = py;
     ring.age = 0;
     ring.maxAge = 1.15;
-    ring.styleIdx = this.styleIdx;
+    ring.styleIdx = styleIdx;
 
     // Spawn 28 symmetric danmaku burst particles from pre-allocated pool
     const count = 28;
@@ -263,9 +256,26 @@ export class SpellFireworksController {
       slot.rot = angle;
       slot.vrot = (i % 2 === 0 ? 1 : -1) * (2.6 + (i % 3));
       slot.size = isOuter ? 4.2 : 3.2;
-      slot.styleIdx = this.styleIdx;
+      slot.styleIdx = styleIdx;
       slot.color = style.palette[i % style.palette.length]!;
     }
+  }
+
+  cast(
+    gx: number,
+    gy: number,
+    now: number,
+    grid: TownGrid,
+    entities?: Iterable<RemoteEntity>,
+  ): SpellCastResult {
+    const style = this.getStyle();
+    const elapsed = now - this.lastCastAt;
+    if (elapsed < COOLDOWN_MS) {
+      return { ok: false, style, reactedCount: 0, remainingMs: Math.ceil(COOLDOWN_MS - elapsed) };
+    }
+    this.lastCastAt = now;
+    this.lastCastStyleName = style.spellCard;
+    this.burst(gx, gy, grid, this.styleIdx);
 
     // Trigger local cheering bubbles on up to 3 nearby non-riding outdoor NPCs!
     let reactedCount = 0;

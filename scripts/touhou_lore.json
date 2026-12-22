@@ -379,6 +379,34 @@
         "It hums, though nothing is plugged in. There is an ofuda over the coin slot.",
         "Rinnosuke identified it at once: a vending machine, for selling drinks. He has been waiting three weeks for it to name a price."
       ]
+    },
+    "kogasa_umbrella": {
+      "speaker": "Lost Umbrella",
+      "facts": [
+        "It has been leaning here since morning. It has one eye open.",
+        "A tag on the handle. *If found, please be surprised.*"
+      ]
+    },
+    "tanuki_leaves": {
+      "speaker": "Mamizou's Leaves",
+      "facts": [
+        "A sign in a neat old hand. *Beginners' class. Take one leaf, put it on your head, think of furniture.*",
+        "The tanuki's tab is unpaid. So, it says here, is yours."
+      ]
+    },
+    "miracle_mallet": {
+      "speaker": "Miracle Mallet (打ち出の小槌)",
+      "facts": [
+        "Property of Shinmyoumaru Sukuna. *One wish each. It wears off.*",
+        "It hums when you think about money. Do not think about money."
+      ]
+    },
+    "tewi_shovel": {
+      "speaker": "Tewi's Shovel",
+      "facts": [
+        "It is leaning against nothing at all, looking innocent.",
+        "*Free to a good home. One hole only.*"
+      ]
     }
   },
   "spriteToPreset": {

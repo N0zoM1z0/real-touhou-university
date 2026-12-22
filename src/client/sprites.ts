@@ -434,6 +434,18 @@ export class SpriteBank {
     this.drawCachedPlacement(ctx, p.sprite, ref, drawX, drawY, ref.w, ref.h, Boolean(p.flipX), selected);
   }
 
+  /** Somebody with a leaf on their head. The tail is the part that is hard to get right. */
+  private drawDisguise(ctx: CanvasRenderingContext2D, path: string, cx: number, cy: number, moving: boolean, phase: number): void {
+    const ref = this.get(path);
+    if (!ref) return;
+    const x = Math.round(cx);
+    const foot = Math.round(cy + 13 - (moving ? Math.abs(Math.sin(phase * Math.PI)) * 4 : 0));
+    const peek = moving ? 1 : Math.max(0, Math.sin(performance.now() * 0.0009) * 6 - 5);
+    const tail = peek > 0 ? this.get("touhou/props/tanuki_tail.png") : null;
+    if (tail) ctx.drawImage(tail.img, tail.sx, tail.sy, tail.w, tail.h, x + Math.round(ref.w / 2 - 14 + peek * 10), foot - tail.h, tail.w, tail.h);
+    ctx.drawImage(ref.img, ref.sx, ref.sy, ref.w, ref.h, x - (ref.w >> 1), foot - ref.h, ref.w, ref.h);
+  }
+
   drawCharacter(
     ctx: CanvasRenderingContext2D,
     spritePath: string,
@@ -447,6 +459,10 @@ export class SpriteBank {
     sitting = false,
     withShadow = true
   ): void {
+    if (spritePath.startsWith("touhou/")) {
+      this.drawDisguise(ctx, spritePath, cx, cy, moving, footPhase);
+      return;
+    }
     const ref = this.get(spritePath);
     if (!ref) {
       ctx.fillStyle = "#f5d76e";

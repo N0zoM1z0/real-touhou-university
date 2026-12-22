@@ -1322,8 +1322,8 @@ export class Transit3DLayer {
       const tz = tileToWorldZ(snap.targetY);
       const distTiles = Math.hypot(tx - ox, tz - oz);
       const peakH = Math.max(2.6, Math.min(8.5, distTiles * 0.34));
-      this.arcBeadMatA.color.setHex(snap.targetValid ? 0xfde047 : 0xf87171);
-      this.arcBeadMatB.color.setHex(snap.targetValid ? 0x2dd4bf : 0xef4444);
+      this.arcBeadMatA.color.setHex(snap.aimGap ? 0xc084fc : snap.targetValid ? 0xfde047 : 0xf87171);
+      this.arcBeadMatB.color.setHex(snap.aimGap ? 0xf43f5e : snap.targetValid ? 0x2dd4bf : 0xef4444);
 
       for (let i = 0; i < this.arcBeads.length; i++) {
         const t = (i + ((fxNowMs * 0.002) % 1)) / this.arcBeads.length;
@@ -1340,7 +1340,7 @@ export class Transit3DLayer {
       this.reticleInner.position.set(tx, 0.049, tz);
       this.reticleOuter.scale.setScalar(1 + Math.sin(fxNowMs * 0.01) * 0.12);
       this.reticleOuter.rotation.y = fxNowMs * 0.003;
-      this.reticleMat.color.setHex(snap.targetValid ? 0x4ade80 : 0xef4444);
+      this.reticleMat.color.setHex(snap.aimGap ? 0xa855f7 : snap.targetValid ? 0x4ade80 : 0xef4444);
       this.flyRiderMesh.visible = false;
       this.flyShadowMesh.visible = false;
     } else if (snap && snap.mode === "catapult_fly") {
@@ -1352,7 +1352,7 @@ export class Transit3DLayer {
       const fz = tileToWorldZ(snap.flyCurY);
       const fy = Math.max(0.55, snap.flyCurZ / TILE_PX + 0.55);
 
-      this.flyRiderMesh.visible = true;
+      this.flyRiderMesh.visible = !snap.astride;
       this.flyRiderMesh.position.set(fx, fy, fz);
       this.flyRiderMesh.rotation.set(0, cameraYawRad, snap.flySpin);
       const ref = sprites.get(mySpritePath);
@@ -1361,7 +1361,8 @@ export class Transit3DLayer {
         if (this.flyRiderMesh.material !== mat) this.flyRiderMesh.material = mat;
         const key = `${mySpritePath}:${ref.sx}:${ref.sy}`;
         if (this.flyRiderLastKey !== key) {
-          this.textures.applyCharFrameUV(this.flyRiderGeo, ref, 1, Dir.Down);
+          if (mySpritePath.startsWith("touhou/")) this.textures.applySpriteRefUV(this.flyRiderGeo, ref);
+          else this.textures.applyCharFrameUV(this.flyRiderGeo, ref, 1, Dir.Down);
           this.flyRiderLastKey = key;
         }
       }
