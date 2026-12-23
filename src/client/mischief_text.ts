@@ -3,7 +3,7 @@ import type { BunbunmaruStory } from "./camera_mode";
 
 export type Deed =
   | "present" | "headbutt" | "coin" | "pitfall" | "catapult" | "photo" | "fail" | "thesis" | "wrong" | "solved" | "remedial" | "lost" | "wonder"
-  | "lake" | "flop" | "bench" | "basin" | "rope" | "trodden" | "flat" | "sumo" | "potato" | "crocodiles" | "bamboo" | "beaker" | "sunrise";
+  | "lake" | "flop" | "bench" | "basin" | "rope" | "trodden" | "flat" | "sumo" | "potato" | "crocodiles" | "bamboo" | "beaker" | "sunrise" | "bell";
 
 export type Diary = Partial<Record<Deed, number>>;
 
@@ -109,6 +109,10 @@ const SLANDERS: ReadonlyArray<Slander> = [
     headline: () => "TOP MARKS IN ARITHMETIC AWARDED BY FAIRY",
     subhead: (n) => `${n} is now officially as good at maths as Cirno. Parents have been notified.`,
     brief: (n) => `${n} graduated from Cirno's class with a perfect ⑨ out of ⑨.` },
+  { deed: "bell", weight: 48, kicker: "NOISE",
+    headline: (_, n) => (n > 20 ? "BELL ASKS FOR A DAY OFF" : "TEMPLE BELL RUNG BY SOMEBODY WHO 'JUST WANTED TO'"),
+    subhead: (n, c) => `${n} rang it ${times(c)}. Residents as far away as the bamboo have put down their tea.`,
+    brief: (n) => `The gatekeeper would like to know what ${n} has against sleep.` },
   { deed: "lost", weight: 46, kicker: "SHOPPING",
     headline: () => "CUSTOMER CORRECTS SHOPKEEPER, IS ASKED TO LEAVE",
     subhead: (n, c) => `${n} identified ${c} foreign object${s(c)} at Kourindou, to the owner's visible distress.`,
@@ -167,6 +171,13 @@ export function reimuOnDonations(coins: number): string {
   if (coins < 25) return `${coins * 5} yen! Sit down. Do you want the good cushion? It's the only cushion. **Take the cushion.**`;
   if (coins < 100) return `${coins * 5} yen… I fixed the roof over the donation box. Not over me. **One has to have priorities.**`;
   return `${coins * 5} yen. I've been thinking of renaming the shrine after you. Marisa says I'm being dramatic. **Marisa has given nothing.**`;
+}
+
+/** Four days a year, people come. */
+export function reimuAtNewYear(coins: number): string {
+  if (coins <= 0) return "Happy New Year! Isn't it a lovely morning? Have some sweet sake. The box? What box? Oh, *that* box. I had not even noticed it. **It is right there.**";
+  if (coins < 9) return `Happy New Year! ${coins * 5} yen last year. I looked you up. I am sure this one will be **even better for both of us**.`;
+  return `Happy New Year! ${coins * 5} yen. I put your name on a little wooden board, by the door, where the other shrine can see it. **Do come every day. There are four of them.**`;
 }
 
 export interface Question {

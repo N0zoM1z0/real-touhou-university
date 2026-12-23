@@ -14,8 +14,15 @@ export const CLAIM_REACH = 1.7;
 /** After a wrong one, everybody has to wait a moment. */
 export const WRONG_MS = 2500;
 
+let hushed = false;
+/** Over the New Year the moon is left alone: the nights belong to the bell. */
+export function hushNights(on: boolean): void {
+  hushed = on;
+}
+
 /** The number of the night if it is one of those, or null. */
 export function longNight(clockSec: number): number | null {
+  if (hushed) return null;
   const m = campusMinute(clockSec);
   const day = campusDay(clockSec);
   const n = m >= NIGHT_FROM ? day : m < NIGHT_UNTIL ? day - 1 : -1;
@@ -24,6 +31,7 @@ export function longNight(clockSec: number): number | null {
 
 /** Is the moon a fake tonight? It goes up long before the clock stops. */
 export function fakeMoonOn(clockSec: number): boolean {
+  if (hushed) return false;
   const m = campusMinute(clockSec);
   const day = m < NIGHT_UNTIL ? campusDay(clockSec) - 1 : campusDay(clockSec);
   return day >= 0 && day % 3 === 0;

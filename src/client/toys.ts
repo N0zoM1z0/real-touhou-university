@@ -5,12 +5,12 @@
 import type { TownGrid } from "../shared/grid";
 import { Dir } from "../shared/protocol";
 import {
-  DISGUISE_BASE, DISGUISES, Flight, GEYSER_BLOW, GEYSER_WARNING, disguiseOf, flightShape, flightZ, geyserAt, lookSprite, napAt,
+  DISGUISE_BASE, DISGUISES, Flight, GEYSER_BLOW, GEYSER_WARNING, disguiseOf, flightShape, flightZ, geyserAt, lookSprite,
   type FlightShape, type ToyAsk, type ToyEvent,
 } from "../shared/toys";
 import type { DialogueOption } from "./dialogue";
 import type { Deed } from "./mischief_text";
-import { napping } from "./habits";
+import { napNow, napping } from "./habits";
 import type { RemoteEntity } from "./net";
 import { LEAP, MOON } from "../shared/moon";
 import { fakeMoonOn, longNight } from "../shared/imperishable";
@@ -104,6 +104,8 @@ export interface ToyHost {
   stopClock(text: string | null): void;
   /** Out loud, for everybody. */
   hail(text: string): void;
+  /** Rings in the air, as from a bell. */
+  waves(x: number, y: number): void;
   /** Something Aya will want to know about. */
   note(deed: Deed): void;
 }
@@ -925,11 +927,13 @@ export class ToyBox {
       this.creep = null;
       return;
     }
-    const nap = napAt(clock);
+    const nap = napNow(clock);
     if (c.awake === nap.asleep) {
       c.awake = !nap.asleep;
       if (c.awake) {
-        this.meilingSays("…!", now - 2300);
+        const rung = clock - napping.jolt < 0.5;
+        this.meilingSays(rung ? "I'm awake! I was AWAKE!" : "…!", now - (rung ? 1400 : 2300));
+        if (rung && napping.by) this.host.toast(`${napping.by} rang the bell. Just now. Surely not on purpose.`, 2600);
         playSfx("chat");
       }
     }

@@ -2122,8 +2122,7 @@ async function boot(): Promise<void> {
             prompt: "🔔 Strike the Bronze Bell! (ゴーン!)",
             answer: "",
             onSelect: () => {
-              easterEggs.ringMyourenBell(target.entity.x, target.entity.y, performance.now());
-              passport.award("landmark_secret");
+              net.sendToy({ k: "bell", x: player.x, y: player.y });
             },
           },
           {
@@ -3214,7 +3213,11 @@ async function boot(): Promise<void> {
       ).catch(() => showSysToast("The table is under a cloth. Try again in a moment.", 3000));
     },
     nameOf: (id) => net.entities.get(id)?.name ?? null,
-    note: (deed) => mischief?.note(deed),
+    note: (deed) => {
+      mischief?.note(deed);
+      if (deed === "bell") passport.award("landmark_secret");
+    },
+    waves: (x, y) => easterEggs.bellWaves(x, y, performance.now()),
     places: () => config.pois,
     namedThings: () => interactables,
   });

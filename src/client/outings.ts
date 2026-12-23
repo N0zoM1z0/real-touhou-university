@@ -7,6 +7,8 @@ import { stalkBy } from "../shared/whip";
 import { FLUME, lunchAt } from "../shared/somen";
 import { crocsOut, ROW_Y } from "../shared/wani";
 import { CANDLES, darkEnough } from "../shared/courage";
+import { BELL } from "../shared/bell";
+import { Season, seasonNow } from "../shared/season";
 import type { DialogueOption } from "./dialogue";
 import type { Solid } from "./strays";
 import type { PartyLender } from "./toys_party";
@@ -68,6 +70,7 @@ const ENTRIES: readonly Entry[] = [
     who: "mokou", prompt: "I heard there is a test of courage",
     when: (l, clock) => l.host.room() === "outside" && darkEnough(clock) && !l.busyNight() && Math.hypot(l.host.me.x - CANDLES[0]!.x, l.host.me.y - CANDLES[0]!.y) < 12,
   },
+  { kinds: ["bell"], near: (x, y) => seasonNow() === Season.NewYear || Math.hypot(x - BELL.x, y - BELL.y) < 9, load: (l) => import("./bell").then((m) => new m.Bell(l)) },
 ];
 
 /** Something of Kaguya's is still to be found. */

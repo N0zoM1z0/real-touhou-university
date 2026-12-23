@@ -14,7 +14,7 @@ import { BASIN_RANGE, FINGER_SELF, POKE_REST_MS, REACH, ROPE, ROPE_REST_MS, TABL
 import { BENCH_REST_MS, BENCHES, benchAt, benchOf, type BenchPose, type Gallop, gallopOf, JIZO, JIZO_MS, JIZO_REACH } from "./strays";
 import { Frost, PRAISE_REACH, THAW_GRACE_SEC } from "./frost";
 import { inGrove } from "./grove";
-import { LongNight } from "./imperishable";
+import { hushNights, LongNight } from "./imperishable";
 import { Lunch } from "./somen";
 import { crocOn, crocsOut, mayTell, SULK_SEC } from "./wani";
 import { CORRIDOR, mayLoop, MOON, PERIOD } from "./moon";
@@ -49,6 +49,8 @@ import { INTERIOR_DOORS } from "./interior_doors";
 import { HideSeek, Seek, SEEK_RANGE, type Hider } from "./hideseek";
 import { LOAD_MAX, packDir, Ride, rideOf, rideSpec, TOW_REACH, trickOf } from "./rides";
 import { onTrain, TRAIN_ID } from "./train";
+import { BELL, BELL_REACH, Peal, ROPE_END, Vigil, vigilAt } from "./bell";
+import { Season } from "./season";
 import { GIANT_AT, GIANT_ID, GiantPump, onGiant, PUMP_REACH } from "./giant";
 import { DISGUISE_BASE, isToyKind, type ToyAsk, type ToyEvent } from "./toys";
 import {
@@ -91,6 +93,8 @@ export type RoomConfig = NpcConfigData & {
 };
 
 export const FIRST_PLAYER_ID = MAX_NPC_ID + 1; // 4096
+/** Residents at the bell, over the New Year. */
+const RINGERS = 7;
 const MAX_PLAYER_ID = 65535;
 const MAX_ENTITIES_ID = 65536;
 const INITIAL_STAGING_CAP = 8192; // Starts at ~80 KB instead of 655 KB per DO; grows lazily up to 65536
@@ -1424,6 +1428,8 @@ export class TownRoomEngine {
         sock.sendText(this.frostJson(c?.x ?? 0, c?.y ?? 0));
       }
       if (this.longNight.running((this.nowFn() - this.startTime) / 1000)) sock.sendText(this.hourJson({ id: 0, skinIdx: 0, x: 0, y: 0 }, this.longNight.got));
+      // An empty room does not tick, so it may not have looked at the calendar yet
+      if (this.newYear()) sock.sendText(this.bellJson(0, 0, Peal.Quiet));
       for (const [i, at] of this.benchLeft) if (this.benchPose(i)) sock.sendText(this.benchJson(i, at));
       for (const [id, j] of this.jizo) sock.sendText(this.jizoJson(id, j.i, true));
       this.sendInitialSnapshot(state);
@@ -1943,6 +1949,7 @@ export class TownRoomEngine {
     if (msg.k === "praise") return this.praise(state, now);
     if (msg.k === "hour") return this.claimHour(state, now);
     if (msg.k === "somen") return this.slurp(state, now);
+    if (msg.k === "bell") return this.ringBell(state, now);
     if (msg.k === "jizo") return this.offer(state, msg.a !== 0, now);
     if (msg.k === "spud") {
       if (state.roomId === OUTSIDE && !state.spectating && Math.hypot(state.x - BONFIRE.x, state.y - BONFIRE.y) <= SPUD_REACH) this.potato.take(state.id, now);
@@ -2149,6 +2156,64 @@ export class TownRoomEngine {
     const json = JSON.stringify({ t: "play", ...ev } satisfies ServerJsonMsg);
     this.queueAoiEvent(state.roomId, state.x, state.y, json, state.sock);
     state.events.push(json);
+  }
+
+  // ── The bell ──
+
+  /** What time of year it is. Whoever runs the room knows; a room by itself does not. */
+  season: () => Season = () => Season.None;
+  private wasNewYear = false;
+  private readonly vigil = new Vigil();
+  /** Residents who have come to lend a hand. */
+  private readonly ringers: number[] = [];
+  private ringersAt = -Infinity;
+
+  private ringBell(state: PlayerState, now: number): void {
+    if (state.spectating || state.roomId !== OUTSIDE || Math.hypot(state.x - BELL.x, state.y - BELL.y) > BELL_REACH) return;
+    const flags = this.vigil.ring(state.id, now, this.wasNewYear ? (now - this.startTime) / 1000 : null);
+    if (flags !== null) this.peal(state.id, state.skinIdx, flags);
+  }
+
+  private peal(id: number, skin: number, a: number): void {
+    this.broadcastEvent(this.bellJson(id, skin, a));
+  }
+
+  private bellJson(id: number, skin: number, a: number): string {
+    return JSON.stringify({ t: "play", k: "bell", id, skin, ...BELL, a, to: this.vigil.count } satisfies ServerJsonMsg);
+  }
+
+  private newYear(): boolean {
+    const on = this.season() === Season.NewYear;
+    if (on !== this.wasNewYear) hushNights((this.wasNewYear = on));
+    return on;
+  }
+
+  private tickBell(now: number): void {
+    const on = this.newYear();
+    const clock = (now - this.startTime) / 1000;
+    if (!on || !vigilAt(clock) || this.vigil.done) {
+      for (const id of this.ringers) this.npcSystem.errands.delete(id);
+      this.ringers.length = 0;
+      if (!on) return;
+    } else if (now - this.ringersAt > 4000) {
+      this.ringersAt = now;
+      this.callRingers();
+    }
+    const flags = this.vigil.tick(clock, now);
+    if (flags === null) return;
+    const near = this.ringers.filter((id) => {
+      const n = this.npcSystem.npcs.get(id);
+      return n && Math.hypot(n.x - ROPE_END.x, n.y - ROPE_END.y) < 5;
+    });
+    const by = near.length > 0 ? near[this.vigil.count % near.length]! : 0;
+    this.peal(by, this.npcSystem.npcs.get(by)?.skinIdx ?? 0, flags);
+  }
+
+  /** Whoever is up and has nothing better to do, in two rows in front of it. */
+  private callRingers(): void {
+    const free = [...this.npcSystem.npcs.values()].filter((n) => this.npcSystem.isFree(n)).sort((a, b) => Math.hypot(a.x - BELL.x, a.y - BELL.y) - Math.hypot(b.x - BELL.x, b.y - BELL.y));
+    for (const n of free.slice(0, RINGERS - this.ringers.length)) this.ringers.push(n.id);
+    this.ringers.forEach((id, i) => this.npcSystem.errand(id, ROPE_END.x - 3 + (i % 4) * 2, ROPE_END.y - 1 - Math.floor(i / 4), 3));
   }
 
   // ── The night that does not end ──
@@ -2569,6 +2634,7 @@ export class TownRoomEngine {
     if (this.seek.busy) this.seek.tick(now);
     this.sumo.tick(now, dt);
     this.potato.tick(now);
+    this.tickBell(now);
     for (const [id, j] of this.jizo) if (now >= j.until || !this.stateAt(id)) this.jizoHome(id);
     if (this.indoorNpcs.list.length > 0) this.indoorNpcs.tick(dt, now, this.indoorHooks);
 
