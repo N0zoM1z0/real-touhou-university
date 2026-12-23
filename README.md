@@ -31,7 +31,7 @@ Every interior features hand-crafted 16-bit Touhou pixel-art packs (`src/client/
 - **Arcane & Engineering Workshops:** `seven_day_lab`, `kappa_workshop`, `tengu_press` (`workshops.ts`)
 - **Phantasm Dream Hall:** `phantasm_hall` (`phantasm.ts`)
 
-Beyond the bamboo there are seven more places that are not quite indoors: four clearings, Eientei's garden, its corridor and the moon (`bamboo.ts`, `garden.ts`, `corridor.ts`, `moon.ts`).
+Beyond the bamboo there are eight more places that are not quite indoors: four clearings, Eientei's garden, its corridor, the room at lights out and the moon (`bamboo.ts`, `garden.ts`, `corridor.ts`, `futons.ts`, `moon.ts`).
 
 ### Sea-Land-Air Gensokyo Transport Network
 - **Grand Campus Loop Bus (`Hakurei #1 · はくれい号` & `Kappa #2 · かっぱ号`):**
@@ -68,6 +68,11 @@ The south-east corner: lunch and crocodiles by day, everything else after dark.
 - **The Bamboo Forest of the Lost:** walk into the grove in the south-east and it is far larger inside. A clue in each clearing shows the way on; a wrong turn costs nothing, and one key always takes you out. At the end is Eientei's garden.
 - **Things that grow:** stand still in the bamboo and a shoot lifts you above the canopy to look at the moon. One stalk glows each night, and somebody small lives in it.
 - **Bent bamboo:** hold on to a stalk with friends and it comes down. Whoever lets go first stays; everybody else leaves by air.
+- **Nine rabbits:** they rake, wash, nap and pound at Eientei, and fall in behind anybody who seems to be going somewhere. They do what you do, a beat later. One of them does it wrong. Mind the third stone. From 16:00 Tewi takes the front.
+- **The longest floor:** `X` in Eientei's corridor puts a cloth down. Polished boards have no grip, and the corridor comes round again, so you meet your own work at speed. Whoever is standing there comes along.
+- **Lights out:** one door in the corridor is ajar. Inside there are six rabbits and eight pillows. When you hear steps, lie down and do not touch anything.
+- **A scraped knee:** ask Reisen in the garden. A friend can take the loose end and run.
+- **“Did you see that?”:** if something silly has just happened, tell Kaguya. She keeps four seconds of it, and they go on happening, and they are solid.
 - **Nagashi somen:** from 11:30 noodles float down a split bamboo behind the clinic. Upstream eats first, and Yuyuko got there early.
 - **Sticky mochi:** take a lump from one of Eientei's mortars and stick the other end to a post, a resident, a friend who takes it, or the back of a bus. Walk away, let go, and find out what it remembers.
 - **The bell at Myouren:** `X` rings it, and the whole campus hears. Meiling was not asleep.
