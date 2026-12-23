@@ -3,7 +3,7 @@ import type { BunbunmaruStory } from "./camera_mode";
 
 export type Deed =
   | "present" | "headbutt" | "coin" | "pitfall" | "catapult" | "photo" | "fail" | "thesis" | "wrong" | "solved" | "remedial" | "lost" | "wonder"
-  | "lake" | "flop" | "bench" | "basin" | "rope" | "trodden" | "flat" | "sumo" | "potato" | "crocodiles" | "bamboo" | "beaker" | "sunrise" | "bell";
+  | "lake" | "flop" | "bench" | "basin" | "rope" | "trodden" | "flat" | "sumo" | "potato" | "crocodiles" | "bamboo" | "beaker" | "sunrise" | "bell" | "mochi";
 
 export type Diary = Partial<Record<Deed, number>>;
 
@@ -109,6 +109,10 @@ const SLANDERS: ReadonlyArray<Slander> = [
     headline: () => "TOP MARKS IN ARITHMETIC AWARDED BY FAIRY",
     subhead: (n) => `${n} is now officially as good at maths as Cirno. Parents have been notified.`,
     brief: (n) => `${n} graduated from Cirno's class with a perfect ⑨ out of ⑨.` },
+  { deed: "mochi", weight: 57, kicker: "FOOD",
+    headline: (name) => `${name.toUpperCase()} RETURNED TO SENDER BY RICE CAKE`,
+    subhead: (n, c) => `${n} walked away from a lump of mochi ${times(c)}. The mochi did not agree.`,
+    brief: (n) => `Eientei says its mochi is for eating. ${n} says it was, briefly, transport.` },
   { deed: "bell", weight: 48, kicker: "NOISE",
     headline: (_, n) => (n > 20 ? "BELL ASKS FOR A DAY OFF" : "TEMPLE BELL RUNG BY SOMEBODY WHO 'JUST WANTED TO'"),
     subhead: (n, c) => `${n} rang it ${times(c)}. Residents as far away as the bamboo have put down their tea.`,

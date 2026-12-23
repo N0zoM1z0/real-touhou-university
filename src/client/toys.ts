@@ -100,6 +100,8 @@ export interface ToyHost {
   /** Which room, or "outside". */
   room(): string;
   shove(dx: number, dy: number): void;
+  /** Drawn along, a little every frame. `towed`: so fast that there is nothing to do but slide. */
+  tug(dvx: number, dvy: number, towed: boolean): void;
   /** The clock on the wall, stopped at this. */
   stopClock(text: string | null): void;
   /** Out loud, for everybody. */
@@ -491,7 +493,7 @@ export class ToyBox {
 
   /** What our feet are doing, if it is not ordinary walking. */
   footing(): number {
-    if (this.brawl?.wrestling) return Ride.Feet;
+    if (this.brawl?.wrestling || this.outings.pulls()) return Ride.Feet;
     const { grid, me } = this.host;
     // Onto a crocodile, or off one
     for (let dx = -1; dx <= 1; dx++) if (this.outings.bears(me.x + dx, me.y) || crocOn(me.x + dx, me.y) >= 0) return Ride.Feet;

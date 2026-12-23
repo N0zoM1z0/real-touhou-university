@@ -3180,6 +3180,7 @@ async function boot(): Promise<void> {
     soak: (why) => riding.overboard(why),
     room: () => activeInterior?.id ?? "outside",
     shove: (dx, dy) => player.shove(dx, dy),
+    tug: (dvx, dvy, towed) => player.tug(dvx, dvy, towed),
     stopClock: (text) => campusLife.stop(text),
     hail: (text) => {
       player.chatText = text;
