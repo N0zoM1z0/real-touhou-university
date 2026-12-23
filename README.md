@@ -81,6 +81,11 @@ The south-east corner: lunch and crocodiles by day, everything else after dark.
 - **The group project:** one enormous engine, four levers, four opinions, and a deadline at the library. Residents fill the empty seats, and they have ideas.
 - **The freshers' gauntlet:** from 15:00 the clubs line the road to the bridge. Every leaflet that finds you stays on your face, where you can read it.
 - **Practical magic:** read the spell aloud in Marisa's chalk circle, and everybody in it is wearing somebody else's body. `X` does what that body is used to doing. `Shift`+`X` gives it back.
+- **One perfectly normal adult:** a long coat hangs by the Hieda History Hall. Whoever is first is the legs, everybody else climbs on top and leans. Mystia sells sake to adults, eighteen steps west.
+- **The great toad:** get in, lean on the inside and it hops that way. Tickle it and find out how far it can spit. The fuller, the further.
+- **A snowball with legs:** roll out of the heap by the Hakurei Shrine. It gets bigger as it goes, and picks up anybody who was not looking.
+- **Mind your head:** Sekibanki's spare cape hangs west of Boundary Hall. Bump into somebody and your head comes off; you see from where it lies, and walk your body over to fetch it. Friends may take it for a ball.
+- **The round mushroom:** by Marisa's chalk circle. You go round, and then up, and somebody had better take your string.
 - **Eight crocodiles:** by day they line up from the angling pier to the path to Cirno's islet. Bubbles mean that one is about to dive. Do not tell them why you are counting.
 - **Kaguya and Mokou:** every night at 22:00, in the clearing, until both fall over. It is always a draw.
 - **A test of courage:** ask Mokou after dark. Eight candles, three nerves; look at whatever rustles. Friends can hide in the bamboo and shake it.
