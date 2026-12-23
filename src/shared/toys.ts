@@ -19,8 +19,10 @@
  * What somebody is carrying to Kaguya (`treasures.ts`, `a` is a bit for each), a word to the crocodiles (`wani.ts`), and
  * how brave somebody still is (`courage.ts`). And the spring somebody has in their arms (`spring.ts`, `a` is a `Spring`).
  * And university life (`campus_games.ts`): a slip of paper, an answer for somebody else, three cheers, one enormous
- * engine and somebody else's body; and how many leaflets are on somebody's face (`freshers.ts`, `a`). */
-export const TOY_KINDS = ["fly", "hop", "spell", "boo", "poof", "sig", "ice", "bump", "size", "dig", "fell", "seek", "tag", "hitch", "horn", "crash", "giant", "ram", "sumo", "spud", "basin", "poke", "bench", "jizo", "praise", "shoot", "husk", "lob", "dose", "hour", "bend", "somen", "gift", "wani", "nerve", "bell", "mochi", "ghost", "tray", "trim", "sheet", "feast", "myon", "spring", "borrow", "roll", "cheer", "project", "swap", "leaf"] as const;
+ * engine and somebody else's body; and how many leaflets are on somebody's face (`freshers.ts`, `a`).
+ * And five toys: a coat with several people in it, a toad with several people in it, a snowball with several people in it
+ * (`carrier.ts`), a head on its own (`heads.ts`) and somebody on a string (`puffball.ts`). */
+export const TOY_KINDS = ["fly", "hop", "spell", "boo", "poof", "sig", "ice", "bump", "size", "dig", "fell", "seek", "tag", "hitch", "horn", "crash", "giant", "ram", "sumo", "spud", "basin", "poke", "bench", "jizo", "praise", "shoot", "husk", "lob", "dose", "hour", "bend", "somen", "gift", "wani", "nerve", "bell", "mochi", "ghost", "tray", "trim", "sheet", "feast", "myon", "spring", "borrow", "roll", "cheer", "project", "swap", "leaf", "coat", "toad", "ball", "head", "puff"] as const;
 export type ToyKind = (typeof TOY_KINDS)[number];
 
 /** What a player asks for. */

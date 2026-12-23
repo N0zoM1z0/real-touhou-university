@@ -1,13 +1,18 @@
-/** Everything that makes it a university (`campus_games.ts`): one referee each, and one campus for all of them. */
+/** University life and the five toys (`campus_games.ts`): one referee each, and one campus for all of them. */
 import { Bodies } from "./bodies";
 import { BorrowingRace } from "./borrow";
 import { Cheers } from "./cheer";
+import { CoatWalk } from "./coat";
 import type { Body, CampusField } from "./field";
-import { GroupProject } from "./project";
+import { Heads } from "./heads";
+import { ENGINE_ID, GroupProject } from "./project";
+import { Puffs } from "./puffball";
 import { Register } from "./rollcall";
+import { Snowball } from "./snowball";
+import { GreatToad } from "./toad";
 import type { ToyAsk, ToyEvent } from "./toys";
 
-export const GAME_KINDS: ReadonlySet<string> = new Set(["borrow", "roll", "cheer", "project", "swap"]);
+export const GAME_KINDS: ReadonlySet<string> = new Set(["borrow", "roll", "cheer", "project", "swap", "coat", "toad", "ball", "head", "puff"]);
 /** Heard all over the campus. The rest is only told to whoever can see it. */
 export const FAR_KINDS: ReadonlySet<string> = new Set(["borrow", "swap"]);
 
@@ -17,6 +22,11 @@ export class CampusGames {
   readonly cheers: Cheers;
   readonly race: BorrowingRace;
   readonly project: GroupProject;
+  readonly coat: CoatWalk;
+  readonly toad: GreatToad;
+  readonly ball: Snowball;
+  readonly heads: Heads;
+  readonly puffs: Puffs;
 
   constructor(field: CampusField) {
     this.bodies = new Bodies(field);
@@ -25,6 +35,17 @@ export class CampusGames {
     // Whoever is in Yuyuko's body has died, as far as a slip of paper is concerned
     this.race = new BorrowingRace({ ...field, charOf: (id) => field.charOf(id, this.bodies.worn.get(id)?.skin) });
     this.project = new GroupProject(field);
+    this.coat = new CoatWalk(field);
+    this.toad = new GreatToad(field);
+    this.ball = new Snowball(field);
+    this.heads = new Heads(field);
+    this.puffs = new Puffs(field);
+  }
+
+  /** What people who hold on to `id` are in, if it is one of ours. */
+  carrier(id: number): { carries(w: Body): boolean; left(id: number): void } | null {
+    if (id === ENGINE_ID) return this.project;
+    return id === CoatWalk.ID ? this.coat : id === GreatToad.ID ? this.toad : id === Snowball.ID ? this.ball : null;
   }
 
   ask(w: Body, msg: ToyAsk, clockSec: number, now: number): void {
@@ -33,6 +54,9 @@ export class CampusGames {
     else if (msg.k === "cheer") this.cheers.ask(w, msg.a ?? 0, now);
     else if (msg.k === "project") this.project.ask(w, msg, now);
     else if (msg.k === "swap") this.bodies.ask(w, msg, now);
+    else if (msg.k === "coat" || msg.k === "toad" || msg.k === "ball") this[msg.k].ask(w, msg, now);
+    else if (msg.k === "head") this.heads.ask(w, msg, now);
+    else if (msg.k === "puff") this.puffs.ask(w, msg, now);
   }
 
   tick(dt: number, clockSec: number, now: number): void {
@@ -41,10 +65,15 @@ export class CampusGames {
     this.cheers.tick(now);
     this.race.tick(now);
     this.project.tick(dt, now);
+    this.coat.tick(dt, now);
+    this.toad.tick(dt, now);
+    this.ball.tick(dt, now);
+    this.heads.tick(now);
+    this.puffs.tick(now);
   }
 
   greet(now: number): ToyEvent[] {
-    return this.bodies.greet(now);
+    return [...this.bodies.greet(now), ...this.toad.greet(), ...this.heads.greet(), ...this.puffs.greet(now)];
   }
 
   left(id: number, now: number): void {
@@ -52,5 +81,10 @@ export class CampusGames {
     this.cheers.left(id, now);
     this.race.left(id);
     this.project.left(id);
+    this.coat.left(id);
+    this.toad.left(id);
+    this.ball.left(id);
+    this.heads.left(id);
+    this.puffs.left(id, now);
   }
 }

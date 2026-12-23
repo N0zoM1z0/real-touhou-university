@@ -4,7 +4,8 @@ import type { BunbunmaruStory } from "./camera_mode";
 export type Deed =
   | "present" | "headbutt" | "coin" | "pitfall" | "catapult" | "photo" | "fail" | "thesis" | "wrong" | "solved" | "remedial" | "lost" | "wonder"
   | "lake" | "flop" | "bench" | "basin" | "rope" | "trodden" | "flat" | "sumo" | "potato" | "crocodiles" | "bamboo" | "beaker" | "sunrise" | "bell" | "mochi" | "stairs" | "tray" | "doodle" | "trim" | "pose" | "sheet" | "dinner" | "myon" | "spring"
-  | "borrow" | "here" | "caught" | "cheer" | "project" | "swap" | "clubs" | "unrecruited";
+  | "borrow" | "here" | "caught" | "cheer" | "project" | "swap" | "clubs" | "unrecruited"
+  | "adult" | "toppled" | "toad" | "snowball" | "head" | "puffball";
 
 export type Diary = Partial<Record<Deed, number>>;
 
@@ -174,6 +175,30 @@ const SLANDERS: ReadonlyArray<Slander> = [
     headline: () => "ONE STUDENT GOT THROUGH",
     subhead: (n) => `${n} crossed the club stalls without taking a leaflet. The clubs have formed a club about it.`,
     brief: (n) => `The clubs would like ${n} to know that it is not over.` },
+  { deed: "adult", weight: 82, kicker: "BUSINESS",
+    headline: () => "TALL STRANGER BUYS SAKE, WALKS LIKE SEVERAL PEOPLE",
+    subhead: (n) => `He gave his name as Mr ${n}, and then, from about the third button, a different one.`,
+    brief: (n) => `The tall gentleman seen at Mystia's is not known to ${n}, says ${n}, from inside a coat.` },
+  { deed: "toppled", weight: 67, kicker: "ACCIDENTS",
+    headline: () => "ADULT FALLS APART IN PUBLIC",
+    subhead: (n, c) => `${n} was among the pieces ${times(c)}. No adults were hurt, or present.`,
+    brief: (n) => `A hat and a moustache have been handed in. ${n} may collect them.` },
+  { deed: "toad", weight: 71, kicker: "WILDLIFE",
+    headline: (name) => `TOAD RETURNS ${name.toUpperCase()}, UNOPENED`,
+    subhead: (n, c) => `${n} has now been inside ${times(c)} and describes it as "warm". The toad had no comment and a wide smile.`,
+    brief: (n) => `Would ${n} please rinse before using the library.` },
+  { deed: "snowball", weight: 69, kicker: "TRAFFIC",
+    headline: () => "SNOWBALL FLEES SCENE ON FOOT, SEVERAL FEET",
+    subhead: (n) => `Witnesses counted the shoes. ${n} was wearing two of them.`,
+    brief: (n) => `Cirno would like her snow back, and says ${n} knows which snow.` },
+  { deed: "head", weight: 76, kicker: "LOST PROPERTY",
+    headline: (name) => `${name.toUpperCase()} LOSES HEAD, REMAINS CALM`,
+    subhead: (n, c) => `${n} was in two places ${times(c)}. The head gave this interview. The body was looking for it in the pond.`,
+    brief: (n) => `Football practice is cancelled. ${n} knows why.` },
+  { deed: "puffball", weight: 62, kicker: "AVIATION",
+    headline: () => "ROUND STUDENT SEEN ABOVE FOREST",
+    subhead: (n) => `${n} ate the one mushroom that was already round. Traffic control has asked for a longer string.`,
+    brief: (n) => `${n} came down behind the workshop, making a noise we cannot print.` },
   { deed: "spring", weight: 72, kicker: "WEATHER",
     headline: () => "SPRING RETURNED, SLIGHTLY USED",
     subhead: (n) => `${n} carried it across campus in both hands. The lawn has asked for a receipt.`,

@@ -28,6 +28,7 @@ export interface CampusField {
   send(id: number, x: number, y: number, pace: number): void;
   dismiss(id: number): void;
   open(x: number, y: number): boolean;
+  wet(x: number, y: number): boolean;
   /** Somewhere else, all at once. Residents only: a browser moves its own player. */
   place(id: number, x: number, y: number): void;
   /** Off their feet, and moved by `carry` until they are put down. */

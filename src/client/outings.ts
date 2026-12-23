@@ -16,6 +16,11 @@ import { CIRCLE } from "../shared/bodies";
 import { clubsOpen } from "../shared/freshers";
 import { YARD } from "../shared/project";
 import { KEINE, rollAt } from "../shared/rollcall";
+import { COAT_HOOK } from "../shared/coat";
+import { TOAD_HOME } from "../shared/toad";
+import { HEAP } from "../shared/snowball";
+import { CAPE } from "../shared/heads";
+import { PATCH } from "../shared/puffball";
 import type { Dir } from "../shared/protocol";
 import type { Riding } from "./riding";
 import type { DialogueOption } from "./dialogue";
@@ -43,6 +48,12 @@ export interface Outing {
   holds?(): boolean;
   /** This resident is busy with us, and not where they usually stand. */
   hides?(id: number): boolean;
+  /** In something of ours, which draws whatever is left to see of them. `id` 0 is us. */
+  inside?(id: number): boolean;
+  /** How much higher their name goes. */
+  tall?(id: number): number;
+  /** Where we are looking from, if not from our shoulders. */
+  gaze?(now: number): { x: number; y: number } | null;
   /** Somebody asked about it. */
   talk?(): void;
   /** Something to stand on where there is only water. */
@@ -112,6 +123,11 @@ const ENTRIES: readonly Entry[] = [
   { kinds: ["project"], near: (x, y) => Math.hypot(x - YARD.x, y - YARD.y) < 28, load: (l) => import("./project").then((m) => new m.GroupProjectView(l)) },
   { kinds: ["swap"], near: (x, y) => Math.hypot(x - CIRCLE.x, y - CIRCLE.y) < 28, load: (l) => import("./bodies").then((m) => new m.BodiesView(l)) },
   { kinds: ["leaf"], near: (x, y, clock) => clubsOpen(clock + 20) && Math.hypot(x, y - 9) < 28, load: (l) => import("./freshers").then((m) => new m.Freshers(l)) },
+  { kinds: ["coat"], near: (x, y) => Math.hypot(x - COAT_HOOK.x, y - COAT_HOOK.y) < 28, load: (l) => import("./coat").then((m) => new m.CoatView(l)) },
+  { kinds: ["toad"], near: (x, y) => Math.hypot(x - TOAD_HOME.x, y - TOAD_HOME.y) < 28, load: (l) => import("./toad").then((m) => new m.ToadView(l)) },
+  { kinds: ["ball"], near: (x, y) => Math.hypot(x - HEAP.x, y - HEAP.y) < 28, load: (l) => import("./snowball").then((m) => new m.SnowballView(l)) },
+  { kinds: ["head"], near: (x, y) => Math.hypot(x - CAPE.x, y - CAPE.y) < 28, load: (l) => import("./heads").then((m) => new m.HeadsView(l)) },
+  { kinds: ["puff"], near: (x, y) => Math.hypot(x - PATCH.x, y - PATCH.y) < 28, load: (l) => import("./puffball").then((m) => new m.PuffView(l)) },
   { kinds: ["spring"], near: (_x, _y, clock) => springAt(clock) !== null, load: (l) => import("./spring").then((m) => new m.SpringView(l)) },
 ];
 
@@ -219,16 +235,19 @@ export class Outings {
     for (const o of this.up) o?.collect(now);
   }
 
+  /** Whose key it is: what we are in the middle of comes before what we happen to be standing next to. */
+  private get keyed(): Outing | null {
+    const ours = this.up.find((o) => o?.inside?.(0) && o.label?.());
+    return ours ?? this.up.find((o) => o?.label?.()) ?? null;
+  }
+
   label(): string | null {
-    for (const o of this.up) {
-      const s = o?.label?.();
-      if (s) return s;
-    }
-    return null;
+    return this.keyed?.label?.() ?? null;
   }
 
   use(now: number): boolean {
-    return this.up.some((o) => Boolean(o?.label?.()) && Boolean(o?.use?.(now)));
+    const first = this.keyed;
+    return Boolean(first?.use?.(now)) || this.up.some((o) => o !== first && Boolean(o?.label?.()) && Boolean(o?.use?.(now)));
   }
 
   slip(now: number): string | null {
@@ -253,6 +272,24 @@ export class Outings {
 
   occupied(): boolean {
     return this.up.some((o) => o?.occupied?.() || o?.holds?.());
+  }
+
+  inside(id: number): boolean {
+    return this.up.some((o) => o?.inside?.(id));
+  }
+
+  tall(id: number): number {
+    let px = 0;
+    for (const o of this.up) px += o?.tall?.(id) ?? 0;
+    return px;
+  }
+
+  gaze(now: number): { x: number; y: number } | null {
+    for (const o of this.up) {
+      const at = o?.gaze?.(now);
+      if (at) return at;
+    }
+    return null;
   }
 
   hides(id: number): boolean {

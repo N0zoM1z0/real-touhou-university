@@ -534,7 +534,7 @@ export class TownRenderer {
     if ((this.frameNo & 127) === 0) this.sweepChatBubbles();
 
     // Inline tileToPixel for local target (zero Vec2 allocation); follow active transport/bus camera when riding
-    const tCam = !interior ? (transport?.getCameraTarget() ?? busSystem?.getCameraTarget() ?? null) : null;
+    const tCam = !interior ? (transport?.getCameraTarget() ?? busSystem?.getCameraTarget() ?? toys?.eyes(now) ?? null) : null;
     const camTileX = tCam ? tCam.x : renderX;
     const camTileY = tCam ? tCam.y : renderY;
     const targetPxX = (renderX + 0.5 - originX) * ts;
@@ -924,7 +924,7 @@ export class TownRenderer {
       const bx = (b.x + 0.5 - originX) * ts;
       const foot = (maxY - b.y + 0.5) * ts + 14;
       const paint = (g: CanvasRenderingContext2D): void => {
-        if (!b.flat) sprites.drawShadow(g, bx, foot - 14, Dir.Down, 0);
+        if (!b.flat && !b.bare) sprites.drawShadow(g, bx, foot - 14, Dir.Down, 0);
         g.save();
         g.globalAlpha = b.alpha ?? 1;
         g.translate(Math.round(bx), Math.round(foot - b.z - (b.flat ? 14 : 0)));

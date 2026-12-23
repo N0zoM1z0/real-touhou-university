@@ -101,6 +101,8 @@ describe("Nagashi somen", () => {
   test("on a real server the whole table sees who got it", () => {
     const c = campus();
     const a = c.join(41, -23), b = c.join(36, -24);
+    // A resident may be standing there already, and joining puts one down next to them
+    Object.assign(a.s, { x: 41, y: -23 });
     c.set(LUNCH_FROM + 1);
     for (let i = 0; i < 24; i++) {
       c.clock.t += 300;

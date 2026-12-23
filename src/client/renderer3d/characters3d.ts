@@ -403,7 +403,7 @@ export class Characters3DLayer {
     }
 
     // 2. Local player
-    const hideLocal = Boolean(transport?.hidesGroundPlayer()) || Boolean(busSystem?.isRiding());
+    const hideLocal = Boolean(transport?.hidesGroundPlayer()) || Boolean(busSystem?.isRiding()) || opts.toys?.alphaOf(0, now) === 0;
     if (!hideLocal) {
       const bouncePx = (easterEggs ? easterEggs.getPlayerBouncePx(now) : 0) + (opts.toys ? opts.toys.hopPx(0, now) + (opts.toys.riding?.fx.hopPx(0, now) ?? 0) : 0);
       const mySprite = lookSprite(skins, mySkinIdx);

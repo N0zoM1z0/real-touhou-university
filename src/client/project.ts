@@ -156,7 +156,7 @@ export class GroupProjectView implements Outing {
   tick(now: number, outdoors: boolean): void {
     const dt = Math.min(0.1, (now - this.frameAt) / 1000);
     this.frameAt = now;
-    this.l.riding()?.carriage(this.running ? this : null);
+    this.l.riding()?.carriage(ENGINE_ID, this.running ? this : null);
     if (!this.running) {
       if (this.seats.size > 0) this.end();
       return;

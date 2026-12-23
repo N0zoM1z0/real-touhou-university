@@ -521,6 +521,11 @@ export class ToyBox {
     return skin >= DISGUISE_BASE ? skin : (this.outings.wears(id) ?? skin);
   }
 
+  /** Where our head is, if that is somewhere else. */
+  eyes(now: number): { x: number; y: number } | null {
+    return this.outings.gaze(now);
+  }
+
   /** How tall somebody is just now: 1 is as usual. */
   flat(id: number, now: number): number {
     const k = this.riding?.giant?.flat(id, now) ?? 1;
@@ -669,7 +674,7 @@ export class ToyBox {
 
   /** How solid somebody looks. */
   alphaOf(id: number, now: number): number {
-    if (this.outings.hides(id)) return 0;
+    if (this.outings.hides(id) || this.outings.inside(id)) return 0;
     const hidden = Math.min(this.long?.alpha(id) ?? 1, this.grove?.alpha(id) ?? 1, this.trial?.alpha(id) ?? 1, this.nether?.alpha(id) ?? 1);
     if (hidden < 1) return hidden;
     const f = this.fades.get(id);
@@ -705,7 +710,7 @@ export class ToyBox {
 
   /** An open umbrella pushes the name plate up. */
   headroom(id: number): number {
-    return this.brollies.has(id) ? 40 : 0;
+    return (this.brollies.has(id) ? 40 : 0) + this.outings.tall(id);
   }
 
   /** In the air, so not standing where the server last saw them. */
