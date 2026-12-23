@@ -9,7 +9,7 @@ import type { Colossus } from "./giant";
 import { onTrain, TRAIN_FROM, TRAIN_ID, TRAIN_TO, TRAIN_Y, trainAt } from "../shared/train";
 import { LOAD_MAX, Ride, RIDES, rideSpec, TRICK_BOOST, TRICK_STALL } from "../shared/rides";
 import { Flight, type ToyAsk, type ToyEvent } from "../shared/toys";
-import { ENGINE_ID } from "../shared/project";
+import { isCarrier } from "../shared/carrier";
 import { benchOf } from "../shared/strays";
 import type { Strays } from "./strays";
 import { Convoy, type Head } from "./convoy";
@@ -312,11 +312,12 @@ export class Riding {
 
   // ── Holding on to somebody ──
 
-  private engine: Carriage | null = null;
+  private readonly carriages = new Map<number, Carriage>();
 
-  /** The group project, for as long as it is under way. */
-  carriage(c: Carriage | null): void {
-    this.engine = c;
+  /** The group project, a coat, a toad: for as long as somebody is in it. */
+  carriage(id: number, c: Carriage | null): void {
+    if (c) this.carriages.set(id, c);
+    else this.carriages.delete(id);
   }
 
   hold(id: number, on: number, now: number): void {
@@ -411,7 +412,7 @@ export class Riding {
     this.convoy.link(0, to, now);
     this.tell(to, 1, now);
     playSfx("bike");
-    if (benchOf(id) >= 0 || id === ENGINE_ID) return;
+    if (benchOf(id) >= 0 || isCarrier(id)) return;
     if (id === GIANT_ID) host.toast("Up on its shoulders. Hold a direction and press Space for the rocket punch. R to jump off.", 5200);
     else if (id === TRAIN_ID) host.toast("All aboard, or at least on top. Space to cheer, R to jump off.", 4200);
     else host.toast(`${host.entities().get(root)?.vehicle === Ride.Barrow ? "In with" : "On behind"} ${host.entities().get(root)?.name ?? "them"}. Space to cheer, R to let go.`, 4200);
@@ -421,6 +422,13 @@ export class Riding {
     this.saidAt = now;
     this.saidTo = to;
     this.host.send({ k: "hitch", x: this.host.player.x, y: this.host.player.y, a, to });
+  }
+
+  /** Let go of, in mid-air. Somebody else says where we come down. */
+  thrown(): void {
+    this.convoy.unlink(0);
+    this.host.send({ k: "hitch", x: this.host.player.x, y: this.host.player.y, a: 0 });
+    this.host.setRide(0);
   }
 
   /** Off, wherever that happens to be. */
@@ -494,7 +502,7 @@ export class Riding {
     const head = (id: number): Head | null => {
       if (id === GIANT_ID) return giant && giant.phase <= Giant.Leak ? { x: giant.x, y: giant.y, dir: giant.side ? Dir.Left : Dir.Down, ride: Ride.Boat } : null;
       if (id === TRAIN_ID) return train && { x: train.x, y: TRAIN_Y, dir: Dir.Right, ride: Ride.Boat };
-      if (id === ENGINE_ID) return this.engine?.head() ?? null;
+      if (isCarrier(id)) return this.carriages.get(id)?.head() ?? null;
       if (benchOf(id) >= 0) {
         const at = this.strays?.head(id);
         return at ? { ...at, ride: Ride.Boat } : null;
@@ -507,7 +515,7 @@ export class Riding {
     const riders: number[] = mine !== 0 ? [0] : [];
     if (train) riders.push(TRAIN_ID);
     if (giant) riders.push(GIANT_ID);
-    if (this.engine) riders.push(ENGINE_ID);
+    riders.push(...this.carriages.keys());
     this.giant?.riders.clear();
     this.onBench.clear();
     if (this.strays) {
@@ -525,9 +533,10 @@ export class Riding {
         p.y = at.y;
         this.giant!.riders.set(p.id, at.up);
       }
-      const bench = benchOf(p.root) >= 0 || p.root === ENGINE_ID;
+      const inside = isCarrier(p.root);
+      const bench = benchOf(p.root) >= 0 || inside;
       if (bench) {
-        const at = p.root === ENGINE_ID ? this.engine!.seat(p.id) : this.strays!.seat(p.root, p.id);
+        const at = inside ? this.carriages.get(p.root)!.seat(p.id) : this.strays!.seat(p.root, p.id);
         p.x = at.x;
         p.y = at.y;
         this.onBench.set(p.id, at.up);
@@ -548,7 +557,7 @@ export class Riding {
       e.dir = p.dir;
       e.vehicle = p.ride;
       e.moving = moving;
-      if (e.isNpc && p.root !== ENGINE_ID && now > e.chatUntil + 1500) {
+      if (e.isNpc && !inside && now > e.chatUntil + 1500) {
         e.chatText = "z z z";
         e.chatUntil = now + 1700;
       }

@@ -30,6 +30,8 @@ export interface Solid {
   rot: number;
   /** Lying on the ground, or on the water, and seen from above. */
   flat?: boolean;
+  /** Part of something else that has a shadow already. */
+  bare?: boolean;
   alpha?: number;
 }
 

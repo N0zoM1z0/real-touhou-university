@@ -178,7 +178,7 @@ export function createCampus3DRenderer(options: CreateCampus3DOptions): Renderer
     entities3d.ensureBuilt(buildingList, objectList, sprites, tileData, worldVersion * 4096 + (opts.awayVersion ?? 0));
 
     // 2. Follow camera target (player, bus, boat, catapult, or elevated cable car!)
-    const tCam = transport?.getCameraTarget() ?? busSystem?.getCameraTarget() ?? null;
+    const tCam = transport?.getCameraTarget() ?? busSystem?.getCameraTarget() ?? opts.toys?.eyes(now) ?? null;
     const camTileX = tCam ? tCam.x : renderX;
     const camTileY = tCam ? tCam.y : renderY;
     const camElev = transport?.mode === "cablecar" ? 3.8 : transport?.mode === "catapult_fly" ? 2.4 : 0.35 + ((opts.toys?.riding?.upOf(0) ?? 0) / 32) * 0.8;

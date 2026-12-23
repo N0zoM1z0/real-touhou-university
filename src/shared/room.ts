@@ -53,8 +53,8 @@ import { LOAD_MAX, packDir, Ride, rideOf, rideSpec, TOW_REACH, trickOf } from ".
 import { onTrain, TRAIN_ID } from "./train";
 import { StolenSpring } from "./spring";
 import { CampusGames, FAR_KINDS, GAME_KINDS } from "./campus_games";
+import { isCarrier } from "./carrier";
 import type { Resident } from "./field";
-import { ENGINE_ID } from "./project";
 import { BELL, BELL_REACH, Peal, ROPE_END, Vigil, vigilAt } from "./bell";
 import { Season } from "./season";
 import { GIANT_AT, GIANT_ID, GiantPump, onGiant, PUMP_REACH } from "./giant";
@@ -1876,7 +1876,7 @@ export class TownRoomEngine {
         const alreadySeatedHere = wasSitting && state.cellX === cx && state.cellY === cy;
         if (!alreadySeatedHere) seatFull = this.seatOccupancy(state.roomIdx, cx, cy, state.id) >= 2;
       }
-      const tileOk = (isOutside ? this.stands(cx, cy, now) : roomGrid.isWalkable(cx, cy)) || (onSeat && !seatFull) || (spec.water && roomGrid.isWater(cx, cy)) || (ride === Ride.Tow && (state.hitch === GIANT_ID || state.hitch === ENGINE_ID || benchOf(state.hitch) >= 0));
+      const tileOk = (isOutside ? this.stands(cx, cy, now) : roomGrid.isWalkable(cx, cy)) || (onSeat && !seatFull) || (spec.water && roomGrid.isWater(cx, cy)) || (ride === Ride.Tow && (state.hitch === GIANT_ID || isCarrier(state.hitch) || benchOf(state.hitch) >= 0));
       if (!tileOk || distSq > maxAllowed * maxAllowed) {
         writeCorrectInto(this.correctView, state.x, state.y, state.dir);
         sock.sendBinary(this.correctBuf);
@@ -2247,6 +2247,7 @@ export class TownRoomEngine {
       if (!this.commuters.has(id)) this.npcSystem.errands.delete(id);
     },
     open: (x, y) => this.grid.isWalkable(x, y),
+    wet: (x, y) => this.grid.isWater(x, y),
     place: (id, x, y) => {
       if (!this.npcSystem.pickUp(id, WRESTLING, this.grid)) return;
       this.npcSystem.carryTo(id, x, y, Dir.Down, this.lastTickAt);
@@ -2668,7 +2669,8 @@ export class TownRoomEngine {
     if (state.hitch === TRAIN_ID) return onTrain((this.nowFn() - this.startTime) / 1000, state.x, state.y, 5);
     if (state.hitch === GIANT_ID) return onGiant(this.giant.since((this.nowFn() - this.startTime) / 1000), state.x, state.y, 6);
     if (benchOf(state.hitch) >= 0) return this.onBench(state.hitch, state.x, state.y, 6);
-    if (state.hitch === ENGINE_ID) return this.games.project.carries(state);
+    const crowd = this.games.carrier(state.hitch);
+    if (crowd) return crowd.carries(state);
     const by = state.hitch ? this.stateAt(state.hitch) : undefined;
     return Boolean(by && by.roomId === OUTSIDE && !by.spectating && by.ride !== 0 && Math.hypot(by.x - state.x, by.y - state.y) <= TOW_REACH);
   }
@@ -2684,13 +2686,13 @@ export class TownRoomEngine {
     }
     const to = on && typeof msg.to === "number" ? msg.to | 0 : 0;
     if (!on && state.hitch === 0) return true;
-    if (!on && state.hitch === ENGINE_ID) this.games.project.left(state.id);
+    if (!on) this.games.carrier(state.hitch)?.left(state.id);
     if (to === TRAIN_ID) {
       if (state.roomId !== OUTSIDE || !onTrain((now - this.startTime) / 1000, state.x, state.y, state.hitch === to ? 6 : 3)) return true;
     } else if (benchOf(to) >= 0) {
       if (state.roomId !== OUTSIDE || !this.onBench(to, state.x, state.y, state.hitch === to ? 6 : 3)) return true;
-    } else if (to === ENGINE_ID) {
-      if (state.roomId !== OUTSIDE || !this.games.project.carries(state)) return true;
+    } else if (isCarrier(to)) {
+      if (state.roomId !== OUTSIDE || !this.games.carrier(to)?.carries(state)) return true;
     } else if (to === GIANT_ID) {
       if (state.roomId !== OUTSIDE || !onGiant(this.giant.since((now - this.startTime) / 1000), state.x, state.y, state.hitch === to ? 6 : 3)) return true;
     } else if (on) {
