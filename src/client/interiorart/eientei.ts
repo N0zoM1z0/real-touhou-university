@@ -212,6 +212,25 @@ function paintProp(p: InteriorProp): HTMLCanvasElement {
   return c;
 }
 
+/** For patients who came through the bamboo, and for rabbits who are not here. */
+function paintBackDoor(g: CanvasRenderingContext2D, x: number): void {
+  const box = (dx: number, y: number, w: number, h: number, c: string) => {
+    g.fillStyle = c;
+    g.fillRect(x + dx, y, w, h);
+  };
+  box(-6, 8, 44, 56, "#3a2216");
+  box(-2, 12, 36, 52, "#1b3b33");
+  for (const [dx, c] of [[2, "#225838"], [11, "#3a8452"], [22, "#225838"], [29, "#3a8452"]] as const) box(dx, 12, 4, 46, c);
+  box(-2, 57, 36, 7, "#8e9c8f");
+  for (let k = 0; k < 3; k++) {
+    box(-2 + k * 12, 12, 11, 17, "#2c3a6a");
+    box(-2 + k * 12, 12, 11, 2, "#46589a");
+  }
+  // Two ears, in white
+  box(12, 17, 2, 8, "#f4f0e6");
+  box(17, 17, 2, 8, "#f4f0e6");
+}
+
 export function createArtPack(): ArtPack {
   return {
     bake(def: InteriorDef): BakedZone {
@@ -252,6 +271,7 @@ export function createArtPack(): ArtPack {
       }
 
       paintBambooMoonWall(g, w);
+      for (const p of def.portals ?? []) if (p.id === "back") paintBackDoor(g, p.tiles[0]!.x * T);
 
       const objects: ArtObject[] = [];
       for (const p of def.props ?? []) {

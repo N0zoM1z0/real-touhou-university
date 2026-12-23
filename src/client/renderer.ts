@@ -543,7 +543,7 @@ export class TownRenderer {
     let camTargetPxY = (maxY - camTileY + 0.5) * ts;
     if (!interior && toys?.riding) camTargetPxY -= toys.riding.upOf(0) * 0.8;
     if (toys) camTargetPxY -= toys.lifted(0, now) * 0.7;
-    if (interior && toys?.nether) camTargetPxY -= toys.nether.z(0, now) * 0.75;
+    if (interior && toys?.room) camTargetPxY -= toys.room.z(0, now) * 0.75 + (toys.room.look?.() ?? 0);
     const camAlpha = 1 - Math.exp(-dt * (tCam ? 10 : 8));
     this.cam.x += (camTargetPxX - this.cam.x) * camAlpha;
     this.cam.y += (camTargetPxY - this.cam.y) * camAlpha;
@@ -918,7 +918,7 @@ export class TownRenderer {
       }
     }
 
-    const solids = (interior ? toys?.nether?.solids : toys?.solids) ?? [];
+    const solids = (interior ? toys?.room?.solids : toys?.solids) ?? [];
     for (let i = 0; i < solids.length; i++) {
       const b = solids[i]!;
       const bx = (b.x + 0.5 - originX) * ts;
@@ -1141,7 +1141,7 @@ export class TownRenderer {
     if (zone) {
       // Interior light & atmosphere (god rays, dust motes, station sparkles) over objects and characters
       zone.drawOver?.(ctx, now, view);
-      if (toys?.nether?.inside) this.drawToys(ctx, toys, now, renderX, renderY, grid, sprites);
+      if (toys?.room) this.drawToys(ctx, toys, now, renderX, renderY, grid, sprites);
     } else if (interior && this.interiorRenderer) {
       this.interiorRenderer.drawForeground(ctx, interior);
       this.interiorRenderer.drawStationBadges(ctx, interior, now);

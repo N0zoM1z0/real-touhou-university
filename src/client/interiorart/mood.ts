@@ -1,5 +1,7 @@
 /** What a room that is really an outdoors wants to know every frame. `main.ts` writes it, the art packs read it. */
+import { BOARDS, VASES } from "../../shared/cloth";
 import type { Side } from "../../shared/lost";
+import { Hush } from "../../shared/pillows";
 
 export const mood = {
   /** Campus minute of the day, and the day. */
@@ -21,4 +23,11 @@ export const mood = {
   climbed: 0,
   /** What the curtain between two rooms is made of. */
   curtain: "#0c0a09",
+  /** In Eientei's corridor: until when each board has no grip, and until when a vase is not a vase. */
+  shine: new Float64Array(BOARDS),
+  broken: new Float64Array(VASES.length),
+  /** In its garden: where somebody spun over the gravel. */
+  marks: [] as Array<{ x: number; y: number; until: number }>,
+  /** Behind the paper after lights out. */
+  hush: { state: Hush.Fight as Hush, at: 0, ms: 0, left: false },
 };
