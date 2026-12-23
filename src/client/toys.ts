@@ -3,7 +3,7 @@
  * other people doing the same. State is here; both renderers draw what `collect` hands them.
  */
 import type { TownGrid } from "../shared/grid";
-import { Dir } from "../shared/protocol";
+import { Dir, type VehicleKind } from "../shared/protocol";
 import {
   DISGUISE_BASE, DISGUISES, Flight, GEYSER_BLOW, GEYSER_WARNING, disguiseOf, flightShape, flightZ, geyserAt, lookSprite,
   type FlightShape, type ToyAsk, type ToyEvent,
@@ -28,6 +28,8 @@ import { PartyToys } from "./toys_party";
 import type { Brawl } from "./brawl";
 import type { Pranks } from "./pranks";
 import { squash } from "./squash";
+import { shade as shadeOf, wording, wordSize } from "./shade";
+import { seen as seenRide } from "./vehicles";
 import type { FrostView } from "./frost";
 import type { Solid, Strays } from "./strays";
 import { JIZO, JIZO_REACH } from "../shared/strays";
@@ -54,7 +56,8 @@ const NETHER_KINDS: ReadonlySet<string> = new Set(["ghost", "tray", "trim", "she
 
 export interface ToyHost {
   readonly grid: TownGrid;
-  readonly me: { x: number; y: number; dir: Dir; moving: boolean };
+  readonly me: { x: number; y: number; dir: Dir; moving: boolean; chatText: string; chatUntil: number };
+  myName(): string;
   readonly transport: TransportController;
   readonly skins: ReadonlyArray<{ id: string; name: string; sprite: string }>;
   entities(): Map<number, RemoteEntity>;
@@ -279,7 +282,16 @@ export class ToyBox {
     this.lender = lender;
     this.rough = new RoughToys(lender);
     this.party = new PartyToys(lender);
-    this.outings = new Outings({ ...lender, hail: (text) => host.hail(text), soak: (why) => host.soak(why), frozen: (x, y) => this.slick(x, y), busyNight: () => this.busyNight, float: (id, ms, px) => void this.floats.set(id, { at: performance.now(), ms, px }), riding: () => this.riding, celebrate: () => this.celebrate() });
+    this.outings = new Outings({ ...lender, hail: (text) => host.hail(text), soak: (why) => host.soak(why), frozen: (x, y) => this.slick(x, y), busyNight: () => this.busyNight, float: (id, ms, px) => void this.floats.set(id, { at: performance.now(), ms, px }), riding: () => this.riding, celebrate: () => this.celebrate(),
+      shade: (who, x, y, z, dir, moving, bow) => this.shade(who, x, y, z, dir, moving, 0, 0, bow),
+      words: (text, x, y, z) => {
+        const ref = wording(text, true), size = wordSize(ref);
+        this.board(ref, "", x, y, z + size.h / 2, size.w, size.h);
+      },
+      signs: (id, skin, x, y, a) => this.perform(id, skin, x, y, a, performance.now()),
+      px: (id) => this.floating(id, performance.now()) + this.jumpPx(id, performance.now()),
+      facing: (id, dir) => this.dirOf(id, dir, performance.now()),
+    });
   }
 
   private light(x: number, y: number, z: number, r: number, a: number): void {
@@ -300,6 +312,19 @@ export class ToyBox {
     }
     const e = this.host.entities().get(id);
     return e ? { x: e.x, y: e.y, z: 0 } : null;
+  }
+
+  /** Somebody who is not here, feet at `z`, with their name over them. `bow` runs from 0 to 1. */
+  shade(who: { name: string; skin: number }, x: number, y: number, z: number, dir: Dir, moving: boolean, ride: VehicleKind = 0, kit = 0, bow = 0): void {
+    const now = performance.now();
+    const s = this.sprites && shadeOf(this.sprites, lookSprite(this.host.skins, who.skin), dir, moving && ride === 0 ? (Math.floor(now / 160) & 1 ? 2 : 0) : 1, seenRide(ride, who.skin, now, kit));
+    if (!s) return;
+    const side = dir === Dir.Left ? -1 : dir === Dir.Right ? 1 : 0;
+    // Sideways it is a bow. To the front it is somebody getting shorter, politely
+    const low = side ? 0 : bow * 0.22;
+    this.board(s.ref, "", x + side * bow * 0.18, y, z + s.z * (1 - low) - side * side * bow * 4, s.w, s.h * (1 - low), side * bow * 0.7, 0.82);
+    const plate = wording(who.name, false), size = wordSize(plate);
+    this.board(plate, "", x, y, z + 44 + (ride ? 8 : 0) - bow * 8, size.w, size.h, 0, 0.9);
   }
 
   /** Rooted to the spot, whatever the keys say. */
@@ -896,6 +921,7 @@ export class ToyBox {
       this.host.send({ k: "sig", x: me.x, y: me.y, a: me.dir | (seed << 2) });
       playSfx("spell");
       sig.show(this.stage(0, who.sprite, me.x, me.y, me.dir, seed, at));
+      this.outings.signed(me.dir | (seed << 2));
       sig.act?.(this.moves(at), seed);
       if (who.id === "mokou" && this.rough.icedNear(me.x, me.y, WARMTH)) this.host.toast("Something nearby goes ping, and then “thank you”.", 3000);
     }).catch(() => {});

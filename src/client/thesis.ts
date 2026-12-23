@@ -9,6 +9,7 @@ import {
 } from "../shared/spellcard";
 import { appUrl } from "./base";
 import { buzz } from "./haptics";
+import { linkTo } from "./link";
 import { playSfx } from "./sfx";
 import type { SkinDef } from "./sprites";
 import { safeLocalGet, safeLocalSet } from "./stored";
@@ -693,7 +694,7 @@ export class ThesisOffice {
 
   private shareUrl(): string {
     const t = this.guest ? encodeThesis(this.guest.card, this.guest.replay) : encodeThesis(this.card, this.proof);
-    return `${location.origin}${appUrl("")}#thesis=${t}`;
+    return linkTo("thesis", t);
   }
 
   private copyButton(): HTMLElement {

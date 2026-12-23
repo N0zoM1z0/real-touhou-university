@@ -2261,7 +2261,7 @@ export class TownRoomEngine {
       if (FAR_KINDS.has(ev.k)) this.broadcastEvent(json);
       else this.queueAoiEvent(OUTSIDE, ev.x, ev.y, json);
     },
-  });
+  }, () => this.season() === Season.Setsubun);
 
   // ── The bell ──
 

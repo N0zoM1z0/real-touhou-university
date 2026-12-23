@@ -1,4 +1,4 @@
-/** University life and the five toys (`campus_games.ts`): one referee each, and one campus for all of them. */
+/** University life, the five toys and Setsubun (`campus_games.ts`): one referee each, and one campus for all of them. */
 import { Bodies } from "./bodies";
 import { BorrowingRace } from "./borrow";
 import { Cheers } from "./cheer";
@@ -8,11 +8,12 @@ import { Heads } from "./heads";
 import { ENGINE_ID, GroupProject } from "./project";
 import { Puffs } from "./puffball";
 import { Register } from "./rollcall";
+import { Setsubun } from "./setsubun";
 import { Snowball } from "./snowball";
 import { GreatToad } from "./toad";
 import type { ToyAsk, ToyEvent } from "./toys";
 
-export const GAME_KINDS: ReadonlySet<string> = new Set(["borrow", "roll", "cheer", "project", "swap", "coat", "toad", "ball", "head", "puff"]);
+export const GAME_KINDS: ReadonlySet<string> = new Set(["borrow", "roll", "cheer", "project", "swap", "coat", "toad", "ball", "head", "puff", "bean"]);
 /** Heard all over the campus. The rest is only told to whoever can see it. */
 export const FAR_KINDS: ReadonlySet<string> = new Set(["borrow", "swap"]);
 
@@ -27,8 +28,10 @@ export class CampusGames {
   readonly ball: Snowball;
   readonly heads: Heads;
   readonly puffs: Puffs;
+  readonly setsubun: Setsubun;
 
-  constructor(field: CampusField) {
+  /** `beans`: is it Setsubun outside? */
+  constructor(field: CampusField, beans: () => boolean) {
     this.bodies = new Bodies(field);
     this.register = new Register(field);
     this.cheers = new Cheers(field);
@@ -40,6 +43,7 @@ export class CampusGames {
     this.ball = new Snowball(field);
     this.heads = new Heads(field);
     this.puffs = new Puffs(field);
+    this.setsubun = new Setsubun(field, beans);
   }
 
   /** What people who hold on to `id` are in, if it is one of ours. */
@@ -57,6 +61,7 @@ export class CampusGames {
     else if (msg.k === "coat" || msg.k === "toad" || msg.k === "ball") this[msg.k].ask(w, msg, now);
     else if (msg.k === "head") this.heads.ask(w, msg, now);
     else if (msg.k === "puff") this.puffs.ask(w, msg, now);
+    else if (msg.k === "bean") this.setsubun.ask(w, msg, clockSec, now);
   }
 
   tick(dt: number, clockSec: number, now: number): void {
@@ -70,10 +75,11 @@ export class CampusGames {
     this.ball.tick(dt, now);
     this.heads.tick(now);
     this.puffs.tick(now);
+    this.setsubun.tick(dt, clockSec, now);
   }
 
   greet(now: number): ToyEvent[] {
-    return [...this.bodies.greet(now), ...this.toad.greet(), ...this.heads.greet(), ...this.puffs.greet(now)];
+    return [...this.bodies.greet(now), ...this.toad.greet(), ...this.heads.greet(), ...this.puffs.greet(now), ...this.setsubun.greet()];
   }
 
   left(id: number, now: number): void {
@@ -86,5 +92,6 @@ export class CampusGames {
     this.ball.left(id);
     this.heads.left(id);
     this.puffs.left(id, now);
+    this.setsubun.left(id);
   }
 }

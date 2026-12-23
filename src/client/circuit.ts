@@ -1,7 +1,11 @@
 /**
  * The campus circuit (`circuit.ts`): once round Misty Lake through four gates, either way about, on anything. Each ride
  * has its own best, and its own ghost, which being a ghost is half a phantom. Aya is at the finish.
+ *
+ * A best can be put into a link. Whoever opens it finds its owner waiting at the line, on their ride, looking confident.
  */
+import { decodeLap, encodeLap, type LapLink } from "../shared/keepsake";
+import { Dir, type VehicleKind } from "../shared/protocol";
 import { rideSpec } from "../shared/rides";
 import { safeLocalGet, safeLocalSet } from "./stored";
 import type { SpriteRef } from "./sprites";
@@ -140,6 +144,41 @@ export function readBest(text: string | null): Best | null {
   }
 }
 
+/**
+ * How long it took to each gate, and to the finish, or null if this never went round at all. A link can say what it
+ * likes, so its lap is ridden again before anybody is asked to beat it.
+ */
+export function splitsOf(best: Best): number[] | null {
+  const lap = new Lap();
+  const splits: number[] = [];
+  const n = best.path.length / 2;
+  const at = (k: number, i: number) => best.path[k * 2 + i]! / 10;
+  // The last tenth or two over the line are not in the path
+  for (let i = 0; i < n + 5; i++) {
+    const k = Math.min(i, n - 1), on = i - k;
+    const step = lap.update(i * SAMPLE_MS, at(k, 0) + on * (at(k, 0) - at(k - 1, 0)), at(k, 1) + on * (at(k, 1) - at(k - 1, 1)), true);
+    if (step === LapEvent.Lost) return null;
+    if (step === LapEvent.Gate) splits.push(i * SAMPLE_MS);
+    if (step === LapEvent.Finish) return Math.abs(i * SAMPLE_MS - best.ms) < 500 ? [...splits, best.ms] : null;
+  }
+  return null;
+}
+
+/** Somebody out of a link. */
+interface Rival extends LapLink {
+  splits: number[];
+}
+
+export function readRival(code: string | null): Rival | null {
+  const l = code ? decodeLap(code) : null;
+  const splits = l && splitsOf(l);
+  return l && splits ? { ...l, splits } : null;
+}
+
+const RIVAL = "rtu.rival";
+/** Where they wait: a step behind the line. */
+const WAITS = { x: GATES[0]!.x + 1.4, y: GATES[0]!.y - 1.3 };
+
 type Art = (w: number, h: number, draw: (box: (x: number, y: number, w: number, h: number, c: string) => void) => void) => SpriteRef;
 type Board = (ref: SpriteRef, x: number, y: number, z: number, w: number, h: number, rot?: number, alpha?: number) => void;
 
@@ -149,6 +188,11 @@ export interface CircuitHost {
   sound(kind: "start" | "gate" | "finish" | "lost"): void;
   /** Aya's picture of right now. */
   photo(title: string, line: string): void;
+  me(): { name: string; skin: number; kit: number };
+  /** Somebody who is not here, feet on the ground, with their name over them. */
+  shade(who: { name: string; skin: number }, x: number, y: number, dir: Dir, moving: boolean, ride: VehicleKind, kit: number, bow: number): void;
+  /** Beat somebody who was not even here. */
+  won(): void;
 }
 
 const HEADLINES = [
@@ -170,7 +214,37 @@ export class Circuit {
   /** The photograph is taken once the frame with the finish in it is there. */
   private shot: (() => void) | null = null;
 
+  private rival: Rival | null = readRival(safeLocalGet(RIVAL));
+  /** Against the rival, at the last gate. */
+  private gap: number | null = null;
+  private bowsAt = -Infinity;
+
   constructor(private readonly art: Art, private readonly host: CircuitHost) {}
+
+  /** A lap out of a link. False if it is no lap. */
+  meet(code: string): Rival | null {
+    const r = readRival(code);
+    if (!r) return null;
+    this.rival = r;
+    this.gap = null;
+    safeLocalSet(RIVAL, code);
+    return r;
+  }
+
+  get guest(): Rival | null {
+    return this.rival;
+  }
+
+  dismiss(): void {
+    this.rival = null;
+    safeLocalSet(RIVAL, "");
+  }
+
+  /** Our best on that ride, for a link. */
+  parcel(ride: number): string | null {
+    const best = this.bestOf(ride);
+    return best && splitsOf(best) ? encodeLap({ ...this.host.me(), ride, ms: best.ms, path: best.path }) : null;
+  }
 
   bestOf(ride: number): Best | null {
     return readBest(safeLocalGet(`rtu.lap.${rideSpec(ride).key}`));
@@ -185,9 +259,11 @@ export class Circuit {
     }
     switch (this.lap.update(now, x, y, ride !== 0)) {
       case LapEvent.Start:
+        this.gap = null;
         this.host.sound("start");
         break;
       case LapEvent.Gate:
+        this.gap = this.rival ? now - this.lap.startedAt - this.rival.splits[this.lap.passed - 2]! : null;
         this.host.sound("gate");
         break;
       case LapEvent.Lost:
@@ -205,8 +281,14 @@ export class Circuit {
       this.host.slip(null);
     } else if (now - this.slipAt > 95) {
       this.slipAt = now;
-      this.host.slip(`${clockText(ms)}  ·  gate ${this.lap.passed} of ${GATES.length}${this.best ? `  ·  best ${clockText(this.best.ms)}` : ""}`);
+      this.host.slip(`${clockText(ms)}  ·  gate ${this.lap.passed} of ${GATES.length}${this.against()}`);
     }
+  }
+
+  private against(): string {
+    if (this.rival && this.gap !== null) return `  ·  ${(Math.abs(this.gap) / 1000).toFixed(1)} s ${this.gap < 0 ? "ahead of" : "behind"} ${this.rival.name}`;
+    const than = this.rival ?? this.best;
+    return than ? `  ·  ${this.rival ? this.rival.name : "best"} ${clockText(than.ms)}` : "";
   }
 
   private lose(): void {
@@ -228,7 +310,11 @@ export class Circuit {
     this.host.sound("finish");
     this.aya = now;
     const by = old ? Math.abs(time - old.ms) / 1000 : 0;
-    const line = !old ? "First time round. The ghost starts tomorrow. Or now." : better ? `${by.toFixed(1)} s faster than your own ghost.` : `${by.toFixed(1)} s behind your own ghost. It is not gloating. Much.`;
+    const r = this.rival;
+    const lead = r ? (r.ms - time) / 1000 : 0;
+    if (r) this.bowsAt = now;
+    if (lead > 0) this.host.won();
+    const line = r ? (lead > 0 ? `${lead.toFixed(1)} s ahead of ${r.name}, who was not here. The sign will send yours back.` : `${(-lead).toFixed(1)} s behind ${r.name}, who was not even here.`) : !old ? "First time round. The ghost starts tomorrow. Or now." : better ? `${by.toFixed(1)} s faster than your own ghost.` : `${by.toFixed(1)} s behind your own ghost. It is not gloating. Much.`;
     this.shot = () => this.host.photo(`${spec.name.toUpperCase()}  ${clockText(time)}`, `${line} ${HEADLINES[Math.floor(time) % HEADLINES.length]!}`);
     if (better) this.host.say(`Round the lake in ${clockText(time)}!`);
   }
@@ -271,9 +357,26 @@ export class Circuit {
     });
   }
 
+  /** Either on the way round, or at the line, waiting for us. */
+  private drawRival(r: Rival, now: number, x: number, y: number): void {
+    const ride = r.ride as VehicleKind;
+    const ms = this.lap.running ? now - this.lap.startedAt : -1;
+    const at = ms >= 0 ? ghostAt(r, ms) : null;
+    if (at) {
+      const ahead = ghostAt(r, ms + 60) ?? at;
+      const dx = ahead.x - at.x, dy = ahead.y - at.y;
+      const dir = Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? Dir.Left : Dir.Right) : dy > 0 ? Dir.Up : Dir.Down;
+      return this.host.shade(r, at.x, at.y, dir, true, ride, r.kit, 0);
+    }
+    // Whoever has just been beaten bows. Whoever has won bows too, but takes longer over it
+    const u = (now - this.bowsAt) / 1900;
+    this.host.shade(r, WAITS.x, WAITS.y, x < WAITS.x ? Dir.Left : Math.abs(x - WAITS.x) > Math.abs(y - WAITS.y) ? Dir.Right : y > WAITS.y ? Dir.Up : Dir.Down, false, ride, r.kit, u > 0 && u < 1 ? Math.sin(u * Math.PI) : 0);
+  }
+
   collect(board: Board, person: (sheet: string, x: number, y: number, z: number, flip: boolean) => void, now: number, x: number, y: number): void {
     const u = (now - this.aya) / 1500;
     if (u >= 0 && u < 1) person("characters/aya.png", x - 9 + u * 18, y + 1.4, 46 + Math.sin(u * Math.PI) * 18, false);
+    if (this.rival) this.drawRival(this.rival, now, x, y);
     if (!this.lap.running) return;
     const p = this.pictures();
     const next = this.lap.next();

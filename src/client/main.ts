@@ -4,6 +4,7 @@ import { tumble } from "../shared/ram";
 import { lookSprite } from "../shared/toys";
 import { seen as seenRide, setMyKit } from "./vehicles";
 import { Riding } from "./riding";
+import type { LinkKind } from "./link";
 import { showPhoto } from "./photo_finish";
 import { formatCampusTime } from "../shared/campus_clock";
 import { DISGUISE_BASE, Flight } from "../shared/toys";
@@ -1256,14 +1257,17 @@ async function boot(): Promise<void> {
       thesisClosed();
     }
   }
-  /** `#thesis=...`: a shared spell card. The hash is dropped so a refresh returns to campus. */
-  const takeThesisLink = () => {
-    const link = new URLSearchParams(location.hash.slice(1)).get("thesis");
-    if (!link) return;
+  /** Something from somebody: a spell card, a lap, a letter. The hash is dropped so a refresh returns to campus. */
+  const takeLink = () => {
+    const parts = new URLSearchParams(location.hash.slice(1));
+    const [thesis, lap, crane] = (["thesis", "lap", "crane"] satisfies LinkKind[]).map((k) => parts.get(k));
+    if (!thesis && !lap && !crane) return;
     try { history.replaceState(history.state, "", location.pathname + location.search); } catch {}
-    void openThesis(link);
+    if (thesis) void openThesis(thesis);
+    else if (lap) riding.challenged(lap);
+    else if (crane) toys.outings.deliver("crane", crane);
   };
-  window.addEventListener("hashchange", takeThesisLink);
+  window.addEventListener("hashchange", takeLink);
   document.addEventListener("visibilitychange", () => music?.setDucked(document.hidden || (activities?.jukebox.mode ?? 0) !== 0));
 
   // Pre-warm interior renderer + props atlas + interiors + activities right after world atlas finishes
@@ -3154,6 +3158,7 @@ async function boot(): Promise<void> {
       if (label) toyBtn.firstChild!.textContent = label;
     },
     mySkin: () => Math.max(0, toys.skinOf(0, mySkinIdx)),
+    myName: () => myName,
     isFree: (x, y) => (grid.isWalkable(x, y) || toys.ice(x, y)) && !grid.isTaken(x, y, net.myId),
     stopTime: () => easterEggs.triggerTimeStop(player.x, player.y - 1.87, performance.now()),
     hurry: (ms, label) => {
@@ -3313,6 +3318,9 @@ async function boot(): Promise<void> {
         })
       ).catch(() => showSysToast("The shutter is stuck. Try again in a moment.", 3000));
     },
+    me: () => ({ name: myName, skin: Math.max(0, mySkinIdx), kit: net.kit }),
+    shade: (who, x, y, dir, moving, ride, kit, bow) => toys.shade(who, x, y, 0, dir, moving, ride, kit, bow),
+    note: (deed) => mischief?.note(deed),
     lapSlip: (text) => {
       if (!lapSlip) {
         lapSlip = document.createElement("div");
@@ -3861,7 +3869,7 @@ async function boot(): Promise<void> {
       window.clearTimeout(stallTimer2);
       bootCurtain.classList.add("gone");
       bootCurtain = null;
-      takeThesisLink();
+      takeLink();
       void arrivalLoading?.then((m) => m?.openArrival(
         config.playableSkins,
         mySkinIdx,

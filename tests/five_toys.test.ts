@@ -9,9 +9,10 @@ import { MORTAR_REACH, MORTARS } from "../src/shared/mochi";
 import { BOARD_REACH, ENGINE_ID, headingOf, YARD } from "../src/shared/project";
 import { PATCH, PATCH_REACH, Puff, PUFF_SEC, Puffs } from "../src/shared/puffball";
 import { Ball, HEAP, HEAP_REACH, R_MIN, Snowball } from "../src/shared/snowball";
+import { BEAN_STAND, STAND_REACH } from "../src/shared/setsubun";
 import { benchOf } from "../src/shared/strays";
 import { GreatToad, Gulp, spitRange, Toad, TOAD_HOME, TOAD_REACH } from "../src/shared/toad";
-import type { ToyEvent } from "../src/shared/toys";
+import { CRANE_REACH, CRANE_TABLE, type ToyEvent } from "../src/shared/toys";
 import type { Carrier } from "../src/shared/carrier";
 import { campus, grid, open } from "./campus";
 
@@ -42,7 +43,7 @@ describe("One key", () => {
   test("means one thing wherever one stands", () => {
     const spots = [
       { ...BELL, r: BELL_REACH }, { ...BOX, r: BOX_REACH }, { ...YARD, r: BOARD_REACH - 0.6 }, { ...CIRCLE, r: CIRCLE_R }, ...MORTARS.map((m) => ({ ...m, r: MORTAR_REACH })),
-      { ...COAT_HOOK, r: COAT_REACH }, { ...TOAD_HOME, r: TOAD_REACH }, { ...HEAP, r: HEAP_REACH }, { ...CAPE, r: CAPE_REACH }, { ...PATCH, r: PATCH_REACH },
+      { ...COAT_HOOK, r: COAT_REACH }, { ...TOAD_HOME, r: TOAD_REACH }, { ...HEAP, r: HEAP_REACH }, { ...CAPE, r: CAPE_REACH }, { ...PATCH, r: PATCH_REACH }, { ...BEAN_STAND, r: STAND_REACH }, { ...CRANE_TABLE, r: CRANE_REACH },
     ];
     // Two mortars side by side are one toy
     const mortar = (p: { r: number; x: number; y: number }) => MORTARS.some((m) => m.x === p.x && m.y === p.y);

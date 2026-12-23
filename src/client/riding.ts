@@ -13,7 +13,8 @@ import { isCarrier } from "../shared/carrier";
 import { benchOf } from "../shared/strays";
 import type { Strays } from "./strays";
 import { Convoy, type Head } from "./convoy";
-import { Circuit, clockText } from "./circuit";
+import { Circuit, clockText, type CircuitHost } from "./circuit";
+import { handOver, linkTo } from "./link";
 import { DriveEvent, TILT } from "./drive";
 import type { RemoteEntity } from "./net";
 import type { LocalPlayer } from "./player";
@@ -54,6 +55,9 @@ export interface RidingHost {
   garage(): void;
   lapSlip(text: string | null): void;
   photo(title: string, line: string): void;
+  me(): { name: string; skin: number; kit: number };
+  shade: CircuitHost["shade"];
+  note(deed: "rival"): void;
   sprite(path: string): SpriteRef | null;
   /** Under the mallet's spell, and which way. */
   size(): number;
@@ -213,6 +217,9 @@ export class Riding {
       say: (text) => host.hail(text),
       sound: (kind) => playSfx(kind === "start" ? "classbell" : kind === "finish" ? "shutter" : kind === "gate" ? "coin" : "step"),
       photo: (title, line) => host.photo(title, line),
+      me: () => host.me(),
+      shade: (...a) => host.shade(...a),
+      won: () => host.note("rival"),
     });
     this.fx = new RideFx(pixelArt, (x, y) => host.grid.isWater(x, y) && !host.ice(x, y));
     host.player.driveWorld = { land: (x, y) => host.grid.isWalkable(x, y) || host.ice(x, y), water: (x, y) => host.grid.isWater(x, y), ice: (x, y) => host.slick(x, y) && !host.grid.isWalkable(x, y) };
@@ -260,11 +267,28 @@ export class Riding {
     const rows = RIDES.map((r, i) => ({ r, best: i > 0 ? this.circuit.bestOf(i) : null })).filter((o) => o.best);
     const list = rows.sort((a, b) => a.best!.ms - b.best!.ms).map((o) => `${o.r.name} ${clockText(o.best!.ms)}`).join(", ");
     open("Campus Circuit", rows.length ? `Your best times: ${list}.` : "Once round Misty Lake, either way about, on anything that moves. No times yet. The board looks hopeful.", [
+      ...rows.slice(0, 2).flatMap((o) => {
+        const ride = RIDES.indexOf(o.r);
+        const code = this.circuit.parcel(ride);
+        return code ? [{ prompt: `Send my ghost to somebody (${o.r.name}, ${clockText(o.best!.ms)})`, answer: "", onSelect: () => this.send(code) }] : [];
+      }),
+      ...(this.circuit.guest ? [{ prompt: `Send ${this.circuit.guest.name}'s ghost home`, answer: "", onSelect: () => this.circuit.dismiss() }] : []),
       { prompt: "Where does it go?", answer: "Over the line in front of this sign on any ride and the clock starts. Then the Shrine Bridge, the north shore and the west bridge, in that order or the other, and back here. *Short cuts over water are allowed*, says the notice. It was written by a witch." },
       { prompt: "Who is the ghost?", answer: "You, on your best lap so far on that ride. It never gets tired and it never looks back." },
       { prompt: "Who takes the picture?", answer: "Aya. She will not say where she stands." },
     ]);
     return true;
+  }
+
+  private send(code: string): void {
+    void handOver(linkTo("lap", code));
+    this.host.toast("Your ghost is folded up small and in your clipboard. Paste it to somebody. It will be waiting for them at the line.", 5600);
+  }
+
+  /** Somebody's best, out of a link. */
+  challenged(code: string): void {
+    const r = this.circuit.meet(code);
+    this.host.toast(r ? `${r.name}'s ghost is waiting at the line by the lake: ${rideSpec(r.ride).name}, ${clockText(r.ms)}. Go round on anything you like.` : "There was a ghost in that link, but it has got out. Ask for another.", 7200);
   }
 
   // ── Horns ──

@@ -5,7 +5,8 @@ export type Deed =
   | "present" | "headbutt" | "coin" | "pitfall" | "catapult" | "photo" | "fail" | "thesis" | "wrong" | "solved" | "remedial" | "lost" | "wonder"
   | "lake" | "flop" | "bench" | "basin" | "rope" | "trodden" | "flat" | "sumo" | "potato" | "crocodiles" | "bamboo" | "beaker" | "sunrise" | "bell" | "mochi" | "stairs" | "tray" | "doodle" | "trim" | "pose" | "sheet" | "dinner" | "myon" | "spring"
   | "borrow" | "here" | "caught" | "cheer" | "project" | "swap" | "clubs" | "unrecruited"
-  | "adult" | "toppled" | "toad" | "snowball" | "head" | "puffball";
+  | "adult" | "toppled" | "toad" | "snowball" | "head" | "puffball"
+  | "rival" | "crane" | "oni";
 
 export type Diary = Partial<Record<Deed, number>>;
 
@@ -195,6 +196,18 @@ const SLANDERS: ReadonlyArray<Slander> = [
     headline: (name) => `${name.toUpperCase()} LOSES HEAD, REMAINS CALM`,
     subhead: (n, c) => `${n} was in two places ${times(c)}. The head gave this interview. The body was looking for it in the pond.`,
     brief: (n) => `Football practice is cancelled. ${n} knows why.` },
+  { deed: "oni", weight: 77, kicker: "SETSUBUN",
+    headline: () => "ONI DRIVEN OUT. ONI RETURNS FOR SECONDS",
+    subhead: (n) => `${n} threw beans at Suika until there was a great deal more of her. The luck, we are told, is in.`,
+    brief: (n) => `The shrine asks ${n} to throw the beans, and not to *serve* them.` },
+  { deed: "rival", weight: 61, kicker: "SPORT",
+    headline: () => "STUDENT BEATS SOMEBODY WHO WAS NOT THERE",
+    subhead: (n) => `${n} went round the lake faster than a ghost. The ghost has asked for its link back.`,
+    brief: (n) => `${n} would like it known that the ghost had a head start. It did not.` },
+  { deed: "crane", weight: 44, kicker: "POST",
+    headline: () => "LETTER DELIVERS ITSELF, BOWS",
+    subhead: (n) => `${n} folded ten seconds of their life into a crane. Readers may wish to consider what theirs would hold.`,
+    brief: (n) => `This paper would remind ${n} that Aya also delivers.` },
   { deed: "puffball", weight: 62, kicker: "AVIATION",
     headline: () => "ROUND STUDENT SEEN ABOVE FOREST",
     subhead: (n) => `${n} ate the one mushroom that was already round. Traffic control has asked for a longer string.`,
