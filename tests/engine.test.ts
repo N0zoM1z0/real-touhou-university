@@ -1182,6 +1182,26 @@ describe("11. Enterable Building Interiors & Multiplayer Activities", () => {
 // 12. World Content, Atlas & Entity Integrity Tests
 // ============================================================================
 describe("12. World Content, Atlas & Entity Integrity", () => {
+  test("nobody can stand where there is no way out (run derive_walkable.py if this fails)", () => {
+    const { origin, width, height, spawn } = REAL_WORLD;
+    const grid = new TownGrid(REAL_WORLD);
+    const seen = new Set<string>([`${spawn.x},${spawn.y}`]);
+    const todo = [spawn];
+    for (let at = todo.pop(); at; at = todo.pop()) {
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+        const p = { x: at.x + dx, y: at.y + dy };
+        if (!grid.isWalkable(p.x, p.y) || seen.has(`${p.x},${p.y}`)) continue;
+        seen.add(`${p.x},${p.y}`);
+        todo.push(p);
+      }
+    }
+    const cut: string[] = [];
+    for (let x = origin.x; x < origin.x + width; x++) {
+      for (let y = origin.y; y < origin.y + height; y++) if (grid.isWalkable(x, y) && !seen.has(`${x},${y}`)) cut.push(`${x},${y}`);
+    }
+    expect(cut).toEqual([]);
+  });
+
   const fullConfig = JSON.parse(readFileSync(path.join(CONTENT_DIR, "config.json"), "utf8"));
   const entities: Array<{
     id: string;
