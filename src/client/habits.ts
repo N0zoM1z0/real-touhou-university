@@ -3,6 +3,7 @@
  * Reimu with her broom, and a parasol over whichever Scarlet is out in the sun. Shared by both renderers.
  */
 import { Dir } from "../shared/protocol";
+import { JOLT_SEC } from "../shared/bell";
 import { napAt } from "../shared/toys";
 
 export interface Perch {
@@ -37,12 +38,23 @@ export function clickThroughPerch(
 }
 
 /** The server clock Meiling naps by, so that she wakes at the same moment for everybody. */
-export const napping = { clock: 0 };
+export const napping = {
+  clock: 0,
+  /** When the bell last woke her, by the same clock, and who was at the rope if it was not us. */
+  jolt: -Infinity,
+  by: null as string | null,
+};
+
+/** Her nap, bells included. */
+export function napNow(clock: number): { asleep: boolean; into: number } {
+  const since = clock - napping.jolt;
+  return since >= 0 && since < JOLT_SEC ? { asleep: false, into: since } : napAt(clock);
+}
 
 /** Meiling, between visitors. */
 export function dozing(sprite: string, isNpc: boolean, busy: boolean): string {
   if (!isNpc || busy || sprite !== "characters/meiling.png") return "";
-  const nap = napAt(napping.clock);
+  const nap = napNow(napping.clock);
   return nap.asleep ? "z ".repeat(Math.min(3, 1 + Math.floor(nap.into / 0.5))).trim() : "";
 }
 

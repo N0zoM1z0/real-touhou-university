@@ -21,6 +21,8 @@ export interface GiantHost {
   toast(text: string, ms?: number): void;
   shake(px: number, ms: number): void;
   hop(id: number): void;
+  /** Somebody was under its boot. */
+  trodden(id: number): void;
   sprite(path: string): SpriteRef | null;
   puff(x: number, y: number, n: number, spread: number, up: number): void;
   /** Visor flash and a jet of steam. */
@@ -267,6 +269,7 @@ export class Colossus {
       if (this.riders.has(id) || far > 3.4 * weight) return;
       if (far < 0.85) {
         this.squashed.set(id, now);
+        host.trodden(id);
         if (npc) {
           npc.chatText = "…Ow. Oh. It weighs nothing.";
           npc.chatUntil = now + 3200;

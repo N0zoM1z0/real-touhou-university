@@ -114,6 +114,7 @@ export class Wani implements Outing {
       }
       if (this.seen.size === CROCS && !this.thanked) {
         this.thanked = true;
+        host.note("crocodiles");
         host.toast("Eight. They are all looking at you. You could simply walk off. You could also tell them the truth.", 4600);
       }
     } else if (Math.hypot(me.x + 12.5, me.y - ROW_Y) > 6.5) this.seen.clear();

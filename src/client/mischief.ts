@@ -2,11 +2,12 @@
  * Small mischief around campus: today's diary for Aya's front page, Reimu's donation ledger, Cirno's remedial class,
  * Yukari's lost property at Kourindou, and the Seven Wonders. Loaded in idle time; everything runs through dialogues.
  */
+import { Season, seasonNow } from "../shared/season";
 import { setValue } from "./seal";
 import type { BunbunmaruStory } from "./camera_mode";
 import type { DialogueOption } from "./dialogue";
 import {
-  composeFrontPage, DEEDS, LOST_PROPERTY, reimuOnDonations, REMEDIAL, SEVENTH_WONDER, WONDERS, type Deed, type Diary,
+  composeFrontPage, DEEDS, LOST_PROPERTY, reimuAtNewYear, reimuOnDonations, REMEDIAL, SEVENTH_WONDER, WONDERS, type Deed, type Diary,
 } from "./mischief_text";
 import { playSfx } from "./sfx";
 import { safeLocalGet, safeLocalSet } from "./stored";
@@ -92,7 +93,7 @@ export class Mischief {
 
   question(charId: string): DialogueOption | null {
     if (charId === "aya") return { prompt: "📰 What's on today's front page?", answer: "", onSelect: () => this.frontPage() };
-    if (charId === "reimu") return { prompt: "🪙 About the donation box…", answer: reimuOnDonations(this.coins) };
+    if (charId === "reimu") return { prompt: "🪙 About the donation box…", answer: seasonNow() === Season.NewYear ? reimuAtNewYear(this.coins) : reimuOnDonations(this.coins) };
     if (charId === "cirno") return { prompt: "⑨ Take the remedial class", answer: "", onSelect: () => this.ask(0) };
     if (charId === "rinnosuke") {
       const n = bits(this.lost);

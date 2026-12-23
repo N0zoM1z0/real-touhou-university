@@ -300,7 +300,7 @@ describe("Heavier toys", () => {
       send: (m: never) => sent.push(m),
       transport: { isActive: () => false, throwPlayer: (_s: number, _x: number, _y: number, x: number, y: number) => { flights.push([x, y]); me.x = x; me.y = y; } },
     };
-    const rough = new RoughToys({ host, hop() {}, react() {}, addFx() {}, art: () => ({}) } as never);
+    const rough = new RoughToys({ host, hop() {}, react() {}, addFx() {}, art: () => ({}), ice: () => false } as never);
     rough.freeze(0);
     let now = 1000;
     const shove = (x: number, y: number) => {
@@ -326,6 +326,33 @@ describe("Heavier toys", () => {
     shove(1, 0);
     expect(me.x).toBe(-32);
     expect(sent.at(-1)).toMatchObject({ k: "bump", to: 9, a: Dir.Right });
+  });
+
+  test("a block goes on across a frozen lake, and Mokou melts it from close by", () => {
+    const me = { x: 0, y: 0, dir: Dir.Down, moving: false };
+    // Somewhere with dry land on the left and water on the right
+    outer: for (let x = -40; x < 40; x++) for (let y = -26; y < 26; y++) if (grid.isWalkable(x, y) && [1, 2, 3].every((d) => grid.isWater(x + d, y) && !grid.isWalkable(x + d, y))) {
+      me.x = x;
+      me.y = y;
+      break outer;
+    }
+    const start = me.x;
+    let frozen = false;
+    const said: string[] = [];
+    const host = {
+      grid, me, entities: () => new Map(), intent: () => ({ x: 1, y: 0 }), free: () => true, onFoot: () => true, settle() {}, toast: (t: string) => said.push(t), shake() {}, minute: () => 700, day: () => 1, send() {},
+      transport: { isActive: () => false, throwPlayer: (_s: number, _x: number, _y: number, x: number, y: number) => { me.x = x; me.y = y; } },
+    };
+    const rough = new RoughToys({ host, hop() {}, react() {}, addFx() {}, art: () => ({}), where: () => me, ice: (x: number, y: number) => frozen && grid.isWater(x, y) } as never);
+    rough.freeze(0);
+    rough.tick(1000, true);
+    expect(me.x).toBe(start);
+    frozen = true;
+    rough.tick(3000, true);
+    expect(me.x).toBeGreaterThan(start + 2);
+    rough.melt(3500, "Mokou");
+    expect(rough.frozen.has(0)).toBe(false);
+    expect(said.at(-1)).toContain("Mokou is very warm");
   });
 
   test("the pillar starts on dry land and ends in the stream", () => {

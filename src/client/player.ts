@@ -426,6 +426,14 @@ export class LocalPlayer {
   /** Somebody ran into us. Only means anything on a ride. */
   shove(vx: number, vy: number): void {
     if (this.ride === 0) return;
+    this.tug(vx, vy, false);
+    // For a moment the wheels have no say in it
+    this.drive.boost = Math.max(this.drive.boost, 0.22);
+  }
+
+  /** Drawn along by something, a little every frame, and free to pull the other way unless it is `towed`. */
+  tug(vx: number, vy: number, towed: boolean): void {
+    if (this.ride === 0) return;
     const d = this.drive;
     if (!this.driving) {
       d.stop();
@@ -434,6 +442,7 @@ export class LocalPlayer {
       this.stepProgress = 0;
       this.path.length = this.pathIdx = 0;
     }
+    if (towed) d.boost = Math.max(d.boost, 0.05);
     d.vx += vx;
     d.vy += vy;
     const over = d.speed / (rideSpec(this.ride).cap - 2);
@@ -441,8 +450,6 @@ export class LocalPlayer {
       d.vx /= over;
       d.vy /= over;
     }
-    // For a moment the wheels have no say in it
-    d.boost = Math.max(d.boost, 0.22);
   }
 
   /** Back to walking pace and whole tiles. */

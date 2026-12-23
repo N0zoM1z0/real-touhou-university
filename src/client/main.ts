@@ -1,5 +1,6 @@
 import { cleanKit } from "../shared/kit";
 import { Ride, RIDE_COUNT, RIDES, rideSpec } from "../shared/rides";
+import { tumble } from "../shared/ram";
 import { lookSprite } from "../shared/toys";
 import { seen as seenRide, setMyKit } from "./vehicles";
 import { Riding } from "./riding";
@@ -636,6 +637,11 @@ async function boot(): Promise<void> {
   const transport = new TransportController({
     onLaunch: (leg) => net.sendToy({ k: "fly", ...leg }),
     onBump: (x, y) => toys.rough.bumped(x, y, performance.now()),
+    skid: (x, y, dx, dy, tiles) => {
+      const at = { x: Math.round(x), y: Math.round(y) };
+      if (!toys.slick(at.x, at.y)) return null;
+      return tumble(at.x, at.y, dx, dy, tiles, (tx, ty) => (grid.isWalkable(tx, ty) || toys.ice(tx, ty)) && !grid.isTaken(tx, ty, net.myId)) ?? at;
+    },
     catchFall: (x, y) => Math.abs(x + 34) <= 1.7 && Math.abs(y + 19.5) <= 1.3,
     onArrive: (x, y, mode, summary, flight) => {
       player.snapTo(x, y);
@@ -650,6 +656,7 @@ async function boot(): Promise<void> {
           if (spring) sitOnEntity(spring);
         }
         toys.landed(flight, flight.bath);
+        if (flight.ice > 0) mischief?.note("flop");
       }
       if (mode === "catapult" && flight?.style === Flight.Catapult) passport.award("catapult_ace");
       else if (mode === "gap") passport.award("gap_traveler");
@@ -2115,8 +2122,7 @@ async function boot(): Promise<void> {
             prompt: "🔔 Strike the Bronze Bell! (ゴーン!)",
             answer: "",
             onSelect: () => {
-              easterEggs.ringMyourenBell(target.entity.x, target.entity.y, performance.now());
-              passport.award("landmark_secret");
+              net.sendToy({ k: "bell", x: player.x, y: player.y });
             },
           },
           {
@@ -3174,6 +3180,7 @@ async function boot(): Promise<void> {
     soak: (why) => riding.overboard(why),
     room: () => activeInterior?.id ?? "outside",
     shove: (dx, dy) => player.shove(dx, dy),
+    tug: (dvx, dvy, towed) => player.tug(dvx, dvy, towed),
     stopClock: (text) => campusLife.stop(text),
     hail: (text) => {
       player.chatText = text;
@@ -3207,6 +3214,11 @@ async function boot(): Promise<void> {
       ).catch(() => showSysToast("The table is under a cloth. Try again in a moment.", 3000));
     },
     nameOf: (id) => net.entities.get(id)?.name ?? null,
+    note: (deed) => {
+      mischief?.note(deed);
+      if (deed === "bell") passport.award("landmark_secret");
+    },
+    waves: (x, y) => easterEggs.bellWaves(x, y, performance.now()),
     places: () => config.pois,
     namedThings: () => interactables,
   });
@@ -3249,6 +3261,10 @@ async function boot(): Promise<void> {
       transport.shakeUntil = performance.now() + ms;
     },
     hop: (id) => toys.hop(id, performance.now()),
+    trodden: (id) => {
+      toys.fright(id, performance.now(), "rubber boot");
+      if (id === 0) mischief?.note("trodden");
+    },
     send: (ask) => net.sendToy(ask),
     myId: () => net.myId,
     kit: () => net.kit,

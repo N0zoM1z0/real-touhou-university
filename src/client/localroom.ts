@@ -5,6 +5,7 @@
  * directly inside the browser tab with zero WebSocket server required!
  */
 import { setCampusEpoch } from "../shared/campus_clock";
+import { seasonNow, setSeasonDate } from "../shared/season";
 import type { WorldData } from "../shared/grid";
 import { RoomConfig, RoomSocket, TownRoomEngine } from "../shared/room";
 import type { WorldEntityDef } from "./sprites";
@@ -37,12 +38,17 @@ export class LoopbackWebSocket {
   private timer: ReturnType<typeof setInterval> | null = null;
 
   constructor(boot: LocalWorldBootData) {
-    if (typeof location !== "undefined") setCampusEpoch(new URLSearchParams(location.search).get("time"));
+    if (typeof location !== "undefined") {
+      const q = new URLSearchParams(location.search);
+      setCampusEpoch(q.get("time"));
+      setSeasonDate(q.get("date"));
+    }
     this.engine = new TownRoomEngine(
       boot.walkable,
       boot.config,
       boot.hashes ?? {}
     );
+    this.engine.season = seasonNow;
     this.engine.syncTransitFromEntities(boot.entities);
 
     const deliver = (data: string | ArrayBuffer) => {

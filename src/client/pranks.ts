@@ -41,7 +41,7 @@ export class Pranks {
   private finger: SpriteRef | null = null;
   private star: SpriteRef | null = null;
 
-  constructor(private readonly l: PartyLender & { squash(id: number, now: number, how: number): void }) {}
+  constructor(private readonly l: PartyLender & { squash(id: number, now: number, how: number): void; fright(id: number, now: number, of: string): void }) {}
 
   private mine(id: number): boolean {
     return id === this.l.host.myId();
@@ -87,6 +87,8 @@ export class Pranks {
       b.hit = true;
       host.shake(8, 300);
       this.l.squash(0, now, 0.55);
+      this.l.fright(0, now, "washbasin");
+      host.note("basin");
       host.say(BONKED[Math.floor(now / 500) % BONKED.length]!, 3000);
       host.toast(this.mine(b.by) ? "GONG. You were warned. There was a sign." : `GONG. ${host.nameOf(b.by) ?? "Somebody"} pulled the rope.`, 3600);
     }
@@ -94,12 +96,16 @@ export class Pranks {
       if (e.sitting || Math.hypot(e.x - b.x, e.y - b.y) >= BASIN_HIT) continue;
       b.hit = true;
       this.l.squash(e.id, now, 0.55);
+      this.l.fright(e.id, now, "washbasin");
       if (!e.isNpc) continue;
       e.chatText = BONKED[(e.id + Math.floor(now / 900)) % BONKED.length]!;
       e.chatUntil = now + 3600;
     }
     if (this.mine(b.to) && !b.hit) host.toast("CLANG. You stepped aside. The washbasin is disappointed.", 3000);
-    else if (this.mine(b.by) && b.hit && near >= BASIN_HIT) host.toast(`GONG. ${host.nameOf(b.to) ?? "Somebody"} is looking for whoever did that.`, 3400);
+    else if (this.mine(b.by) && b.hit && near >= BASIN_HIT) {
+      host.toast(`GONG. ${host.nameOf(b.to) ?? "Somebody"} is looking for whoever did that.`, 3400);
+      host.note("rope");
+    }
     this.l.react(b.x, b.y, 8, 3, b.hit ? LAUGHED : DODGED, now);
   }
 
@@ -117,6 +123,7 @@ export class Pranks {
       host.shake(Math.max(1, 11 - d * 0.55), 380);
     }
     const lets = !host.transport.isActive() && host.onFoot();
+    if (d < FINGER_WIDE) this.l.fright(0, now, "finger");
     if (p.self) {
       if (this.mine(p.by)) {
         this.l.hop(0, now);
@@ -125,6 +132,7 @@ export class Pranks {
       }
     } else if (lets && d < FINGER_FLAT) {
       this.l.squash(0, now, 0.18);
+      host.note("flat");
       host.toast(`Flat. ${this.mine(p.by) ? "That was your own finger." : "Somebody is playing with Alice's table."}`, 3600);
     } else if (lets && d < FINGER_WIDE && host.free()) {
       const n = d || 1;
@@ -137,6 +145,7 @@ export class Pranks {
       if (q > (p.self ? 1.2 : 7) || (p.self && e.id === p.by)) continue;
       if (q < FINGER_FLAT) this.l.squash(e.id, now, 0.18);
       else this.l.hop(e.id, now + q * 40);
+      this.l.fright(e.id, now, "finger");
       if (!e.isNpc || said > 3 || now < e.chatUntil) continue;
       said++;
       e.chatText = FELL_OVER[(e.id + Math.floor(now / 700)) % FELL_OVER.length]!;

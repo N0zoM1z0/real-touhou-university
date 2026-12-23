@@ -160,20 +160,21 @@ function playBell(ac: AudioContext, notes: ReadonlyArray<number>): void {
   });
 }
 
-export function playSfx(kind: SfxKind): void {
+/** `level` is for things a long way off: 1 is right here. */
+export function playSfx(kind: SfxKind, level = 1): void {
   const ac = ensureGraph();
   if (!ac || !masterFilter) return;
   if (ac.state === "suspended") {
     ac.resume().then(() => {
-      if (ac.state === "running") playSfxRunning(ac, kind);
+      if (ac.state === "running") playSfxRunning(ac, kind, level);
     }).catch(() => {});
     return;
   }
   if (ac.state !== "running") return;
-  playSfxRunning(ac, kind);
+  playSfxRunning(ac, kind, level);
 }
 
-function playSfxRunning(ac: AudioContext, kind: SfxKind): void {
+function playSfxRunning(ac: AudioContext, kind: SfxKind, level: number): void {
   if (!masterFilter) return;
   if (kind === "schoolbell" || kind === "classbell") {
     playBell(ac, BELL_NOTES[kind]);
@@ -184,6 +185,13 @@ function playSfxRunning(ac: AudioContext, kind: SfxKind): void {
   const now = ac.currentTime;
   const osc = ac.createOscillator();
   const env = ac.createGain();
+  let out: AudioNode = masterFilter;
+  if (level < 1) {
+    const far = ac.createGain();
+    far.gain.value = level;
+    far.connect(masterFilter);
+    out = far;
+  }
 
   let dur = 0.08;
   if (kind === "chat") {
@@ -325,7 +333,7 @@ function playSfxRunning(ac: AudioContext, kind: SfxKind): void {
     oenv.gain.exponentialRampToValueAtTime(0.001, now + 0.95);
     activeVoices++;
     over.connect(oenv);
-    oenv.connect(masterFilter);
+    oenv.connect(out);
     over.onended = () => {
       try { over.disconnect(); oenv.disconnect(); } catch {}
       releaseVoice();
@@ -426,11 +434,12 @@ function playSfxRunning(ac: AudioContext, kind: SfxKind): void {
 
   activeVoices++;
   osc.connect(env);
-  env.connect(masterFilter);
+  env.connect(out);
   osc.onended = () => {
     try {
       osc.disconnect();
       env.disconnect();
+      if (out !== masterFilter) out.disconnect();
     } catch {}
     releaseVoice();
   };

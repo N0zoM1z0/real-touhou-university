@@ -14,7 +14,8 @@ import { BASIN_RANGE, FINGER_SELF, POKE_REST_MS, REACH, ROPE, ROPE_REST_MS, TABL
 import { BENCH_REST_MS, BENCHES, benchAt, benchOf, type BenchPose, type Gallop, gallopOf, JIZO, JIZO_MS, JIZO_REACH } from "./strays";
 import { Frost, PRAISE_REACH, THAW_GRACE_SEC } from "./frost";
 import { inGrove } from "./grove";
-import { LongNight } from "./imperishable";
+import { hushNights, LongNight } from "./imperishable";
+import { anchorBus, busPlace, FRESH_MS, Mochi, nearMortar, SNAPS, STICK_REACH } from "./mochi";
 import { Lunch } from "./somen";
 import { crocOn, crocsOut, mayTell, SULK_SEC } from "./wani";
 import { CORRIDOR, mayLoop, MOON, PERIOD } from "./moon";
@@ -49,6 +50,8 @@ import { INTERIOR_DOORS } from "./interior_doors";
 import { HideSeek, Seek, SEEK_RANGE, type Hider } from "./hideseek";
 import { LOAD_MAX, packDir, Ride, rideOf, rideSpec, TOW_REACH, trickOf } from "./rides";
 import { onTrain, TRAIN_ID } from "./train";
+import { BELL, BELL_REACH, Peal, ROPE_END, Vigil, vigilAt } from "./bell";
+import { Season } from "./season";
 import { GIANT_AT, GIANT_ID, GiantPump, onGiant, PUMP_REACH } from "./giant";
 import { DISGUISE_BASE, isToyKind, type ToyAsk, type ToyEvent } from "./toys";
 import {
@@ -91,6 +94,10 @@ export type RoomConfig = NpcConfigData & {
 };
 
 export const FIRST_PLAYER_ID = MAX_NPC_ID + 1; // 4096
+/** Residents at the bell, over the New Year. */
+const RINGERS = 7;
+/** What a strand of mochi is stuck to when that is not anybody. */
+const NO_ID = -99;
 const MAX_PLAYER_ID = 65535;
 const MAX_ENTITIES_ID = 65536;
 const INITIAL_STAGING_CAP = 8192; // Starts at ~80 KB instead of 655 KB per DO; grows lazily up to 65536
@@ -1424,6 +1431,8 @@ export class TownRoomEngine {
         sock.sendText(this.frostJson(c?.x ?? 0, c?.y ?? 0));
       }
       if (this.longNight.running((this.nowFn() - this.startTime) / 1000)) sock.sendText(this.hourJson({ id: 0, skinIdx: 0, x: 0, y: 0 }, this.longNight.got));
+      // An empty room does not tick, so it may not have looked at the calendar yet
+      if (this.newYear()) sock.sendText(this.bellJson(0, 0, Peal.Quiet));
       for (const [i, at] of this.benchLeft) if (this.benchPose(i)) sock.sendText(this.benchJson(i, at));
       for (const [id, j] of this.jizo) sock.sendText(this.jizoJson(id, j.i, true));
       this.sendInitialSnapshot(state);
@@ -1892,6 +1901,7 @@ export class TownRoomEngine {
     const state = this.clients.get(sock);
     if (!state) return;
     this.clients.delete(sock);
+    this.unstick(state, Mochi.Off);
     // O(1) swap-remove from dense clientList
     const idx = state.listIdx;
     if (idx >= 0 && idx < this.clientList.length) {
@@ -1943,6 +1953,8 @@ export class TownRoomEngine {
     if (msg.k === "praise") return this.praise(state, now);
     if (msg.k === "hour") return this.claimHour(state, now);
     if (msg.k === "somen") return this.slurp(state, now);
+    if (msg.k === "bell") return this.ringBell(state, now);
+    if (msg.k === "mochi") return this.mochi(state, msg, now);
     if (msg.k === "jizo") return this.offer(state, msg.a !== 0, now);
     if (msg.k === "spud") {
       if (state.roomId === OUTSIDE && !state.spectating && Math.hypot(state.x - BONFIRE.x, state.y - BONFIRE.y) <= SPUD_REACH) this.potato.take(state.id, now);
@@ -2125,12 +2137,13 @@ export class TownRoomEngine {
     if (!cirno) return;
     state.lastToyAt = now;
     const froze = this.frost.praise(now, (now - this.startTime) / 1000);
-    if (froze) this.broadcastEvent(this.frostJson(cirno.x, cirno.y));
+    if (froze) this.broadcastEvent(this.frostJson(cirno.x, cirno.y, state.id));
     else this.queueAoiEvent(OUTSIDE, cirno.x, cirno.y, JSON.stringify({ t: "play", k: "praise", id: state.id, skin: state.skinIdx, x: cirno.x, y: cirno.y, a: this.frost.count } satisfies ServerJsonMsg));
   }
 
-  private frostJson(x: number, y: number): string {
-    return JSON.stringify({ t: "play", k: "praise", id: 0, skin: 0, x: Math.round(x), y: Math.round(y), a: 9, at: this.frost.at } satisfies ServerJsonMsg);
+  /** `id`: whose compliment did it. */
+  private frostJson(x: number, y: number, id = 0): string {
+    return JSON.stringify({ t: "play", k: "praise", id, skin: 0, x: Math.round(x), y: Math.round(y), a: 9, at: this.frost.at } satisfies ServerJsonMsg);
   }
 
   // ── Lunch ──
@@ -2149,6 +2162,129 @@ export class TownRoomEngine {
     const json = JSON.stringify({ t: "play", ...ev } satisfies ServerJsonMsg);
     this.queueAoiEvent(state.roomId, state.x, state.y, json, state.sock);
     state.events.push(json);
+  }
+
+  // ── The bell ──
+
+  /** What time of year it is. Whoever runs the room knows; a room by itself does not. */
+  season: () => Season = () => Season.None;
+  private wasNewYear = false;
+  private readonly vigil = new Vigil();
+  /** Residents who have come to lend a hand. */
+  private readonly ringers: number[] = [];
+  private ringersAt = -Infinity;
+
+  /** Until when a lump of mochi is fit to be stuck on anything, by who is holding it. */
+  private readonly lumps = new Map<number, number>();
+  /** Mochi stuck to something, by whoever stuck it: who or what has the other end. Nobody is on two. */
+  private readonly strands = new Map<number, number>();
+
+  /** Nobody is ever stuck to a player who is not holding out a lump of their own. */
+  private mochi(state: PlayerState, msg: ToyAsk, now: number): void {
+    const a = msg.a;
+    const tell = (more: Partial<ToyEvent>, at: { x: number; y: number } = state) =>
+      this.queueAoiEvent(OUTSIDE, at.x, at.y, JSON.stringify({ t: "play", k: "mochi", id: state.id, skin: state.skinIdx, x: Math.round(state.x * 10) / 10, y: Math.round(state.y * 10) / 10, ...more } satisfies ServerJsonMsg));
+    if (a === Mochi.Off || a === Mochi.Snapped) return this.unstick(state, a);
+    if (state.roomId !== OUTSIDE || state.spectating || now - state.lastToyAt < TOY_INTERVAL_MS || this.strandOf(state.id) !== 0) return;
+    if (a === Mochi.Lump) {
+      if (!nearMortar(state.x, state.y, 4)) return;
+      state.lastToyAt = now;
+      this.lumps.set(state.id, now + FRESH_MS);
+      return tell({ a });
+    }
+    if (a !== Mochi.Stuck) return;
+    const has = (id: number) => now < (this.lumps.get(id) ?? 0);
+    const reach = STICK_REACH + 2;
+    const near = (p: { x: number; y: number }) => Math.hypot(p.x - state.x, p.y - state.y) <= reach;
+    const to = typeof msg.to === "number" ? msg.to | 0 : 0;
+    let ends: Partial<ToyEvent>;
+    if (to === 0) {
+      if (typeof msg.tx !== "number" || typeof msg.ty !== "number" || !has(state.id) || !near({ x: msg.tx, y: msg.ty })) return;
+      ends = { tx: Math.round(msg.tx * 10) / 10, ty: Math.round(msg.ty * 10) / 10 };
+    } else if (to < 0) {
+      const bus = anchorBus(to);
+      if (bus < 0 || !has(state.id) || !near(busPlace((now - this.startTime) / 1000, bus))) return;
+      ends = { to };
+    } else {
+      const at = this.victimAt(to, OUTSIDE);
+      const player = this.stateAt(to) !== undefined;
+      if (!at || to === state.id || !near(at) || !has(player ? to : state.id) || (player && this.strandOf(to) !== 0)) return;
+      ends = { to };
+      if (player) this.lumps.delete(to);
+    }
+    state.lastToyAt = now;
+    this.lumps.delete(state.id);
+    this.strands.set(state.id, to || NO_ID);
+    tell({ a, ...ends });
+  }
+
+  /** Whose strand somebody is on, or 0. */
+  private strandOf(id: number): number {
+    if (this.strands.has(id)) return id;
+    for (const [by, to] of this.strands) if (to === id) return by;
+    return 0;
+  }
+
+  /** Either end may let go, at any time. */
+  private unstick(state: PlayerState, a: number): void {
+    const by = this.strandOf(state.id);
+    if (!by && !this.lumps.delete(state.id)) return;
+    const to = this.strands.get(by);
+    this.strands.delete(by);
+    const json = JSON.stringify({ t: "play", k: "mochi", id: state.id, skin: state.skinIdx, x: Math.round(state.x * 10) / 10, y: Math.round(state.y * 10) / 10, a } satisfies ServerJsonMsg);
+    this.queueAoiEvent(OUTSIDE, state.x, state.y, json, state.sock);
+    state.events.push(json);
+    // However far away they have got
+    const other = this.stateAt(by === state.id ? (to ?? 0) : by);
+    if (other && Math.hypot(other.x - state.x, other.y - state.y) > SNAPS) other.events.push(json);
+  }
+
+  private ringBell(state: PlayerState, now: number): void {
+    if (state.spectating || state.roomId !== OUTSIDE || Math.hypot(state.x - BELL.x, state.y - BELL.y) > BELL_REACH) return;
+    const flags = this.vigil.ring(state.id, now, this.wasNewYear ? (now - this.startTime) / 1000 : null);
+    if (flags !== null) this.peal(state.id, state.skinIdx, flags);
+  }
+
+  private peal(id: number, skin: number, a: number): void {
+    this.broadcastEvent(this.bellJson(id, skin, a));
+  }
+
+  private bellJson(id: number, skin: number, a: number): string {
+    return JSON.stringify({ t: "play", k: "bell", id, skin, ...BELL, a, to: this.vigil.count } satisfies ServerJsonMsg);
+  }
+
+  private newYear(): boolean {
+    const on = this.season() === Season.NewYear;
+    if (on !== this.wasNewYear) hushNights((this.wasNewYear = on));
+    return on;
+  }
+
+  private tickBell(now: number): void {
+    const on = this.newYear();
+    const clock = (now - this.startTime) / 1000;
+    if (!on || !vigilAt(clock) || this.vigil.done) {
+      for (const id of this.ringers) this.npcSystem.errands.delete(id);
+      this.ringers.length = 0;
+      if (!on) return;
+    } else if (now - this.ringersAt > 4000) {
+      this.ringersAt = now;
+      this.callRingers();
+    }
+    const flags = this.vigil.tick(clock, now);
+    if (flags === null) return;
+    const near = this.ringers.filter((id) => {
+      const n = this.npcSystem.npcs.get(id);
+      return n && Math.hypot(n.x - ROPE_END.x, n.y - ROPE_END.y) < 5;
+    });
+    const by = near.length > 0 ? near[this.vigil.count % near.length]! : 0;
+    this.peal(by, this.npcSystem.npcs.get(by)?.skinIdx ?? 0, flags);
+  }
+
+  /** Whoever is up and has nothing better to do, in two rows in front of it. */
+  private callRingers(): void {
+    const free = [...this.npcSystem.npcs.values()].filter((n) => this.npcSystem.isFree(n)).sort((a, b) => Math.hypot(a.x - BELL.x, a.y - BELL.y) - Math.hypot(b.x - BELL.x, b.y - BELL.y));
+    for (const n of free.slice(0, RINGERS - this.ringers.length)) this.ringers.push(n.id);
+    this.ringers.forEach((id, i) => this.npcSystem.errand(id, ROPE_END.x - 3 + (i % 4) * 2, ROPE_END.y - 1 - Math.floor(i / 4), 3));
   }
 
   // ── The night that does not end ──
@@ -2569,6 +2705,7 @@ export class TownRoomEngine {
     if (this.seek.busy) this.seek.tick(now);
     this.sumo.tick(now, dt);
     this.potato.tick(now);
+    this.tickBell(now);
     for (const [id, j] of this.jizo) if (now >= j.until || !this.stateAt(id)) this.jizoHome(id);
     if (this.indoorNpcs.list.length > 0) this.indoorNpcs.tick(dt, now, this.indoorHooks);
 

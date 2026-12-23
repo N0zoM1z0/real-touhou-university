@@ -37,6 +37,7 @@ src/
 │   ├── pranks.ts / frost.ts    # The rope, the finger; the frozen lake
 │   ├── lost.ts / grove.ts / moon.ts / imperishable.ts   # The bamboo, the corridor, the moon, Imperishable Night
 │   ├── whip.ts / somen.ts / treasures.ts / wani.ts / courage.ts   # Rules of the outings (see `client/outings.ts`)
+│   ├── bell.ts / season.ts / mochi.ts   # The bell and its hundred and eight; days of the real calendar; what sticks to what
 │   ├── toys.ts                 # Toys both sides agree on: relayed events, flight arcs, geyser and nap clocks, disguises
 │   ├── presence.ts             # Duty hours of everybody with an indoor post: one copy of each character at a time
 │   ├── indoorNpc.ts            # Indoor NPC patrol & ambient chat simulation
@@ -136,6 +137,7 @@ tests/
 ├── toys.test.ts                # Toys, the 28 powers, hide and seek, the parade
 ├── presence.test.ts            # Everybody in one place at a time
 ├── lost.test.ts, grove, moon, imperishable, outings          # The bamboo, Eientei and what is played there
+├── bell.test.ts, mochi.test.ts                              # The bell, New Year, sticky mochi
 ├── ui.test.ts                  # Every kanji on screen is in the font subset
 ├── solver.ts                   # Look-ahead player used by the spell-card tests
 ├── spellcard.test.ts           # Link codec, simulator, a solver that clears every reference card
@@ -208,6 +210,8 @@ tests/
 - `shared/grove.ts` and `shared/moon.ts` are the bamboo (shoots, the shining stalk, the duel, all from the server clock) and the corridor's loop and light feet. `client/grove.ts`, `trial.ts`, `moonwalk.ts` and `canopy.ts` are lazy.
 - `shared/imperishable.ts` is the night that does not end: `longNight` and `places` are functions of the clock and the night's number, `LongNight` in `room.ts` is the referee and tells late arrivals how many hours are back. The clock only looks stopped: campus time, classes and buses go on underneath. Who sees what is `eyesOf`, decided in the browser, so it is a game and not a secret.
 - `client/outings.ts` is the loader for games that are modules of their own (`whip`, `somen`, `treasures`, `wani`, `courage`, each with its rules in `shared/`). A new one implements `Outing` and gets a line in `ENTRIES`; `ToyBox` does not need to know. `occupied()` keeps bamboo shoots from growing under people who stand still on purpose.
+- `shared/season.ts` says which days of the real calendar are special (`?date=12-31` in solo play). `TownRoomEngine.season` is `None` unless the host sets it, so tests do not depend on the day they run. Over the New Year `hushNights` keeps Imperishable Night away; `Vigil` in `shared/bell.ts` counts the strokes, and residents walk up as ringers (`callRingers`).
+- `shared/mochi.ts`: the server only decides who is on a strand with whom (a player only by their own key, and only with somebody holding a lump out). The pull is `LocalPlayer.tug` on each end's own feet, every frame, with `Ride.Feet` underneath; `towed` is for ends that move faster than legs. Buses are anchors with negative ids, placed from the timetable.
 - Crocodiles are ground (`TownRoomEngine.stands`, `ToyBox.ice`), but not slippery: that is `ToyBox.slick`. The server ignores who is under water; the browser of whoever is standing there drops them in. Noodles are the only one of the five with a referee (`Lunch`).
 - `toys.solids` are toy pictures that people can stand behind; both renderers sort them among the characters. `collect()` is for what flies above everybody.
 - Lines are in `toy_lines.ts`, loaded on first use. `tests/toys.test.ts` wants a startled line for every playable look.
@@ -273,7 +277,7 @@ A push to `main` runs the same three steps and deploys to GitHub Pages; a failin
 
 Covered by tests or tried in 2D by one player, but worth a look before building on it:
 
-- **In 3D:** bent bamboo, the five requests, the test of courage, the end of Imperishable Night, and noodles from close by. (Crocodiles, the flume and the cracked moon have been looked at, and are fine.)
+- **In 3D:** sticky mochi, the pines at New Year, belly-flops on the ice, bent bamboo, the five requests, the test of courage, the end of Imperishable Night, and noodles from close by. (Crocodiles, the flume and the cracked moon have been looked at, and are fine.)
 - **Known, in 3D:** at the southern edge of the map (about y = -25) the treetops of the hidden forest stand between the camera and the player.
-- **With two real people:** bent bamboo, somen and shaking the bamboo at somebody on a test of courage. The messages are tested on the server only.
+- **With two real people:** bent bamboo, somen and shaking the bamboo at somebody on a test of courage. The messages are tested on the server only. (Sticky mochi has been tried with two browsers on one room, and works.)
 - **On a phone, and with the sound on:** everything from the bamboo forest onward.

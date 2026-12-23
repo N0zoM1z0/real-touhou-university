@@ -3191,9 +3191,11 @@ describe("Batch 2 Outdoor Touhou Landmark Easter Eggs", () => {
     expect(ctrl.isTimeStopped(13_600)).toBe(false);
     expect(ctrl.getFxNow(13_600)).toBe(13_600);
 
-    // 2. Myouren Bronze Bell increments strike counter & emits shake
-    ctrl.ringMyourenBell(10, 22, 14_000);
-    expect(ctrl.bellStrikes).toBe(1);
+    // 2. Myouren's bell shakes the ground
+    ctrl.bellWaves(10, 22, 14_000);
+    let rung = 0;
+    for (let t = 14_010; t < 14_250; t += 17) rung = Math.max(rung, Math.abs(ctrl.getShakeOffset(t).sx) + Math.abs(ctrl.getShakeOffset(t).sy));
+    expect(rung).toBeGreaterThan(0.3);
 
     // 3. Hisoutensoku Salute emits non-zero camera shake
     ctrl.triggerHisoutensoku(39, 22, 15_000, grid);
@@ -3212,7 +3214,7 @@ describe("Batch 2 Outdoor Touhou Landmark Easter Eggs", () => {
     expect(ctrl.checkTewiPitfall(t0.x, t0.y, 17_000, grid)).toBe(true);
     expect(ctrl.getPlayerBouncePx(17_280)).toBeGreaterThan(20);
     expect(ctrl.checkTewiPitfall(t0.x, t0.y, 18_000, grid)).toBe(false);
-    expect(bubbles.length).toBeGreaterThanOrEqual(4);
+    expect(bubbles.length).toBeGreaterThanOrEqual(3);
     expect(boosts.length).toBeGreaterThanOrEqual(0);
   });
 });

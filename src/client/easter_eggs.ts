@@ -10,6 +10,7 @@
  *  5. Eientei Mochi Mortars -> Snappy 8-beat Lunar Mochi-Pounding rhythm mini-game (ぺったん!)
  *  6. Bamboo Forest Secret Tiles -> Tewi's hidden bamboo-leaf pitfall prank (BOING! spring bounce!)
  */
+import { Season, seasonNow } from "../shared/season";
 import type { TownGrid } from "../shared/grid";
 import type { ViewRect } from "./interiorart/types";
 import { buzz } from "./haptics";
@@ -93,6 +94,56 @@ export const OMIKUJI_FORTUNES: ReadonlyArray<OmikujiFortune> = [
   },
 ];
 
+/** From 31 December to 3 January the box has these in it. */
+export const NEW_YEAR_FORTUNES: ReadonlyArray<OmikujiFortune> = [
+  {
+    rank: "大吉 · Great Blessing",
+    title: "First Visitor of the Year",
+    message: "Health: good. Studies: finished, somehow. Money: at the bottom of a box in front of a shrine. Reimu has read this one over your shoulder and is nodding.",
+    aura: "hakurei",
+    auraLabel: "Hakurei Aura",
+    boostMs: 40_000,
+    boostLabel: "Great Blessing",
+  },
+  {
+    rank: "最強吉 · Strongest Blessing (⑨)",
+    title: "Written in Crayon",
+    message: "This one does not belong in the box. It says YOU WILL BE THE SECOND STRONGEST. It is a little damp.",
+    aura: "cirno",
+    auraLabel: "Strongest (⑨)",
+    boostMs: 30_000,
+    boostLabel: "Second Strongest",
+  },
+  {
+    rank: "中吉 · Middle Blessing",
+    title: "A Year of Small Dinners",
+    message: "Lost things: in your other coat. Travel: by bus. Somebody you have not met yet is already laughing about how you will meet.",
+    aura: "lunar",
+    auraLabel: "Lunar Fireflies",
+  },
+  {
+    rank: "小吉 · Small Blessing",
+    title: "The First Dream",
+    message: "Mount Fuji, a hawk and an aubergine are lucky. You will dream of a kappa selling you all three. Do not pay in advance.",
+    aura: "kappa",
+    auraLabel: "Kappa Luck",
+  },
+  {
+    rank: "末吉 · Future Blessing",
+    title: "It Gets Better in March",
+    message: "Resolutions: keep them small. Remilia has resolved to get up before noon, and Sakuya has already moved noon.",
+    aura: "scarlet",
+    auraLabel: "Scarlet Grace",
+  },
+  {
+    rank: "凶 · Mild Curse",
+    title: "Chew Properly",
+    message: "Beware of mochi. Beware of whoever pounded the mochi. Tie this slip to the rack and leave the bad luck here, where Reimu can sell it back to you.",
+    aura: "tewi",
+    auraLabel: "Tewi Mischief",
+  },
+];
+
 interface ExpandingWave {
   gx: number;
   gy: number;
@@ -149,7 +200,6 @@ export class EasterEggController {
   private timeStopNotifiedEnd = true;
 
   // 2. Myouren Bronze Bell
-  bellStrikes = 0;
 
   // 3. Hisoutensoku Salute
   private mechaStart = 0;
@@ -269,9 +319,8 @@ export class EasterEggController {
     this.cb.onToast("⏱ Time has stopped! Walk freely while Gensokyo freezes for 3.5s...", 3400);
   }
 
-  /** 2. Strike the Myouren Temple Bronze Bell (Case TU-IR-142)! */
-  ringMyourenBell(gx: number, gy: number, now: number): void {
-    this.bellStrikes++;
+  /** 2. What the Myouren Temple bell does to the air. Who rang it is `bell.ts`. */
+  bellWaves(gx: number, gy: number, now: number): void {
     for (let k = 0; k < 3; k++) {
       this.waves.push({
         gx,
@@ -285,16 +334,6 @@ export class EasterEggController {
     }
     this.shakeUntil = now + 260;
     this.shakeMag = 3.2;
-    playSfx("gong");
-    buzz("selection");
-    const lines = [
-      "🔔 GOOOONG! Bunbunmaru printed 'Late Bell Rings' 9 minutes BEFORE you struck it! (Case TU-IR-142)",
-      "🔔 Chime #9?! Dean Keine insists she only remembers eight chimes today...",
-      "🔔 Golden temple resonance sweeps across Boundary Hall Plaza!",
-    ];
-    const msg = lines[(this.bellStrikes - 1) % lines.length]!;
-    this.cb.onBubble(`🔔 GOOOONG! (Chime #${this.bellStrikes})`);
-    this.cb.onToast(msg, 3400);
   }
 
   /** 3. Trigger Hisoutensoku's "100% Peaceful Meteorological Salute"! */
@@ -337,7 +376,8 @@ export class EasterEggController {
 
   /** 4. Toss a 5-yen coin into Hakurei Donation Box & draw a Touhou Omikuji fortune! */
   drawHakureiOmikuji(fromX: number, fromY: number, boxX: number, boxY: number, now: number, grid: TownGrid): OmikujiFortune {
-    const fortune = OMIKUJI_FORTUNES[Math.floor(Math.random() * OMIKUJI_FORTUNES.length)]!;
+    const slips = seasonNow() === Season.NewYear ? NEW_YEAR_FORTUNES : OMIKUJI_FORTUNES;
+    const fortune = slips[Math.floor(Math.random() * slips.length)]!;
     this.coinArcs.push({
       fromX,
       fromY,

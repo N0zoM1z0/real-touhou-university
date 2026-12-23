@@ -120,6 +120,7 @@ export class Brawl {
     playSfx("gong");
     host.fireworks(ev.x, ev.y, 1);
     this.l.react(ev.x, ev.y, 7, 4, CROWD, now);
+    if (this.mine(ev.id) || this.mine(to)) host.note("sumo");
     if (this.mine(ev.id)) host.toast(`Out! ${this.name(to)} wins. Suika pours you a cup for the trying.`, 4200);
     else if (this.mine(to)) host.toast(`${this.name(ev.id)} is out! You win a cup of something from Suika's gourd. It does not get any emptier.`, 4600);
     else if (was) host.toast("Suika: “That's that!”", 2600);
@@ -210,6 +211,7 @@ export class Brawl {
     }
     if (this.mine(ev.id)) {
       host.toast("It has cooled down, and it is yours. Best sweet potato on the mountain.", 4600);
+      host.note("potato");
       host.hurry(20_000, "Sweet potato");
     }
     const who = host.entities().get(ev.id);

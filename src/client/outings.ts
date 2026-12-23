@@ -7,6 +7,9 @@ import { stalkBy } from "../shared/whip";
 import { FLUME, lunchAt } from "../shared/somen";
 import { crocsOut, ROW_Y } from "../shared/wani";
 import { CANDLES, darkEnough } from "../shared/courage";
+import { BELL } from "../shared/bell";
+import { nearMortar } from "../shared/mochi";
+import { Season, seasonNow } from "../shared/season";
 import type { DialogueOption } from "./dialogue";
 import type { Solid } from "./strays";
 import type { PartyLender } from "./toys_party";
@@ -29,6 +32,8 @@ export interface Outing {
   talk?(): void;
   /** Something to stand on where there is only water. */
   bears?(x: number, y: number): boolean;
+  /** Something has hold of us, and our feet slide. */
+  pulls?(): boolean;
   /** We have had a fright. */
   scare?(now: number, by: null): void;
   readonly solids?: ReadonlyArray<Solid>;
@@ -68,6 +73,8 @@ const ENTRIES: readonly Entry[] = [
     who: "mokou", prompt: "I heard there is a test of courage",
     when: (l, clock) => l.host.room() === "outside" && darkEnough(clock) && !l.busyNight() && Math.hypot(l.host.me.x - CANDLES[0]!.x, l.host.me.y - CANDLES[0]!.y) < 12,
   },
+  { kinds: ["bell"], near: (x, y) => seasonNow() === Season.NewYear || Math.hypot(x - BELL.x, y - BELL.y) < 9, load: (l) => import("./bell").then((m) => new m.Bell(l)) },
+  { kinds: ["mochi"], near: (x, y) => nearMortar(x, y, 7), load: (l) => import("./mochi").then((m) => new m.StickyMochi(l)) },
 ];
 
 /** Something of Kaguya's is still to be found. */
@@ -109,6 +116,10 @@ export class Outings {
 
   bears(x: number, y: number): boolean {
     return this.up.some((o) => o?.bears?.(x, y));
+  }
+
+  pulls(): boolean {
+    return this.up.some((o) => o?.pulls?.());
   }
 
   scare(now: number): void {
