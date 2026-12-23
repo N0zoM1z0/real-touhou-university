@@ -3,7 +3,7 @@
 A playable TypeScript + HTML5 Canvas pixel-art pocket-world of **Gensokyo National Touhou University**, in 2D or as an HD-2D diorama in 3D — built on a high-concurrency authoritative tick engine and grounded in the lore of [touhou-university](https://github.com/N0zoM1z0/touhou-university) and the `N0zoM1z0/th01..th20` source-reconstruction ecosystem.
 
 > **Play live on GitHub Pages:** https://n0zom1z0.github.io/real-touhou-university/  
-> Runs directly in any modern browser in **Solo Campus Mode** (powered by an in-browser loopback `TownRoomEngine` with all 28 Touhou characters, autonomous bus & aerial cable car NPC commuters, 11 enterable buildings, a bamboo forest to get lost in, full sea-land-air transport, dynamic Gensokyo incident weather, Bunbunmaru snapshot press mode, fishing Catchdex, stamp passport, living micro-life, and playable mini-games), and scales seamlessly to **Live Multiplayer** when hosted on Bun or Cloudflare Workers + Durable Objects.
+> Runs directly in any modern browser in **Solo Campus Mode** (powered by an in-browser loopback `TownRoomEngine` with all 29 Touhou characters, autonomous bus & aerial cable car NPC commuters, 11 enterable buildings, a bamboo forest to get lost in, full sea-land-air transport, dynamic Gensokyo incident weather, Bunbunmaru snapshot press mode, fishing Catchdex, stamp passport, living micro-life, and playable mini-games), and scales seamlessly to **Live Multiplayer** when hosted on Bun or Cloudflare Workers + Durable Objects.
 
 ---
 
@@ -68,6 +68,10 @@ The south-east corner: lunch and crocodiles by day, everything else after dark.
 - **The Bamboo Forest of the Lost:** walk into the grove in the south-east and it is far larger inside. A clue in each clearing shows the way on; a wrong turn costs nothing, and one key always takes you out. At the end is Eientei's garden.
 - **Things that grow:** stand still in the bamboo and a shoot lifts you above the canopy to look at the moon. One stalk glows each night, and somebody small lives in it.
 - **Bent bamboo:** hold on to a stalk with friends and it comes down. Whoever lets go first stays; everybody else leaves by air.
+- **Green stilts:** they lean on a rack at the way into the forest, and nobody has told the bamboo it was cut. They grow a joint every few steps, until your friends can see two poles. Let go and you come down like a tree, as far away as you were tall. Two people who bump into each other lean there, and neither can get down first.
+- **Carried off by ants:** lie down on the moss at the south of the clearing. After a moment you begin to move. Wriggle stops the bus. At the other end is a hole the size of a coin, and they will try you head first, feet first, and with a run-up.
+- **A war of two smells:** Mokou's chicken on one side of the clearing, Mystia's lamprey on the other. Fan a grill (`X`, and again) and the smoke becomes a hand; whoever it finds floats in, nose first. With both alight, whoever stands in the middle goes back and forth. In the end it reaches Yuyuko.
+- **It is all one plant:** one bit of root lies bare. Shake it and a hump runs off underground, under stalks, rabbits, Mokou and the bus, and comes home from the other side. Where two humps meet, whoever stands there leaves the ground.
 - **Nine rabbits:** they rake, wash, nap and pound at Eientei, and fall in behind anybody who seems to be going somewhere. They do what you do, a beat later. One of them does it wrong. Mind the third stone. From 16:00 Tewi takes the front.
 - **The longest floor:** `X` in Eientei's corridor puts a cloth down. Polished boards have no grip, and the corridor comes round again, so you meet your own work at speed. Whoever is standing there comes along.
 - **Lights out:** one door in the corridor is ajar. Inside there are six rabbits and eight pillows. When you hear steps, lie down and do not touch anything.
@@ -132,8 +136,8 @@ No quests, no points. Friends nearby see all of it.
 - **Shoot the gap:** aim the kappa catapult at one of Yukari's rifts and come out of another, still spinning, up to three in a row. Lakes and roofs are allowed now, and uncomfortable.
 - **Okuu's geyser:** stand on the vent south of the hot spring and wait for the "CAUTION!". Hold a direction on the way up and land in the bath.
 - **Don't wake Meiling:** tell her you could walk right up to her while she naps. Move only while she snores.
-- **Kogasa's umbrella:** borrow it by the shrine path and open it right behind somebody (`X`). All 28 have their own way of being startled. From the front it is an umbrella.
-- **One key, one nature:** `X` does what your character is known for, and all 28 have one. Marisa's Master Spark kicks her backwards, Yukari steps through a wall, Mokou goes up like a volcano, Alice's dolls march behind her, and nobody notices Koishi.
+- **Kogasa's umbrella:** borrow it by the shrine path and open it right behind somebody (`X`). All 29 have their own way of being startled. From the front it is an umbrella.
+- **One key, one nature:** `X` does what your character is known for, and all 29 have one. Marisa's Master Spark kicks her backwards, Yukari steps through a wall, Mokou goes up like a volcano, Alice's dolls march behind her, and nobody notices Koishi.
 - **Onbashira ride:** sit on one of the four pillars at the Moriya Shrine. Kanako has been practising. It ends in the stream.
 - **Human curling:** dare Cirno to freeze you, then push off and slide until something stops you. Hit a friend who is also a block of ice and they go on instead.
 - **The miracle mallet**, by the Kourindou lane, makes you thumb-sized or enormous for a minute. Small things fly further; big ones land like an earthquake.
@@ -174,10 +178,10 @@ No quests, no points. Friends nearby see all of it.
 - **Outdoor Landmark Spectacles:** Trigger Sakuya's 3.5s **Time Stop** at Scarlet Clock Tower (freezing particles, water, critters & transit while you move freely), ring **Myouren Temple's Bronze Bell** (Case TU-IR-142 shockwave & gong), salute **Hisoutensoku**, toss a 5-yen coin for **Hakurei Omikuji** fortunes & 45s auras, play the 8-beat **Eientei Lunar Mochi Rhythm Game**, or stumble into **Tewi's hidden Bamboo Forest pitfalls**.
 - **Living Gensokyo Ambient Critters:** 4-frame 16-bit hopping **Bamboo Forest Lunar Rabbits** (with playful 3-hop flee chains), swimming **Misty Lake tricolor Koi** + periodic **Wakasagihime mermaid ripples** & **Nitori's Kappa Submarine Periscope**, hovering **Shanghai & Hourai mini dolls** patrolling Alice's Dollhouse, luminous **Myon half-phantom spirits** orbiting Saigyou Sakura Gazebo, and high-altitude **Tengu crow shadows** gliding across Youkai Mountain.
 
-### 28 Playable Touhou Characters & Campus NPCs
-All 28 characters feature custom 16-bit 3×4 (`96×128`) sprite sheets, distinct Touhou silhouettes, and campus dialogues (14 fixed faculty/staff + 14 wandering, bus-commuting & cable-car-riding characters):
+### 29 Playable Touhou Characters & Campus NPCs
+All 29 characters feature custom 16-bit 3×4 (`96×128`) sprite sheets, distinct Touhou silhouettes, and campus dialogues (14 fixed faculty/staff + 14 wandering, bus-commuting & cable-car-riding characters + Wriggle, who has an office under a leaf):
 - **8 Core Faculty:** Reimu Hakurei, Yukari Yakumo, Keine Kamishirasawa, Patchouli Knowledge, Marisa Kirisame, Eirin Yagokoro, Nitori Kawashiro, Aya Shameimaru
-- **20 Staff, Scholars & Students:** Sakuya Izayoi, Remilia Scarlet, Flandre Scarlet, Cirno, Alice Margatroid, Youmu Konpaku, Yuyuko Saigyouji, Reisen U. Inaba, Kaguya Houraisan, Fujiwara no Mokou, Sanae Kochiya, Suwako Moriya, Hieda no Akyuu, Kosuzu Motoori, Rinnosuke Morichika, Mystia Lorelei, Hong Meiling, Ran Yakumo, Chen, Koishi Komeiji
+- **21 Staff, Scholars & Students:** Sakuya Izayoi, Remilia Scarlet, Flandre Scarlet, Cirno, Alice Margatroid, Youmu Konpaku, Yuyuko Saigyouji, Reisen U. Inaba, Kaguya Houraisan, Fujiwara no Mokou, Sanae Kochiya, Suwako Moriya, Hieda no Akyuu, Kosuzu Motoori, Rinnosuke Morichika, Mystia Lorelei, Hong Meiling, Ran Yakumo, Chen, Koishi Komeiji, Wriggle Nightbug
 - **One of Each, With a Day of Their Own:** Everybody keeps hours. Keine takes homeroom outside and then goes in to teach, Patchouli gets one hour of evening air, Reimu sweeps the approach, Marisa and Aya sit on their roofs, Meiling dozes at the gate, and the Scarlets carry a parasol until sunset. Walk up to somebody wearing their own face and see what they say.
 
 ### Indoor Mini-Games & Clean-Room Audio
