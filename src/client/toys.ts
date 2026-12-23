@@ -29,6 +29,8 @@ import { RoughToys } from "./toys_rough";
 import { PartyToys } from "./toys_party";
 import type { Brawl } from "./brawl";
 import type { Pranks } from "./pranks";
+import type { LiveBus } from "./bus";
+import type { WorldEntityDef } from "./sprites";
 import { squash } from "./squash";
 import { shade as shadeOf, wording, wordSize } from "./shade";
 import { seen as seenRide } from "./vehicles";
@@ -105,6 +107,12 @@ export interface ToyHost {
   away(benches: number[], jizo: number[]): void;
   seatedAt(x: number, y: number): boolean;
   /** Into the water and out on the bank. */
+  /** These things on the campus were never there, as far as `who` is concerned. Null: they are again. */
+  vanish(who: string, ids: ReadonlySet<string> | null): void;
+  things(): ReadonlyArray<WorldEntityDef>;
+  buses(): ReadonlyArray<LiveBus>;
+  /** Which bus we are on, or -1. */
+  onBus(): number;
   soak(why: string): void;
   /** Which room, or "outside". */
   room(): string;

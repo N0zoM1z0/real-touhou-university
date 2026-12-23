@@ -194,6 +194,10 @@ export class NpcSystem {
     return npc.stationary ? !npc.absent && npc.talkWithId === 0 && !npc.skit && !this.errands.has(npc.id) : this.isFree(npc, true);
   }
 
+  rideOf(id: number): Ride {
+    return this.mounts.get(id) ?? Ride.Foot;
+  }
+
   mount(id: number, ride: Ride, now: number): void {
     if (ride) this.mounts.set(id, ride);
     else this.mounts.delete(id);
@@ -1071,7 +1075,7 @@ export class NpcSystem {
           }
           continue;
         }
-        if (npc.stationary && npc.beat.length === 0 && !this.mounts.has(npc.id)) continue;
+        if (npc.stationary && npc.beat.length === 0 && !this.mounts.has(npc.id) && !this.errands.has(npc.id)) continue;
 
         // ── State A2: Currently RIDING inside a swaying Kappa Aerial Cable Car! ──
         if (npc.cableState === "riding" && cablePoses && npc.cableLineIdx >= 0 && npc.cableLineIdx < CABLE_LINES.length) {

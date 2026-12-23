@@ -8,7 +8,8 @@ export type Deed =
   | "adult" | "toppled" | "toad" | "snowball" | "head" | "puffball"
   | "rival" | "crane" | "oni"
   | "stone" | "hares" | "hole" | "cloth" | "wrap" | "again" | "pillow"
-  | "stilts" | "ants" | "smells" | "root";
+  | "stilts" | "ants" | "smells" | "root"
+  | "eaten" | "village" | "putback" | "marked";
 
 export type Diary = Partial<Record<Deed, number>>;
 
@@ -206,6 +207,22 @@ const SLANDERS: ReadonlyArray<Slander> = [
     headline: () => "FOREST CONFIRMED TO BE ONE PLANT, TICKLISH",
     subhead: (n) => `Two waves met under ${n}, who went up and came down on the same spot and would like that noted.`,
     brief: (n) => `The bus company has written to ${n}.` },
+  { deed: "eaten", weight: 78, kicker: "TRANSPORT",
+    headline: () => "NOTHING MISSING, SAYS BUS COMPANY THAT NEVER WAS",
+    subhead: (n) => `${n} was seen with Dean Keine shortly before nothing happened. Four people arrived at the library sitting down.`,
+    brief: (n) => `Found: a ticket. Nobody knows what for. It has ${n}'s name on it.` },
+  { deed: "village", weight: 74, kicker: "PROPERTY",
+    headline: (name) => `${name.toUpperCase()} WALKS INTO OPEN FIELD, BREAKS NOSE`,
+    subhead: (n, c) => `${n} struck nothing at all ${times(c)}. Residents of the area do not exist and could not be reached.`,
+    brief: () => "For rent: house in meadow. View from inside only." },
+  { deed: "putback", weight: 73, kicker: "HISTORY",
+    headline: (name) => `HISTORY RETURNED, ${name.toUpperCase()} ON TOP OF IT`,
+    subhead: (n) => `Everything went back exactly where it had been. ${n} had been there since.`,
+    brief: (n) => `Would ${n} kindly come down from there.` },
+  { deed: "marked", weight: 58, kicker: "EDUCATION",
+    headline: (name) => `${name.toUpperCase()} MARKED`,
+    subhead: (n, c) => `${n} was handed in ${times(c)}. The pen was red, and the mark can be seen from the library.`,
+    brief: (n) => `Results are out. ${n} is wearing them.` },
   { deed: "snowball", weight: 69, kicker: "TRAFFIC",
     headline: () => "SNOWBALL FLEES SCENE ON FOOT, SEVERAL FEET",
     subhead: (n) => `Witnesses counted the shoes. ${n} was wearing two of them.`,

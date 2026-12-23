@@ -29,7 +29,8 @@ export type SfxKind =
   | "stamp"
   | "schoolbell"
   | "classbell"
-  | "headbutt";
+  | "headbutt"
+  | "crunch";
 
 const FILTER_TAIL_MS = 500; // ~30 frames at 60 Hz for click-free filter ring-down
 
@@ -421,6 +422,23 @@ function playSfxRunning(ac: AudioContext, kind: SfxKind, level: number): void {
     env.gain.linearRampToValueAtTime(0.95, now + 0.004);
     env.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
     dur = 0.28;
+  } else if (kind === "crunch") {
+    // One neat bite: jaws shut, then two small swallows
+    osc.type = "sawtooth";
+    osc.frequency.setValueAtTime(420, now);
+    osc.frequency.exponentialRampToValueAtTime(70, now + 0.07);
+    osc.frequency.setValueAtTime(190, now + 0.17);
+    osc.frequency.exponentialRampToValueAtTime(110, now + 0.24);
+    osc.frequency.setValueAtTime(160, now + 0.3);
+    osc.frequency.exponentialRampToValueAtTime(90, now + 0.38);
+    env.gain.setValueAtTime(0.001, now);
+    env.gain.linearRampToValueAtTime(0.7, now + 0.005);
+    env.gain.exponentialRampToValueAtTime(0.01, now + 0.13);
+    env.gain.linearRampToValueAtTime(0.25, now + 0.18);
+    env.gain.exponentialRampToValueAtTime(0.01, now + 0.26);
+    env.gain.linearRampToValueAtTime(0.2, now + 0.31);
+    env.gain.exponentialRampToValueAtTime(0.001, now + 0.4);
+    dur = 0.42;
   } else {
     // Subtle soft footstep tap
     osc.type = "sine";
