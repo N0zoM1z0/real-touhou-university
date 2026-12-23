@@ -177,7 +177,7 @@ export interface InteriorDef {
   foreground?: string;
   /** Ornate pixel-art floor rugs drawn under characters and Y-sorted props (legacy themed rooms). */
   rugs?: InteriorRugDef[];
-  /** Lazily loaded client art pack (e.g. "mit10"); absent = legacy themed renderer. */
+  /** Lazily loaded client art pack (e.g. "eientei"); absent = legacy themed renderer. */
   art?: string;
   /** Ambient sound preset for the client (e.g. "hall", "library", "roof"). */
   ambient?: string;

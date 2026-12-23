@@ -103,8 +103,7 @@ src/
 │   │   ├── workshops.ts        # Seven-Day Lab, Kappa Workshop, Bunbunmaru Tengu Press
 │   │   ├── phantasm.ts         # Phantasm Hall
 │   │   ├── bamboo.ts / garden.ts / corridor.ts / moon.ts   # Beyond the bamboo
-│   │   ├── mood.ts             # What a room that is really an outdoors needs to know every frame
-│   │   └── mit10.ts            # From the project this one grew out of. No room uses it; one test does
+│   │   └── mood.ts             # What a room that is really an outdoors needs to know every frame
 │   └── sprites.ts / tilemap.ts / player.ts / hud.ts / dialogue.ts / editor.ts / sfx.ts / ambient.ts / stored.ts
 │
 ├── server/

@@ -50,7 +50,6 @@ import { BAMBOO_SPRITES } from "../src/client/interiorart/bamboo";
 import { CORRIDOR_SPRITES } from "../src/client/interiorart/corridor";
 import { MOON_SPRITES } from "../src/client/interiorart/moon";
 import { GARDEN_SPRITES } from "../src/client/interiorart/garden";
-import { MIT10_SPRITES } from "../src/client/interiorart/mit10";
 import { SpatialHash } from "../src/shared/spatial";
 import { getTileCode, setTileCode, TILE_BY_CODE, TileMapData } from "../src/shared/tiles";
 import {
@@ -2544,7 +2543,7 @@ describe("16. Reliability under room transitions, backpressure and world edges",
 // ============================================================================
 // 17. Multi-zone interiors: portals, extra doors, indoor NPCs & seats, big-zone AOI
 // ============================================================================
-describe("17. Multi-zone interiors (MIT Building 10 complex)", () => {
+describe("17. Multi-zone interiors (Boundary Hall)", () => {
   function sockModel() {
     const texts: string[] = [];
     const bins: Uint8Array[] = [];
@@ -2566,7 +2565,6 @@ describe("17. Multi-zone interiors (MIT Building 10 complex)", () => {
       sanctuary: SANCTUARY_SPRITES,
       workshops: WORKSHOPS_SPRITES,
       phantasm: PHANTASM_SPRITES,
-      mit10: MIT10_SPRITES,
       bamboo: BAMBOO_SPRITES,
       garden: GARDEN_SPRITES,
       corridor: CORRIDOR_SPRITES,
