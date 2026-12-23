@@ -1,8 +1,9 @@
 import { describe, expect, test } from "bun:test";
 import {
-  atanT, cleanText, decodeCard, decodeReplay, decodeThesis, encodeCard, encodeReplay, encodeThesis, FPS, INPUT_CODES,
+  atanT, decodeCard, decodeReplay, decodeThesis, encodeCard, encodeReplay, encodeThesis, FPS, INPUT_CODES,
   judgeThesis, makeEmitter, MAX_BULLETS, PARAM_RANGE, PRESETS, randomCard, runReplay, SpellSim, type SpellCard,
 } from "../src/shared/spellcard";
+import { cleanText } from "../src/shared/linkcode";
 import { solve } from "./solver";
 
 function lcg(seed: number): () => number {

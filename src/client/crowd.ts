@@ -17,7 +17,11 @@ const cuts = new Map<string, SpriteRef>();
 
 /** Part of somebody: rows `from` to `to` of the 32 they are high, and `inset` off either side. Null if they are a lantern. */
 export function cutout(l: OutingLender, look: number, dir: Dir, step: number, from: number, to: number, inset = 0): SpriteRef | null {
-  const path = lookSprite(l.host.skins, look);
+  return slice(l, lookSprite(l.host.skins, look), dir, step, from, to, inset);
+}
+
+/** The same, for people who are nobody's look. */
+export function slice(l: OutingLender, path: string, dir: Dir, step: number, from = 0, to = 32, inset = 0): SpriteRef | null {
   const sheet = path.startsWith("characters/") ? l.sprite(path) : null;
   if (!sheet) return null;
   const key = `${path}:${dir}:${step}:${from}:${to}:${inset}:${sheet.w}:${sheet.sx}`;

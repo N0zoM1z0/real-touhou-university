@@ -6,11 +6,14 @@ export const enum Season {
   None = 0,
   /** 31 December to 3 January. */
   NewYear = 1,
+  /** 2 to 4 February, since it is not on the same day every year. */
+  Setsubun = 2,
 }
 
 /** `month` counts from 1. */
 export function seasonOn(month: number, day: number): Season {
-  return (month === 12 && day === 31) || (month === 1 && day <= 3) ? Season.NewYear : Season.None;
+  if ((month === 12 && day === 31) || (month === 1 && day <= 3)) return Season.NewYear;
+  return month === 2 && day >= 2 && day <= 4 ? Season.Setsubun : Season.None;
 }
 
 let forced: Season | null = null;

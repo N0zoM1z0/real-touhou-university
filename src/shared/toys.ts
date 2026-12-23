@@ -22,7 +22,7 @@
  * engine and somebody else's body; and how many leaflets are on somebody's face (`freshers.ts`, `a`).
  * And five toys: a coat with several people in it, a toad with several people in it, a snowball with several people in it
  * (`carrier.ts`), a head on its own (`heads.ts`) and somebody on a string (`puffball.ts`). */
-export const TOY_KINDS = ["fly", "hop", "spell", "boo", "poof", "sig", "ice", "bump", "size", "dig", "fell", "seek", "tag", "hitch", "horn", "crash", "giant", "ram", "sumo", "spud", "basin", "poke", "bench", "jizo", "praise", "shoot", "husk", "lob", "dose", "hour", "bend", "somen", "gift", "wani", "nerve", "bell", "mochi", "ghost", "tray", "trim", "sheet", "feast", "myon", "spring", "borrow", "roll", "cheer", "project", "swap", "leaf", "coat", "toad", "ball", "head", "puff"] as const;
+export const TOY_KINDS = ["fly", "hop", "spell", "boo", "poof", "sig", "ice", "bump", "size", "dig", "fell", "seek", "tag", "hitch", "horn", "crash", "giant", "ram", "sumo", "spud", "basin", "poke", "bench", "jizo", "praise", "shoot", "husk", "lob", "dose", "hour", "bend", "somen", "gift", "wani", "nerve", "bell", "mochi", "ghost", "tray", "trim", "sheet", "feast", "myon", "spring", "borrow", "roll", "cheer", "project", "swap", "leaf", "coat", "toad", "ball", "head", "puff", "crane", "bean"] as const;
 export type ToyKind = (typeof TOY_KINDS)[number];
 
 /** What a player asks for. */
@@ -52,6 +52,12 @@ export interface ToyEvent extends ToyAsk {
 export function isToyKind(k: unknown): k is ToyKind {
   return typeof k === "string" && (TOY_KINDS as readonly string[]).includes(k);
 }
+
+// ── Letters ──
+
+/** Where the paper is. */
+export const CRANE_TABLE = { x: 13, y: -2 } as const;
+export const CRANE_REACH = 2;
 
 // ── Flights ──
 

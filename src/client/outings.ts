@@ -2,7 +2,7 @@
  * Things to do around Eientei that come with their own rules (`outings.ts`): each is a module of its own, fetched when
  * somebody is near it, talks about it, or is seen doing it. `ToyBox` asks here and does not know which is which.
  */
-import type { ToyEvent, ToyKind } from "../shared/toys";
+import { CRANE_TABLE, type ToyEvent, type ToyKind } from "../shared/toys";
 import { stalkBy } from "../shared/whip";
 import { FLUME, lunchAt } from "../shared/somen";
 import { crocsOut, ROW_Y } from "../shared/wani";
@@ -21,6 +21,7 @@ import { TOAD_HOME } from "../shared/toad";
 import { HEAP } from "../shared/snowball";
 import { CAPE } from "../shared/heads";
 import { PATCH } from "../shared/puffball";
+import { BEAN_STAND } from "../shared/setsubun";
 import type { Dir } from "../shared/protocol";
 import type { Riding } from "./riding";
 import type { DialogueOption } from "./dialogue";
@@ -73,6 +74,10 @@ export interface Outing {
   wears?(id: number): number | null;
   /** Shift and X: whatever we are stuck with, away with it. */
   drop?(): boolean;
+  /** We have just done our signature. */
+  signed?(a: number): void;
+  /** There was one of ours in the link. */
+  opened?(code: string): void;
 }
 
 export interface OutingLender extends PartyLender {
@@ -88,6 +93,15 @@ export interface OutingLender extends PartyLender {
   riding(): Riding | null;
   /** Something went well. */
   celebrate(): void;
+  /** Somebody who is not here, feet at `z`. `bow` runs from 0 to 1. */
+  shade(who: { name: string; skin: number }, x: number, y: number, z: number, dir: Dir, moving: boolean, bow: number): void;
+  /** What they say, in a bubble with its foot at `z`. */
+  words(text: string, x: number, y: number, z: number): void;
+  /** Their signature, as whoever `id` is. */
+  signs(id: number, skin: number, x: number, y: number, a: number): void;
+  /** What that does to them: how far off the ground, and which way round. */
+  px(id: number): number;
+  facing(id: number, dir: Dir): Dir;
 }
 
 interface Entry {
@@ -128,6 +142,8 @@ const ENTRIES: readonly Entry[] = [
   { kinds: ["ball"], near: (x, y) => Math.hypot(x - HEAP.x, y - HEAP.y) < 28, load: (l) => import("./snowball").then((m) => new m.SnowballView(l)) },
   { kinds: ["head"], near: (x, y) => Math.hypot(x - CAPE.x, y - CAPE.y) < 28, load: (l) => import("./heads").then((m) => new m.HeadsView(l)) },
   { kinds: ["puff"], near: (x, y) => Math.hypot(x - PATCH.x, y - PATCH.y) < 28, load: (l) => import("./puffball").then((m) => new m.PuffView(l)) },
+  { kinds: ["crane"], near: (x, y) => Math.hypot(x - CRANE_TABLE.x, y - CRANE_TABLE.y) < 28, load: (l) => import("./crane").then((m) => new m.Cranes(l)) },
+  { kinds: ["bean"], near: (x, y) => seasonNow() === Season.Setsubun && Math.hypot(x - BEAN_STAND.x, y - BEAN_STAND.y) < 30, load: (l) => import("./setsubun").then((m) => new m.SetsubunView(l)) },
   { kinds: ["spring"], near: (_x, _y, clock) => springAt(clock) !== null, load: (l) => import("./spring").then((m) => new m.SpringView(l)) },
 ];
 
@@ -166,6 +182,15 @@ export class Outings {
     const e = ENTRIES[i];
     if (!e || (e.when && !e.when(this.l, this.l.host.clockSec(performance.now())))) return null;
     return { prompt: e.prompt!, answer: "", onSelect: () => void this.fetch(i).then((o) => o?.talk?.()) };
+  }
+
+  signed(a: number): void {
+    for (const o of this.up) o?.signed?.(a);
+  }
+
+  /** Out of a link. */
+  deliver(k: ToyKind, code: string): void {
+    void this.fetch(ENTRIES.findIndex((e) => e.kinds.includes(k))).then((o) => o?.opened?.(code));
   }
 
   /** Somebody asked for this one. */

@@ -43,6 +43,8 @@ src/
 │   ├── borrow.ts / rollcall.ts / cheer.ts / project.ts / bodies.ts / freshers.ts   # One set of rules each (client modules of the same names)
 │   ├── carrier.ts / coat.ts / toad.ts / snowball.ts   # Several people in one thing that moves, and the three things
 │   ├── heads.ts / puffball.ts   # Heads that come off; people on strings
+│   ├── linkcode.ts / keepsake.ts   # What goes into a link: bytes with a sum; a lap, a letter
+│   ├── setsubun.ts             # Beans, Suika, and eight of her
 │   ├── toys.ts                 # Toys both sides agree on: relayed events, flight arcs, geyser and nap clocks, disguises
 │   ├── presence.ts             # Duty hours of everybody with an indoor post: one copy of each character at a time
 │   ├── indoorNpc.ts            # Indoor NPC patrol & ambient chat simulation
@@ -146,6 +148,7 @@ tests/
 ├── nether.test.ts, spring.test.ts                           # The stairs, dinner, Myon; the stolen spring
 ├── university.test.ts          # The race, roll call, cheers, the group project, the swap, leaflets
 ├── five_toys.test.ts           # The coat, the toad, the snowball, heads, the puffball; no two toys want X in one place
+├── company.test.ts             # Laps and letters in links, Setsubun
 ├── campus.ts                   # A real room, a clock to turn and people in it, for the two above
 ├── ui.test.ts                  # Every kanji on screen is in the font subset
 ├── solver.ts                   # Look-ahead player used by the spell-card tests
@@ -230,6 +233,9 @@ tests/
 - `shared/carrier.ts` is several people in one thing that moves: they gather, the server drives, a pose goes out every 120 ms, and everybody comes out by flight or on foot. `Coat`, `GreatToad` and `Snowball` each fill in how it drives and how it ends. Riders use the ordinary hitch, to `COAT_ID`, `TOAD_ID` or `BALL_ID`, so R lets go. The client half is `CrowdView` in `client/crowd.ts`. The `Crowd` numbers in `a` are only for these kinds: a `fly` event has a flight style there.
 - The coat is an inverted pendulum (`CoatWalk`): the legs step under it, the others lean, and it sways by itself. Marching straight always falls and stepping the way it tips always arrives; `tests/five_toys.test.ts` holds both to it, so run it after touching the constants.
 - A head that is off (`heads.ts`) and a person who is round (`puffball.ts`) are states kept by the server. The body still walks with its own browser; `Outing.gaze` says where the camera looks instead. Whoever holds a string only lends their position, and the browser of the round person follows it. The wind moves only that person, and only over ground the server allows.
+- **Links** (`client/link.ts`, `takeLink` in `main.ts`): `#thesis=`, `#lap=`, `#crane=`. Everything is after the `#`, so no server ever sees it, and a refresh returns to campus. `shared/keepsake.ts` refuses what is too long, too far or mangled. A lap is ridden again through `Lap` (`splitsOf`) before anybody is asked to beat it; that keeps out nonsense, not a determined liar.
+- Whoever comes out of a link is only drawn, by `ToyBox.shade` (pictures in `client/shade.ts`). They are not an entity, nobody else sees them, and they walk through walls. A letter records positions five times a second, chat lines and signatures; playing a signature goes through the same code as somebody else's, with an id nobody has (`GUEST`).
+- `shared/setsubun.ts`: Suika is moved by the server like a carrier, but nobody is in her. She is no resident and no entity. The eight small ones are a function of a seed and the clock (`impAt`); the server only decides who caught which. The day comes from `season.ts` (`?date=2-3` in solo play).
 - `Outing` also has `inside` (not drawn, because they are in something), `tall` (room for the name above it) and `keyed`: what one is in the middle of gets X before what one is standing next to. Two toys must not share a place; there is a test for it.
 - `Outing` can now lift people (`z`), turn them (`turns`), dress them (`wears`) and be shaken off with Shift+X (`drop`).
 - Crocodiles are ground (`TownRoomEngine.stands`, `ToyBox.ice`), but not slippery: that is `ToyBox.slick`. The server ignores who is under water; the browser of whoever is standing there drops them in. Noodles are the only one of the five with a referee (`Lunch`).
@@ -297,7 +303,7 @@ A push to `main` runs the same three steps and deploys to GitHub Pages; a failin
 
 Covered by tests or tried in 2D by one player, but worth a look before building on it:
 
-- **In 3D:** sticky mochi, the pines at New Year, belly-flops on the ice, bent bamboo, the five requests, the test of courage, the end of Imperishable Night, and noodles from close by. (Crocodiles, the flume, the cracked moon and the white day have been looked at, and are fine; the cherry tree at ninety-nine per cent has not. University life has been looked at, all six of it, and is fine. So have the coat, the toad, the snowball, a head on the grass and somebody round.)
+- **In 3D:** sticky mochi, the pines at New Year, belly-flops on the ice, bent bamboo, the five requests, the test of courage, the end of Imperishable Night, and noodles from close by. (Crocodiles, the flume, the cracked moon and the white day have been looked at, and are fine; the cherry tree at ninety-nine per cent has not. University life has been looked at, all six of it, and is fine. So have the coat, the toad, the snowball, a head on the grass, somebody round, a ghost at the line, a letter being read, and Suika at every size.)
 - **Known, in 3D:** at the southern edge of the map (about y = -25) the treetops of the hidden forest stand between the camera and the player.
-- **With two real people:** two or more on the engine at once, a race with several runners, a full row at roll call, bent bamboo, somen, shaking the bamboo at somebody on a test of courage, being swept down the stairs by somebody's tray, a dinner with several people passing, and stealing spring from each other, being scooped up by somebody's snowball, and three or more in one coat or toad. The messages are tested on the server only. (Sticky mochi, drawing on a sleeping friend, swapping bodies and throwing a friend into the air, two in the coat, two in the toad, holding a friend's string and kicking a friend's head have been tried with two browsers on one room, and work.)
+- **With two real people:** two or more on the engine at once, a race with several runners, a full row at roll call, bent bamboo, somen, shaking the bamboo at somebody on a test of courage, being swept down the stairs by somebody's tray, a dinner with several people passing, and stealing spring from each other, being scooped up by somebody's snowball, three or more in one coat or toad, and Setsubun with several people throwing. The messages are tested on the server only. (Sticky mochi, drawing on a sleeping friend, swapping bodies and throwing a friend into the air, two in the coat, two in the toad, holding a friend's string and kicking a friend's head have been tried with two browsers on one room, and work.)
 - **On a phone, and with the sound on:** everything from the bamboo forest onward.
