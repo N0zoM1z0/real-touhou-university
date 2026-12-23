@@ -69,6 +69,9 @@ The south-east corner: lunch and crocodiles by day, everything else after dark.
 - **Things that grow:** stand still in the bamboo and a shoot lifts you above the canopy to look at the moon. One stalk glows each night, and somebody small lives in it.
 - **Bent bamboo:** hold on to a stalk with friends and it comes down. Whoever lets go first stays; everybody else leaves by air.
 - **Nagashi somen:** from 11:30 noodles float down a split bamboo behind the clinic. Upstream eats first, and Yuyuko got there early.
+- **Sticky mochi:** take a lump from one of Eientei's mortars and stick the other end to a post, a resident, a friend who takes it, or the back of a bus. Walk away, let go, and find out what it remembers.
+- **The bell at Myouren:** `X` rings it, and the whole campus hears. Meiling was not asleep.
+- **New Year (31 December to 3 January):** from nine in the evening it is rung a hundred and eight times, by residents and by anybody else who pulls the rope. The sooner it is done, the sooner the sun comes up. Pines at the gates, new fortunes in the box, and Reimu is *nice*.
 - **Eight crocodiles:** by day they line up from the angling pier to the path to Cirno's islet. Bubbles mean that one is about to dive. Do not tell them why you are counting.
 - **Kaguya and Mokou:** every night at 22:00, in the clearing, until both fall over. It is always a draw.
 - **A test of courage:** ask Mokou after dark. Eight candles, three nerves; look at whatever rustles. Friends can hide in the bamboo and shake it.
