@@ -5,6 +5,7 @@ import { SpriteBank } from "../src/client/sprites";
 import { inHand } from "../src/client/touch";
 import { bootChunks, preloadTags } from "../src/server/preload";
 import { Crowd } from "../src/shared/carrier";
+import { hushNights, hushed } from "../src/shared/imperishable";
 import { Head, Heads } from "../src/shared/heads";
 import { Eleven, EndlessNight, HANG_SEC, TOWER } from "../src/shared/needle";
 import { PATCH, Puff, PUFF_SEC, Puffs } from "../src/shared/puffball";
@@ -83,12 +84,14 @@ test("every chunk the game starts with is asked for at once, and nothing else", 
 });
 
 test("nobody is told to press a key they do not have", () => {
-  (globalThis as { document?: unknown }).document ??= { getElementById: () => null };
+  const g = globalThis as { document?: unknown }, before = g.document;
+  g.document = { getElementById: () => null };
   const say = (s: string) => inHand(s, true);
   expect(say("Tap X to keep your grip. Shift+X lets go.")).toBe("Tap the button to keep your grip. Holding the button down lets go.");
   expect(say("X lets the air out.")).toBe("The button lets the air out.");
   expect(say("Hold Space, let go.")).toBe("Hold the red button, let go.");
   expect(inHand("Tap X.", false)).toBe("Tap X.");
+  g.document = before;
 });
 
 test("a machine that is slow from the start gets an easier picture, and one that hiccups does not", () => {
@@ -112,4 +115,13 @@ test("somebody else's scooter does not rebuild the campus", () => {
   expect(seen()).toEqual([a! + 1, b!]);
   commit("touhou/shrine.png");
   expect(seen()).toEqual([a! + 2, b! + 1]);
+});
+
+test("a room that closed over New Year does not keep the moon quiet for the next one", () => {
+  hushNights(true);
+  const { room, join, pass } = open(12 * 60);
+  room.season = () => 0;
+  join();
+  pass(1);
+  expect(hushed()).toBe(false);
 });

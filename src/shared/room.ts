@@ -2304,7 +2304,8 @@ export class TownRoomEngine {
 
   /** What time of year it is. Whoever runs the room knows; a room by itself does not. */
   season: () => Season = () => Season.None;
-  private wasNewYear = false;
+  /** Null until the first look, so that a new room always says it: the last one may have closed in the middle of the holidays. */
+  private wasNewYear: boolean | null = null;
   private readonly vigil = new Vigil();
   /** Residents who have come to lend a hand. */
   private readonly ringers: number[] = [];
