@@ -281,7 +281,6 @@ export class TownRoomEngine {
   private activeHumanCount = 0;
   private pendingMetaCount = 0;
   private nextPlayerId = FIRST_PLAYER_ID;
-  private contentHashes: Record<string, string> = {};
   private hashesJson = "{}";
   private npcMetaJson: string | null = null;
   private metaRevSeq = 0;
@@ -980,7 +979,6 @@ export class TownRoomEngine {
   }
 
   setHashes(hashes: Record<string, string>): void {
-    this.contentHashes = hashes;
     this.hashesJson = JSON.stringify(hashes);
   }
 

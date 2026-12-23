@@ -402,7 +402,6 @@ function drawBusSprite(
   }
 
   // Crisp roof badge when player is aboard, bus is boarding, or NPC commuters are riding inside!
-  const totalRiders = riders.length + (isPlayerAboard ? 1 : 0);
   if (isPlayerAboard || stopped || riders.length > 0) {
     const tag = stopped && !isPlayerAboard ? `${bus.code}, boarding` : bus.code;
     ctx.font = "700 7px ui-monospace, Menlo, monospace";

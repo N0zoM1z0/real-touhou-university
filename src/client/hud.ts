@@ -378,7 +378,7 @@ export class HudController {
     this.channel = ch;
   }
 
-  setStatus(connected: boolean, humans: number, rttMs: number, note?: string): void {
+  setStatus(connected: boolean, humans: number, _rttMs: number, note?: string): void {
     if (performance.now() < this.statusHoldUntil) return;
     // Alone and connected is the normal state, and says nothing
     const parts = [this.channel >= 2 ? `Channel ${this.channel}` : "", humans > 1 ? `${humans} here` : ""];

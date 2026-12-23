@@ -32,12 +32,6 @@ function makeCanvas(w: number, h: number): [HTMLCanvasElement, CanvasRenderingCo
   return [c, g];
 }
 
-function hash(x: number, y: number, s = 0): number {
-  let n = Math.imul(x, 374761393) ^ Math.imul(y, 668265263) ^ Math.imul(s, 1442695041);
-  n = Math.imul(n ^ (n >>> 13), 1274126177);
-  return ((n ^ (n >>> 16)) >>> 0) & 255;
-}
-
 const HINOKI = { tones: ["#c8935c", "#bd8852", "#b88450", "#a67342"], seam: "#7a4e28", grain: "#9c6a3c" };
 const SHRINE_TATAMI = { rush: "#c9ba83", weave: "#bfb07a", cloth: "#98272b", thread: "#e2bc64" };
 

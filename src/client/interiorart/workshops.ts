@@ -46,12 +46,6 @@ function makeCanvas(w: number, h: number): [HTMLCanvasElement, CanvasRenderingCo
   return [c, g];
 }
 
-function hash(x: number, y: number, s = 0): number {
-  let n = Math.imul(x, 374761393) ^ Math.imul(y, 668265263) ^ Math.imul(s, 1442695041);
-  n = Math.imul(n ^ (n >>> 13), 1274126177);
-  return ((n ^ (n >>> 16)) >>> 0) & 255;
-}
-
 // --- Floor painters ---
 
 const SHED = { tones: ["#7d6652", "#6d5846", "#675241", "#5d4a3a"], seam: "#3d3026", grain: "#54432f" };

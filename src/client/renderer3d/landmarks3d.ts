@@ -507,7 +507,6 @@ export class Landmarks3DBuilder {
   ): THREE.Group {
     const g = new THREE.Group();
     const frontZ = wzSouthTile + 0.42;
-    const centerZ = frontZ - 1.05;
     const spriteW = ref.w / TILE_PX;
     const spriteH = ref.h / TILE_PX;
 

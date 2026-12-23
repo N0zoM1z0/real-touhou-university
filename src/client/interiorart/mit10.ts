@@ -13,7 +13,6 @@ import {
   box,
   Ctx,
   cylinder,
-  ditherRect,
   ellipse,
   hash2,
   hashString,
