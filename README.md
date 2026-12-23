@@ -86,6 +86,9 @@ The south-east corner: lunch and crocodiles by day, everything else after dark.
 - **A snowball with legs:** roll out of the heap by the Hakurei Shrine. It gets bigger as it goes, and picks up anybody who was not looking.
 - **Mind your head:** Sekibanki's spare cape hangs west of Boundary Hall. Bump into somebody and your head comes off; you see from where it lies, and walk your body over to fetch it. Friends may take it for a ball.
 - **The round mushroom:** by Marisa's chalk circle. You go round, and then up, and somebody had better take your string.
+- **Race my ghost:** the sign at the lap round the lake puts your best time into a link. Whoever opens it finds you waiting at the line, pale, on your ride, and can go round against you on anything they like.
+- **A letter by paper crane:** there is paper on the table east of the plaza. It watches you for ten seconds: where you walk, what you say, your `X`. Send the link. Opened, it unfolds into you, does it all again, bows, and flies off.
+- **Setsubun (2 to 4 February):** throw beans at the oni by the shrine and she will leave. The oni is Suika. She likes beans, and there is more of her with every handful.
 - **Eight crocodiles:** by day they line up from the angling pier to the path to Cirno's islet. Bubbles mean that one is about to dive. Do not tell them why you are counting.
 - **Kaguya and Mokou:** every night at 22:00, in the clearing, until both fall over. It is always a draw.
 - **A test of courage:** ask Mokou after dark. Eight candles, three nerves; look at whatever rustles. Friends can hide in the bamboo and shake it.
