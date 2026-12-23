@@ -6,7 +6,7 @@ import {
 } from "../../shared/cable_schedule";
 import { Dir } from "../../shared/protocol";
 import { getTileCode, type TileMapData } from "../../shared/tiles";
-import type { BusPassenger, CampusBusSystem, LiveBus } from "../bus";
+import { joltPx, type BusPassenger, type CampusBusSystem, type LiveBus } from "../bus";
 import type { SpriteBank } from "../sprites";
 import type { CablePassenger, TransportController } from "../transport";
 import type { IncidentWeather } from "../weather";
@@ -1173,7 +1173,7 @@ export class Transit3DLayer {
         const wx = tileToWorldX(bus.x);
         const wz = tileToWorldZ(bus.y);
         const baseY = smoothBridgeBaseY(bus.x, bus.y, tileData);
-        const bob = bus.speed > 0.2 ? Math.sin(fxNowMs * 0.018 + i) * 0.02 : 0;
+        const bob = (bus.speed > 0.2 ? Math.sin(fxNowMs * 0.018 + i) * 0.02 : 0) + joltPx(bus, performance.now()) / 32;
 
         bv.root.position.set(wx, baseY + bob, wz);
         const targetYaw = dirToBusYaw(bus.dir);

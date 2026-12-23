@@ -53,6 +53,14 @@ export interface LiveBus {
   atStopId: string | null;
   nextStopId: string;
   etaToNextSec: number;
+  /** When something last went by underneath. */
+  joltAt?: number;
+}
+
+/** How far off the road that has put it, in pixels. */
+export function joltPx(bus: LiveBus, now: number): number {
+  const u = (now - (bus.joltAt ?? -Infinity)) / 520;
+  return u < 1 ? 4 * 20 * u * (1 - u) : 0;
 }
 
 export interface BusCallbacks {
@@ -141,7 +149,7 @@ function drawBusSprite(
   const outline = "#1c1311";
   const stopped = bus.dwellLeft > 0;
   const flashOn = stopped && Math.floor(now / 260) % 2 === 0;
-  const bounce = stopped ? 0 : Math.sin(bus.wheelPhase * 2) * 0.6;
+  const bounce = (stopped ? 0 : Math.sin(bus.wheelPhase * 2) * 0.6) - joltPx(bus, performance.now());
   const wheelSpin = Math.floor(bus.wheelPhase) & 1;
 
   // Map NPC riders by window seat index (0, 1, 2)

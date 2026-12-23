@@ -577,6 +577,21 @@ export const SIGNATURES: Readonly<Record<string, Signature>> = {
     },
     act: (m) => { if (!m.pounce(7)) m.go(3, Flight.Leap); },
   },
+  wriggle: {
+    name: "Firefly Hour", cooldown: 7000,
+    show(s) {
+      const fly = tint("dot", ["aa", "aa"], "#eaff7a", "#9adf3a");
+      s.fx(4200, (u, sec, put) => {
+        const at = s.at();
+        for (let i = 0; i < 26; i++) {
+          const a = i * 2.4 + sec * (0.5 + (i % 5) * 0.12), r = Math.min(1, u * 4) * (0.6 + (i % 7) * 0.42);
+          const lit = Math.max(0, Math.sin(sec * 2.6 + i * 0.35));
+          put(fly, at.x + Math.cos(a) * r, at.y + Math.sin(a) * r * 0.6, 14 + (i % 6) * 9 + Math.sin(sec * 1.7 + i) * 6, 2 + lit * 3, 2 + lit * 3, 0, (0.25 + lit * 0.75) * Math.min(1, (1 - u) * 4));
+        }
+      });
+      s.react(5, 2, ["They are all blinking together!", "Is it summer?", "One of them is on my nose.", "Shh. Count them."]);
+    },
+  },
   koishi: {
     name: "Nobody's Here", cooldown: 11000,
     show(s) {

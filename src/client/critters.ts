@@ -560,6 +560,19 @@ export class AmbientCrittersController {
     return true;
   }
 
+  /** Something went by underneath. */
+  jolt(x: number, y: number): void {
+    for (const r of this.rabbits) {
+      if (r.hopping || Math.abs(r.x - x) > 0.9 || Math.abs(r.y - y) > 0.9) continue;
+      r.fromX = r.toX = r.x;
+      r.fromY = r.toY = r.y;
+      r.hopping = true;
+      r.hopAge = 0;
+      r.hopDur = 0.5;
+      r.alertUntil = this.simTime + 1.2;
+    }
+  }
+
   /** Advance all 5 living micro-life layers cleanly. Pass `dt = 0` when Sakuya Time Stop is active! */
   tick(
     dt: number,

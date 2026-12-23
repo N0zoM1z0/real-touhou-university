@@ -46,7 +46,7 @@ import {
   PlayerMeta,
   vecToDir,
 } from "./protocol";
-import { routineStops } from "./routines";
+import { LOCALS, routineStops } from "./routines";
 import { Skit, skitLineMs, skitPartners, skitsFor, SMALL_TALK } from "./skits";
 import { SpatialHash } from "./spatial";
 
@@ -404,7 +404,8 @@ export class NpcSystem {
       if (npcId > MAX_NPC_ID) break;
       const skinIdx = Math.max(0, skins.findIndex((s) => s.sprite === w.sprite));
       const lakeside = SUN_SHY.has(charIdOf(w.dialogue)) ? config.pois?.find((p) => p.name === LAKESIDE) : undefined;
-      let cell: Vec2 | null = lakeside ? grid.randomWalkableNear(lakeside.x, lakeside.y, 4, npcId) : null;
+      const local = LOCALS[charIdOf(w.dialogue)];
+      let cell: Vec2 | null = local ? grid.randomWalkableNear(local.x, local.y, local.r, npcId) : lakeside ? grid.randomWalkableNear(lakeside.x, lakeside.y, 4, npcId) : null;
       if (cell && grid.isBlocked(cell.x, cell.y)) cell = null;
       for (let attempt = 0; attempt < 60 && !cell; attempt++) {
         const cand = grid.walkableList[Math.floor(Math.random() * grid.walkableList.length)];
@@ -491,7 +492,7 @@ export class NpcSystem {
 
     // Seed initial live bus passengers & stop commuters so campus transit feels alive immediately on boot!
     if (this.busEnabled && this.pois.length > 0) {
-      const wanderers = this.npcList.filter((n) => !n.stationary && !SUN_SHY.has(n.charId) && !isIndoors(n.charId, minute));
+      const wanderers = this.npcList.filter((n) => !n.stationary && !LOCALS[n.charId] && !SUN_SHY.has(n.charId) && !isIndoors(n.charId, minute));
       // Skip wanderers[0] so deterministic tests inspecting the first wandering NPC remain unaffected.
       if (wanderers.length >= 6) {
         for (let bIdx = 0; bIdx < BUS_COUNT; bIdx++) {
@@ -532,7 +533,7 @@ export class NpcSystem {
 
     // Seed initial live Aerial Cable Car passengers across the 4 lines so sky gondolas feel alive immediately!
     if (this.cableEnabled && this.pois.length > 0) {
-      const wanderers = this.npcList.filter((n) => !n.stationary && !SUN_SHY.has(n.charId) && !isIndoors(n.charId, minute) && n.busState === "none");
+      const wanderers = this.npcList.filter((n) => !n.stationary && !LOCALS[n.charId] && !SUN_SHY.has(n.charId) && !isIndoors(n.charId, minute) && n.busState === "none");
       // Skip wanderers[0] (overall index 0) and seed 3 aerial riders on lines 0, 1, 2!
       const seedSpecs: Array<{ wIdx: number; lineIdx: number; cabinIdx: number }> = [
         { wIdx: 3, lineIdx: 0, cabinIdx: 0 },
@@ -1472,7 +1473,7 @@ export class NpcSystem {
           if (poiTarget.x !== npc.fromX || poiTarget.y !== npc.fromY) {
             path = grid.findPath(npc.fromX, npc.fromY, poiTarget.x, poiTarget.y, npc.id, true, 1600);
           }
-        } else if (this.pois.length > 0 && Math.random() < 0.64) {
+        } else if (this.pois.length > 0 && !LOCALS[npc.charId] && Math.random() < 0.64) {
           const poi = this.pickPoi(npc, minute);
           // Multi-modal transit choice: balance between Kappa Aerial Cable Cars & Grand Campus Loop Bus!
           const preferCable = Math.random() < 0.52;
@@ -1500,7 +1501,8 @@ export class NpcSystem {
           }
         }
         if (!path || path.length === 0) {
-          const target = grid.randomWalkableNear(npc.homeX, npc.homeY, 9, npc.id);
+          const local = LOCALS[npc.charId];
+          const target = local ? grid.randomWalkableNear(local.x, local.y, local.r, npc.id) : grid.randomWalkableNear(npc.homeX, npc.homeY, 9, npc.id);
           if (target.x !== npc.fromX || target.y !== npc.fromY) {
             path = grid.findPath(npc.fromX, npc.fromY, target.x, target.y, npc.id, true, 400);
           }

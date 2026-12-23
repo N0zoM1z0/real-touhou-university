@@ -30,6 +30,7 @@ export const BOO: Readonly<Record<string, string>> = {
   ran: "All nine of them stood up. Please wait until they have finished.",
   chen: "NYAAA!! …I was going to pounce on you FIRST!",
   koishi: "You can see me?! *You* scared *me*!",
+  wriggle: "EEP! Do not DO that! I lit up! That is a private light!",
 };
 
 export const BOO_THING = "…clonk?";

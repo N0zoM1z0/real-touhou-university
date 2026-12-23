@@ -1,9 +1,13 @@
 /**
- * Things to do around Eientei that come with their own rules (`outings.ts`): each is a module of its own, fetched when
+ * Things to do out of doors that come with their own rules (`outings.ts`): each is a module of its own, fetched when
  * somebody is near it, talks about it, or is seen doing it. `ToyBox` asks here and does not know which is which.
  */
 import { CRANE_TABLE, type ToyEvent, type ToyKind } from "../shared/toys";
 import { stalkBy } from "../shared/whip";
+import { ANT_PATH } from "../shared/ants";
+import { ROOT } from "../shared/rhizome";
+import { GRILLS } from "../shared/smells";
+import { RACK } from "../shared/stilts";
 import { FLUME, lunchAt } from "../shared/somen";
 import { crocsOut, ROW_Y } from "../shared/wani";
 import { CANDLES, darkEnough } from "../shared/courage";
@@ -102,6 +106,8 @@ export interface OutingLender extends PartyLender {
   /** What that does to them: how far off the ground, and which way round. */
   px(id: number): number;
   facing(id: number, dir: Dir): Dir;
+  /** The ground has just kicked us: whatever we were balancing on is over. */
+  jolt(): void;
 }
 
 interface Entry {
@@ -116,6 +122,11 @@ interface Entry {
 }
 
 const ENTRIES: readonly Entry[] = [
+  // Stalks to bend are everywhere, so whatever stands in one place comes first
+  { kinds: ["stilt"], near: (x, y) => Math.hypot(x - RACK.x, y - RACK.y) < 28, load: (l) => import("./stilts").then((m) => new m.StiltView(l)) },
+  { kinds: ["ants"], near: (x, y) => ANT_PATH.some((p) => Math.hypot(x - p.x, y - p.y) < 26), load: (l) => import("./ants").then((m) => new m.AntView(l)) },
+  { kinds: ["smell"], near: (x, y) => Math.hypot(x - GRILLS[0].x, y - GRILLS[0].y) < 30, load: (l) => import("./smells").then((m) => new m.SmellView(l)) },
+  { kinds: ["root"], near: (x, y) => Math.hypot(x - ROOT.x, y - ROOT.y) < 28, load: (l) => import("./rhizome").then((m) => new m.RootView(l)) },
   { kinds: ["bend"], near: (x, y) => stalkBy(x, y) >= 0, load: (l) => import("./whip").then((m) => new m.Whip(l)) },
   { kinds: ["somen"], near: (x, y, clock) => lunchAt(clock) !== null && Math.hypot(x - 38, y - FLUME.y) < 26, load: (l) => import("./somen").then((m) => new m.Somen(l)) },
   {

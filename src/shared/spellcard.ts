@@ -562,6 +562,10 @@ export const PRESETS: ReadonlyArray<PresetCard> = [
     { shape: 4, kind: 4, color: 7, count: 20, interval: 48, speed: 26, spin: 7 },
     { shape: 0, kind: 4, color: 6, count: 8, interval: 60, speed: 24, spin: -11, curve: 16, mirror: 1, start: 10 },
   ]),
+  preset("wriggle", "Wriggle Nightbug", "Lantern Sign “Office Hours at Dusk”", 20, 25, [
+    { shape: 0, kind: 0, color: 3, count: 9, interval: 46, speed: 24, spin: 14, curve: 12, mirror: 1 },
+    { shape: 2, kind: 0, color: 2, count: 3, interval: 80, speed: 30, spread: 18, spin: 0, start: 10 },
+  ]),
   preset("koishi", "Koishi Komeiji", "Subconscious “Rose Seminar, Room Unknown”", 22, 35, [
     { shape: 4, kind: 0, color: 3, count: 15, interval: 44, speed: 30, spin: 12, curve: 22 },
     { shape: 4, kind: 1, color: 7, count: 15, interval: 44, speed: 26, spin: -12, curve: -22, start: 8 },

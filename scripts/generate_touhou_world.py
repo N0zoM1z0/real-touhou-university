@@ -947,6 +947,7 @@ def build_world() -> None:
         {"id": "ran", "name": "Ran Yakumo", "sprite": "characters/ran.png"},
         {"id": "chen", "name": "Chen", "sprite": "characters/chen.png"},
         {"id": "koishi", "name": "Koishi Komeiji", "sprite": "characters/koishi.png"},
+        {"id": "wriggle", "name": "Wriggle Nightbug", "sprite": "characters/wriggle.png"},
     ]
 
     # Fixed campus faculty & iconic greeters placed cleanly in front of their canonical landmarks!
@@ -982,6 +983,7 @@ def build_world() -> None:
         {"id": "npc_ran", "name": "Ran", "sprite": "characters/ran.png", "dialogue": "ran.json"},
         {"id": "npc_chen", "name": "Chen", "sprite": "characters/chen.png", "dialogue": "chen.json"},
         {"id": "npc_koishi", "name": "Koishi", "sprite": "characters/koishi.png", "dialogue": "koishi.json"},
+        {"id": "npc_wriggle", "name": "Wriggle", "sprite": "characters/wriggle.png", "dialogue": "wriggle.json"},
     ]
 
     pois = [

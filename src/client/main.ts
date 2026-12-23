@@ -3256,6 +3256,10 @@ async function boot(): Promise<void> {
       mischief?.note(deed);
       if (deed === "bell") passport.award("landmark_secret");
     },
+    bump: (x, y) => {
+      critters.jolt(x, y);
+      for (const bus of busSystem.buses) if (Math.hypot(bus.x - x, bus.y - y) < 1.5 && performance.now() - (bus.joltAt ?? -Infinity) > 900) bus.joltAt = performance.now();
+    },
     land: () => {
       const data = tilemap?.getData();
       return data ? { x: data.origin.x, y: data.origin.y, w: data.width, h: data.height } : null;

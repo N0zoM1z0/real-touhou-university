@@ -74,6 +74,10 @@ export abstract class CrowdView implements Outing, Carriage {
   protected said(_line: number): string | null {
     return null;
   }
+  /** Something it should know about us before we get in. */
+  protected fare(): number {
+    return 0;
+  }
   /** Somebody got in who was not there before. */
   protected joined(_id: number, _now: number): void {}
   /** Does it keep to what the server says between poses? */
@@ -224,7 +228,7 @@ export abstract class CrowdView implements Outing, Carriage {
   use(now: number): boolean {
     if (now - this.askedAt < 400) return true;
     this.askedAt = now;
-    if (!this.aboard) this.ask(Crowd.In);
+    if (!this.aboard) this.ask(Crowd.In, this.fare());
     else this.ask(Crowd.Act);
     return true;
   }

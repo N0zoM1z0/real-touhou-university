@@ -161,74 +161,80 @@
     96,
     128
   ],
-  "characters/youmu.png": [
+  "characters/wriggle.png": [
     296,
     262,
     96,
     128
   ],
-  "characters/yukari.png": [
+  "characters/youmu.png": [
     394,
     262,
     96,
     128
   ],
-  "characters/yuyuko.png": [
+  "characters/yukari.png": [
     492,
     262,
     96,
     128
   ],
-  "touhou/props/shrine_water_basin.png": [
+  "characters/yuyuko.png": [
     590,
+    262,
+    96,
+    128
+  ],
+  "touhou/props/shrine_water_basin.png": [
+    688,
     262,
     66,
     74
   ],
   "touhou/props/torii_gate.png": [
-    658,
+    756,
     262,
     82,
     72
   ],
   "touhou/props/sakura_tree.png": [
-    742,
+    840,
     262,
     68,
     66
   ],
   "touhou/props/ema_wish_rack.png": [
-    812,
+    910,
     262,
     56,
     66
   ],
   "touhou/props/paper_lantern_post.png": [
-    870,
+    968,
     262,
     21,
     56
   ],
   "touhou/props/donation_box.png": [
-    893,
+    991,
     262,
     46,
     53
   ],
   "touhou/props/stone_lantern.png": [
-    941,
+    1039,
     262,
     21,
     52
   ],
   "touhou/props/lotus_boat.png": [
-    964,
+    1062,
     262,
     64,
     43
   ],
   "touhou/props/wooden_bench.png": [
-    1030,
+    1128,
     262,
     56,
     38
