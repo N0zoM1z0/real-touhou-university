@@ -108,6 +108,11 @@ The south-east corner: lunch and crocodiles by day, everything else after dark.
 - **Five impossible requests:** ask Kaguya, find something *like* each of her five treasures lying about the campus, and balance it all on your head on the way back.
 - **The corridor and the pond:** Eientei's corridor has no far end, and the way out is behind you. At night the moon in the pond is the way to the moon, where `X` leaps and a bump sends people a long way.
 - **Imperishable Night:** one night in three the moon is a fake and the clock stops at eleven. Five hours are missing. One of a human and a youkai sees where each might be, the other sees which is real, and it swaps every hour, so talk. Alone, a resident comes along. The last one brings the sunrise to the whole campus.
+- **The moon goes *clonk*:** that moon is not very far away. Sit in a Kappa catapult on a false night and aim at it with `X`. It keeps a dent in your exact shape, in the sky, for everybody. A few people later it comes off: hollow, enormous, and rolling home to Eientei. The real one was behind it all along.
+- **Hanging on to eleven:** when the moon is real, from 21:45, hang from the hour hand of the Scarlet clock tower and the night stops for the whole campus. Tap `X` to keep your grip. Three hold it well; any more, and it creaks back to ten. Then Reimu comes to end the incident, by the ankles (or Marisa, if Reimu is already hanging there). Let go, and all the hours you held back cross the sky in three seconds.
+- **The instant nobody had (須臾):** Kaguya lends you one a night. Everybody stops, except you. Pick people up, put them down nose to nose, let it go. They were walking, and now they are holding hands with Cirno. Only Sakuya turns her head.
+- **Two as one (人妖の組):** two charms on a post south of the bridge. The human runs and steers. While the human holds `X` the youkai is solid and flies, slowly, over lakes and roofs, wherever the youkai likes. Alone, the right partner comes along, and has plans.
+- **The moment before (決死結界):** something is about to land on you: a washbasin, a scooter, a giant finger. In the very last instant press `X`, and it happens to everybody around you instead. Too early, and you are hit in a magnificent pose.
 
 ### Arriving
 - **Admission letter:** newcomers sign their name, choose a look and step onto the bridge through one of Yukari's gaps.
