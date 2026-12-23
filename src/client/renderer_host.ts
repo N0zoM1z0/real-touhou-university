@@ -1,3 +1,4 @@
+import type { InteriorDef } from "../shared/interiors";
 import { setValue } from "./seal";
 import type { TownGrid, Vec2 } from "../shared/grid";
 import type { Camera3DPreset, Renderer3DHandle, RenderFrameOpts, ViewMode } from "./render_types";
@@ -339,6 +340,14 @@ export class CampusRendererHost {
   triggerFade(): void {
     this.renderer2D.triggerFade();
     this.renderer3D?.triggerFade();
+  }
+
+  unpainted(def: InteriorDef): boolean {
+    return this.renderer2D.unpainted(def);
+  }
+
+  paintRoom(def: InteriorDef): void {
+    this.renderer2D.paintRoom(def);
   }
 
   holdFade(): void {

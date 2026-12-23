@@ -1,5 +1,7 @@
 /** Things that once left somebody stuck, and must not again. */
 import { describe, expect, test } from "bun:test";
+import { SlowFrameWatchdog } from "../src/client/perf";
+import { SpriteBank } from "../src/client/sprites";
 import { inHand } from "../src/client/touch";
 import { bootChunks, preloadTags } from "../src/server/preload";
 import { Crowd } from "../src/shared/carrier";
@@ -87,4 +89,27 @@ test("nobody is told to press a key they do not have", () => {
   expect(say("X lets the air out.")).toBe("The button lets the air out.");
   expect(say("Hold Space, let go.")).toBe("Hold the red button, let go.");
   expect(inHand("Tap X.", false)).toBe("Tap X.");
+});
+
+test("a machine that is slow from the start gets an easier picture, and one that hiccups does not", () => {
+  const run = (fps: (sec: number) => number, secs: number) => {
+    const dog = new SlowFrameWatchdog();
+    const at: number[] = [];
+    for (let s = 1; s <= secs; s++) if (dog.sample(fps(s), true, s * 1000) === "stepdown") at.push(s);
+    return at;
+  };
+  expect(run(() => 14, 120)).toEqual([10, 30]);
+  expect(run(() => 30, 120)).toEqual([]);
+  expect(run((s) => (s % 9 ? 60 : 12), 120)).toEqual([]);
+});
+
+test("somebody else's scooter does not rebuild the campus", () => {
+  const bank = new SpriteBank();
+  const seen = () => [bank.loadedVersion, bank.campusVersion];
+  const commit = (path: string) => (bank as unknown as { changed(p: string): void }).changed(path);
+  const [a, b] = seen();
+  commit("rides/scooter.png");
+  expect(seen()).toEqual([a! + 1, b!]);
+  commit("touhou/shrine.png");
+  expect(seen()).toEqual([a! + 2, b! + 1]);
 });

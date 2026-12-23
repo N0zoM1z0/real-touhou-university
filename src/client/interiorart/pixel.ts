@@ -141,6 +141,36 @@ export function hash2(x: number, y: number, seed = 0): number {
   return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
 }
 
+const packed = new Map<string, number>();
+
+/** Ground in square dots, two pixels wide unless told: a hundred thousand of them are one picture, not a hundred thousand rectangles. */
+export class Dots {
+  private readonly img: ImageData;
+  private readonly at: Uint32Array;
+
+  constructor(w: number, h: number, private readonly size = 2) {
+    this.img = new ImageData(w / size, h / size);
+    this.at = new Uint32Array(this.img.data.buffer);
+  }
+
+  /** `x` and `y` are whole dots along, in pixels; `color` is #rrggbb. */
+  put(x: number, y: number, color: string): void {
+    let c = packed.get(color);
+    if (c === undefined) {
+      const n = parseInt(color.slice(1), 16);
+      packed.set(color, (c = (0xff000000 | ((n & 255) << 16) | (n & 0xff00) | (n >> 16)) >>> 0));
+    }
+    this.at[(y / this.size) * this.img.width + x / this.size] = c;
+  }
+
+  /** Onto the floor. Where nothing was put, what is there already shows. */
+  lay(g: Ctx): void {
+    const [c, s] = makeCanvas(this.img.width, this.img.height);
+    s.putImageData(this.img, 0, 0);
+    g.drawImage(c, 0, 0, c.width, c.height, 0, 0, c.width * this.size, c.height * this.size);
+  }
+}
+
 // 3x5 pixel font (uppercase, digits, a few symbols): each glyph = 5 rows of 3 bits
 const GLYPHS: Record<string, string[]> = {
   A: ["010", "101", "111", "101", "101"], B: ["110", "101", "110", "101", "110"], C: ["011", "100", "100", "100", "011"],

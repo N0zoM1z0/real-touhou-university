@@ -515,6 +515,7 @@ async function boot(): Promise<void> {
   }
   let activeBenchDialogueEntity: WorldEntityDef | null = null;
   let enteringRoomGen = 0;
+  let entering: { id: string; done: Promise<void> } | null = null;
 
   function isBenchEntity(ent: WorldEntityDef): boolean {
     return (
@@ -1398,7 +1399,26 @@ async function boot(): Promise<void> {
   });
 
   /** Optimistically show an interior zone (enter, stairs, hatch); holds fade until renderer/atlas/art-pack are ready. */
-  async function switchInterior(def: InteriorDef, x: number, y: number, dir: Dir, turn: Step | null = null): Promise<void> {
+  function switchInterior(def: InteriorDef, x: number, y: number, dir: Dir, turn: Step | null = null): void {
+    const now = { id: def.id, done: goInside(def, x, y, dir, turn).catch(() => {}).finally(() => { if (entering === now) entering = null; }) };
+    entering = now;
+  }
+
+  /** Everything a room needs, painted while the curtain is down. False if we have gone somewhere else meanwhile. */
+  async function roomReady(def: InteriorDef, gen: number): Promise<boolean> {
+    await Promise.all([
+      renderer.ensureInteriorRendererReady(sprites),
+      ensureActivities().catch(() => null),
+      def.art ? loadArtPack(def.art).catch(() => null) : null,
+    ]);
+    if (gen === enteringRoomGen && renderer.unpainted(def)) {
+      await new Promise((r) => setTimeout(r, 34));
+      if (gen === enteringRoomGen) renderer.paintRoom(def);
+    }
+    return gen === enteringRoomGen;
+  }
+
+  async function goInside(def: InteriorDef, x: number, y: number, dir: Dir, turn: Step | null): Promise<void> {
     const gen = ++enteringRoomGen;
     mood.curtain = misty(def) || misty(activeInterior) ? "#a3bdb6" : "#0c0a09";
     renderer.holdFade();
@@ -1418,12 +1438,7 @@ async function boot(): Promise<void> {
     if (editor?.enabled) editor.setEnabled(false);
 
     try {
-      await Promise.all([
-        renderer.ensureInteriorRendererReady(sprites),
-        ensureActivities().catch(() => null),
-        def.art ? loadArtPack(def.art).catch(() => null) : Promise.resolve(null),
-      ]);
-      if (gen !== enteringRoomGen) return;
+      if (!(await roomReady(def, gen))) return;
 
       activeInterior = def;
       activeInteriorGrid = new TownGrid(buildInteriorWorldData(def));
@@ -1452,7 +1467,7 @@ async function boot(): Promise<void> {
     if (!activeInterior) {
       returnOutdoorPos = { x: Math.round(player.x), y: Math.round(player.y) };
     }
-    void switchInterior(
+    switchInterior(
       def,
       door ? door.spawnX : def.spawn.x,
       door ? door.spawnY : def.spawn.y,
@@ -1512,7 +1527,7 @@ async function boot(): Promise<void> {
     const def = getInteriorById(turn?.room ?? portal.to);
     if (!def) return;
     lost?.went(portal.id);
-    void switchInterior(def, turn?.x ?? portal.toX, turn?.y ?? portal.toY, (portal.dir & 3) as Dir, turn);
+    switchInterior(def, turn?.x ?? portal.toX, turn?.y ?? portal.toY, (portal.dir & 3) as Dir, turn);
     net.sendPortal(portal.id, def.id);
     playSfx("transit");
     buzz("selection");
@@ -2551,16 +2566,15 @@ async function boot(): Promise<void> {
         } else {
           const def = getInteriorById(roomId);
           if (!def) return;
-          const needsRoomSwitch = activeInterior?.id !== def.id;
+          // Our own steps through this door come first: they know which way we turned
+          const mine = entering?.id === def.id ? entering.done : null;
+          const needsRoomSwitch = !mine && activeInterior?.id !== def.id;
           const gen = needsRoomSwitch ? ++enteringRoomGen : enteringRoomGen;
           if (needsRoomSwitch) renderer.holdFade();
-          void Promise.all([
-            renderer.ensureInteriorRendererReady(sprites),
-            ensureActivities().catch(() => null),
-            def.art ? loadArtPack(def.art).catch(() => null) : Promise.resolve(null),
-          ])
-            .then(() => {
-              if (needsRoomSwitch && gen !== enteringRoomGen) return;
+          void Promise.resolve(mine)
+            .then(() => roomReady(def, gen))
+            .then((ready) => {
+              if (!ready) return;
               const roomChanged = activeInterior?.id !== def.id;
               if (roomChanged) {
                 if (mySitting) standUp(true);
@@ -3494,12 +3508,12 @@ async function boot(): Promise<void> {
   window.addEventListener("blur", () => { windowFocused = false; });
 
   function frame(now: number): void {
-    // Skip rendering while tab is hidden; 10.0ms cap smoothly locks 60/75/90Hz & halves 120Hz->60 / 144Hz->72 / 240Hz->80 with zero judder!
+    // Skip rendering while tab is hidden; 9.5ms cap smoothly locks 60/75/90/100Hz & halves 120Hz->60 / 144Hz->72 / 240Hz->80 with zero judder!
     if (document.hidden) {
       requestAnimationFrame(frame);
       return;
     }
-    const minFrameMs = windowFocused ? 10.0 : 66;
+    const minFrameMs = windowFocused ? 9.5 : 66;
     if (lastRenderAt > 0 && now - lastRenderAt < minFrameMs) {
       requestAnimationFrame(frame);
       return;
@@ -3992,6 +4006,13 @@ async function boot(): Promise<void> {
       const ric = (window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => void }).requestIdleCallback;
       if (ric) ric(prefetchArt, { timeout: 4000 });
       else setTimeout(prefetchArt, 1500);
+      // The rest of the ground, a piece at a time while we stand still, so that nobody runs into bare canvas
+      const paintAhead = () => {
+        if (document.hidden || player.moving || transport.isActive() || busSystem.isRiding()) return void setTimeout(paintAhead, 500);
+        const at = grid.tileToPixel(player.x, player.y);
+        if (!tilemap || tilemap.paintAhead(at.x, at.y)) setTimeout(() => (ric ? ric(paintAhead, { timeout: 2000 }) : paintAhead()), 120);
+      };
+      setTimeout(paintAhead, 2500);
     }
 
     if (perfOn) profiler.end(performance.now());

@@ -2,9 +2,9 @@
 import { nightAmount } from "../../shared/campus_clock";
 import { moonIsIn } from "../../shared/moon";
 import type { InteriorDef } from "../../shared/interiors";
-import { Air, field, lantern, plant, puff, smooth } from "./bamboo";
+import { Air, field, grain, lantern, plant, puff } from "./bamboo";
 import { mood } from "./mood";
-import { bayer, ellipse, hash2, makeCanvas, mulberry32, px, rect, type Ctx } from "./pixel";
+import { bayer, Dots, ellipse, hash2, makeCanvas, mulberry32, px, rect, type Ctx } from "./pixel";
 import type { ArtObject, ArtPack, BakedZone, ViewRect } from "./types";
 
 const T = 32;
@@ -24,10 +24,12 @@ function ground(g: Ctx, def: InteriorDef): void {
   const pond = field(def, (c) => c === "X" || c === "s");
   /** Moss for a good way round the pond, whatever the plan says about gravel. */
   const bank = (x: number, y: number) => Math.hypot((x - 25.4) / 6.4, (y - (def.height - 10)) / 5.6);
+  const broad = grain(8), fine = grain(9), stones = grain(4);
+  const dots = new Dots(w, h);
   for (let y = 224; y < h; y += 2) {
     for (let x = 0; x < w; x += 2) {
       const tx = x / T, ty = y / T;
-      const n = smooth(tx * 1.7, ty * 1.7, 8) * 0.6 + smooth(tx * 5, ty * 5, 9) * 0.4;
+      const n = broad(tx * 1.7, ty * 1.7) * 0.6 + fine(tx * 5, ty * 5) * 0.4;
       const d = bayer(x >> 1, y >> 1);
       const f = floor(tx, ty) + (n - 0.5) * 0.5;
       let ramp = MOSS;
@@ -40,7 +42,7 @@ function ground(g: Ctx, def: InteriorDef): void {
         } else if (p > 0.34) {
           // Round stones along the edge
           ramp = ["#3d4a47", "#5a6862", "#7f8d82", "#a4b0a0"];
-          v = 0.6 + smooth(tx * 3.2, ty * 3.2, 4) * 3.4;
+          v = 0.6 + stones(tx * 3.2, ty * 3.2) * 3.4;
         }
       } else if (gravel(tx, ty) + (n - 0.5) * 0.4 > 0.62) {
         ramp = GRAVEL;
@@ -49,10 +51,10 @@ function ground(g: Ctx, def: InteriorDef): void {
         const line = k < 3 ? k * 16 : ty * 16 + Math.sin(tx * 0.8) * 3;
         v = ((((Math.floor(line) % 5) + 5) % 5) === 0 ? 0.3 : 2.1) + n * 1.2;
       }
-      g.fillStyle = ramp[Math.max(0, Math.min(ramp.length - 1, Math.floor(v + d * 0.45 - 0.22)))]!;
-      g.fillRect(x, y, 2, 2);
+      dots.put(x, y, ramp[Math.max(0, Math.min(ramp.length - 1, Math.floor(v + d * 0.45 - 0.22)))]!);
     }
   }
+  dots.lay(g);
   // Flat stones up to the house
   const r = mulberry32(12);
   for (let y = 0; y < 18; y++) {

@@ -117,6 +117,8 @@ export class SpriteBank {
   private atlasTextures = new Set<SpriteDrawable>();
   private dirtySprites = new Set<string>();
   loadedVersion = 0;
+  /** The same, for what the campus itself is built of: nobody's ride, and nobody's clothes. */
+  campusVersion = 0;
 
   /** Returns sprite keys loaded since the last call (null means full re-index needed, e.g. atlas ingest). */
   consumeDirtySprites(): Set<string> | null {
@@ -165,6 +167,7 @@ export class SpriteBank {
     }
     this.dirtySprites.add("*");
     this.loadedVersion++;
+    this.campusVersion++;
   }
 
   /** Release atlas lock if an atlas download fails, falling back to individual sprite PNGs. */
@@ -176,6 +179,13 @@ export class SpriteBank {
     }
     this.dirtySprites.add("*");
     this.loadedVersion++;
+    this.campusVersion++;
+  }
+
+  private changed(spritePath: string): void {
+    this.dirtySprites.add(spritePath);
+    this.loadedVersion++;
+    if (spritePath.startsWith("touhou/")) this.campusVersion++;
   }
 
   invalidate(spritePath: string): void {
@@ -189,8 +199,7 @@ export class SpriteBank {
     this.loading.delete(spritePath);
     this.failedUntil.delete(spritePath);
     this.failCount.delete(spritePath);
-    this.dirtySprites.add(spritePath);
-    this.loadedVersion++;
+    this.changed(spritePath);
     this.get(spritePath);
   }
 
@@ -211,8 +220,7 @@ export class SpriteBank {
           this.loading.delete(spritePath);
           this.failedUntil.delete(spritePath);
           this.failCount.delete(spritePath);
-          this.dirtySprites.add(spritePath);
-          this.loadedVersion++;
+          this.changed(spritePath);
         };
         if (typeof createImageBitmap === "function") {
           createImageBitmap(el)

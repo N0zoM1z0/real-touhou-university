@@ -215,6 +215,46 @@ export class TileMapRenderer {
     entry.rendered = true;
   }
 
+  private newChunk(key: number): ChunkEntry {
+    let entry: ChunkEntry | undefined;
+    if (this.chunks.size >= MAX_CHUNKS) {
+      const oldestKey = this.chunks.keys().next().value;
+      if (oldestKey !== undefined) {
+        entry = this.chunks.get(oldestKey);
+        this.chunks.delete(oldestKey);
+      }
+    }
+    if (entry) {
+      entry.dirty = true;
+      entry.rendered = false;
+      entry.waterTiles.length = 0;
+    } else {
+      const canvas = document.createElement("canvas");
+      canvas.width = canvas.height = CHUNK_TILES * this.data.tileSize;
+      entry = { canvas, ctx: canvas.getContext("2d", { alpha: false })!, dirty: true, rendered: false, waterTiles: [] };
+    }
+    this.chunks.set(key, entry);
+    return entry;
+  }
+
+  /** Paint the piece of ground nearest to this pixel that nobody has seen yet. False if there is none, or no room. */
+  paintAhead(px: number, py: number): boolean {
+    const size = CHUNK_TILES * this.data.tileSize;
+    let best: { cx: number; cy: number } | null = null;
+    let near = Infinity;
+    for (let cy = 0; cy * CHUNK_TILES < this.data.height; cy++) {
+      for (let cx = 0; cx * CHUNK_TILES < this.data.width; cx++) {
+        const d = Math.hypot((cx + 0.5) * size - px, (cy + 0.5) * size - py);
+        if (d >= near || this.chunks.has((cx << 16) | cy)) continue;
+        near = d;
+        best = { cx, cy };
+      }
+    }
+    if (!best || this.chunks.size >= MAX_CHUNKS) return false;
+    this.renderChunk(best.cx, best.cy, this.newChunk((best.cx << 16) | best.cy));
+    return true;
+  }
+
   draw(
     ctx: CanvasRenderingContext2D,
     minPxX: number,
@@ -238,29 +278,8 @@ export class TileMapRenderer {
       for (let cx = minCx; cx <= maxCx; cx++) {
         const key = (cx << 16) | cy;
         let entry = this.chunks.get(key);
-        if (!entry) {
-          let recycled: ChunkEntry | undefined;
-          if (this.chunks.size >= MAX_CHUNKS) {
-            const oldestKey = this.chunks.keys().next().value;
-            if (oldestKey !== undefined) {
-              recycled = this.chunks.get(oldestKey);
-              this.chunks.delete(oldestKey);
-            }
-          }
-          if (recycled) {
-            recycled.dirty = true;
-            recycled.rendered = false;
-            recycled.waterTiles.length = 0;
-            entry = recycled;
-          } else {
-            const canvas = document.createElement("canvas");
-            canvas.width = chunkPx;
-            canvas.height = chunkPx;
-            const cctx = canvas.getContext("2d", { alpha: false })!;
-            entry = { canvas, ctx: cctx, dirty: true, rendered: false, waterTiles: [] };
-          }
-          this.chunks.set(key, entry);
-        } else if (this.chunks.size >= MAX_CHUNKS) {
+        if (!entry) entry = this.newChunk(key);
+        else if (this.chunks.size >= MAX_CHUNKS) {
           // Refresh LRU order only when eviction pressure exists (zero per-frame Map churn otherwise)
           this.chunks.delete(key);
           this.chunks.set(key, entry);
