@@ -40,6 +40,9 @@ export const INDOOR_HOURS: Readonly<Record<string, ReadonlyArray<Hours>>> = {
   // Past eleven, once the princess has been dealt with
   "lost_3/mokou": [span(23, 5)],
   "eientei_garden/kaguya": [span(23, 5)],
+  // At home whenever nobody is serving anything elsewhere
+  "hakugyokurou/yuyuko": [span(13.5, 17.5), span(21.25, 7.5)],
+  "hakugyokurou/youmu": [span(13.5, 17.5), span(21.25, 7.5)],
 };
 
 /** Is this character at any indoor post at this minute? */

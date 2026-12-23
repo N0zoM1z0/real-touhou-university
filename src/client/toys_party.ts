@@ -13,7 +13,7 @@ import type { Lender } from "./toys_rough";
 
 export interface PartyLender extends Lender {
   /** Somebody on their feet, `k` times life size, `z` pixels up. */
-  standing(sheet: string, x: number, y: number, z: number, dir: Dir, k: number, moving: boolean): void;
+  standing(sheet: string, x: number, y: number, z: number, dir: Dir, k: number, moving: boolean, rot?: number): void;
   /** Anybody holding a lantern this frame. */
   light(x: number, y: number, z: number): void;
   disguised(): boolean;

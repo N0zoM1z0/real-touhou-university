@@ -3,7 +3,7 @@ import type { BunbunmaruStory } from "./camera_mode";
 
 export type Deed =
   | "present" | "headbutt" | "coin" | "pitfall" | "catapult" | "photo" | "fail" | "thesis" | "wrong" | "solved" | "remedial" | "lost" | "wonder"
-  | "lake" | "flop" | "bench" | "basin" | "rope" | "trodden" | "flat" | "sumo" | "potato" | "crocodiles" | "bamboo" | "beaker" | "sunrise" | "bell" | "mochi";
+  | "lake" | "flop" | "bench" | "basin" | "rope" | "trodden" | "flat" | "sumo" | "potato" | "crocodiles" | "bamboo" | "beaker" | "sunrise" | "bell" | "mochi" | "stairs" | "tray" | "doodle" | "trim" | "pose" | "sheet" | "dinner" | "myon" | "spring";
 
 export type Diary = Partial<Record<Deed, number>>;
 
@@ -109,6 +109,42 @@ const SLANDERS: ReadonlyArray<Slander> = [
     headline: () => "TOP MARKS IN ARITHMETIC AWARDED BY FAIRY",
     subhead: (n) => `${n} is now officially as good at maths as Cirno. Parents have been notified.`,
     brief: (n) => `${n} graduated from Cirno's class with a perfect ⑨ out of ⑨.` },
+  { deed: "stairs", weight: 44, kicker: "TRAVEL",
+    headline: () => "STAIRS END, SAYS PERSON WHO STOPPED COUNTING",
+    subhead: (n) => `${n} is the first visitor this term to reach Hakugyokurou without being dead or a gardener.`,
+    brief: (n) => `${n} would not say how many steps there are. Nobody who knows has ever arrived.` },
+  { deed: "tray", weight: 62, kicker: "SPORT",
+    headline: (_, n) => (n > 3 ? "NETHERWORLD RUNS OUT OF TEA TRAYS" : "TEA TRAY CLOCKED AT SPEED OF REGRET"),
+    subhead: (n, c) => `${n} left the Netherworld ${times(c)}, sitting down. Residents below ask for a bell.`,
+    brief: (n) => `Hakugyokurou would like its tray back from ${n}, and the tea.` },
+  { deed: "doodle", weight: 58, kicker: "ARTS",
+    headline: (name) => `${name.toUpperCase()} WOKE UP WITH A MOUSTACHE`,
+    subhead: (n) => `${n} left a body lying about on some steps. The work is unsigned, but the brush was still wet.`,
+    brief: (n) => `The whiskers suit ${n}. This paper will not be taking questions.` },
+  { deed: "trim", weight: 53, kicker: "GARDENING",
+    headline: () => "VISITOR PRUNED IN BROAD DAYLIGHT",
+    subhead: (n, c) => `${n} stood still near Youmu ${times(c)}. "In my defence," says the gardener, "it had very good posture."`,
+    brief: (n) => `${n} is expected to grow back by spring.` },
+  { deed: "pose", weight: 47, kicker: "GARDENING",
+    headline: () => "PRIZE SHRUB GETS UP AND LEAVES",
+    subhead: (n) => `Judges gave ${n} nine out of ten, and then went to fetch the watering can.`,
+    brief: (n) => `The empty place in the garden has been labelled *${n}, deciduous*.` },
+  { deed: "sheet", weight: 55, kicker: "SOCIETY",
+    headline: () => "BLOSSOM VIEWED FROM INSIDE",
+    subhead: (n, c) => `${n} was thrown into the Saigyou Ayakashi ${times(c)} by a picnic. The tree declined to comment.`,
+    brief: (n) => `${n} reports that it is very pink up there and that there is a nest.` },
+  { deed: "dinner", weight: 60, kicker: "FOOD",
+    headline: () => "DINNER ENDS WITH GUEST",
+    subhead: (n) => `Hostess Yuyuko Saigyouji "only had a nibble" of ${n}. The kitchen has apologised to both.`,
+    brief: (n) => `${n} is said to taste of spring onions and unfinished essays.` },
+  { deed: "myon", weight: 50, kicker: "LOST AND FOUND",
+    headline: () => "HALF A GARDENER RETURNED TO OWNER",
+    subhead: (n) => `${n} held on to it all the way round the garden. "It was more that it held on to them," says Youmu.`,
+    brief: () => "Anybody who finds the other half is asked to hand it in at the gate." },
+  { deed: "spring", weight: 72, kicker: "WEATHER",
+    headline: () => "SPRING RETURNED, SLIGHTLY USED",
+    subhead: (n) => `${n} carried it across campus in both hands. The lawn has asked for a receipt.`,
+    brief: (n) => `Lost property would like ${n} to know that seasons do not fit on the shelf.` },
   { deed: "mochi", weight: 57, kicker: "FOOD",
     headline: (name) => `${name.toUpperCase()} RETURNED TO SENDER BY RICE CAKE`,
     subhead: (n, c) => `${n} walked away from a lump of mochi ${times(c)}. The mochi did not agree.`,

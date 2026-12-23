@@ -4603,5 +4603,544 @@
     ],
     "npcs": [],
     "ambient": "roof"
+  },
+  {
+    "id": "nether_stairs",
+    "buildingId": "",
+    "title": "The Stairs of Hakugyokurou (白玉楼階段)",
+    "doorLabel": "The Netherworld",
+    "subtitle": "The Netherworld · You are only visiting",
+    "theme": "cafe",
+    "art": "nether",
+    "width": 26,
+    "height": 100,
+    "spawn": {
+      "x": 12,
+      "y": 3
+    },
+    "exitTiles": [
+      {
+        "x": 11,
+        "y": 0
+      },
+      {
+        "x": 12,
+        "y": 0
+      },
+      {
+        "x": 13,
+        "y": 0
+      },
+      {
+        "x": 14,
+        "y": 0
+      }
+    ],
+    "returnDoor": {
+      "x": -17,
+      "y": -7
+    },
+    "layout": [
+      "                          ",
+      "           gggg           ",
+      "      gggggggggggggg      ",
+      "      gggggggggggggg      ",
+      "      gggggggggggggg      ",
+      "      gggggggggggggg      ",
+      "      gggggggggggggg      ",
+      "         ssssssss         ",
+      "         ssssssss         ",
+      "         ssssssss         ",
+      "         ssssssss         ",
+      "         ssssssss         ",
+      "         ssssssss         ",
+      "         ssssssss         ",
+      "         ssssssss         ",
+      "         ssssssss         ",
+      "         ssssssss         ",
+      "         ssssssss         ",
+      "         ssssssss         ",
+      "         ssssssss         ",
+      "         ssssssss         ",
+      "         ssssssss         ",
+      "         ssssssss         ",
+      "         ssssssss         ",
+      "         ssssssss         ",
+      "         ssssssss         ",
+      "         ssssssss         ",
+      "         ssssssss         ",
+      "         ssssssss         ",
+      "         ssssssss         ",
+      "         ssssssss         ",
+      "         ssssssss         ",
+      "         ssssssss         ",
+      "         ssssssss         ",
+      "         ssssssss         ",
+      "         ssssssss         ",
+      "         ssssssss         ",
+      "         ssssssss         ",
+      "         ssssssss         ",
+      "         ssssssss         ",
+      "         ssssssss         ",
+      "         ssssssss         ",
+      "         ssssssss         ",
+      "         ssssssss         ",
+      "         ssssssss         ",
+      "         ssssssss         ",
+      "         ssssssss         ",
+      "         ssssssss         ",
+      "         ssssssss         ",
+      "         ssssssss         ",
+      "         ssssssss         ",
+      "         ssssssss         ",
+      "         ssssssss         ",
+      "         ssssssss         ",
+      "         ssssssss         ",
+      "         ssssssss         ",
+      "         ssssssss         ",
+      "         ssssssss         ",
+      "         ssssssss         ",
+      "         ssssssss         ",
+      "         ssssssss         ",
+      "         ssssssss         ",
+      "         ssssssss         ",
+      "         ssssssss         ",
+      "         ssssssss         ",
+      "         ssssssss         ",
+      "         ssssssss         ",
+      "         ssssssss         ",
+      "         ssssssss         ",
+      "         ssssssss         ",
+      "         ssssssss         ",
+      "         ssssssss         ",
+      "         ssssssss         ",
+      "         ssssssss         ",
+      "         ssssssss         ",
+      "         ssssssss         ",
+      "         ssssssss         ",
+      "         ssssssss         ",
+      "         ssssssss         ",
+      "         ssssssss         ",
+      "         ssssssss         ",
+      "         ssssssss         ",
+      "         ssssssss         ",
+      "         ssssssss         ",
+      "         ssssssss         ",
+      "         ssssssss         ",
+      "         ssssssss         ",
+      "         ssssssss         ",
+      "         ssssssss         ",
+      "         ssssssss         ",
+      "         ssssssss         ",
+      "         ssssssss         ",
+      "         ssssssss         ",
+      "     gggggggggggggggg     ",
+      "     gggggggggggggggg     ",
+      "     gggggggggggggggg     ",
+      "     gggggggggggggggg     ",
+      "     gggggggggggggggg     ",
+      "     gggggggggggggggg     ",
+      "           gggg           "
+    ],
+    "props": [
+      {
+        "id": "stairs_sign",
+        "sprite": "nether_sign",
+        "x": 7,
+        "y": 5,
+        "blocks": true,
+        "interact": {
+          "speaker": "Signpost",
+          "facts": [
+            "*Hakugyokurou, straight up.* Somebody has tried to write how many steps, and has crossed it out eleven times.",
+            "*Please do not run. You are not late. Nobody here is.*"
+          ]
+        }
+      },
+      {
+        "id": "stairs_lantern",
+        "sprite": "nether_lantern",
+        "x": 18,
+        "y": 5,
+        "blocks": true,
+        "interact": {
+          "speaker": "A Pale Lantern",
+          "facts": [
+            "The flame leans towards you, to see who it is."
+          ]
+        }
+      },
+      {
+        "id": "stairs_trays",
+        "sprite": "nether_trays",
+        "x": 17,
+        "y": 95,
+        "blocks": true,
+        "interact": {
+          "speaker": "A Stack of Tea Trays",
+          "facts": [
+            "Lacquer, very smooth underneath. A label says *for tea*. Another, in Yuyuko's hand, says *for going down*."
+          ]
+        }
+      }
+    ],
+    "stations": [],
+    "initialActivity": {
+      "notes": [],
+      "highScore": 0,
+      "highScoreBy": "",
+      "counter": 0,
+      "counterLabel": ""
+    },
+    "portals": [
+      {
+        "id": "up",
+        "tiles": [
+          {
+            "x": 11,
+            "y": 98
+          },
+          {
+            "x": 12,
+            "y": 98
+          },
+          {
+            "x": 13,
+            "y": 98
+          },
+          {
+            "x": 14,
+            "y": 98
+          }
+        ],
+        "to": "hakugyokurou",
+        "toX": 23,
+        "toY": 2,
+        "dir": 3,
+        "label": "the Gate"
+      }
+    ],
+    "doors": [
+      {
+        "id": "petal_gap",
+        "x": -17,
+        "y": -7,
+        "spawnX": 12,
+        "spawnY": 2,
+        "dir": 3,
+        "label": "Up Among the Petals"
+      }
+    ],
+    "npcs": [],
+    "ambient": "roof"
+  },
+  {
+    "id": "hakugyokurou",
+    "title": "Hakugyokurou (白玉楼)",
+    "doorLabel": "Hakugyokurou",
+    "subtitle": "The House of White Jade · Residents: two and a half",
+    "theme": "cafe",
+    "art": "nether",
+    "width": 46,
+    "height": 34,
+    "spawn": {
+      "x": 23,
+      "y": 2
+    },
+    "exitTiles": [],
+    "returnDoor": {
+      "x": -17,
+      "y": -7
+    },
+    "layout": [
+      "                                              ",
+      "                                              ",
+      "                                              ",
+      "                                              ",
+      "                                              ",
+      "                                              ",
+      "                                              ",
+      "        wwwwwwwwwwwwwwwwwwwwwwwwwwwwwww       ",
+      "        wwwwwwTTTTTTTTTTTTTTTTTwwwwwwww       ",
+      "        wwwwwwwwwwwwwwwwwwwwwwwwwwwwwww       ",
+      "   gggggggggggggggggggpppgggggggggggggggggg   ",
+      "    ggggggggggggggggggpppggggggggggggggggg    ",
+      "     gggggggggggggggggpppgggggggggggggggg     ",
+      "     gggggggggggggggggpppgggggggggggggggg     ",
+      "     gggggggggggggggggpppgggggggggggggggg     ",
+      "    ggggggggggggggggggpppggggggggggggggggg    ",
+      "   gggggXXXXggggggggggpppgggggggggggggggggg   ",
+      "  ggggggXXXXggggggggggpppggggggggggggggggggg  ",
+      "  ggggggggggggggggggggpppggggggggggggggggggg  ",
+      "   gggggggggggggggggggpppgggggggggggggggggg   ",
+      "    ggggggggggggggggggpppggggggggggggggggg    ",
+      "     gggggggggggggggggpppgggggggggggggggg     ",
+      "     gggggggggggggggggpppgggggggggggggggg     ",
+      "    ggggggggggggggggggpppggggggggggggggggg    ",
+      "    ggggggggggggggggggpppggggggggggggggggg    ",
+      "   gggggggggggggggggggpppgggggggggggggggggg   ",
+      "  ggggggggggggggggggggpppggggggggggggggggggg  ",
+      "  ggggggggggggggggggggpppggggggggggggggggggg  ",
+      "   gggggggggggggggggggpppgggggggggggggggggg   ",
+      "    ggggggggggggggggggpppggggggggggggggggg    ",
+      "     gggggggggggggggggpppgggggggggggggggg     ",
+      "        ggggggggggggggpppggggggggggggg        ",
+      "       gggggggggggggggpppgggggggggggggg       ",
+      "                      ppp                     "
+    ],
+    "props": [
+      {
+        "id": "hedge_0",
+        "sprite": "hedge_ball",
+        "x": 29,
+        "y": 19,
+        "blocks": true,
+        "interact": {
+          "speaker": "Topiary, by Youmu",
+          "facts": [
+            "A perfect sphere. She checked it with a string.",
+            "It was a cube until Tuesday."
+          ]
+        }
+      },
+      {
+        "id": "hedge_1",
+        "sprite": "hedge_rabbit",
+        "x": 33,
+        "y": 18,
+        "blocks": true,
+        "interact": {
+          "speaker": "Topiary, by Youmu",
+          "facts": [
+            "Reisen, says the label. Reisen has asked for the ears to be shorter.",
+            "It has one leaf out of place. She is coming back for it."
+          ]
+        }
+      },
+      {
+        "id": "hedge_2",
+        "sprite": "hedge_ball",
+        "x": 38,
+        "y": 19,
+        "blocks": true,
+        "interact": {
+          "speaker": "Topiary, by Youmu",
+          "facts": [
+            "A perfect sphere. She checked it with a string.",
+            "It was a cube until Tuesday."
+          ]
+        }
+      },
+      {
+        "id": "hedge_3",
+        "sprite": "hedge_crane",
+        "x": 40,
+        "y": 14,
+        "blocks": true,
+        "interact": {
+          "speaker": "Topiary, by Youmu",
+          "facts": [
+            "It stands on one leg, like the real thing. It fell over twice.",
+            "A small nest has been built in it. She trims round the nest."
+          ]
+        }
+      },
+      {
+        "id": "hedge_4",
+        "sprite": "hedge_ball",
+        "x": 29,
+        "y": 13,
+        "blocks": true,
+        "interact": {
+          "speaker": "Topiary, by Youmu",
+          "facts": [
+            "A perfect sphere. She checked it with a string.",
+            "It was a cube until Tuesday."
+          ]
+        }
+      },
+      {
+        "id": "hedge_5",
+        "sprite": "hedge_mushroom",
+        "x": 35,
+        "y": 13,
+        "blocks": true,
+        "interact": {
+          "speaker": "Topiary, by Youmu",
+          "facts": [
+            "Marisa posed for this, in a way. She was hiding behind it.",
+            "The spots are camellias."
+          ]
+        }
+      },
+      {
+        "id": "hedge_6",
+        "sprite": "hedge_ball",
+        "x": 39,
+        "y": 8,
+        "blocks": true,
+        "interact": {
+          "speaker": "Topiary, by Youmu",
+          "facts": [
+            "A perfect sphere. She checked it with a string.",
+            "It was a cube until Tuesday."
+          ]
+        }
+      },
+      {
+        "id": "hedge_7",
+        "sprite": "hedge_ghost",
+        "x": 33,
+        "y": 7,
+        "blocks": true,
+        "interact": {
+          "speaker": "Topiary, by Youmu",
+          "facts": [
+            "Myon held still for eleven seconds. This is the best that could be done.",
+            "It is pale green. She was very proud of that."
+          ]
+        }
+      },
+      {
+        "id": "hedge_8",
+        "sprite": "hedge_ball",
+        "x": 28,
+        "y": 6,
+        "blocks": true,
+        "interact": {
+          "speaker": "Topiary, by Youmu",
+          "facts": [
+            "A perfect sphere. She checked it with a string.",
+            "It was a cube until Tuesday."
+          ]
+        }
+      },
+      {
+        "id": "nether_lantern_1",
+        "sprite": "nether_lantern",
+        "x": 20,
+        "y": 5,
+        "blocks": true,
+        "interact": {
+          "speaker": "A Pale Lantern",
+          "facts": [
+            "It is lit for whoever comes home last. Nobody here goes to bed."
+          ]
+        }
+      },
+      {
+        "id": "nether_lantern_2",
+        "sprite": "nether_lantern",
+        "x": 26,
+        "y": 21,
+        "blocks": true,
+        "interact": {
+          "speaker": "A Pale Lantern",
+          "facts": [
+            "A moth goes round it. The moth has been dead for some time, and is enjoying itself."
+          ]
+        }
+      },
+      {
+        "id": "saigyou",
+        "sprite": "nether_stone",
+        "x": 13,
+        "y": 18,
+        "blocks": true,
+        "interact": {
+          "speaker": "The Saigyou Ayakashi (西行妖)",
+          "facts": [
+            "It has never been in full bloom. Everybody here is very careful not to say why.",
+            "The stone gives a poem about dying under the blossom in spring. Yuyuko says it is a nice poem, and changes the subject.",
+            "Ninety-nine per cent. It has been ninety-nine per cent for a thousand years."
+          ]
+        }
+      }
+    ],
+    "stations": [],
+    "initialActivity": {
+      "notes": [],
+      "highScore": 0,
+      "highScoreBy": "",
+      "counter": 0,
+      "counterLabel": ""
+    },
+    "portals": [
+      {
+        "id": "down",
+        "tiles": [
+          {
+            "x": 22,
+            "y": 0
+          },
+          {
+            "x": 23,
+            "y": 0
+          },
+          {
+            "x": 24,
+            "y": 0
+          }
+        ],
+        "to": "nether_stairs",
+        "toX": 12,
+        "toY": 96,
+        "dir": 0,
+        "label": "the Stairs"
+      }
+    ],
+    "npcs": [
+      {
+        "id": "in_youmu_garden",
+        "name": "Youmu Konpaku",
+        "sprite": "characters/youmu.png",
+        "dialogue": "youmu.json",
+        "x": 31,
+        "y": 16,
+        "dir": 0,
+        "patrol": [
+          {
+            "x": 31,
+            "y": 16
+          },
+          {
+            "x": 31,
+            "y": 10
+          },
+          {
+            "x": 36,
+            "y": 10
+          },
+          {
+            "x": 37,
+            "y": 16
+          },
+          {
+            "x": 35,
+            "y": 20
+          }
+        ],
+        "lines": [
+          "Two hundred yojana of garden. I have done up to here.",
+          "If it moves, it is a guest. If it does not, it is a hedge.",
+          "Please do not lean on the crane."
+        ]
+      },
+      {
+        "id": "in_yuyuko_table",
+        "name": "Yuyuko Saigyouji",
+        "sprite": "characters/yuyuko.png",
+        "dialogue": "yuyuko.json",
+        "x": 32,
+        "y": 25,
+        "dir": 1,
+        "lines": [
+          "Is it dinner? It feels like dinner.",
+          "Sit anywhere. Not too close, if we run out.",
+          "You are looking well. Are you sure you are only visiting?"
+        ]
+      }
+    ],
+    "ambient": "bamboo"
   }
 ]

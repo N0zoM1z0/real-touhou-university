@@ -38,6 +38,7 @@ src/
 │   ├── lost.ts / grove.ts / moon.ts / imperishable.ts   # The bamboo, the corridor, the moon, Imperishable Night
 │   ├── whip.ts / somen.ts / treasures.ts / wani.ts / courage.ts   # Rules of the outings (see `client/outings.ts`)
 │   ├── bell.ts / season.ts / mochi.ts   # The bell and its hundred and eight; days of the real calendar; what sticks to what
+│   ├── nether.ts / spring.ts   # The stairs and Hakugyokurou; the day spring was taken
 │   ├── toys.ts                 # Toys both sides agree on: relayed events, flight arcs, geyser and nap clocks, disguises
 │   ├── presence.ts             # Duty hours of everybody with an indoor post: one copy of each character at a time
 │   ├── indoorNpc.ts            # Indoor NPC patrol & ambient chat simulation
@@ -138,6 +139,7 @@ tests/
 ├── presence.test.ts            # Everybody in one place at a time
 ├── lost.test.ts, grove, moon, imperishable, outings          # The bamboo, Eientei and what is played there
 ├── bell.test.ts, mochi.test.ts                              # The bell, New Year, sticky mochi
+├── nether.test.ts, spring.test.ts                           # The stairs, dinner, Myon; the stolen spring
 ├── ui.test.ts                  # Every kanji on screen is in the font subset
 ├── solver.ts                   # Look-ahead player used by the spell-card tests
 ├── spellcard.test.ts           # Link codec, simulator, a solver that clears every reference card
@@ -212,6 +214,8 @@ tests/
 - `client/outings.ts` is the loader for games that are modules of their own (`whip`, `somen`, `treasures`, `wani`, `courage`, each with its rules in `shared/`). A new one implements `Outing` and gets a line in `ENTRIES`; `ToyBox` does not need to know. `occupied()` keeps bamboo shoots from growing under people who stand still on purpose.
 - `shared/season.ts` says which days of the real calendar are special (`?date=12-31` in solo play). `TownRoomEngine.season` is `None` unless the host sets it, so tests do not depend on the day they run. Over the New Year `hushNights` keeps Imperishable Night away; `Vigil` in `shared/bell.ts` counts the strokes, and residents walk up as ringers (`callRingers`).
 - `shared/mochi.ts`: the server only decides who is on a strand with whom (a player only by their own key, and only with somebody holding a lump out). The pull is `LocalPlayer.tug` on each end's own feet, every frame, with `Ride.Feet` underneath; `towed` is for ends that move faster than legs. Buses are anchors with negative ids, placed from the timetable.
+- `shared/nether.ts` is the referee for everything in `nether_stairs` and `hakugyokurou` (class `Nether`: bodies and doodles, the sheet, dinner, Myon). The rooms are written by `scripts/build_lost.py`; the stairs repeat every `STAIR_PERIOD` rows, and the `loop` portal puts people back by that much, which `tests/nether.test.ts` checks tile by tile. Everything the player sees and does is `client/nether.ts`, one lazy module. In these two rooms, and only there, toy pictures are drawn indoors, and they are only this module's.
+- `shared/spring.ts`: `springAt` says which days are white (`day % 3 === 2`, never before a night with a fake moon), `StolenSpring` is the referee. Petals are picked up by walking, decided on the server; `bumped` is called from boo, bump and ram. Youmu adds one to the tree every `YOUMU_SEC`, so a day nobody plays still ends. The snow is one canvas for the whole campus (`Outing.floor`, sixteen dots to a tile): both renderers lay it over their ground, 3D uploads it at most ten times a second. `WeatherController.lend` is weather that is not saved as the visitor's choice.
 - Crocodiles are ground (`TownRoomEngine.stands`, `ToyBox.ice`), but not slippery: that is `ToyBox.slick`. The server ignores who is under water; the browser of whoever is standing there drops them in. Noodles are the only one of the five with a referee (`Lunch`).
 - `toys.solids` are toy pictures that people can stand behind; both renderers sort them among the characters. `collect()` is for what flies above everybody.
 - Lines are in `toy_lines.ts`, loaded on first use. `tests/toys.test.ts` wants a startled line for every playable look.
@@ -277,7 +281,7 @@ A push to `main` runs the same three steps and deploys to GitHub Pages; a failin
 
 Covered by tests or tried in 2D by one player, but worth a look before building on it:
 
-- **In 3D:** sticky mochi, the pines at New Year, belly-flops on the ice, bent bamboo, the five requests, the test of courage, the end of Imperishable Night, and noodles from close by. (Crocodiles, the flume and the cracked moon have been looked at, and are fine.)
+- **In 3D:** sticky mochi, the pines at New Year, belly-flops on the ice, bent bamboo, the five requests, the test of courage, the end of Imperishable Night, and noodles from close by. (Crocodiles, the flume, the cracked moon and the white day have been looked at, and are fine; the cherry tree at ninety-nine per cent has not.)
 - **Known, in 3D:** at the southern edge of the map (about y = -25) the treetops of the hidden forest stand between the camera and the player.
-- **With two real people:** bent bamboo, somen and shaking the bamboo at somebody on a test of courage. The messages are tested on the server only. (Sticky mochi has been tried with two browsers on one room, and works.)
+- **With two real people:** bent bamboo, somen, shaking the bamboo at somebody on a test of courage, being swept down the stairs by somebody's tray, a dinner with several people passing, and stealing spring from each other. The messages are tested on the server only. (Sticky mochi and drawing on a sleeping friend have been tried with two browsers on one room, and work.)
 - **On a phone, and with the sound on:** everything from the bamboo forest onward.

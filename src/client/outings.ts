@@ -10,9 +10,17 @@ import { CANDLES, darkEnough } from "../shared/courage";
 import { BELL } from "../shared/bell";
 import { nearMortar } from "../shared/mochi";
 import { Season, seasonNow } from "../shared/season";
+import { springAt } from "../shared/spring";
 import type { DialogueOption } from "./dialogue";
 import type { Solid } from "./strays";
 import type { PartyLender } from "./toys_party";
+
+/** Something lying over the whole campus, one picture for all of it. `rev` goes up when it has changed. */
+export interface Floor {
+  canvas: HTMLCanvasElement;
+  rev: number;
+  alpha: number;
+}
 
 export interface Outing {
   on(ev: ToyEvent, now: number): void;
@@ -36,6 +44,8 @@ export interface Outing {
   pulls?(): boolean;
   /** We have had a fright. */
   scare?(now: number, by: null): void;
+  /** What is on the ground today. */
+  floor?(now: number): Floor | null;
   readonly solids?: ReadonlyArray<Solid>;
 }
 
@@ -45,6 +55,8 @@ export interface OutingLender extends PartyLender {
   soak(why: string): void;
   /** Is this water ice just now? */
   frozen(x: number, y: number): boolean;
+  /** Off the ground, and down again. */
+  float(id: number, ms: number, px: number): void;
   /** The clock has stopped, and everybody has something better to do. */
   busyNight(): boolean;
 }
@@ -75,6 +87,7 @@ const ENTRIES: readonly Entry[] = [
   },
   { kinds: ["bell"], near: (x, y) => seasonNow() === Season.NewYear || Math.hypot(x - BELL.x, y - BELL.y) < 9, load: (l) => import("./bell").then((m) => new m.Bell(l)) },
   { kinds: ["mochi"], near: (x, y) => nearMortar(x, y, 7), load: (l) => import("./mochi").then((m) => new m.StickyMochi(l)) },
+  { kinds: ["spring"], near: (_x, _y, clock) => springAt(clock) !== null, load: (l) => import("./spring").then((m) => new m.SpringView(l)) },
 ];
 
 /** Something of Kaguya's is still to be found. */
@@ -166,6 +179,14 @@ export class Outings {
     for (const o of this.up) {
       const s = o?.slip?.(now);
       if (s) return s;
+    }
+    return null;
+  }
+
+  floor(now: number): Floor | null {
+    for (const o of this.up) {
+      const f = o?.floor?.(now);
+      if (f) return f;
     }
     return null;
   }

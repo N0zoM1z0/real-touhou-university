@@ -3180,6 +3180,12 @@ async function boot(): Promise<void> {
     soak: (why) => riding.overboard(why),
     room: () => activeInterior?.id ?? "outside",
     shove: (dx, dy) => player.shove(dx, dy),
+    climb: (dy) => {
+      if (!activeInterior) return;
+      player.shift(0, dy);
+      renderer.shiftCamera(0, -dy * 32);
+      net.sendPortal("loop", activeInterior.id);
+    },
     tug: (dvx, dvy, towed) => player.tug(dvx, dvy, towed),
     stopClock: (text) => campusLife.stop(text),
     hail: (text) => {
@@ -3218,6 +3224,11 @@ async function boot(): Promise<void> {
       mischief?.note(deed);
       if (deed === "bell") passport.award("landmark_secret");
     },
+    land: () => {
+      const data = tilemap?.getData();
+      return data ? { x: data.origin.x, y: data.origin.y, w: data.width, h: data.height } : null;
+    },
+    weather: (snow) => weather.lend(snow ? "snow" : null, performance.now()),
     waves: (x, y) => easterEggs.bellWaves(x, y, performance.now()),
     places: () => config.pois,
     namedThings: () => interactables,
@@ -3318,6 +3329,7 @@ async function boot(): Promise<void> {
   });
   toys.riding = riding;
   const earthWorld = player.driveWorld;
+  const roomWorld = { land: (x: number, y: number) => Boolean(activeInteriorGrid?.isWalkable(x, y)), water: () => false };
   const moonWorld = { land: (x: number, y: number) => Boolean(activeInteriorGrid?.isWalkable(x, y)), water: () => false, light: true };
   trickBtn.addEventListener("pointerdown", (e) => {
     if (riding.towed) riding.cheer(performance.now());
@@ -3421,7 +3433,8 @@ async function boot(): Promise<void> {
     const hasBoost = now < boostUntil;
     const onMoon = activeInterior?.id === MOON;
     player.driveWorld = onMoon ? moonWorld : earthWorld;
-    player.ride = onMoon ? (mySitting ? 0 : Ride.Feet) : activeInterior || mySitting || transport.isActive() || busSystem.isRiding() || editor?.enabled || riding.towed ? 0 : myVehicle || toys.footing();
+    if (!onMoon && activeInterior && toys.nether) player.driveWorld = roomWorld;
+    player.ride = onMoon ? (mySitting ? 0 : Ride.Feet) : activeInterior ? (mySitting ? 0 : (toys.nether?.footing() ?? 0)) : mySitting || transport.isActive() || busSystem.isRiding() || editor?.enabled || riding.towed ? 0 : myVehicle || toys.footing();
     const boostMult = hasBoost ? (player.ride !== 0 ? 1.2 : 1.4) : 1.0;
     player.speed = (player.ride !== 0 ? rideSpec(player.ride).top : basePlayerSpeed) * boostMult;
     player.haste = hasBoost ? 1.2 : 1;

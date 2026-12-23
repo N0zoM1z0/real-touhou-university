@@ -13,6 +13,8 @@ import type { Deed } from "./mischief_text";
 import { napNow, napping } from "./habits";
 import type { RemoteEntity } from "./net";
 import { LEAP, MOON } from "../shared/moon";
+import { inNether } from "../shared/nether";
+import type { NetherView } from "./nether";
 import { fakeMoonOn, longNight } from "../shared/imperishable";
 import type { Grove } from "./grove";
 import { Outings } from "./outings";
@@ -47,6 +49,8 @@ const LINE = { x: -32, y: -3 };
 const GRACE_SEC = 0.45;
 /** How close to Mokou ice stops being ice. */
 const WARMTH = 3.2;
+
+const NETHER_KINDS: ReadonlySet<string> = new Set(["ghost", "tray", "trim", "sheet", "feast", "myon"]);
 
 export interface ToyHost {
   readonly grid: TownGrid;
@@ -100,6 +104,8 @@ export interface ToyHost {
   /** Which room, or "outside". */
   room(): string;
   shove(dx: number, dy: number): void;
+  /** Quietly up or down by some tiles, where it all looks the same. */
+  climb(dy: number): void;
   /** Drawn along, a little every frame. `towed`: so fast that there is nothing to do but slide. */
   tug(dvx: number, dvy: number, towed: boolean): void;
   /** The clock on the wall, stopped at this. */
@@ -110,6 +116,10 @@ export interface ToyHost {
   waves(x: number, y: number): void;
   /** Something Aya will want to know about. */
   note(deed: Deed): void;
+  /** Where the campus is, in tiles. */
+  land(): { x: number; y: number; w: number; h: number } | null;
+  /** Snow, or whatever it was before. */
+  weather(snow: boolean): void;
 }
 
 interface Aloft {
@@ -255,7 +265,7 @@ export class ToyBox {
       art: pixelArt,
       board: (ref: SpriteRef, x: number, y: number, z: number, w: number, h: number, rot?: number, alpha?: number) => this.board(ref, "", x, y, z, w, h, rot, alpha),
       person: (sheet: string, x: number, y: number, dir: Dir) => this.standing(sheet, x, y, 0, dir),
-      standing: (sheet: string, x: number, y: number, z: number, dir: Dir, k: number, moving: boolean) => this.standing(sheet, x, y, z, dir, k, moving),
+      standing: (sheet: string, x: number, y: number, z: number, dir: Dir, k: number, moving: boolean, rot = 0) => this.standing(sheet, x, y, z, dir, k, moving, rot),
       light: (x: number, y: number, z: number) => this.light(x, y, z, 34, 0.44),
       sizeOf: (id: number, now: number) => this.rough.sizeOf(id, now),
       disguised: () => this.look >= 0,
@@ -267,7 +277,7 @@ export class ToyBox {
     this.lender = lender;
     this.rough = new RoughToys(lender);
     this.party = new PartyToys(lender);
-    this.outings = new Outings({ ...lender, hail: (text) => host.hail(text), soak: (why) => host.soak(why), frozen: (x, y) => this.slick(x, y), busyNight: () => this.busyNight });
+    this.outings = new Outings({ ...lender, hail: (text) => host.hail(text), soak: (why) => host.soak(why), frozen: (x, y) => this.slick(x, y), busyNight: () => this.busyNight, float: (id, ms, px) => void this.floats.set(id, { at: performance.now(), ms, px }) });
   }
 
   private light(x: number, y: number, z: number, r: number, a: number): void {
@@ -407,6 +417,25 @@ export class ToyBox {
     void import("./moonwalk").then((m) => void (this.moon = new m.Moonwalk({ ...this.lender, shove: (dx, dy) => this.host.shove(dx, dy) }))).catch(() => {}).finally(() => (this.moonLoading = false));
   }
 
+  // ── The Netherworld ──
+
+  nether: NetherView | null = null;
+  private netherLoading = false;
+  private readonly netherSoon: ToyEvent[] = [];
+  private onNether(ev: ToyEvent | null, now: number): void {
+    if (this.nether) {
+      if (ev) this.nether.on(ev, now);
+      return;
+    }
+    if (ev && this.netherSoon.length < 64) this.netherSoon.push(ev);
+    if (this.netherLoading) return;
+    this.netherLoading = true;
+    void import("./nether").then((m) => {
+      this.nether = new m.NetherView({ ...this.lender, spin: (id, until) => void this.spins.set(id, until) });
+      for (const e of this.netherSoon.splice(0)) this.nether.on(e, performance.now());
+    }).catch(() => void (this.netherLoading = false));
+  }
+
   // ── The night that does not end ──
 
   private long: Imperishable | null = null;
@@ -475,6 +504,7 @@ export class ToyBox {
 
   /** Things of ours that people can stand in front of. */
   get solids(): ReadonlyArray<Solid> {
+    if (this.nether?.solids.length) return this.nether.solids;
     const strays = this.strays?.solids ?? NOTHING;
     const ours = this.outings.solids;
     return ours.length === 0 ? strays : strays.length === 0 ? ours : [...strays, ...ours];
@@ -507,6 +537,7 @@ export class ToyBox {
 
   onEvent(ev: ToyEvent, now: number): void {
     if (this.outings.on(ev, now)) return;
+    if (NETHER_KINDS.has(ev.k)) return this.onNether(ev, now);
     switch (ev.k) {
       case "fly": {
         if (ev.tx === undefined || ev.ty === undefined) return;
@@ -606,10 +637,11 @@ export class ToyBox {
   }
 
   hopPx(id: number, now: number): number {
-    return this.jumpPx(id, now) + (this.grove?.z(id, now) ?? 0) + (this.moon?.z(id, now) ?? 0) + (this.floats.size > 0 ? this.floatPx(id, now) : 0);
+    return this.jumpPx(id, now) + (this.grove?.z(id, now) ?? 0) + (this.moon?.z(id, now) ?? 0) + (this.nether?.z(id, now) ?? 0) + (this.floats.size > 0 ? this.lifted(id, now) : 0);
   }
 
-  private floatPx(id: number, now: number): number {
+  /** Off the ground by somebody else's doing. */
+  lifted(id: number, now: number): number {
     const f = this.floats.get(id);
     if (!f) return 0;
     const u = (now - f.at) / f.ms;
@@ -623,7 +655,7 @@ export class ToyBox {
   /** How solid somebody looks. */
   alphaOf(id: number, now: number): number {
     if (this.outings.hides(id)) return 0;
-    const hidden = Math.min(this.long?.alpha(id) ?? 1, this.grove?.alpha(id) ?? 1, this.trial?.alpha(id) ?? 1);
+    const hidden = Math.min(this.long?.alpha(id) ?? 1, this.grove?.alpha(id) ?? 1, this.trial?.alpha(id) ?? 1, this.nether?.alpha(id) ?? 1);
     if (hidden < 1) return hidden;
     const f = this.fades.get(id);
     if (!f) return 1;
@@ -845,7 +877,7 @@ export class ToyBox {
       playSfx("spell");
       sig.show(this.stage(0, who.sprite, me.x, me.y, me.dir, seed, at));
       sig.act?.(this.moves(at), seed);
-      if (who.id === "mokou" && this.rough.icedNear(me.x, me.y, WARMTH)) this.host.toast("Something nearby goes *ping*, and then *thank you*.", 3000);
+      if (who.id === "mokou" && this.rough.icedNear(me.x, me.y, WARMTH)) this.host.toast("Something nearby goes ping, and then “thank you”.", 3000);
     }).catch(() => {});
   }
 
@@ -1051,6 +1083,7 @@ export class ToyBox {
       this.moon.use(now);
       return true;
     }
+    if (this.nether?.use(now)) return true;
     if (this.rough.use(now) || this.party.use(now) || this.long?.use(now) || this.grove?.use(now) || this.outings.use(now)) return true;
     if (this.look >= 0) {
       this.wear(-1, now);
@@ -1095,7 +1128,7 @@ export class ToyBox {
       this.residentsNotice(now);
     } else this.creep = null;
     const c = this.creep;
-    const slip = c && !this.host.transport.isActive() ? (c.awake ? "She is awake. Do not move." : "z z z  Meiling is asleep. Go.") : (this.brawl?.slip(now) ?? (outdoors ? this.long?.slip() : null) ?? this.grove?.slip(now) ?? this.outings.slip(now) ?? this.party.slip(now));
+    const slip = c && !this.host.transport.isActive() ? (c.awake ? "She is awake. Do not move." : "z z z  Meiling is asleep. Go.") : (this.nether?.slip(now) ?? this.brawl?.slip(now) ?? (outdoors ? this.long?.slip() : null) ?? this.grove?.slip(now) ?? this.outings.slip(now) ?? this.party.slip(now));
     if (slip !== this.lastSlip) this.host.slip((this.lastSlip = slip), Boolean(c?.awake));
     for (let i = this.fx.length - 1; i >= 0; i--) if (now - this.fx[i]!.at >= this.fx[i]!.ms) this.fx.splice(i, 1);
     this.rough.tick(now, outdoors);
@@ -1114,10 +1147,13 @@ export class ToyBox {
     }
     if (this.onMoon) this.landOnMoon();
     this.moon?.tick(now, this.onMoon);
+    const below = inNether(this.host.room());
+    if (below && !this.nether) this.onNether(null, now);
+    this.nether?.tick(now, below);
     this.trial?.tick(now);
     this.outings.tick(now, outdoors);
     if (this.party.blind !== this.blinded) this.host.blind((this.blinded = this.party.blind));
-    const toy = (this.onMoon ? this.moon?.label() : null) ?? this.rough.label() ?? this.party.label() ?? (outdoors ? (this.long?.label() ?? this.grove?.label() ?? this.outings.label()) : null) ?? (this.look >= 0 ? "Leaf off" : this.umbrella && outdoors ? "Boo!" : null);
+    const toy = (this.onMoon ? this.moon?.label() : null) ?? this.nether?.label() ?? this.rough.label() ?? this.party.label() ?? (outdoors ? (this.long?.label() ?? this.grove?.label() ?? this.outings.label()) : null) ?? (this.look >= 0 ? "Leaf off" : this.umbrella && outdoors ? "Boo!" : null);
     const label = toy ?? (outdoors && this.cast ? (this.cast[this.host.skins[this.host.mySkin()]?.id ?? ""]?.name ?? null) : null);
     const ready = toy !== null || now >= this.readyAt;
     const key = `${label}|${ready}`;
@@ -1156,10 +1192,17 @@ export class ToyBox {
     this.sprites = sprites;
     this.myX = this.host.transport.isActive() ? (this.host.transport.getCameraTarget()?.x ?? myX) : myX;
     this.myY = this.host.transport.isActive() ? (this.host.transport.getCameraTarget()?.y ?? myY) : myY;
+    // Outdoors and indoors count their tiles from different corners, so nothing may follow us through a door
+    const house = this.nether?.inside ? this.nether : null;
     for (const f of this.fx) {
+      if (house && f.at < house.since) continue;
       const sec = (now - f.at) / 1000;
       const u = (sec * 1000) / f.ms;
       if (u >= 0 && u < 1) f.draw(u, sec, this.put);
+    }
+    if (house) {
+      house.collect(now);
+      return { list: this.boards, count: this.boardCount };
     }
     for (const f of this.aloft) {
       if (f.style === Flight.Log || f.style === Flight.Fist) continue;
@@ -1222,14 +1265,14 @@ export class ToyBox {
     this.standing(lookSprite(this.host.skins, skin), x, y, z + 14, Math.abs(Math.cos(heading)) > 0.8 ? (Math.cos(heading) > 0 ? Dir.Right : Dir.Left) : Dir.Down);
   }
 
-  /** Somebody on their feet, feet at `z`. */
   /** Somebody flying past. */
   passing(sheet: string, x: number, y: number, z: number, dir: Dir): void {
     this.standing(sheet, x, y, z, dir, 1, true);
   }
 
-  private standing(sheet: string, x: number, y: number, z: number, dir: Dir, k = 1, moving = false): void {
-    this.board(null, sheet, x, y, z + 16 * k, 32 * k, 32 * k, 0, 1, STANDING);
+  /** Somebody on their feet, feet at `z`. */
+  private standing(sheet: string, x: number, y: number, z: number, dir: Dir, k = 1, moving = false, rot = 0): void {
+    this.board(null, sheet, x, y, z + 16 * k, 32 * k, 32 * k, rot, 1, STANDING);
     const b = this.boards[this.boardCount - 1]!;
     b.dir = dir;
     b.moving = moving;
