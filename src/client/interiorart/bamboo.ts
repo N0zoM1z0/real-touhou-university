@@ -9,21 +9,37 @@ import { appUrl } from "../base";
 import { getRabbitSheet } from "../critters";
 import { clump, trunk } from "./bamboo_art";
 import { mood } from "./mood";
-import { bayer, ellipse, hash2, makeCanvas, mulberry32, px, rect, type Ctx } from "./pixel";
+import { bayer, Dots, ellipse, hash2, makeCanvas, mulberry32, px, rect, type Ctx } from "./pixel";
 import type { ArtObject, ArtPack, BakedZone, ViewRect } from "./types";
 
 const T = 32;
 
 export const BAMBOO_SPRITES: ReadonlySet<string> = new Set(["lost_lantern", "lost_jizo", "lost_grill", "lost_well"]);
 
-export function smooth(px0: number, py0: number, seed: number): number {
-  // Turned, and bent a little: a lattice that lines up with the tiles shows
-  const x = px0 * 0.83 - py0 * 0.56 + Math.sin(py0 * 0.9) * 0.35, y = px0 * 0.56 + py0 * 0.83 + Math.sin(px0 * 0.8) * 0.35;
-  const xi = Math.floor(x), yi = Math.floor(y);
-  const u = x - xi, v = y - yi;
-  const a = u * u * (3 - 2 * u), b = v * v * (3 - 2 * v);
-  const top = hash2(xi, yi, seed) * (1 - a) + hash2(xi + 1, yi, seed) * a;
-  return top * (1 - b) + (hash2(xi, yi + 1, seed) * (1 - a) + hash2(xi + 1, yi + 1, seed) * a) * b;
+/** Soft noise. One for each row-by-row pass, because it remembers where it was: the next dot is mostly in the same cell. */
+export function grain(seed: number): (x: number, y: number) => number {
+  let row = NaN, bend = 0, cx = NaN, cy = NaN, nw = 0, ne = 0, sw = 0, se = 0;
+  return (px0, py0) => {
+    if (py0 !== row) {
+      row = py0;
+      bend = Math.sin(py0 * 0.9) * 0.35;
+    }
+    // Turned, and bent a little: a lattice that lines up with the tiles shows
+    const x = px0 * 0.83 - py0 * 0.56 + bend, y = px0 * 0.56 + py0 * 0.83 + Math.sin(px0 * 0.8) * 0.35;
+    const xi = Math.floor(x), yi = Math.floor(y);
+    if (xi !== cx || yi !== cy) {
+      cx = xi;
+      cy = yi;
+      nw = hash2(xi, yi, seed);
+      ne = hash2(xi + 1, yi, seed);
+      sw = hash2(xi, yi + 1, seed);
+      se = hash2(xi + 1, yi + 1, seed);
+    }
+    const u = x - xi, v = y - yi;
+    const a = u * u * (3 - 2 * u), b = v * v * (3 - 2 * v);
+    const top = nw * (1 - a) + ne * a;
+    return top * (1 - b) + (sw * (1 - a) + se * a) * b;
+  };
 }
 
 const MOSS = ["#17352f", "#1f473b", "#2a5946", "#386c50", "#4c8058"];
@@ -32,11 +48,17 @@ const UNDER = ["#0e2526", "#122e2c", "#173833", "#1d433b"];
 
 /** Soft-edged floor out of a tile map: `inside(x, y)` in tiles, 0 to 1, blurred over half a tile and ragged by noise. */
 export function field(def: InteriorDef, test: (ch: string) => boolean): (x: number, y: number) => number {
-  const at = (x: number, y: number) => (test(def.layout[Math.min(def.height - 1, Math.max(0, y))]?.[Math.min(def.width - 1, Math.max(0, x))] ?? " ") ? 1 : 0);
+  // One tile more all round, the same as the tile beside it
+  const wide = def.width + 2;
+  const tiles = Uint8Array.from({ length: wide * (def.height + 2) }, (_, i) => {
+    const x = (i % wide) - 1, y = Math.floor(i / wide) - 1;
+    return test(def.layout[Math.min(def.height - 1, Math.max(0, y))]?.[Math.min(def.width - 1, Math.max(0, x))] ?? " ") ? 1 : 0;
+  });
   return (x, y) => {
     const xi = Math.floor(x - 0.5), yi = Math.floor(y - 0.5);
     const u = x - 0.5 - xi, v = y - 0.5 - yi;
-    return (at(xi, yi) * (1 - u) + at(xi + 1, yi) * u) * (1 - v) + (at(xi, yi + 1) * (1 - u) + at(xi + 1, yi + 1) * u) * v;
+    const i = (yi + 1) * wide + xi + 1;
+    return (tiles[i]! * (1 - u) + tiles[i + 1]! * u) * (1 - v) + (tiles[i + wide]! * (1 - u) + tiles[i + wide + 1]! * u) * v;
   };
 }
 
@@ -44,10 +66,12 @@ export function paintForestFloor(g: Ctx, def: InteriorDef, seed: number): void {
   const w = def.width * T, h = def.height * T;
   const floor = field(def, (c) => c !== " ");
   const path = field(def, (c) => c === "p" || c === "D");
+  const broad = grain(seed), fine = grain(seed + 1), edge = grain(seed + 2);
+  const dots = new Dots(w, h);
   for (let y = 0; y < h; y += 2) {
     for (let x = 0; x < w; x += 2) {
       const tx = x / T, ty = y / T;
-      const n = smooth(tx * 1.7, ty * 1.7, seed) * 0.6 + smooth(tx * 5, ty * 5, seed + 1) * 0.4;
+      const n = broad(tx * 1.7, ty * 1.7) * 0.6 + fine(tx * 5, ty * 5) * 0.4;
       const d = bayer(x >> 1, y >> 1);
       let ramp = UNDER;
       let v = n * 3.2;
@@ -55,16 +79,16 @@ export function paintForestFloor(g: Ctx, def: InteriorDef, seed: number): void {
       if (f > 0.42) {
         ramp = MOSS;
         v = 0.4 + n * 3.4 + Math.min(1, (f - 0.42) * 2) * 0.9;
-        const p = path(tx, ty) + (smooth(tx * 3.1, ty * 3.1, seed + 2) - 0.5) * 0.9;
+        const p = path(tx, ty) + (edge(tx * 3.1, ty * 3.1) - 0.5) * 0.9;
         if (p > 0.68 + d * 0.06) {
           ramp = LITTER;
           v = 0.7 + n * 3.6;
         }
       } else if (f > 0.3) v += 0.8;
-      g.fillStyle = ramp[Math.max(0, Math.min(ramp.length - 1, Math.floor(v + d * 0.45 - 0.22)))]!;
-      g.fillRect(x, y, 2, 2);
+      dots.put(x, y, ramp[Math.max(0, Math.min(ramp.length - 1, Math.floor(v + d * 0.45 - 0.22)))]!);
     }
   }
+  dots.lay(g);
   // Fallen leaves, thickest where people walk; ferns, thickest where they do not
   const r = mulberry32(seed + 9);
   for (let i = 0; i < 1500; i++) {

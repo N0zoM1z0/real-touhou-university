@@ -62,6 +62,8 @@ src/
 │
 ├── client/                     # Browser runtime (entry: main.ts -> code-split public/dist/)
 │   ├── main.ts                 # Bootstrap, input loop, dialogue/interact routing, Batch 1–4 wiring
+│   ├── touch.ts                # Buttons under a thumb: tap or hold, and what to call the keys on a phone
+│   ├── statichost.ts           # Is there a server behind this page at all
 │   ├── localroom.ts            # LoopbackWebSocket: runs TownRoomEngine in-tab for Solo/GitHub Pages mode
 │   ├── net.ts                  # NetClient: binary snapshot interpolation, clock sync, getBusClockSec()
 │   ├── renderer_host.ts        # Switches between 2D and 3D, and falls back to 2D
@@ -280,10 +282,20 @@ tests/
 ### Transport Mode Server Handshake
 - `ClientJsonMsg` includes `{ t: "transport", mode: "catapult" | "cablecar" | "gap" | "boat" | "bus", toX, toY }` handled authoritatively in `TownRoomEngine.onMessage()` (`src/shared/room.ts`) with walkability validation and 600ms rate limiting.
 
+### Hands, and Lost Connections
+- **Buttons and key names:** on touch screens `src/client/touch.ts` is the one place that knows. `onPress()` acts when the finger lifts and tells a hold from a tap; `inHand()` turns "Tap X" into words for people without an X. Text shown to players goes through it. `act()` in `main.ts` is both E and the round button, so whatever can be left with a key can be left with a thumb.
+- **Dropped connections** come back by themselves. Only a browser that was never let in plays alone, after three tries, and says so. On every welcome `toys.outings.forget()` drops all that the room may have forgotten; carriers and referees repeat what is still true every 4 s, and `emptied()` clears a room when the last person leaves.
+- **Limits:** 30 messages a second per person with 90 to spare (`room.ts`), 4 MB per request and 4 KB for the forms (`server.ts`).
+- **First load:** the server and `scripts/preload_page.ts` (GitHub Pages) preload every chunk `main.js` starts with (`src/server/preload.ts`). The solo engine is loaded only by somebody who plays alone. If a chunk is missing the page says so and offers to try again.
+
 ### Rendering, Z-Sort Stability & 60fps Performance Invariants
 - **Strict Total-Order Y-Sort (`src/client/renderer.ts`):** `sortDrawPool` sorts every character, building, prop, and Bamboo Forest Lunar Rabbit by `(bottomY, layer, tieKey)` using immutable `entityId` (`0` = local, `r.id` = remote/NPC) and static placement indices, preventing Shell-sort Z-fighting flicker on equal-Y overlaps or horizontal character crossings.
 - **Cached Radial Glows (`src/client/glow_cache.ts`):** `outdoor_fx.ts` and `weather.ts` blit pre-baked `64×64` offscreen radial glow canvases (temporarily enabling `ctx.imageSmoothingEnabled = true` and restoring `false`) instead of calling `ctx.createRadialGradient()` or allocating `rgba(...)` strings per frame.
-- **Frame Pacing & Watchdog (`src/client/main.ts`):** Focused frame gate is `10.0ms` (smoothly supporting 60/75/90Hz without vsync drops while halving 120Hz → 60fps, 144Hz → 72fps, 240Hz → 80fps); unfocused tabs throttle to `66ms` (~15fps) and pause `SlowFrameWatchdog` (`windowFocused && !document.hidden`) so background windows never falsely trigger DPR step-downs.
+- **Frame Pacing & Watchdog (`src/client/main.ts`):** Focused frame gate is `9.5ms`, just under one refresh at 100Hz (smoothly supporting 60/75/90/100Hz without vsync drops while halving 120Hz → 60fps, 144Hz → 72fps, 240Hz → 80fps); unfocused tabs throttle to `66ms` (~15fps) and pause `SlowFrameWatchdog` (`windowFocused && !document.hidden`) so background windows never falsely trigger DPR step-downs.
+- **Rooms are painted behind the curtain:** `roomReady()` in `main.ts` is the only way into a room, for our own step through the door and for the server's word alike. It loads, waits until the curtain has been drawn, and only then bakes. Big floors go through `Dots` (`interiorart/pixel.ts`), one small picture scaled up, and `grain()` for noise; never a `fillRect` per dot.
+- **Ground is painted ahead:** after the start, `TileMapRenderer.paintAhead()` does one chunk at a time while we stand still. The whole campus fits in `MAX_CHUNKS`.
+- **`SpriteBank.campusVersion`** counts only `touhou/` art. The 3D campus is rebuilt by that one, so that a ride seen for the first time does not cost a rebuild.
+- **A slow start:** `SlowFrameWatchdog` also steps down after 10 s under 20 fps, for machines that never had a better second to compare with.
 - **Sakuya Time Stop Parity:** Outdoor FX (`tilemap`, `outdoor_fx`, `weather`, `transport`, `busSystem`, `critters`, `spellFx`) consume `fxNow` / `dt = 0` during active Time Stop while the local player moves freely.
 
 ### Client `localStorage` Keys (`src/client/stored.ts`)
@@ -340,4 +352,5 @@ Covered by tests or tried in 2D by one player, but worth a look before building 
 - **Keine's bite:** a player's own ride eaten by somebody else, and another player sitting on an eaten bus, have not been seen, only a resident's ride and one's own seat on the bus.
 - **The night itself:** more than two people on the hour hand (so the creak back to ten), Marisa pulling in 3D, a scooter or a giant finger passed on at the last instant, and somebody carried overhead in 3D have only been tried in tests or not at all.
 - **With two real people:** two or more on the engine at once, a race with several runners, a full row at roll call, bent bamboo, somen, shaking the bamboo at somebody on a test of courage, being swept down the stairs by somebody's tray, a dinner with several people passing, and stealing spring from each other, being scooped up by somebody's snowball, three or more in one coat or toad, and Setsubun with several people throwing. The messages are tested on the server only. (Sticky mochi, drawing on a sleeping friend, swapping bodies and throwing a friend into the air, two in the coat, two in the toad, holding a friend's string, kicking a friend's head, two on stilts leaning on each other, two carried off by ants, somebody between two fanned grills, an eaten bench, knocking at a house that is not there, two people put on top of things at once, one steering while the other holds the key, a washbasin passed on to a friend, a friend moved in no time, and the night stopping for somebody at the other end of campus have been tried with two browsers on one room, and work.)
-- **On a phone, and with the sound on:** everything from the bamboo forest onward.
+- **On a real phone, and with the sound on:** everything from the bamboo forest onward. Buttons, prompts and layout have been tried at 390x844, 360x640 and 844x390, but in an emulator.
+- **On a real display and a weak GPU:** the 9.5 ms gate at 100 and 200 Hz has only been simulated, and the bamboo clearings, which cover the screen eight or nine times over with mist, only timed in software.

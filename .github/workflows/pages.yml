@@ -38,6 +38,7 @@ jobs:
         run: |
           rm -rf public/dist/*
           bun run build
+          bun scripts/preload_page.ts
           touch public/.nojekyll
 
       - name: Setup Pages

@@ -1,5 +1,6 @@
 import { cleanKit } from "../shared/kit";
 import { Ride, RIDE_COUNT, RIDES, rideSpec } from "../shared/rides";
+import { HANDS, inHand, onPress } from "./touch";
 import { tumble } from "../shared/ram";
 import { lookSprite } from "../shared/toys";
 import { seen as seenRide, setMyKit } from "./vehicles";
@@ -35,7 +36,8 @@ import type { ThesisOffice } from "./thesis";
 import type { IncidentDesk } from "./incident";
 import type { Mischief } from "./mischief";
 import type { CampusMusic } from "./campus_music";
-import { Handbook } from "./handbook";
+import { faceSheet, Handbook } from "./handbook";
+import { isStaticOnlyHost } from "./statichost";
 import { setAmbientEnabled, setAmbientPreset } from "./ambient";
 import { appUrl } from "./base";
 import { DialogueController } from "./dialogue";
@@ -45,7 +47,7 @@ import { HudController } from "./hud";
 import { dispatchInteraction, getNearbyPromptLabel } from "./interactions";
 import { loadArtPack } from "./interiorart/loader";
 import type { MinimapController } from "./minimap";
-import { NetClient } from "./net";
+import { loadLocalRoom, NetClient } from "./net";
 import { FramePhase, FrameTimeProfiler, SlowFrameWatchdog } from "./perf";
 import { LocalPlayer, PendingInteract } from "./player";
 import type { SortedPlacement } from "./renderer";
@@ -98,11 +100,18 @@ async function boot(): Promise<void> {
     document.body.classList.add("card-capture");
   }
 
+  // Nobody to connect to: the room comes with the page
+  if (isStaticOnlyHost()) loadLocalRoom().catch(() => window.dispatchEvent(new Event("rtu-lost")));
+
   // Spawn-style boot-stall copy + abandoned-boot beacon (`spawn-kernel-curtain` / `spawn-boot-left`)
   const bootStartMs = performance.now();
   let bootStage = "init";
   let bootLeftSent = false;
   const bootSubEl = document.querySelector<HTMLElement>("#boot-curtain .boot-sub");
+  window.addEventListener("rtu-lost", () => {
+    window.clearTimeout(stallTimer1);
+    window.clearTimeout(stallTimer2);
+  });
   const stallTimer1 = window.setTimeout(() => {
     if (bootStage !== "shown" && bootSubEl) {
       bootSubEl.textContent = "Still crossing the Great Hakurei Barrier…";
@@ -240,8 +249,10 @@ async function boot(): Promise<void> {
   if (atlasFrames) sprites.expectAtlas(atlasFrames);
   if (spawnAtlasFrames) {
     sprites.expectAtlas(spawnAtlasFrames);
+    const frames = spawnAtlasFrames;
     const sh = contentHashes["world/spawn_atlas.webp"] ?? contentHashes["world/spawn_atlas.json"];
     const spawnSrc = appUrl(sh ? `content/world/spawn_atlas.webp?h=${sh}` : "content/world/spawn_atlas.webp");
+    faceSheet((sprite) => (frames[sprite] ? { src: spawnSrc, x: frames[sprite][0], y: frames[sprite][1] } : null));
     decodeAndIngest(spawnSrc, spawnAtlasFrames, () => {
       spawnAtlasReady = true;
       if (bootStage === "shown") loadWorldAtlas();
@@ -504,6 +515,7 @@ async function boot(): Promise<void> {
   }
   let activeBenchDialogueEntity: WorldEntityDef | null = null;
   let enteringRoomGen = 0;
+  let entering: { id: string; done: Promise<void> } | null = null;
 
   function isBenchEntity(ent: WorldEntityDef): boolean {
     return (
@@ -606,6 +618,33 @@ async function boot(): Promise<void> {
     if (by) riding.accept(by.id, performance.now());
     return by !== null;
   }
+
+  /** What E does on foot, and the round button on a phone. */
+  function act(): boolean {
+    if (mySitting) {
+      standUp();
+      return true;
+    }
+    if (climbOn()) return true;
+    const passing = activeInterior || transport.isActive() || busSystem.isRiding() || standstill || toys.holdsStill() ? null : busSystem.findNearbyBus(player.x, player.y, 3.2);
+    if (passing) {
+      if (myVehicle !== 0) setVehicle(0, false);
+      busSystem.boardBus(passing.index, null);
+      passport.award("bus_rider");
+    } else if (activeInterior && nearbyStation) interactWithStation(nearbyStation);
+    else if (!activeInterior && nearbyDoor) enterBuilding(nearbyDoor.def, nearbyDoor.door);
+    else if (player.nearbyTarget) interactWith(player.nearbyTarget);
+    else if (activeInterior && nearbyPortal) usePortal(nearbyPortal);
+    else return false;
+    return true;
+  }
+
+  /** The way off whatever is carrying us, for a phone. Everybody else reads it on the slip. */
+  const wayOff = (): string | null => {
+    if (!HANDS || activeInterior) return null;
+    if (busSystem.isRiding() || transport.mode === "cablecar") return "Hop off";
+    return transport.mode === "boat" ? "Dock" : transport.mode === "catapult_aim" ? "Climb out" : null;
+  };
 
   /** A tea bowl only holds the thumb-sized. */
   const fits = (ride: number): boolean => ride !== Ride.Bowl || toys.sizeOf(0, performance.now()) < 1;
@@ -1169,6 +1208,7 @@ async function boot(): Promise<void> {
         return inst;
       });
     }
+    editorLoading.catch(() => { editorLoading = null; });
     return editorLoading;
   }
   document.getElementById("edit-btn")?.addEventListener("click", () => {
@@ -1210,6 +1250,7 @@ async function boot(): Promise<void> {
         return ctrl;
       });
     }
+    activitiesLoading.catch(() => { activitiesLoading = null; });
     return activitiesLoading;
   }
 
@@ -1293,7 +1334,7 @@ async function boot(): Promise<void> {
     const run = () => {
       void ensureInteriors();
       void renderer.ensureInteriorRendererReady(sprites);
-      void ensureActivities();
+      void ensureActivities().catch(() => {});
       void import("./mischief").then(({ Mischief: M }) => {
         const faces = new Map<string, HTMLImageElement>();
         const face = () => {
@@ -1358,7 +1399,26 @@ async function boot(): Promise<void> {
   });
 
   /** Optimistically show an interior zone (enter, stairs, hatch); holds fade until renderer/atlas/art-pack are ready. */
-  async function switchInterior(def: InteriorDef, x: number, y: number, dir: Dir, turn: Step | null = null): Promise<void> {
+  function switchInterior(def: InteriorDef, x: number, y: number, dir: Dir, turn: Step | null = null): void {
+    const now = { id: def.id, done: goInside(def, x, y, dir, turn).catch(() => {}).finally(() => { if (entering === now) entering = null; }) };
+    entering = now;
+  }
+
+  /** Everything a room needs, painted while the curtain is down. False if we have gone somewhere else meanwhile. */
+  async function roomReady(def: InteriorDef, gen: number): Promise<boolean> {
+    await Promise.all([
+      renderer.ensureInteriorRendererReady(sprites),
+      ensureActivities().catch(() => null),
+      def.art ? loadArtPack(def.art).catch(() => null) : null,
+    ]);
+    if (gen === enteringRoomGen && renderer.unpainted(def)) {
+      await new Promise((r) => setTimeout(r, 34));
+      if (gen === enteringRoomGen) renderer.paintRoom(def);
+    }
+    return gen === enteringRoomGen;
+  }
+
+  async function goInside(def: InteriorDef, x: number, y: number, dir: Dir, turn: Step | null): Promise<void> {
     const gen = ++enteringRoomGen;
     mood.curtain = misty(def) || misty(activeInterior) ? "#a3bdb6" : "#0c0a09";
     renderer.holdFade();
@@ -1378,12 +1438,7 @@ async function boot(): Promise<void> {
     if (editor?.enabled) editor.setEnabled(false);
 
     try {
-      await Promise.all([
-        renderer.ensureInteriorRendererReady(sprites),
-        ensureActivities(),
-        def.art ? loadArtPack(def.art).catch(() => null) : Promise.resolve(null),
-      ]);
-      if (gen !== enteringRoomGen) return;
+      if (!(await roomReady(def, gen))) return;
 
       activeInterior = def;
       activeInteriorGrid = new TownGrid(buildInteriorWorldData(def));
@@ -1406,10 +1461,13 @@ async function boot(): Promise<void> {
   }
 
   function enterBuilding(def: InteriorDef, door?: InteriorDoor): void {
+    if (standstill) return;
+    // Nobody is carried over a threshold
+    if (riding.towed) riding.letGo();
     if (!activeInterior) {
       returnOutdoorPos = { x: Math.round(player.x), y: Math.round(player.y) };
     }
-    void switchInterior(
+    switchInterior(
       def,
       door ? door.spawnX : def.spawn.x,
       door ? door.spawnY : def.spawn.y,
@@ -1469,7 +1527,7 @@ async function boot(): Promise<void> {
     const def = getInteriorById(turn?.room ?? portal.to);
     if (!def) return;
     lost?.went(portal.id);
-    void switchInterior(def, turn?.x ?? portal.toX, turn?.y ?? portal.toY, (portal.dir & 3) as Dir, turn);
+    switchInterior(def, turn?.x ?? portal.toX, turn?.y ?? portal.toY, (portal.dir & 3) as Dir, turn);
     net.sendPortal(portal.id, def.id);
     playSfx("transit");
     buzz("selection");
@@ -1776,7 +1834,7 @@ async function boot(): Promise<void> {
       ];
       dialogue.open(
         "Ride rack",
-        "They all handle differently. B changes ride, R parks it, and Space does whatever the ride does best.",
+        HANDS ? "They all handle differently. The Handbook changes ride, the button at the top parks it, and the red one does whatever the ride does best." : "They all handle differently. B changes ride, R parks it, and Space does whatever the ride does best.",
         opts
       );
       return;
@@ -2331,18 +2389,19 @@ async function boot(): Promise<void> {
       net.updateMeta(myName, lookIdx());
     },
     onChat: (text) => {
+      if (!net.sendChat(text)) {
+        showSysToast("Nobody can hear you just now. It is still in the box.", 3200);
+        return false;
+      }
       player.chatText = text;
       player.chatUntil = performance.now() + Math.min(9500, 5000 + text.length * 45);
-      net.sendChat(text);
+      return true;
     },
     onTalkPromptClick: () => {
       if (dialogue.isOpen || activities?.isOpen || easterEggs.isModalOpen() || isBatch3ModalOpen()) return;
-      if (mySitting) { standUp(); return; }
-      if (climbOn()) return;
-      if (activeInterior && nearbyStation) interactWithStation(nearbyStation);
-      else if (!activeInterior && nearbyDoor) enterBuilding(nearbyDoor.def, nearbyDoor.door);
-      else if (player.nearbyTarget) interactWith(player.nearbyTarget);
-      else if (activeInterior && nearbyPortal) usePortal(nearbyPortal);
+      if (!activeInterior && busSystem.isRiding()) busSystem.onKeyDown("e", grid);
+      else if (!activeInterior && transport.isActive()) transport.onKeyDown(transport.mode === "catapult_aim" ? "Escape" : "e", grid, performance.now());
+      else act();
     },
     onExitBuildingClick: () => exitBuilding(),
     onDismountClick: () => setVehicle(0, true),
@@ -2374,7 +2433,7 @@ async function boot(): Promise<void> {
           getMyId: () => net.myId,
           isIndoors: () => Boolean(activeInterior),
           onWalkTo: (dest) => {
-            if (activeInterior) return false;
+            if (activeInterior || transport.isActive() || busSystem.isRiding()) return false;
             if (mySitting) standUp(true);
             const startX = Math.round(player.toX);
             const startY = Math.round(player.toY);
@@ -2395,18 +2454,26 @@ async function boot(): Promise<void> {
         return mm;
       });
     }
+    minimapLoading.catch(() => {
+      minimapLoading = null;
+      if (toggle) showSysToast("The map did not arrive. Try it again.", 2800);
+    });
     return minimapLoading.then((mm) => {
       if (toggle) mm.toggleOpen();
       return mm;
     });
   }
+  const openMap = (): void => {
+    if (activeInterior) showSysToast("The map stops at the door.", 2200);
+    else void ensureMinimap(true).catch(() => {});
+  };
   document.getElementById("map-btn")?.addEventListener("click", () => {
-    if (!activeInterior) void ensureMinimap(true);
+    openMap();
   });
 
   if (activeInterior) {
     void renderer.ensureInteriorRendererReady(sprites);
-    void ensureActivities();
+    void ensureActivities().catch(() => {});
     hud.setInBuilding(true);
   } else if (myVehicle !== 0) {
     hud.setVehicle(myVehicle);
@@ -2444,6 +2511,8 @@ async function boot(): Promise<void> {
           renderer.snapCamera(px.x, px.y);
         }
         hasConnectedOnce = true;
+        // The room will say again whatever is still true
+        toys.outings.forget();
         setValue(hud.nameBtn, spectating ? "Spectating" : myName);
         setValue(hud.skinBtn, skins[mySkinIdx]?.name ?? "Reimu");
       },
@@ -2497,16 +2566,15 @@ async function boot(): Promise<void> {
         } else {
           const def = getInteriorById(roomId);
           if (!def) return;
-          const needsRoomSwitch = activeInterior?.id !== def.id;
+          // Our own steps through this door come first: they know which way we turned
+          const mine = entering?.id === def.id ? entering.done : null;
+          const needsRoomSwitch = !mine && activeInterior?.id !== def.id;
           const gen = needsRoomSwitch ? ++enteringRoomGen : enteringRoomGen;
           if (needsRoomSwitch) renderer.holdFade();
-          void Promise.all([
-            renderer.ensureInteriorRendererReady(sprites),
-            ensureActivities(),
-            def.art ? loadArtPack(def.art).catch(() => null) : Promise.resolve(null),
-          ])
-            .then(() => {
-              if (needsRoomSwitch && gen !== enteringRoomGen) return;
+          void Promise.resolve(mine)
+            .then(() => roomReady(def, gen))
+            .then((ready) => {
+              if (!ready) return;
               const roomChanged = activeInterior?.id !== def.id;
               if (roomChanged) {
                 if (mySitting) standUp(true);
@@ -2675,6 +2743,10 @@ async function boot(): Promise<void> {
       return;
     }
     if (easterEggs.isModalOpen() || isBatch3ModalOpen()) return;
+    // What belongs to the browser, and what belongs to the button that has the focus
+    if ((e.metaKey || e.ctrlKey || e.altKey) && !editor?.enabled) return;
+    if (e.key === "Tab" || /^F([4-9]|1\d?)$/.test(e.key)) return;
+    if ((e.key === "Enter" || e.key === " ") && document.activeElement?.matches("button:focus-visible, a:focus-visible, select, summary")) return;
     const actWasOpen = Boolean(activities?.isOpen);
     const actRes = activities ? activities.handleKey(e) : "none";
     if (actRes === "handled") {
@@ -2752,6 +2824,7 @@ async function boot(): Promise<void> {
         }
       }
     }
+    if (e.key === "Enter" && !dialogue.isOpen && transport.mode !== "catapult_aim") { hud.chatInput.focus(); e.preventDefault(); return; }
     if (!activeInterior && busSystem.isRiding()) {
       if (busSystem.onKeyDown(e.key, grid)) {
         e.preventDefault();
@@ -2789,14 +2862,13 @@ async function boot(): Promise<void> {
       // "dismiss_and_move": dialogue closed on movement key — fall through so player walks immediately
     }
     if (e.metaKey || e.ctrlKey || e.altKey) return;
-    if (e.key === "Enter") { hud.chatInput.focus(); e.preventDefault(); return; }
     if (e.key === "Escape") {
       if (minimap?.isExpanded) { minimap.setExpanded(false); lastModalDismissAt = performance.now(); e.preventDefault(); return; }
       if (mySitting) { standUp(); e.preventDefault(); return; }
       if (player.engagedTarget) { player.engagedTarget = null; e.preventDefault(); return; }
       if (activeInterior && performance.now() - lastModalDismissAt > 800) { exitBuilding(); e.preventDefault(); return; }
     }
-    if ((e.key === "m" || e.key === "M") && !activeInterior) { void ensureMinimap(true); e.preventDefault(); return; }
+    if (e.key === "m" || e.key === "M") { openMap(); e.preventDefault(); return; }
     if (e.key === "g" || e.key === "G") {
       if (!e.repeat) {
         if (e.shiftKey) triggerSpellStyleCycle();
@@ -2837,22 +2909,7 @@ async function boot(): Promise<void> {
       return;
     }
     if (e.key === "e" || e.key === "E") {
-      if (mySitting) { standUp(); e.preventDefault(); return; }
-      if (climbOn()) { e.preventDefault(); return; }
-      if (!activeInterior && !transport.isActive() && !busSystem.isRiding()) {
-        const passing = busSystem.findNearbyBus(player.x, player.y, 3.2);
-        if (passing) {
-          if (myVehicle !== 0) setVehicle(0, false);
-          busSystem.boardBus(passing.index, null);
-          passport.award("bus_rider");
-          e.preventDefault();
-          return;
-        }
-      }
-      if (activeInterior && nearbyStation) { interactWithStation(nearbyStation); e.preventDefault(); return; }
-      if (!activeInterior && nearbyDoor) { enterBuilding(nearbyDoor.def, nearbyDoor.door); e.preventDefault(); return; }
-      if (player.nearbyTarget) { interactWith(player.nearbyTarget); e.preventDefault(); return; }
-      if (activeInterior && nearbyPortal) { usePortal(nearbyPortal); e.preventDefault(); return; }
+      if (act()) { e.preventDefault(); return; }
     }
     if (mySitting) {
       const lower = e.key.toLowerCase();
@@ -2868,6 +2925,11 @@ async function boot(): Promise<void> {
       }
     }
     if (player.onKeyDown(e.key)) { pendingStation = null; e.preventDefault(); }
+  });
+  // A button that has been clicked gives the keyboard back
+  window.addEventListener("click", (e) => {
+    const at = document.activeElement;
+    if (e.detail > 0 && at instanceof HTMLButtonElement && !at.closest('[aria-modal="true"]')) at.blur();
   });
   window.addEventListener("keyup", (e) => {
     transport.onKeyUp(e.key);
@@ -2893,7 +2955,8 @@ async function boot(): Promise<void> {
       try { (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId); } catch {}
       return;
     }
-    pointerDownPos = { x: e.clientX, y: e.clientY };
+    // The press that closed the handbook is not also a walk
+    pointerDownPos = handbook.closedAt === e.timeStamp ? null : { x: e.clientX, y: e.clientY };
     if (document.activeElement === hud.chatInput) hud.chatInput.blur();
     // Capture keyboard focus inside cross-origin X.com Player Card iframes so WASD/Arrows don't scroll the host timeline
     try {
@@ -2998,6 +3061,8 @@ async function boot(): Promise<void> {
       player.walkToTile(renderer.screenToTile(e.clientX, e.clientY, curGrid), curGrid, net.myId);
       return;
     }
+    // Our feet are not our own
+    if (!activeInterior && (riding.towed || toys.holdsStill())) return;
 
     const curGrid = activeGrid();
     const clickedTile = renderer.screenToTile(e.clientX, e.clientY, curGrid);
@@ -3143,6 +3208,7 @@ async function boot(): Promise<void> {
     entities: () => net.entities,
     clockSec: (at) => net.getBusClockSec(at),
     free: () => Boolean(net.myId) && !activeInterior && !dialogue.isOpen && !isAnyUiBusy() && !transport.isActive() && !busSystem.isRiding() && !mySitting && !editor?.enabled,
+    carried: () => transport.isActive() || busSystem.isRiding(),
     onFoot: () => myVehicle === 0 && !mySitting && !busSystem.isRiding(),
     settle: () => {
       if (mySitting) standUp(true);
@@ -3310,22 +3376,13 @@ async function boot(): Promise<void> {
   dialogue.extraOptions.push((id) => toys.volunteer(id));
   for (const n of [0, 1]) dialogue.extraOptions.push((id) => toys.outings.ask(id, n));
   for (const n of [0, 1]) dialogue.extraOptions.push((id) => lost?.ask(id)[n] ?? null);
-  let toyHold = 0;
-  toyBtn.addEventListener("pointerdown", () => {
-    toyHold = window.setTimeout(() => {
-      toyHold = 0;
-      if (!toys.outings.clutches()) toys.letGo();
-    }, 650);
+  onPress(toyBtn, () => toys.use(performance.now()), () => {
+    if (!toys.outings.clutches()) toys.letGo();
   });
-  toyBtn.addEventListener("click", () => {
-    // Held long enough to have done its work already
-    if (toyHold === 0 && toys.umbrella) return;
-    window.clearTimeout(toyHold);
-    toys.use(performance.now());
-  });
+  if (HANDS) hud.chatInput.placeholder = "Say something";
   const trickBtn = document.getElementById("trick-btn") as HTMLButtonElement;
   const hornBtn = document.getElementById("horn-btn") as HTMLButtonElement;
-  hornBtn.addEventListener("click", () => riding.horn(performance.now()));
+  onPress(hornBtn, () => riding.horn(performance.now()));
   let lapSlip: HTMLDivElement | null = null;
   const riding: Riding = new Riding({
     grid,
@@ -3377,7 +3434,7 @@ async function boot(): Promise<void> {
         document.body.appendChild(lapSlip);
       }
       lapSlip.style.display = text ? "block" : "none";
-      if (text) lapSlip.textContent = text;
+      if (text) lapSlip.textContent = inHand(text);
     },
     photo: snap,
     sprite: (path) => sprites.get(path),
@@ -3401,7 +3458,9 @@ async function boot(): Promise<void> {
   const roomWorld = { land: (x: number, y: number) => Boolean(activeInteriorGrid?.isWalkable(x, y)), water: () => false, ice: (x: number, y: number) => toys.room?.slick?.(x, y) ?? false };
   const moonWorld = { land: (x: number, y: number) => Boolean(activeInteriorGrid?.isWalkable(x, y)), water: () => false, light: true };
   trickBtn.addEventListener("pointerdown", (e) => {
-    if (riding.towed) riding.cheer(performance.now());
+    if (busSystem.isRiding()) busSystem.onKeyDown(" ", grid);
+    else if (transport.mode === "boat") transport.onKeyDown(" ", grid, performance.now());
+    else if (riding.towed) riding.cheer(performance.now());
     else player.trickHeld = true;
     trickBtn.setPointerCapture(e.pointerId);
     e.preventDefault();
@@ -3449,12 +3508,12 @@ async function boot(): Promise<void> {
   window.addEventListener("blur", () => { windowFocused = false; });
 
   function frame(now: number): void {
-    // Skip rendering while tab is hidden; 10.0ms cap smoothly locks 60/75/90Hz & halves 120Hz->60 / 144Hz->72 / 240Hz->80 with zero judder!
+    // Skip rendering while tab is hidden; 9.5ms cap smoothly locks 60/75/90/100Hz & halves 120Hz->60 / 144Hz->72 / 240Hz->80 with zero judder!
     if (document.hidden) {
       requestAnimationFrame(frame);
       return;
     }
-    const minFrameMs = windowFocused ? 10.0 : 66;
+    const minFrameMs = windowFocused ? 9.5 : 66;
     if (lastRenderAt > 0 && now - lastRenderAt < minFrameMs) {
       requestAnimationFrame(frame);
       return;
@@ -3731,7 +3790,7 @@ async function boot(): Promise<void> {
             : enterDef
               ? toys.outings.nowhere(enterDef.returnDoor.x, enterDef.returnDoor.y) ? "nothing at all" : enterDef.doorLabel
               : isBusStop
-                ? "🚌 Campus Loop Bus Stop"
+                ? "🚌 Wait at the bus stop"
                 : isBoatPier
                   ? "🚣 Launch Lotus Rowboat"
                   : isCatapult
@@ -3741,7 +3800,7 @@ async function boot(): Promise<void> {
                       : isYukariGap
                         ? "🌀 Step into Yukari's Gap"
                         : isRideDock
-                          ? "🧹 Gensokyo Rides"
+                          ? "🧹 Borrow a ride"
                           : isOnsen
                             ? "♨ Soak in Hakurei Onsen"
                             : isSunflowerArbor
@@ -3772,8 +3831,11 @@ async function boot(): Promise<void> {
                                                       ? (isCafeSeat ? "Café Chair" : "Bench")
                                                       : getNearbyPromptLabel(nearby, config);
           const lift = locked ? null : riding.offer();
-          if (riding.towed) {
-            hud.setTalkPrompt("Let go", "hitch", false);
+          const off = wayOff();
+          if (off) {
+            hud.setTalkPrompt(off, "leave", true);
+          } else if (riding.towed) {
+            hud.setTalkPrompt("Let go", "leave", false);
           } else if (lift) {
             hud.setTalkPrompt(lift.label, "hitch", true);
           } else if (passingBus) {
@@ -3873,7 +3935,9 @@ async function boot(): Promise<void> {
     renderOpts.buildingList = buildingList;
     renderOpts.objectList = objectList;
     riding.frame(now, dt, renderX, renderY, !activeInterior);
-    trickBtn.classList.toggle("on", player.ride !== 0 || riding.towed);
+    const aboard = activeInterior ? null : busSystem.isRiding() ? "Bell" : transport.mode === "boat" ? "Dash" : null;
+    trickBtn.classList.toggle("on", player.ride !== 0 || riding.towed || aboard !== null);
+    if (HANDS && (aboard || myVehicle !== 0)) hud.setTrick(aboard ?? rideSpec(myVehicle).trick);
     hornBtn.classList.toggle("on", myVehicle !== 0);
     renderOpts.renderX = renderX;
     renderOpts.renderY = renderY;
@@ -3942,6 +4006,13 @@ async function boot(): Promise<void> {
       const ric = (window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => void }).requestIdleCallback;
       if (ric) ric(prefetchArt, { timeout: 4000 });
       else setTimeout(prefetchArt, 1500);
+      // The rest of the ground, a piece at a time while we stand still, so that nobody runs into bare canvas
+      const paintAhead = () => {
+        if (document.hidden || player.moving || transport.isActive() || busSystem.isRiding()) return void setTimeout(paintAhead, 500);
+        const at = grid.tileToPixel(player.x, player.y);
+        if (!tilemap || tilemap.paintAhead(at.x, at.y)) setTimeout(() => (ric ? ric(paintAhead, { timeout: 2000 }) : paintAhead()), 120);
+      };
+      setTimeout(paintAhead, 2500);
     }
 
     if (perfOn) profiler.end(performance.now());
@@ -3955,6 +4026,6 @@ async function boot(): Promise<void> {
 
 boot().catch((err) => {
   console.error(err);
-  const el = document.getElementById("status");
-  if (el) el.textContent = "load error";
+  // The page itself says so (`index.html`), as it must when we do not even get this far
+  window.dispatchEvent(new Event("rtu-lost"));
 });

@@ -185,6 +185,9 @@ export interface RoomSocket {
   cork?(fn: () => void): void;
 }
 
+const PER_SEC = 30;
+const BURST = 90;
+
 export interface PlayerState {
   sock: RoomSocket;
   listIdx: number;
@@ -223,6 +226,9 @@ export interface PlayerState {
   metaRev: number;
   lastTalkAt: number;
   lastToyAt: number;
+  /** Messages they may still send at once, and since when that has been filling up. */
+  allowance: number;
+  allowedAt: number;
   lastFlightAt: number;
   lastSignatureAt: number;
   lastRoomActionAt: number;
@@ -1376,6 +1382,8 @@ export class TownRoomEngine {
       metaRev: ++this.metaRevSeq,
       lastTalkAt: 0,
       lastToyAt: -Infinity,
+      allowance: BURST,
+      allowedAt: this.nowFn(),
       lastFlightAt: -Infinity,
       lastSignatureAt: -Infinity,
       lastRoomActionAt: 0,
@@ -1502,6 +1510,11 @@ export class TownRoomEngine {
     state.lastActiveAt = now;
 
     if (typeof data === "string") {
+      // One message may be told to two hundred people. Nobody has thirty things to say in a second
+      state.allowance = Math.min(BURST, state.allowance + ((now - state.allowedAt) / 1000) * PER_SEC);
+      state.allowedAt = now;
+      if (state.allowance < 1) return;
+      state.allowance--;
       let msg: ClientJsonMsg;
       try {
         msg = JSON.parse(data);
@@ -1923,6 +1936,7 @@ export class TownRoomEngine {
     if (inHouse(state.roomId)) this.household.left(state.id, state.roomId, OUTSIDE);
     this.spring.left(state.id);
     this.games.left(state.id, this.nowFn());
+    if (this.clients.size === 0) this.games.emptied();
     // O(1) swap-remove from dense clientList
     const idx = state.listIdx;
     if (idx >= 0 && idx < this.clientList.length) {
@@ -2714,7 +2728,7 @@ export class TownRoomEngine {
   /** Taking hold of a ride, or letting go. Always the passenger's own doing. */
   private hitch(state: PlayerState, msg: ToyAsk, now: number): true {
     const on = msg.a !== 0;
-    if (now - state.lastHitchAt < (on ? 300 : 60) || state.spectating) return true;
+    if (now - state.lastHitchAt < (on && !isCarrier(msg.to ?? 0) ? 300 : 60) || state.spectating) return true;
     state.lastHitchAt = now;
     if (msg.a === 3) {
       this.load(state, typeof msg.to === "number" ? msg.to | 0 : 0, now);

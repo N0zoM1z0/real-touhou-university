@@ -4,9 +4,9 @@
  */
 import { FOOT, HEAD, SHEET, STAIRS, STAIR_PERIOD } from "../../shared/nether";
 import type { InteriorDef } from "../../shared/interiors";
-import { field, puff, smooth } from "./bamboo";
+import { field, grain, puff } from "./bamboo";
 import { mood } from "./mood";
-import { bayer, ellipse, hash2, makeCanvas, mulberry32, px, rect, type Ctx } from "./pixel";
+import { bayer, Dots, ellipse, hash2, makeCanvas, mulberry32, px, rect, type Ctx } from "./pixel";
 import type { ArtObject, ArtPack, BakedZone, ViewRect } from "./types";
 
 const T = 32;
@@ -22,11 +22,14 @@ const LEAF = ["#173a34", "#22564a", "#33755a", "#4f9668", "#7cb981"];
 
 /** Cloud with nothing under it. `wrap` tiles down, it is the same again. */
 function haze(g: Ctx, w: number, h: number, wrap: number): void {
+  const broad = grain(3), fine = grain(4);
+  const dots = new Dots(w, h, 4);
   for (let y = 0; y < h; y += 4) for (let x = 0; x < w; x += 4) {
     const a = (y / T / wrap) * Math.PI * 2;
-    const n = smooth(x / 90 + Math.cos(a) * 2 + 9, Math.sin(a) * 2 + 9 + x / 200, 3) * 0.7 + smooth(x / 34 + Math.cos(a) * 5 + 20, Math.sin(a) * 5 + 20, 4) * 0.3;
-    rect(g, x, y, 4, 4, HAZE[Math.max(0, Math.min(3, Math.floor(n * 4.4 - 0.4 + bayer(x >> 2, y >> 2) * 0.7)))]!);
+    const n = broad(x / 90 + Math.cos(a) * 2 + 9, Math.sin(a) * 2 + 9 + x / 200) * 0.7 + fine(x / 34 + Math.cos(a) * 5 + 20, Math.sin(a) * 5 + 20) * 0.3;
+    dots.put(x, y, HAZE[Math.max(0, Math.min(3, Math.floor(n * 4.4 - 0.4 + bayer(x >> 2, y >> 2) * 0.7)))]!);
   }
+  dots.lay(g);
 }
 
 function blossom(seed: number, w: number, h: number, lumps: number, bare = 0): HTMLCanvasElement {
@@ -172,9 +175,11 @@ function yard(g: Ctx, def: InteriorDef): void {
   haze(g, w, h, def.height);
   const floor = field(def, (c) => c !== " ");
   const south = def.height;
+  const broad = grain(18), fine = grain(19);
+  const dots = new Dots(w, h);
   for (let y = 9 * T; y < h; y += 2) for (let x = 0; x < w; x += 2) {
     const tx = x / T, ty = y / T;
-    const n = smooth(tx * 1.7, ty * 1.7, 18) * 0.6 + smooth(tx * 5, ty * 5, 19) * 0.4;
+    const n = broad(tx * 1.7, ty * 1.7) * 0.6 + fine(tx * 5, ty * 5) * 0.4;
     const f = floor(tx, ty) + (n - 0.5) * 0.45;
     if (f < 0.42) continue;
     let ramp = MOSS, v = 1 + n * 3;
@@ -192,8 +197,9 @@ function yard(g: Ctx, def: InteriorDef): void {
       ramp = PINK;
       v = 1 + hash2(y, x, 4) * 3.6;
     }
-    rect(g, x, y, 2, 2, ramp[Math.max(0, Math.min(ramp.length - 1, Math.floor(v + bayer(x >> 1, y >> 1) * 0.45 - 0.2)))]!);
+    dots.put(x, y, ramp[Math.max(0, Math.min(ramp.length - 1, Math.floor(v + bayer(x >> 1, y >> 1) * 0.45 - 0.2)))]!);
   }
+  dots.lay(g);
   // The sheet, held down at the corners by four stones
   const sx = (SHEET.x + 0.5) * T, sy = (south - SHEET.y - 0.5) * T;
   rect(g, sx - 82, sy - 60, 164, 122, "#5a1a2c");

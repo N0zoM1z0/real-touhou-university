@@ -12,6 +12,7 @@
 import { buzz } from "./haptics";
 import { playSfx } from "./sfx";
 import type { IncidentWeather } from "./weather";
+import { HANDS } from "./touch";
 
 export interface BunbunmaruScoopContext {
   photographer: string;
@@ -271,7 +272,7 @@ export class BunbunmaruCameraController {
       "position:fixed;bottom:calc(62px + env(safe-area-inset-bottom, 0px));left:50%;transform:translateX(-50%);" +
       "display:flex;gap:8px;align-items:center;pointer-events:auto;z-index:46;";
     controls.innerHTML = `
-      <button id="bb-snap-btn" type="button" style="background:linear-gradient(135deg,#dc2626,#b91c1c);border:1.5px solid #fecaca;color:#fff;font-weight:800;font-size:13px;padding:9px 18px;border-radius:999px;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,0.55);touch-action:manipulation;">📸 SNAP! (SPACE)</button>
+      <button id="bb-snap-btn" type="button" style="background:linear-gradient(135deg,#dc2626,#b91c1c);border:1.5px solid #fecaca;color:#fff;font-weight:800;font-size:13px;padding:9px 18px;border-radius:999px;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,0.55);touch-action:manipulation;">📸 SNAP!${HANDS ? "" : " (SPACE)"}</button>
       <button id="bb-cancel-btn" type="button" style="background:rgba(24,24,27,0.92);border:1px solid rgba(255,255,255,0.25);color:#f4f4f5;font-size:12px;padding:9px 14px;border-radius:999px;cursor:pointer;">✕ Cancel (ESC)</button>
     `;
 

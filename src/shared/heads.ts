@@ -17,6 +17,7 @@ const KICK = 4;
 const LEASH = 13;
 const FOUND = 1.05;
 const LOST_MS = 45_000;
+const RETELL_MS = 4000;
 
 export const enum Head {
   /** Asked for: the cape on (`to` 1) or off (0). Told the same. */
@@ -40,6 +41,7 @@ interface Loose {
 export class Heads {
   private readonly capes = new Map<number, number>();
   readonly loose = new Map<number, Loose>();
+  private toldAt = 0;
 
   constructor(private readonly f: CampusField) {}
 
@@ -88,6 +90,10 @@ export class Heads {
 
   tick(now: number): void {
     for (const id of [...this.capes.keys()]) if (!this.f.at(id)) this.undress(id);
+    if (now - this.toldAt > RETELL_MS) {
+      this.toldAt = now;
+      for (const ev of this.greet()) this.f.tell(ev);
+    }
     for (const [id, h] of this.loose) {
       const w = this.f.at(id)!;
       const idle = now - h.movedAt;

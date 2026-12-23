@@ -299,5 +299,7 @@ export class DialogueController {
       });
       this.optionsEl.appendChild(btn);
     });
+    // There may be more of them than there is room
+    this.optionsEl.children[this.selectedIdx]?.scrollIntoView({ block: "nearest" });
   }
 }

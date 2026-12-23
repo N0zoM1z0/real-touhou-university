@@ -105,14 +105,3 @@ export class LoopbackWebSocket {
     this.engine.onClose(this.sock);
   }
 }
-
-/** Detect static hosts (like GitHub Pages or file://) that have no live WebSocket backend. */
-export function isStaticOnlyHost(): boolean {
-  if (typeof location === "undefined") return false;
-  const params = new URLSearchParams(location.search);
-  if (params.has("ws") || params.has("multiplayer")) return false;
-  if (params.has("solo") || params.has("local")) return true;
-  if (location.protocol === "file:") return true;
-  const h = location.hostname.toLowerCase();
-  return h.endsWith(".github.io") || h.endsWith(".pages.dev") || h.endsWith(".netlify.app");
-}

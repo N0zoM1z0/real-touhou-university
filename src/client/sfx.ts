@@ -93,6 +93,18 @@ function ensureGraph(): AudioContext | null {
   return ctx;
 }
 
+/** Opening the sound card takes a while, so do it at the first touch and not in the middle of the first ride. */
+if (typeof window !== "undefined") {
+  const wake = () => {
+    for (const k of ["pointerdown", "keydown"] as const) window.removeEventListener(k, wake, true);
+    window.setTimeout(() => {
+      ensureGraph();
+      suspendAudioIfIdle();
+    }, 0);
+  };
+  for (const k of ["pointerdown", "keydown"] as const) window.addEventListener(k, wake, true);
+}
+
 function connectGraph(ac: AudioContext): void {
   if (disconnectTimer !== null) {
     clearTimeout(disconnectTimer);

@@ -68,6 +68,8 @@ export interface ToyHost {
   clockSec(now: number): number;
   /** Outdoors with both feet on the ground, and nothing open. */
   free(): boolean;
+  /** Something else is carrying us about: a bus, a boat, the catapult. */
+  carried(): boolean;
   onFoot(): boolean;
   /** Off any ride and seat. */
   settle(): void;
@@ -1194,6 +1196,7 @@ export class ToyBox {
       return true;
     }
     if (this.outings.urgent() && this.outings.use(now)) return true;
+    if (this.host.room() === "outside" && this.outings.waiting()) return true;
     if (this.room?.use(now)) return true;
     if (this.rough.use(now) || this.party.use(now) || this.long?.use(now) || this.grove?.use(now) || this.outings.use(now)) return true;
     if (this.look >= 0) {
@@ -1269,14 +1272,24 @@ export class ToyBox {
     this.outings.tick(now, outdoors);
     if (this.party.blind !== this.blinded) this.host.blind((this.blinded = this.party.blind));
     const now1st = outdoors && this.outings.urgent() ? this.outings.label() : null;
-    const toy = now1st ?? (this.onMoon ? this.moon?.label() : null) ?? this.room?.label() ?? this.rough.label() ?? this.party.label() ?? (outdoors ? (this.long?.label() ?? this.grove?.label() ?? this.outings.label()) : null) ?? (this.look >= 0 ? "Leaf off" : this.umbrella && outdoors ? "Boo!" : null);
-    const label = toy ?? (outdoors && this.cast ? (this.cast[this.host.skins[this.host.mySkin()]?.id ?? ""]?.name ?? null) : null);
+    // Aboard something that has not set off yet, or without a head: there is nothing to press
+    const waiting = outdoors && this.outings.waiting();
+    const carried = this.host.carried();
+    const toy = now1st ?? (carried || waiting ? null : this.within(outdoors));
+    const label = toy ?? (outdoors && this.cast && !carried && !waiting ? (this.cast[this.host.skins[this.host.mySkin()]?.id ?? ""]?.name ?? null) : null);
     const ready = toy !== null || now >= this.readyAt;
     const key = `${label}|${ready}`;
     if (key !== this.lastButton) {
       this.lastButton = key;
       this.host.button(label, toy !== null, ready);
     }
+  }
+
+  /** What X would do here, before it is our signature. */
+  private within(outdoors: boolean): string | null {
+    const here = (this.onMoon ? this.moon?.label() : null) ?? this.room?.label() ?? this.rough.label() ?? this.party.label();
+    const outside = outdoors ? (this.long?.label() ?? this.grove?.label() ?? this.outings.label()) : null;
+    return here ?? outside ?? (this.look >= 0 ? "Leaf off" : this.umbrella && outdoors ? "Boo!" : null);
   }
 
   // ── Pictures ──

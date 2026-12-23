@@ -8,7 +8,7 @@ import { isUnnoticed } from "./unnoticed";
 import { decodeNpcBusSeat } from "../shared/bus_schedule";
 import { decodeNpcCable } from "../shared/cable_schedule";
 import { TownGrid, Vec2 } from "../shared/grid";
-import { allInteriorDoors, INTERIORS, interiorsVersion } from "../shared/interiors";
+import { type InteriorDef, allInteriorDoors, INTERIORS, interiorsVersion } from "../shared/interiors";
 import { Dir, VehicleKind } from "../shared/protocol";
 import type { InteriorRenderer } from "./interior";
 import { mood } from "./interiorart/mood";
@@ -217,6 +217,15 @@ export class TownRenderer {
   triggerFade(): void {
     this.fadeHold = false;
     this.fadeAlpha = 1;
+  }
+
+  /** Does this room still have to be painted, before anybody can see it? */
+  unpainted(def: InteriorDef): boolean {
+    return this.interiorRenderer?.unpainted(def) ?? false;
+  }
+
+  paintRoom(def: InteriorDef): void {
+    this.interiorRenderer?.zoneFor(def);
   }
 
   holdFade(): void {

@@ -168,14 +168,13 @@ export class LocalPlayer {
   }
 
   bindDpad(onStart?: (dx: number, dy: number) => void): void {
+    // One thumb, which slides from arrow to arrow without coming up
+    let thumb: number | null = null;
     document.querySelectorAll<HTMLButtonElement>("[data-dir]").forEach((btn) => {
-      const [dx, dy] = btn.dataset.dir!.split(",").map(Number);
-      let activePointerId: number | null = null;
-      const start = (e: PointerEvent) => {
-        e.preventDefault();
+      const point = (at: HTMLElement) => {
+        const [dx, dy] = at.dataset.dir!.split(",").map(Number);
+        if (thumb !== null && this.dpadDir.x === dx && this.dpadDir.y === dy) return;
         onStart?.(dx, dy);
-        activePointerId = e.pointerId;
-        try { btn.setPointerCapture(e.pointerId); } catch {}
         this.dpadDir.x = dx;
         this.dpadDir.y = dy;
         this.path.length = 0;
@@ -183,14 +182,22 @@ export class LocalPlayer {
         this.pending = null;
       };
       const stop = (e: PointerEvent) => {
-        if (activePointerId !== null && e.pointerId !== activePointerId) return;
-        activePointerId = null;
-        if (this.dpadDir.x === dx && this.dpadDir.y === dy) {
-          this.dpadDir.x = 0;
-          this.dpadDir.y = 0;
-        }
+        if (e.pointerId !== thumb) return;
+        thumb = null;
+        this.dpadDir.x = 0;
+        this.dpadDir.y = 0;
       };
-      btn.addEventListener("pointerdown", start);
+      btn.addEventListener("pointerdown", (e) => {
+        e.preventDefault();
+        point(btn);
+        thumb = e.pointerId;
+        try { btn.setPointerCapture(e.pointerId); } catch {}
+      });
+      btn.addEventListener("pointermove", (e) => {
+        if (e.pointerId !== thumb) return;
+        const under = document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLElement>("[data-dir]");
+        if (under) point(under);
+      });
       btn.addEventListener("pointerup", stop);
       btn.addEventListener("pointercancel", stop);
       btn.addEventListener("lostpointercapture", stop);

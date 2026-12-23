@@ -1,3 +1,4 @@
+import { setValue } from "./seal";
 import { TownGrid, Vec2, WorldData } from "../shared/grid";
 import { DeltaJournal } from "../shared/journal";
 import { getTileCode, setTileCode, TILE_BY_CODE } from "../shared/tiles";
@@ -77,7 +78,7 @@ export class MapEditor {
     }
     this.enabled = on;
     this.bar.classList.toggle("open", on);
-    this.editBtn.textContent = on ? "Edit: ON" : "Edit (F2)";
+    setValue(this.editBtn, on ? "On" : "F2");
     if (!on) {
       this.selectedEntityId = null;
       this.draggingEntity = null;
@@ -101,6 +102,10 @@ export class MapEditor {
     if (!this.enabled) return false;
     const active = document.activeElement;
     if (active && (active.tagName === "INPUT" || active.tagName === "TEXTAREA")) return false;
+    if (e.key === "Escape") {
+      this.setEnabled(false);
+      return true;
+    }
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "z") {
       if (e.shiftKey) this.redo();
       else this.undo();

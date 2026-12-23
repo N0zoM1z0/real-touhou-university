@@ -41,6 +41,7 @@ export class PuffView implements Outing {
     const id = this.own(ev.id);
     const near = host.room() === "outside" && Math.hypot(host.me.x - ev.x, host.me.y - ev.y) < 14;
     if (ev.a === Puff.Eat) {
+      if (this.round.has(id)) return;
       this.round.set(id, { skin: ev.skin, since: now, until: now + (ev.tx ?? 0) * 1000 + 2500, holder: -1 });
       if (near) {
         playSfx("boing");
@@ -56,6 +57,7 @@ export class PuffView implements Outing {
     if (ev.a === Puff.Hold) {
       const to = ev.to ? this.own(ev.to) : -1;
       const before = r.holder;
+      if (to === before) return;
       r.holder = to;
       const e = to > 0 ? host.entities().get(to) : null;
       if (e?.isNpc) {
@@ -69,12 +71,18 @@ export class PuffView implements Outing {
     }
     if (ev.a !== Puff.Whoosh) return;
     this.round.delete(id);
+    // Gone, and not through the air
+    if (ev.tx === undefined) return;
     if (near) playSfx("catapult");
     this.gust(ev.x, ev.y, now);
-    if (id !== 0) return;
+    if (id !== 0 || host.carried()) return;
     host.note("puffball");
     host.toast("Pffffffffrrrrrrrt.", 2600);
     host.transport.throwPlayer(Flight.Kick, host.me.x, host.me.y, ev.tx ?? host.me.x, ev.ty ?? host.me.y, host.grid, now, [], "Pffffrrrt.");
+  }
+
+  forget(): void {
+    this.round.clear();
   }
 
   private swell(r: Round, now: number): number {
@@ -148,6 +156,7 @@ export class PuffView implements Outing {
     const dt = Math.min(0.05, (now - this.frameAt) / 1000);
     this.frameAt = now;
     for (const [id, r] of this.round) if (now > r.until) this.round.delete(id);
+    if (!outdoors) this.round.delete(0);
     const mine = this.round.get(0);
     if (!mine || !outdoors || !this.l.host.free()) return;
     const { host } = this.l;

@@ -1,9 +1,9 @@
 /** The Sea of Tranquillity, or near enough. No air: black sky, hard shadows, and footprints that stay. */
 import type { InteriorDef } from "../../shared/interiors";
 import { getRabbitSheet } from "../critters";
-import { smooth } from "./bamboo";
+import { grain } from "./bamboo";
 import { mood } from "./mood";
-import { bayer, ellipse, makeCanvas, mulberry32, px, rect, type Ctx } from "./pixel";
+import { bayer, Dots, ellipse, makeCanvas, mulberry32, px, rect, type Ctx } from "./pixel";
 import type { ArtObject, ArtPack, BakedZone, ViewRect } from "./types";
 
 const T = 32;
@@ -16,13 +16,14 @@ const HORIZON = 8.2;
 const EARTH = { x: 20.5, y: 7.5 };
 
 function earth(g: Ctx, cx: number, cy: number, r: number): void {
+  const ground = grain(21), sky = grain(33);
   for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) {
     const d = Math.hypot(x, y);
     if (d > r) continue;
     const z = Math.sqrt(1 - (d / r) ** 2);
     const u = x / r / (0.5 + z * 0.5), v = y / r;
-    const land = smooth(u * 2.6 + 5, v * 3 + 2, 21);
-    const cloud = smooth(u * 3 + v * 2 + 9, v * 7, 33);
+    const land = ground(u * 2.6 + 5, v * 3 + 2);
+    const cloud = sky(u * 3 + v * 2 + 9, v * 7);
     const lit = 0.25 + 0.95 * Math.max(0, (-x * 0.55 - y * 0.4) / r + z * 0.7);
     const c = cloud > 0.62 ? [236, 244, 250] : Math.abs(v) > 0.86 ? [230, 240, 246] : land > 0.56 ? [84, 142, 82] : [42, 104, 178];
     const k = Math.min(1.1, lit) + (bayer(x + 64, y + 64) - 0.5) * 0.08;
@@ -91,16 +92,22 @@ export function createArtPack(): ArtPack {
       const r = mulberry32(14);
       for (let i = 0; i < 420; i++) px(g, r() * w, r() * HORIZON * T * 1.1, r() < 0.12 ? "#ffe2b0" : r() < 0.4 ? "#8c98c0" : "#e8eeff");
       earth(g, 21 * T, 6.4 * T, 66);
-      const line = (x: number) => HORIZON * T + Math.sin(x * 0.011) * 12 + Math.sin(x * 0.031 + 2) * 6 + smooth(x / 40, 1, 4) * 14;
-      for (let x = 0; x < w; x += 2) {
-        for (let y = Math.floor(line(x) / 2) * 2; y < h; y += 2) {
+      const ridge = grain(4), broad = grain(5), fine = grain(6);
+      const dots = new Dots(w, h);
+      const line = (x: number) => HORIZON * T + Math.sin(x * 0.011) * 12 + Math.sin(x * 0.031 + 2) * 6 + ridge(x / 40, 1) * 14;
+      const edge = Array.from({ length: w >> 1 }, (_, i) => line(i * 2));
+      for (let y = Math.floor(Math.min(...edge) / 2) * 2; y < h; y += 2) {
+        for (let x = 0; x < w; x += 2) {
+          const top = edge[x >> 1]!;
+          if (y < Math.floor(top / 2) * 2) continue;
           const tx = x / T, ty = y / T;
-          const n = smooth(tx * 1.3, ty * 2, 5) * 0.55 + smooth(tx * 4.5, ty * 6, 6) * 0.45;
+          const n = broad(tx * 1.3, ty * 2) * 0.55 + fine(tx * 4.5, ty * 6) * 0.45;
           let v = 1.4 + n * 2.6;
-          if (y < line(x) + 5) v = 4.6;
+          if (y < top + 5) v = 4.6;
           const by = def.height - ty;
           for (const [cx, cy, cr] of CRATERS) {
             const dx = tx - cx - 0.5, dy = (by - cy - 0.5) * 1.5;
+            if (Math.abs(dx) > cr * 1.18 || Math.abs(dy) > cr * 1.18) continue;
             const d = Math.hypot(dx, dy) / cr;
             if (d > 1.18) continue;
             // Lit from the upper left: the near wall is dark, the far wall is bright
@@ -108,10 +115,10 @@ export function createArtPack(): ArtPack {
             if (d > 0.82) v = d > 1 ? v + 1.2 - (d - 1) * 6 : 2.4 + side * 2.6;
             else v = Math.min(v, 1.9) - 0.7 + n + side * d * 0.9;
           }
-          g.fillStyle = DUST[Math.max(0, Math.min(5, Math.floor(v + bayer(x >> 1, y >> 1) * 0.5 - 0.25)))]!;
-          g.fillRect(x, y, 2, 2);
+          dots.put(x, y, DUST[Math.max(0, Math.min(5, Math.floor(v + bayer(x >> 1, y >> 1) * 0.5 - 0.25)))]!);
         }
       }
+      dots.lay(g);
       for (let i = 0; i < 260; i++) {
         const x = r() * w, y = HORIZON * T + 30 + r() * (h - HORIZON * T - 30), s = 1 + Math.floor(r() * 4);
         rect(g, x + 1, y + 1, s + 2, s, "#33363f");

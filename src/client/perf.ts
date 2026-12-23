@@ -77,6 +77,9 @@ export class FrameTimeProfiler {
   }
 }
 
+const CRAWL_FPS = 20;
+const CRAWL_SEC = 10;
+
 export class SlowFrameWatchdog {
   private readonly good: number[] = [];
   private run = 0;
@@ -111,8 +114,10 @@ export class SlowFrameWatchdog {
       return "";
     }
     const base = this.baseline();
-    if (base >= this.minBaseline && fps < base / this.ratio) {
-      if (++this.run < this.need) return "";
+    // Slower than it was, or slow from the start
+    const worse = base >= this.minBaseline && fps < base / this.ratio;
+    if (worse || fps < CRAWL_FPS) {
+      if (++this.run < (worse ? this.need : CRAWL_SEC)) return "";
       this.run = 0;
       if (now - this.lastAction < this.cooldown || this.tries >= this.maxTries) return "";
       this.lastAction = now;

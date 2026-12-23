@@ -290,6 +290,10 @@ export class InteriorRenderer {
     return this.zones.get(def)?.bgColor ?? PALETTES[def.theme]?.bg ?? "#161412";
   }
 
+  unpainted(def: InteriorDef): boolean {
+    return Boolean(def.art) && !this.zones.has(def);
+  }
+
   /**
    * Baked art-pack zone for `def`, or null when the zone uses the legacy themed renderer or its pack is
    * still loading (the pack is requested on first call; the legacy renderer is the fallback meanwhile).

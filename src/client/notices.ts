@@ -1,4 +1,5 @@
 /** What the campus tells you in passing: notices on slips of paper, and the name of the place you walk into. */
+import { inHand } from "./touch";
 import { sealLabel } from "./seal";
 
 const MAX_NOTICES = 2;
@@ -10,7 +11,7 @@ let placeTimer = 0;
 /** At most two slips at a time; a third pushes out the oldest. */
 export function showNotice(text: string, ms = 3000): void {
   if (!box) return;
-  const key = text.trim();
+  const key = inHand(text.trim());
   let slip = Array.from(box.children).find((c) => (c as HTMLElement).dataset.key === key) as HTMLElement | undefined;
   if (!slip) {
     while (box.children.length >= MAX_NOTICES) box.firstElementChild!.remove();

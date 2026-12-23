@@ -137,6 +137,10 @@ export class CampusGames {
     return [...this.bodies.greet(now), ...this.toad.greet(), ...this.heads.greet(), ...this.puffs.greet(now), ...this.setsubun.greet(), ...this.stilts.greet(), ...this.root.greet(), ...this.appetite.greet(), ...this.marking.greet(), ...this.moon.greet(clockSec), ...this.needle.greet()];
   }
 
+  emptied(): void {
+    for (const c of [this.coat, this.toad, this.ball, this.ants, this.duo, this.needle]) c.emptied();
+  }
+
   left(id: number, now: number): void {
     this.bodies.left(id);
     this.cheers.left(id, now);

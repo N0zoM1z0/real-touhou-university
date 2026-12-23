@@ -20,6 +20,7 @@ import { RoomConfig, RoomSocket, TownRoomEngine } from "../shared/room";
 import { seasonNow } from "../shared/season";
 import { escapeHtmlAttr, resolveRequestOrigin } from "../shared/url";
 import { TweetVerifier } from "../shared/verify";
+import { bootChunks, preloadTags } from "./preload";
 
 interface DurableObjectNamespaceLike {
   idFromName(name: string): unknown;
@@ -227,15 +228,9 @@ export default {
       try {
         const mainRes = await env.ASSETS.fetch(new Request(new URL("/dist/main.js", url)));
         if (mainRes.ok) {
-          const headText = (await mainRes.text()).slice(0, 512);
-          const seen = new Set<string>();
-          for (const m of headText.matchAll(/from\s*["']\.\/(main-[a-z0-9]+\.js)["']/gi)) {
-            if (!seen.has(m[1])) {
-              seen.add(m[1]);
-              extraPreloads += `  <link rel="modulepreload" href="/dist/${m[1]}" />\n`;
-              linkParts.push(`</dist/${m[1]}>; rel=modulepreload`);
-            }
-          }
+          const chunks = bootChunks(await mainRes.text());
+          extraPreloads = preloadTags(chunks, "/dist/");
+          for (const c of chunks.slice(0, 16)) linkParts.push(`</dist/${c}>; rel=modulepreload`);
         }
       } catch {}
       linkParts.push(`<${spawnHref}>; rel=preload; as=image; type="image/webp"`);

@@ -229,6 +229,11 @@ export abstract class Carrier {
     this.vx = this.vy = 0;
   }
 
+  /** The last visitor has gone, and time here stops with them. */
+  emptied(): void {
+    if (this.running) this.stop(0);
+  }
+
   left(id: number): void {
     const r = this.riders.find((q) => q.id === id);
     if (r) this.out(r);

@@ -9,6 +9,7 @@ import { RoomConfig, RoomSocket, TownRoomEngine } from "../shared/room";
 import { seasonNow } from "../shared/season";
 import { escapeHtmlAttr, normalizeBasePath, resolveRequestOrigin, stripBasePath } from "../shared/url";
 import { TweetVerifier } from "../shared/verify";
+import { bootChunks, preloadTags } from "./preload";
 
 const PORT = Number(process.env.PORT ?? 3000);
 const BASE_PATH = normalizeBasePath(process.env.BASE_PATH);
@@ -330,19 +331,10 @@ function refreshMainJsCache(force = false): void {
       const raw = asBytes(buf);
       mainJsMtime = st.mtimeMs;
       mainJsHash = crypto.createHash("sha256").update(raw).digest("hex").slice(0, 10);
-      const headText = buf.subarray(0, 1024).toString("utf8");
-      const seen = new Set<string>();
-      const chunks: string[] = [];
-      let preloads = "";
-      for (const m of headText.matchAll(/from\s*["']\.\/(main-[a-z0-9]+\.js)["']/gi)) {
-        if (!seen.has(m[1])) {
-          seen.add(m[1]);
-          chunks.push(m[1]);
-          preloads += `  <link rel="modulepreload" href="dist/${m[1]}" />\n`;
-        }
-      }
-      mainJsSplitChunks = chunks;
-      mainJsSplitPreloads = preloads;
+      const chunks = bootChunks(buf.subarray(0, 16384).toString("utf8"));
+      // All of them in the page, but only so many in a header
+      mainJsSplitChunks = chunks.slice(0, 16);
+      mainJsSplitPreloads = preloadTags(chunks);
       mainJsBr = brotliCompressSync(raw, { params: { [zlibConstants.BROTLI_PARAM_QUALITY]: 6 } });
       mainJsGzip = gzipSync(raw);
       hashedChunkCache.clear();
@@ -528,8 +520,23 @@ function renderIndex(req: Request): Response {
 const socketAdapters = new WeakMap<object, { adapter: RoomSocket; engine: TownRoomEngine }>();
 const HASHED_CHUNK_RE = /^dist\/[a-z0-9_-]+-[a-z0-9]{8}\.js$/i;
 
+/** A handful of short strings, or nothing at all. */
+async function smallForm(req: Request): Promise<Record<string, string | undefined>> {
+  if (!(Number(req.headers.get("content-length")) <= 4096)) return {};
+  const text = await req.text().catch(() => "");
+  if (text.length > 4096) return {};
+  try {
+    const body: unknown = JSON.parse(text);
+    return Object.fromEntries(Object.entries(body ?? {}).filter(([, v]) => typeof v === "string"));
+  } catch {
+    return {};
+  }
+}
+
 const server = Bun.serve({
   port: PORT,
+  // The largest honest request is a campus, saved from the editor. Bun knows this one, its types here do not
+  ...({ maxRequestBodySize: 4 * 1024 * 1024 } as object),
   // Bind to 127.0.0.1 when a tunnel or reverse proxy is the only intended way in
   ...(process.env.BIND_HOST ? { hostname: process.env.BIND_HOST } : {}),
   async fetch(req, srv) {
@@ -605,12 +612,11 @@ const server = Bun.serve({
       return new Response(null, { status: 204, headers: { "Cache-Control": "no-store" } });
     }
     if (pathname === "/api/verify/code" && req.method === "POST") {
-      const body = (await req.json().catch(() => ({}))) as { sessionId?: string };
-      const code = verifier.issueCode(body.sessionId || "anon");
+      const code = verifier.issueCode((await smallForm(req)).sessionId || "anon");
       return Response.json({ ok: true, code });
     }
     if (pathname === "/api/verify" && req.method === "POST") {
-      const body = (await req.json().catch(() => ({}))) as { sessionId?: string; tweetUrl?: string };
+      const body = await smallForm(req);
       const rateKey = body.sessionId || req.headers.get("x-forwarded-for") || "anon";
       if (!checkVerifyRate(rateKey)) {
         return Response.json({ ok: false, error: "Please wait a moment before retrying." }, { status: 429 });
@@ -645,7 +651,7 @@ const server = Bun.serve({
             br: brotliCompressSync(buf, { params: { [zlibConstants.BROTLI_PARAM_QUALITY]: 6 } }),
             gz: gzipSync(buf),
           };
-          if (hashedChunkCache.size >= 64) hashedChunkCache.clear();
+          if (hashedChunkCache.size >= 512) hashedChunkCache.clear();
           hashedChunkCache.set(safeRel, cached);
         }
       }

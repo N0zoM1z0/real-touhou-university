@@ -229,7 +229,7 @@ export class Entities3DLayer {
     tileData: TileMapData | null,
     worldVersion: number
   ): void {
-    const spriteVer = sprites.loadedVersion;
+    const spriteVer = sprites.campusVersion;
     const doorsVer = interiorsVersion();
 
     if (this.builtDoorsVer !== doorsVer) {
