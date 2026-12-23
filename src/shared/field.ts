@@ -1,0 +1,47 @@
+/** What a campus game needs to know about the campus (`field.ts`). `TownRoomEngine` answers all of it once, for all of them. */
+import type { ToyEvent } from "./toys";
+
+export interface Body {
+  readonly id: number;
+  readonly skinIdx: number;
+  readonly x: number;
+  readonly y: number;
+}
+
+export interface Resident extends Body {
+  readonly charId: string;
+}
+
+export interface CampusField {
+  /** Everybody out of doors who is really here. */
+  players(): Body[];
+  /** Residents out of doors who could be asked for something. */
+  free(): Resident[];
+  /** Everybody within `r`, on their feet or in somebody's barrow. */
+  near(x: number, y: number, r: number): Body[];
+  /** A resident who is out and about, or at their post. */
+  find(charId: string): Resident | null;
+  /** Whoever that is, if they are out of doors. */
+  at(id: number): Body | null;
+  /** Whose looks somebody has (or whoever has look `skin`), as a character id. */
+  charOf(id: number, skin?: number): string;
+  send(id: number, x: number, y: number, pace: number): void;
+  dismiss(id: number): void;
+  open(x: number, y: number): boolean;
+  /** Somewhere else, all at once. Residents only: a browser moves its own player. */
+  place(id: number, x: number, y: number): void;
+  /** Off their feet, and moved by `carry` until they are put down. */
+  lift(id: number): boolean;
+  carry(id: number, x: number, y: number): void;
+  drop(id: number): void;
+  /** To everybody who can see it. */
+  tell(ev: ToyEvent): void;
+}
+
+export const tenth = (n: number): number => Math.round(n * 10) / 10;
+
+export function hash(a: number, b: number): number {
+  let h = Math.imul(a + 1013, 374761393) ^ Math.imul(b + 7919, 668265263);
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+}

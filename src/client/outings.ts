@@ -10,9 +10,24 @@ import { CANDLES, darkEnough } from "../shared/courage";
 import { BELL } from "../shared/bell";
 import { nearMortar } from "../shared/mochi";
 import { Season, seasonNow } from "../shared/season";
+import { springAt } from "../shared/spring";
+import { BOX } from "../shared/borrow";
+import { CIRCLE } from "../shared/bodies";
+import { clubsOpen } from "../shared/freshers";
+import { YARD } from "../shared/project";
+import { KEINE, rollAt } from "../shared/rollcall";
+import type { Dir } from "../shared/protocol";
+import type { Riding } from "./riding";
 import type { DialogueOption } from "./dialogue";
 import type { Solid } from "./strays";
 import type { PartyLender } from "./toys_party";
+
+/** Something lying over the whole campus, one picture for all of it. `rev` goes up when it has changed. */
+export interface Floor {
+  canvas: HTMLCanvasElement;
+  rev: number;
+  alpha: number;
+}
 
 export interface Outing {
   on(ev: ToyEvent, now: number): void;
@@ -36,7 +51,17 @@ export interface Outing {
   pulls?(): boolean;
   /** We have had a fright. */
   scare?(now: number, by: null): void;
+  /** What is on the ground today. */
+  floor?(now: number): Floor | null;
   readonly solids?: ReadonlyArray<Solid>;
+  /** Off the ground by this many pixels. */
+  z?(id: number, now: number): number;
+  /** Looking this way, whatever they think. */
+  turns?(id: number, now: number): Dir | null;
+  /** In somebody else's body. */
+  wears?(id: number): number | null;
+  /** Shift and X: whatever we are stuck with, away with it. */
+  drop?(): boolean;
 }
 
 export interface OutingLender extends PartyLender {
@@ -45,8 +70,13 @@ export interface OutingLender extends PartyLender {
   soak(why: string): void;
   /** Is this water ice just now? */
   frozen(x: number, y: number): boolean;
+  /** Off the ground, and down again. */
+  float(id: number, ms: number, px: number): void;
   /** The clock has stopped, and everybody has something better to do. */
   busyNight(): boolean;
+  riding(): Riding | null;
+  /** Something went well. */
+  celebrate(): void;
 }
 
 interface Entry {
@@ -75,6 +105,14 @@ const ENTRIES: readonly Entry[] = [
   },
   { kinds: ["bell"], near: (x, y) => seasonNow() === Season.NewYear || Math.hypot(x - BELL.x, y - BELL.y) < 9, load: (l) => import("./bell").then((m) => new m.Bell(l)) },
   { kinds: ["mochi"], near: (x, y) => nearMortar(x, y, 7), load: (l) => import("./mochi").then((m) => new m.StickyMochi(l)) },
+  // The cushions are close to the box, and class comes first
+  { kinds: ["roll"], near: (x, y, clock) => rollAt(clock + 20) !== null && Math.hypot(x - KEINE.x, y - KEINE.y) < 28, load: (l) => import("./rollcall").then((m) => new m.RollCall(l)) },
+  { kinds: ["borrow"], near: (x, y) => Math.hypot(x - BOX.x, y - BOX.y) < 26, load: (l) => import("./borrow").then((m) => new m.BorrowView(l)) },
+  { kinds: ["cheer"], near: () => false, load: (l) => import("./cheer").then((m) => new m.ThreeCheers(l)) },
+  { kinds: ["project"], near: (x, y) => Math.hypot(x - YARD.x, y - YARD.y) < 28, load: (l) => import("./project").then((m) => new m.GroupProjectView(l)) },
+  { kinds: ["swap"], near: (x, y) => Math.hypot(x - CIRCLE.x, y - CIRCLE.y) < 28, load: (l) => import("./bodies").then((m) => new m.BodiesView(l)) },
+  { kinds: ["leaf"], near: (x, y, clock) => clubsOpen(clock + 20) && Math.hypot(x, y - 9) < 28, load: (l) => import("./freshers").then((m) => new m.Freshers(l)) },
+  { kinds: ["spring"], near: (_x, _y, clock) => springAt(clock) !== null, load: (l) => import("./spring").then((m) => new m.SpringView(l)) },
 ];
 
 /** Something of Kaguya's is still to be found. */
@@ -112,6 +150,37 @@ export class Outings {
     const e = ENTRIES[i];
     if (!e || (e.when && !e.when(this.l, this.l.host.clockSec(performance.now())))) return null;
     return { prompt: e.prompt!, answer: "", onSelect: () => void this.fetch(i).then((o) => o?.talk?.()) };
+  }
+
+  /** Somebody asked for this one. */
+  open(k: ToyKind): void {
+    void this.fetch(ENTRIES.findIndex((e) => e.kinds.includes(k))).then((o) => o?.talk?.());
+  }
+
+  z(id: number, now: number): number {
+    let px = 0;
+    for (const o of this.up) px += o?.z?.(id, now) ?? 0;
+    return px;
+  }
+
+  turns(id: number, now: number): Dir | null {
+    for (const o of this.up) {
+      const d = o?.turns?.(id, now) ?? null;
+      if (d !== null) return d;
+    }
+    return null;
+  }
+
+  wears(id: number): number | null {
+    for (const o of this.up) {
+      const s = o?.wears?.(id) ?? null;
+      if (s !== null) return s;
+    }
+    return null;
+  }
+
+  drop(): boolean {
+    return this.up.some((o) => o?.drop?.());
   }
 
   bears(x: number, y: number): boolean {
@@ -166,6 +235,14 @@ export class Outings {
     for (const o of this.up) {
       const s = o?.slip?.(now);
       if (s) return s;
+    }
+    return null;
+  }
+
+  floor(now: number): Floor | null {
+    for (const o of this.up) {
+      const f = o?.floor?.(now);
+      if (f) return f;
     }
     return null;
   }

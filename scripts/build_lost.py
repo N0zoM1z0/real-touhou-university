@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
-"""Lay out the four clearings of the Forest of the Lost in interiors.json. Sizes and gates are those of src/shared/lost.ts."""
+"""Lay out the places that are not quite indoors in interiors.json: the Forest of the Lost and what is behind it, and the Netherworld.
+
+Sizes and gates are those of src/shared/lost.ts and src/shared/nether.ts."""
 
 import json
 import math
@@ -193,14 +195,95 @@ def moon() -> dict:
     }
 
 
-MINE = ("lost_", "eientei_garden", "eientei_corridor", "lunar_sea")
+def stairs() -> dict:
+    w, h = 26, 100
+    grid = [[" "] * w for _ in range(h)]
+    for y in range(7, 93):
+        for x in range(9, 17):
+            grid[y][x] = "s"
+    for lo, hi, x0, x1 in ((0, 6, 5, 20), (93, 98, 6, 19)):
+        for y in range(lo, hi + 1):
+            for x in range(x0, x1 + 1):
+                if (y not in (0, 98)) or 11 <= x <= 14:
+                    grid[y][x] = "g"
+    return {
+        # No building of its own, only the gap in `doors`; the server wants to hear that
+        "id": "nether_stairs", "buildingId": "", "title": "The Stairs of Hakugyokurou (白玉楼階段)", "doorLabel": "The Netherworld",
+        "subtitle": "The Netherworld · You are only visiting",
+        "theme": "cafe", "art": "nether", "width": w, "height": h, "spawn": {"x": 12, "y": 3}, "exitTiles": [{"x": x, "y": 0} for x in range(11, 15)],
+        "returnDoor": {"x": -17, "y": -7}, "layout": ["".join(r) for r in reversed(grid)],
+        "props": [
+            {"id": "stairs_sign", "sprite": "nether_sign", "x": 7, "y": 5, "blocks": True, "interact": {"speaker": "Signpost", "facts": ["*Hakugyokurou, straight up.* Somebody has tried to write how many steps, and has crossed it out eleven times.", "*Please do not run. You are not late. Nobody here is.*"]}},
+            {"id": "stairs_lantern", "sprite": "nether_lantern", "x": 18, "y": 5, "blocks": True, "interact": {"speaker": "A Pale Lantern", "facts": ["The flame leans towards you, to see who it is."]}},
+            {"id": "stairs_trays", "sprite": "nether_trays", "x": 17, "y": 95, "blocks": True, "interact": {"speaker": "A Stack of Tea Trays", "facts": ["Lacquer, very smooth underneath. A label says *for tea*. Another, in Yuyuko's hand, says *for going down*."]}},
+        ],
+        "stations": [], "initialActivity": {"notes": [], "highScore": 0, "highScoreBy": "", "counter": 0, "counterLabel": ""},
+        "portals": [{"id": "up", "tiles": [{"x": x, "y": 98} for x in range(11, 15)], "to": "hakugyokurou", "toX": 23, "toY": 2, "dir": 3, "label": "the Gate"}],
+        "doors": [{"id": "petal_gap", "x": -17, "y": -7, "spawnX": 12, "spawnY": 2, "dir": 3, "label": "Up Among the Petals"}],
+        "npcs": [], "ambient": "roof",
+    }
+
+
+def hakugyokurou() -> dict:
+    w, h = 46, 34
+    grid = [[" "] * w for _ in range(h)]
+    for y in range(1, 24):
+        lim = 3 + 1.5 * math.sin(y * 0.7) + (3 if y < 3 else 0)
+        for x in range(w):
+            if lim < x < w - 1 - lim:
+                grid[y][x] = "g"
+    for y in range(0, 24):
+        for x in (22, 23, 24):
+            grid[y][x] = "p"
+    for y in (24, 25, 26):
+        for x in range(8, 39):
+            grid[y][x] = "w"
+    for x in range(14, 31):
+        grid[25][x] = "T"
+    # The roots
+    for y in (16, 17):
+        for x in (8, 9, 10, 11):
+            grid[y][x] = "X"
+    hedges = [("ball", 29, 19), ("rabbit", 33, 18), ("ball", 38, 19), ("crane", 40, 14), ("ball", 29, 13), ("mushroom", 35, 13), ("ball", 39, 8), ("ghost", 33, 7), ("ball", 28, 6)]
+    said = {
+        "ball": ["A perfect sphere. She checked it with a string.", "It was a cube until Tuesday."],
+        "rabbit": ["Reisen, says the label. Reisen has asked for the ears to be shorter.", "It has one leaf out of place. She is coming back for it."],
+        "crane": ["It stands on one leg, like the real thing. It fell over twice.", "A small nest has been built in it. She trims round the nest."],
+        "mushroom": ["Marisa posed for this, in a way. She was hiding behind it.", "The spots are camellias."],
+        "ghost": ["Myon held still for eleven seconds. This is the best that could be done.", "It is pale green. She was very proud of that."],
+    }
+    props = [{"id": f"hedge_{i}", "sprite": f"hedge_{k}", "x": x, "y": y, "blocks": True, "interact": {"speaker": "Topiary, by Youmu", "facts": said[k]}} for i, (k, x, y) in enumerate(hedges)]
+    props += [
+        {"id": "nether_lantern_1", "sprite": "nether_lantern", "x": 20, "y": 5, "blocks": True, "interact": {"speaker": "A Pale Lantern", "facts": ["It is lit for whoever comes home last. Nobody here goes to bed."]}},
+        {"id": "nether_lantern_2", "sprite": "nether_lantern", "x": 26, "y": 21, "blocks": True, "interact": {"speaker": "A Pale Lantern", "facts": ["A moth goes round it. The moth has been dead for some time, and is enjoying itself."]}},
+        {"id": "saigyou", "sprite": "nether_stone", "x": 13, "y": 18, "blocks": True, "interact": {"speaker": "The Saigyou Ayakashi (西行妖)", "facts": ["It has never been in full bloom. Everybody here is very careful not to say why.", "The stone gives a poem about dying under the blossom in spring. Yuyuko says it is a nice poem, and changes the subject.", "Ninety-nine per cent. It has been ninety-nine per cent for a thousand years."]}},
+    ]
+    return {
+        "id": "hakugyokurou", "title": "Hakugyokurou (白玉楼)", "doorLabel": "Hakugyokurou",
+        "subtitle": "The House of White Jade · Residents: two and a half",
+        "theme": "cafe", "art": "nether", "width": w, "height": h, "spawn": {"x": 23, "y": 2}, "exitTiles": [],
+        "returnDoor": {"x": -17, "y": -7}, "layout": ["".join(r) for r in reversed(grid)],
+        "props": props, "stations": [], "initialActivity": {"notes": [], "highScore": 0, "highScoreBy": "", "counter": 0, "counterLabel": ""},
+        "portals": [{"id": "down", "tiles": [{"x": x, "y": 0} for x in (22, 23, 24)], "to": "nether_stairs", "toX": 12, "toY": 96, "dir": 0, "label": "the Stairs"}],
+        "npcs": [
+            {"id": "in_youmu_garden", "name": "Youmu Konpaku", "sprite": "characters/youmu.png", "dialogue": "youmu.json", "x": 31, "y": 16, "dir": 0,
+             "patrol": [{"x": 31, "y": 16}, {"x": 31, "y": 10}, {"x": 36, "y": 10}, {"x": 37, "y": 16}, {"x": 35, "y": 20}],
+             "lines": ["Two hundred yojana of garden. I have done up to here.", "If it moves, it is a guest. If it does not, it is a hedge.", "Please do not lean on the crane."]},
+            {"id": "in_yuyuko_table", "name": "Yuyuko Saigyouji", "sprite": "characters/yuyuko.png", "dialogue": "yuyuko.json", "x": 32, "y": 25, "dir": 1,
+             "lines": ["Is it dinner? It feels like dinner.", "Sit anywhere. Not too close, if we run out.", "You are looking well. Are you sure you are only visiting?"]},
+        ],
+        "ambient": "bamboo",
+    }
+
+
+MINE = ("lost_", "eientei_garden", "eientei_corridor", "lunar_sea", "nether_stairs", "hakugyokurou")
 
 
 def main() -> None:
     rooms = [r for r in json.loads(FILE.read_text()) if not r["id"].startswith(MINE)]
-    rooms += [zone(k) for k in range(4)] + [garden(), corridor(), moon()]
+    rooms += [zone(k) for k in range(4)] + [garden(), corridor(), moon(), stairs(), hakugyokurou()]
     FILE.write_text(json.dumps(rooms, indent=2, ensure_ascii=False) + "\n")
-    print("\n".join(garden()["layout"]))
+    print("\n".join(hakugyokurou()["layout"]))
 
 
 if __name__ == "__main__":

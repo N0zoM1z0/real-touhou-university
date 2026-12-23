@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import type { TileMapData } from "../../shared/tiles";
 import { EDGE_TILES, treetopSprite } from "../ground_art";
+import type { Floor } from "../outings";
 import { MIST_BANDS, mistSprite, mistX } from "../lake_mist";
 import type { TileMapRenderer } from "../tilemap";
 import type { IncidentWeather } from "../weather";
@@ -363,6 +364,7 @@ export class Terrain3DLayer {
 
     if (this.builtKey === geomKey) return;
     this.builtKey = geomKey;
+    this.landBox = { x: data.origin.x, y: data.origin.y, w: data.width, h: data.height };
 
     this.clearBuilt();
     this.clearHorizon();
@@ -670,6 +672,46 @@ export class Terrain3DLayer {
     this.waterMat.uniforms.uCracks!.value = cracks;
   }
 
+  private landBox: { x: number; y: number; w: number; h: number } | null = null;
+  private floor: { mesh: THREE.Mesh; mat: THREE.MeshLambertMaterial; tex: THREE.CanvasTexture; rev: number; at: number; of: HTMLCanvasElement } | null = null;
+
+  /** One picture over all of the ground. It is sent to the graphics card at most ten times a second. */
+  setFloor(f: Floor | null, now: number): void {
+    if (this.floor && this.floor.of !== f?.canvas) this.dropFloor();
+    if (!f || !this.landBox) return;
+    if (!this.floor) {
+      const tex = new THREE.CanvasTexture(f.canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.magFilter = tex.minFilter = THREE.NearestFilter;
+      tex.generateMipmaps = false;
+      const mat = new THREE.MeshLambertMaterial({ map: tex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
+      const geo = new THREE.PlaneGeometry(this.landBox.w, this.landBox.h);
+      geo.rotateX(-Math.PI / 2);
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.position.set(this.landBox.x + this.landBox.w / 2, 0.012, -(this.landBox.y + this.landBox.h / 2));
+      mesh.renderOrder = 1;
+      mesh.receiveShadow = true;
+      this.group.add(mesh);
+      this.floor = { mesh, mat, tex, rev: f.rev, at: now, of: f.canvas };
+    }
+    const { floor } = this;
+    floor.mat.opacity = f.alpha;
+    if (floor.rev !== f.rev && now - floor.at > 100) {
+      floor.rev = f.rev;
+      floor.at = now;
+      floor.tex.needsUpdate = true;
+    }
+  }
+
+  private dropFloor(): void {
+    if (!this.floor) return;
+    this.group.remove(this.floor.mesh);
+    this.floor.mesh.geometry.dispose();
+    this.floor.mat.dispose();
+    this.floor.tex.dispose();
+    this.floor = null;
+  }
+
   update(dt: number, fxNowMs: number, weather: IncidentWeather, fogColor: THREE.Color, fogDensity: number, camYaw = 0, lakeMist = 0): void {
     this.updateMist(fxNowMs * 0.001, camYaw, lakeMist, fogColor);
     this.treeYaw.value = camYaw;
@@ -710,6 +752,7 @@ export class Terrain3DLayer {
 
   dispose(): void {
     this.clearBuilt();
+    this.dropFloor();
     this.terrainTex.dispose();
     this.waterMesh.geometry.dispose();
     this.waterMat.dispose();

@@ -40,7 +40,7 @@ export class LoopbackWebSocket {
   constructor(boot: LocalWorldBootData) {
     if (typeof location !== "undefined") {
       const q = new URLSearchParams(location.search);
-      setCampusEpoch(q.get("time"));
+      setCampusEpoch(q.get("time"), q.get("day"));
       setSeasonDate(q.get("date"));
     }
     this.engine = new TownRoomEngine(

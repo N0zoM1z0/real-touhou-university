@@ -1226,13 +1226,22 @@ async function boot(): Promise<void> {
     void ensureIncident().then((desk) => desk.open()).catch(() => showSysToast("🕵 The case file is missing (could not load). Try again in a moment.", 4200));
   });
 
+  /** The office has just accepted one. */
+  let passed = false;
   function ensureThesis(): Promise<ThesisOffice> {
     thesisLoading ??= import("./thesis").then(({ ThesisOffice: Office }) => (thesis = new Office({
       skins,
       author: () => ({ name: myName || "Anonymous", skin: Math.max(0, mySkinIdx) }),
       announce,
-      onResult: (r) => mischief?.note(r),
-      onClose: () => { lastModalDismissAt = performance.now(); },
+      onResult: (r) => {
+        mischief?.note(r);
+        passed ||= r === "thesis";
+      },
+      onClose: () => {
+        lastModalDismissAt = performance.now();
+        if (passed) toys.celebrate();
+        passed = false;
+      },
     })));
     thesisLoading.catch(() => { thesisLoading = null; });
     return thesisLoading;
@@ -3087,6 +3096,14 @@ async function boot(): Promise<void> {
   let toySlip: HTMLElement | null = null;
   const toyBtn = document.getElementById("toy-btn") as HTMLButtonElement;
   const lookIdx = () => (toys.look >= 0 ? DISGUISE_BASE + toys.look : mySkinIdx);
+  /** Whatever is in the middle of the screen, as a print. */
+  const snap = (title: string, line: string, wide = 1): void => showPhoto(title, line, (ctx, w, h) => {
+    const c = renderer.getActiveCanvas();
+    const k = Math.min((devicePixelRatio || 1) * wide, c.width / w, c.height / h);
+    const [sw, sh] = [w * k, h * k];
+    const [sx, sy] = [(c.width - sw) / 2, (c.height - sh) / 2];
+    if (!renderer.captureActiveFrame(ctx, sx, sy, sw, sh, 0, 0, w, h)) ctx.drawImage(c, sx, sy, sw, sh, 0, 0, w, h);
+  });
   const toys: ToyBox = new ToyBox({
     grid,
     me: player,
@@ -3136,7 +3153,7 @@ async function boot(): Promise<void> {
       toyBtn.classList.toggle("wait", !ready);
       if (label) toyBtn.firstChild!.textContent = label;
     },
-    mySkin: () => Math.max(0, mySkinIdx),
+    mySkin: () => Math.max(0, toys.skinOf(0, mySkinIdx)),
     isFree: (x, y) => (grid.isWalkable(x, y) || toys.ice(x, y)) && !grid.isTaken(x, y, net.myId),
     stopTime: () => easterEggs.triggerTimeStop(player.x, player.y - 1.87, performance.now()),
     hurry: (ms, label) => {
@@ -3180,6 +3197,12 @@ async function boot(): Promise<void> {
     soak: (why) => riding.overboard(why),
     room: () => activeInterior?.id ?? "outside",
     shove: (dx, dy) => player.shove(dx, dy),
+    climb: (dy) => {
+      if (!activeInterior) return;
+      player.shift(0, dy);
+      renderer.shiftCamera(0, -dy * 32);
+      net.sendPortal("loop", activeInterior.id);
+    },
     tug: (dvx, dvy, towed) => player.tug(dvx, dvy, towed),
     stopClock: (text) => campusLife.stop(text),
     hail: (text) => {
@@ -3218,7 +3241,13 @@ async function boot(): Promise<void> {
       mischief?.note(deed);
       if (deed === "bell") passport.award("landmark_secret");
     },
+    land: () => {
+      const data = tilemap?.getData();
+      return data ? { x: data.origin.x, y: data.origin.y, w: data.width, h: data.height } : null;
+    },
+    weather: (snow) => weather.lend(snow ? "snow" : null, performance.now()),
     waves: (x, y) => easterEggs.bellWaves(x, y, performance.now()),
+    photo: snap,
     places: () => config.pois,
     namedThings: () => interactables,
   });
@@ -3293,13 +3322,7 @@ async function boot(): Promise<void> {
       lapSlip.style.display = text ? "block" : "none";
       if (text) lapSlip.textContent = text;
     },
-    photo: (title, line) => showPhoto(title, line, (ctx, w, h) => {
-      const c = renderer.getActiveCanvas();
-      const k = Math.min(devicePixelRatio || 1, c.width / w, c.height / h);
-      const [sw, sh] = [w * k, h * k];
-      const [sx, sy] = [(c.width - sw) / 2, (c.height - sh) / 2];
-      if (!renderer.captureActiveFrame(ctx, sx, sy, sw, sh, 0, 0, w, h)) ctx.drawImage(c, sx, sy, sw, sh, 0, 0, w, h);
-    }),
+    photo: snap,
     sprite: (path) => sprites.get(path),
     size: () => toys.sizeOf(0, performance.now()),
     clockSec: (at) => net.getBusClockSec(at),
@@ -3318,6 +3341,7 @@ async function boot(): Promise<void> {
   });
   toys.riding = riding;
   const earthWorld = player.driveWorld;
+  const roomWorld = { land: (x: number, y: number) => Boolean(activeInteriorGrid?.isWalkable(x, y)), water: () => false };
   const moonWorld = { land: (x: number, y: number) => Boolean(activeInteriorGrid?.isWalkable(x, y)), water: () => false, light: true };
   trickBtn.addEventListener("pointerdown", (e) => {
     if (riding.towed) riding.cheer(performance.now());
@@ -3421,7 +3445,8 @@ async function boot(): Promise<void> {
     const hasBoost = now < boostUntil;
     const onMoon = activeInterior?.id === MOON;
     player.driveWorld = onMoon ? moonWorld : earthWorld;
-    player.ride = onMoon ? (mySitting ? 0 : Ride.Feet) : activeInterior || mySitting || transport.isActive() || busSystem.isRiding() || editor?.enabled || riding.towed ? 0 : myVehicle || toys.footing();
+    if (!onMoon && activeInterior && toys.nether) player.driveWorld = roomWorld;
+    player.ride = onMoon ? (mySitting ? 0 : Ride.Feet) : activeInterior ? (mySitting ? 0 : (toys.nether?.footing() ?? 0)) : mySitting || transport.isActive() || busSystem.isRiding() || editor?.enabled || riding.towed ? 0 : myVehicle || toys.footing();
     const boostMult = hasBoost ? (player.ride !== 0 ? 1.2 : 1.4) : 1.0;
     player.speed = (player.ride !== 0 ? rideSpec(player.ride).top : basePlayerSpeed) * boostMult;
     player.haste = hasBoost ? 1.2 : 1;
@@ -3811,7 +3836,7 @@ async function boot(): Promise<void> {
     ro.critters = critters;
     ro.toys = toys;
     ro.unnoticedAlpha = activeInterior ? 1 : unnoticed.alpha;
-    renderOpts.mySkinIdx = lookIdx();
+    renderOpts.mySkinIdx = toys.skinOf(0, lookIdx());
     renderOpts.myVehicle = activeInterior ? 0 : riding.drawnRide;
     renderOpts.myTyping = myTyping;
     renderOpts.mySitting = mySitting;

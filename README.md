@@ -17,7 +17,7 @@ Six themed districts radiating from **Vermilion Shrine Bridge `(0, 0)`** across 
 | **North-West** | **Misty Lake & Forest of Magic** | **Misty Lake Library** *(enterable)*, **Seven-Day Elemental Lab** *(enterable)*, **Phantasm Dream Gate** *(enterable)*, Scarlet Clock Tower *(Time Stop!)*, Misty Lake Floating Torii & Angling Pier, Cirno's Ice Study Islet, Alice's Dollhouse, Witch's Bubbling Cauldron & Drifted Outside-World Vending Machine |
 | **North-Center** | **Boundary Hall & Phantasm Mist** | **Boundary Hall** *(3-zone enterable complex: Atrium → Sage's Gap Mezzanine → Spire Overlook)*, Myouren Temple Bronze Bell Pavilion *(ringable!)*, Palanquin Ship Anchor Monument, Yakumo Gap Station |
 | **North-East** | **Youkai Mountain & Genbu Ravine** | **Kappa Joint Engineering Workshop** *(enterable)*, **Bunbunmaru Tengu Press** *(enterable)*, Moriya Shrine Sanctuary, Hisoutensoku Monument *(pump it up)*, Aki Sisters' Autumn Bonfire, Kappa Waterwheel |
-| **South-West** | **Hakurei Gate & Shrine Sanctuary** | **Hakurei Shrine** *(enterable)*, Hakurei Rear Hot Spring & Former Hell Geyser Shaft, Hakurei Donation Box & Omikuji, Saigyou Sakura Gazebo, Torii Sandō, Yakumo Gap Station |
+| **South-West** | **Hakurei Gate & Shrine Sanctuary** | **Hakurei Shrine** *(enterable)*, Hakurei Rear Hot Spring & Former Hell Geyser Shaft, Hakurei Donation Box & Omikuji, Saigyou Sakura Gazebo *(with a gap to the stairs of Hakugyokurou beside it)*, Torii Sandō, Yakumo Gap Station |
 | **South-Center** | **Human Village & History Quarter** | **Mystia's Night Sparrow Dining Hall** *(enterable)*, **Hieda History Hall & Terakoya** *(enterable)*, **Kourindou Appraisal** *(enterable)*, Village Festival Yagura Drum Stage, Kingyo-Sukui Goldfish Stall, Suzunaan Bookstall, Terakoya Desk, Dragon God Square |
 | **South-East** | **Bamboo Forest of the Lost & Eientei** | **Eientei Lunar Clinic & Pharmacy** *(enterable)*, **the Bamboo Forest of the Lost** *(enterable, and larger inside)*, Yuuka Kazami's Garden of the Sun, Eientei Lunar Mochi Mortars *(rhythm game!)*, Tewi's Secret Bamboo Pitfalls, Bamboo Dormitory, Rabbit Stop & Yakumo Gap Station |
 
@@ -71,7 +71,16 @@ The south-east corner: lunch and crocodiles by day, everything else after dark.
 - **Nagashi somen:** from 11:30 noodles float down a split bamboo behind the clinic. Upstream eats first, and Yuyuko got there early.
 - **Sticky mochi:** take a lump from one of Eientei's mortars and stick the other end to a post, a resident, a friend who takes it, or the back of a bus. Walk away, let go, and find out what it remembers.
 - **The bell at Myouren:** `X` rings it, and the whole campus hears. Meiling was not asleep.
+- **The stairs of Hakugyokurou:** the gap beside the cherry gazebo leads to a flight of stairs that goes on for as long as you count them. Leave your body asleep on the bottom step and go up as a ghost (your friends have a brush), or come down again on a tea tray.
+- **Hakugyokurou:** hold still near Youmu and get a haircut, or strike a pose and be praised as a shrub. Keep Yuyuko's table supplied, because when it runs out she looks at whoever sits closest. Catch Myon, or let it catch you. Be thrown into the blossom from a picnic sheet.
+- **The Spring That Was Taken (春雪異変):** one day in three the campus is white. Carry the bits of spring that are lying about, and the snow melts under your feet; a bump, and they are everywhere. Enough of them at the shrine and it is spring again. Enough of them at the old cherry tree, and it is ninety-nine per cent open.
 - **New Year (31 December to 3 January):** from nine in the evening it is rung a hundred and eight times, by residents and by anybody else who pulls the rope. The sooner it is done, the sooner the sun comes up. Pines at the gates, new fortunes in the box, and Reimu is *nice*.
+- **The borrowing race:** Tewi has a box of slips by the drum tower. "Somebody who has died." "A vampire (check the sun first)." Take one by the sleeve, by barrow or by bus, and bring them back before the time is up.
+- **Answering for the absent:** straight after homeroom Keine calls the names of everybody who is not there. Kneel on the right cushion and say "Here!" while she is writing on the board. If she turns round, the whole row goes down.
+- **Three cheers:** pass a thesis (or get an A for the group project) and be thrown into the air three times by whoever is about. On the last one everybody looks at the camera.
+- **The group project:** one enormous engine, four levers, four opinions, and a deadline at the library. Residents fill the empty seats, and they have ideas.
+- **The freshers' gauntlet:** from 15:00 the clubs line the road to the bridge. Every leaflet that finds you stays on your face, where you can read it.
+- **Practical magic:** read the spell aloud in Marisa's chalk circle, and everybody in it is wearing somebody else's body. `X` does what that body is used to doing. `Shift`+`X` gives it back.
 - **Eight crocodiles:** by day they line up from the angling pier to the path to Cirno's islet. Bubbles mean that one is about to dive. Do not tell them why you are counting.
 - **Kaguya and Mokou:** every night at 22:00, in the clearing, until both fall over. It is always a draw.
 - **A test of courage:** ask Mokou after dark. Eight candles, three nerves; look at whatever rustles. Friends can hide in the bamboo and shake it.
@@ -204,7 +213,7 @@ bun run build   # Code-split browser bundle -> public/dist/
 bun run dev     # Build and start live multiplayer Bun server (http://localhost:3000)
 ```
 
-Handy while trying things out: `?solo=1` runs the whole campus in the tab, `?time=20:20` starts a solo visit at that hour, `?3d=1` starts in 3D and `?perf` shows frame times.
+Handy while trying things out: `?solo=1` runs the whole campus in the tab, `?time=20:20` starts a solo visit at that hour, `?day=2` on the third day (which is a white one), `?3d=1` starts in 3D and `?perf` shows frame times.
 
 ### Changing the World & Its Art
 

@@ -19,6 +19,7 @@ import { anchorBus, busPlace, FRESH_MS, Mochi, nearMortar, SNAPS, STICK_REACH } 
 import { Lunch } from "./somen";
 import { crocOn, crocsOut, mayTell, SULK_SEC } from "./wani";
 import { CORRIDOR, mayLoop, MOON, PERIOD } from "./moon";
+import { HOUSE, inNether, Nether, STAIR_PERIOD, stairLoops } from "./nether";
 import { stray } from "./lost";
 import { packRam, RAM_REACH, RAM_REST_MS, ramOf } from "./ram";
 import { SumoReferee } from "./sumo";
@@ -50,6 +51,10 @@ import { INTERIOR_DOORS } from "./interior_doors";
 import { HideSeek, Seek, SEEK_RANGE, type Hider } from "./hideseek";
 import { LOAD_MAX, packDir, Ride, rideOf, rideSpec, TOW_REACH, trickOf } from "./rides";
 import { onTrain, TRAIN_ID } from "./train";
+import { StolenSpring } from "./spring";
+import { CampusGames, FAR_KINDS, GAME_KINDS } from "./campus_games";
+import type { Resident } from "./field";
+import { ENGINE_ID } from "./project";
 import { BELL, BELL_REACH, Peal, ROPE_END, Vigil, vigilAt } from "./bell";
 import { Season } from "./season";
 import { GIANT_AT, GIANT_ID, GiantPump, onGiant, PUMP_REACH } from "./giant";
@@ -113,7 +118,7 @@ const TOY_INTERVAL_MS = 250;
 const SIGNATURE_INTERVAL_MS = 2500;
 const BOO_REACH = 3;
 const BOO_REST_MS = 5000;
-/** Whoever "carries" a resident who is in the ring. */
+/** Whoever "carries" a resident who is in the ring, or on the group project. */
 const WRESTLING = -9;
 const TRAP_MS = 600_000;
 /** Min gap between full room resyncs for one client (rejected enter/portal spam must not force crowd-sized work). */
@@ -884,6 +889,9 @@ export class TownRoomEngine {
       this.encodeEntitySlot(state.id);
     }
 
+    if (inNether(oldRoomId) && !inNether(nextRoomId)) this.nether.left(state.id);
+    if (inNether(nextRoomId)) for (const ev of this.nether.greet(nextRoomId)) state.events.push(JSON.stringify({ t: "play", ...ev } satisfies ServerJsonMsg));
+
     const activity = nextRoomId !== OUTSIDE ? this.interiorActivities.get(nextRoomId) : undefined;
     const roomStr = JSON.stringify({
       t: "room",
@@ -1433,6 +1441,7 @@ export class TownRoomEngine {
       if (this.longNight.running((this.nowFn() - this.startTime) / 1000)) sock.sendText(this.hourJson({ id: 0, skinIdx: 0, x: 0, y: 0 }, this.longNight.got));
       // An empty room does not tick, so it may not have looked at the calendar yet
       if (this.newYear()) sock.sendText(this.bellJson(0, 0, Peal.Quiet));
+      for (const ev of [...this.spring.greet(), ...this.games.greet(this.nowFn())]) sock.sendText(JSON.stringify({ t: "play", ...ev } satisfies ServerJsonMsg));
       for (const [i, at] of this.benchLeft) if (this.benchPose(i)) sock.sendText(this.benchJson(i, at));
       for (const [id, j] of this.jizo) sock.sendText(this.jizoJson(id, j.i, true));
       this.sendInitialSnapshot(state);
@@ -1723,12 +1732,15 @@ export class TownRoomEngine {
         const def = getInteriorById(state.roomId);
         const portal = def ? getInteriorPortal(def, msg.id) : undefined;
         const near = (state.roomId === CORRIDOR && msg.id === "out") || (portal?.tiles.some((t) => (t.x - state.x) ** 2 + (t.y - state.y) ** 2 <= 2.25) ?? false);
-        if (msg.id === "loop" && mayLoop(state.roomId, state.x)) {
-          // One corridor, over and over. Nothing is said about it to anybody
+        const up = stairLoops(state.roomId, state.y);
+        if (msg.id === "loop" && (up || mayLoop(state.roomId, state.x))) {
+          // One corridor, and one flight of stairs, over and over. Nothing is said about it to anybody
           const room = this.roomOf(state.roomId);
           room.grid.release(state.cellX, state.cellY, state.id);
-          state.x -= PERIOD;
+          if (up) state.y -= STAIR_PERIOD;
+          else state.x -= PERIOD;
           state.cellX = Math.round(state.x);
+          state.cellY = Math.round(state.y);
           room.grid.claim(state.cellX, state.cellY, state.id);
           this.hashUpdate(state.id, state.roomIdx, state.x, state.y);
           this.store.setPose(state.id, state.x, state.y, state.dir, state.flags, state.skinIdx);
@@ -1864,7 +1876,7 @@ export class TownRoomEngine {
         const alreadySeatedHere = wasSitting && state.cellX === cx && state.cellY === cy;
         if (!alreadySeatedHere) seatFull = this.seatOccupancy(state.roomIdx, cx, cy, state.id) >= 2;
       }
-      const tileOk = (isOutside ? this.stands(cx, cy, now) : roomGrid.isWalkable(cx, cy)) || (onSeat && !seatFull) || (spec.water && roomGrid.isWater(cx, cy)) || (ride === Ride.Tow && (state.hitch === GIANT_ID || benchOf(state.hitch) >= 0));
+      const tileOk = (isOutside ? this.stands(cx, cy, now) : roomGrid.isWalkable(cx, cy)) || (onSeat && !seatFull) || (spec.water && roomGrid.isWater(cx, cy)) || (ride === Ride.Tow && (state.hitch === GIANT_ID || state.hitch === ENGINE_ID || benchOf(state.hitch) >= 0));
       if (!tileOk || distSq > maxAllowed * maxAllowed) {
         writeCorrectInto(this.correctView, state.x, state.y, state.dir);
         sock.sendBinary(this.correctBuf);
@@ -1902,6 +1914,9 @@ export class TownRoomEngine {
     if (!state) return;
     this.clients.delete(sock);
     this.unstick(state, Mochi.Off);
+    if (inNether(state.roomId)) this.nether.left(state.id);
+    this.spring.left(state.id);
+    this.games.left(state.id, this.nowFn());
     // O(1) swap-remove from dense clientList
     const idx = state.listIdx;
     if (idx >= 0 && idx < this.clientList.length) {
@@ -1955,6 +1970,18 @@ export class TownRoomEngine {
     if (msg.k === "somen") return this.slurp(state, now);
     if (msg.k === "bell") return this.ringBell(state, now);
     if (msg.k === "mochi") return this.mochi(state, msg, now);
+    if (msg.k === "spring") {
+      if (state.roomId === OUTSIDE && !state.spectating) this.spring.give(state);
+      return;
+    }
+    if (GAME_KINDS.has(msg.k)) {
+      if (state.roomId === OUTSIDE && !state.spectating) this.games.ask(state, msg, (now - this.startTime) / 1000, now);
+      return;
+    }
+    if (msg.k === "ghost" || msg.k === "tray" || msg.k === "trim" || msg.k === "sheet" || msg.k === "feast" || msg.k === "myon") {
+      if (!state.spectating && inNether(state.roomId)) this.nether.ask(state, msg, now);
+      return;
+    }
     if (msg.k === "jizo") return this.offer(state, msg.a !== 0, now);
     if (msg.k === "spud") {
       if (state.roomId === OUTSIDE && !state.spectating && Math.hypot(state.x - BONFIRE.x, state.y - BONFIRE.y) <= SPUD_REACH) this.potato.take(state.id, now);
@@ -1985,13 +2012,16 @@ export class TownRoomEngine {
       if (this.booedAt.size > 256) this.booedAt.clear();
       this.booedAt.set(to, now);
       ev.to = to;
+      this.spring.bumped(this.stateAt(to), now);
     }
     if (msg.k === "bump") {
       const at = this.victimAt(typeof msg.to === "number" ? msg.to | 0 : 0, state.roomId);
       if (!at || Math.hypot(at.x - state.x, at.y - state.y) > BOO_REACH) return;
       ev.to = msg.to! | 0;
+      this.spring.bumped(this.stateAt(ev.to), now);
     }
     if ((msg.k === "shoot" || msg.k === "husk" || msg.k === "lob" || msg.k === "bend" || msg.k === "nerve") && (state.roomId !== OUTSIDE || state.spectating || !inGrove(state.x, state.y))) return;
+    if (msg.k === "leaf" && (state.roomId !== OUTSIDE || state.spectating)) return;
     if (msg.k === "wani") {
       if (state.roomId !== OUTSIDE || state.spectating || !mayTell(state.x, state.y) || now - this.toldAt < SULK_SEC * 1000) return;
       this.toldAt = now;
@@ -2061,6 +2091,7 @@ export class TownRoomEngine {
       if (this.npcSystem.npcs.has(to)) this.sumo.shoved(p.dx * p.speed, p.dy * p.speed);
     } else this.sumo.bumped(state.id, to, now);
     this.potato.bumped(state.id, to, now);
+    this.spring.bumped(this.stateAt(to), now);
   }
 
   private tellRam(id: number, skin: number, x: number, y: number, to: number, a: number, ride: number, except?: RoomSocket, roomId = OUTSIDE): void {
@@ -2164,6 +2195,73 @@ export class TownRoomEngine {
     state.events.push(json);
   }
 
+  // ── Spring ──
+
+  /** Everywhere one can walk to from the plaza. */
+  private reachable: Array<{ x: number; y: number }> | null = null;
+
+  private get ashore(): Array<{ x: number; y: number }> {
+    if (this.reachable) return this.reachable;
+    const seen = new Set<number>();
+    const out = [this.grid.findNearestWalkable(0, 0, 12) ?? { x: 0, y: 0 }];
+    for (let i = 0; i < out.length; i++) {
+      const { x, y } = out[i]!;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+        const key = (x + dx + 512) * 1024 + y + dy + 512;
+        if (seen.has(key) || !this.grid.isWalkable(x + dx, y + dy)) continue;
+        seen.add(key);
+        out.push({ x: x + dx, y: y + dy });
+      }
+    }
+    return (this.reachable = out);
+  }
+
+  private readonly spring = new StolenSpring({
+    walkers: () => this.clientList.filter((c) => c.roomId === OUTSIDE && !c.spectating),
+    spot: () => this.ashore[Math.floor(Math.random() * this.ashore.length)]!,
+    open: (x, y) => this.grid.isWalkable(x, y),
+    tell: (ev) => this.broadcastEvent(JSON.stringify({ t: "play", ...ev } satisfies ServerJsonMsg)),
+  });
+
+  // ── University life ──
+
+  private readonly outdoors = (c: PlayerState): boolean => c.roomId === OUTSIDE && !c.spectating;
+
+  /** Nobody would see Koishi coming, and whoever is late for work has no time for this. */
+  private residents(): Resident[] {
+    return [...this.npcSystem.npcs.values()].filter((n) => this.npcSystem.isFree(n) && n.charId !== "koishi" && !this.commuters.has(n.id));
+  }
+
+  private readonly games = new CampusGames({
+    players: () => this.clientList.filter(this.outdoors),
+    free: () => this.residents(),
+    near: (x, y, r) => [...this.clientList.filter(this.outdoors), ...this.npcSystem.npcs.values()].filter((b) => Math.hypot(b.x - x, b.y - y) <= r && this.victimAt(b.id, OUTSIDE) !== null),
+    find: (charId) => this.npcSystem.byChar(charId).find((n) => this.victimAt(n.id, OUTSIDE) !== null) ?? null,
+    at: (id) => (this.victimAt(id, OUTSIDE) ? (this.npcSystem.npcs.get(id) ?? this.stateAt(id) ?? null) : null),
+    charOf: (id, skin) => this.config.playableSkins[skin ?? this.npcSystem.npcs.get(id)?.skinIdx ?? this.stateAt(id)?.skinIdx ?? -1]?.id ?? "",
+    send: (id, x, y, pace) => {
+      const npc = this.npcSystem.npcs.get(id);
+      if (npc && (this.npcSystem.errands.has(id) || this.npcSystem.isFree(npc)) && !this.commuters.has(id)) this.npcSystem.errand(id, x, y, pace);
+    },
+    dismiss: (id) => {
+      if (!this.commuters.has(id)) this.npcSystem.errands.delete(id);
+    },
+    open: (x, y) => this.grid.isWalkable(x, y),
+    place: (id, x, y) => {
+      if (!this.npcSystem.pickUp(id, WRESTLING, this.grid)) return;
+      this.npcSystem.carryTo(id, x, y, Dir.Down, this.lastTickAt);
+      this.npcSystem.putDown(id, this.grid, this.lastTickAt);
+    },
+    lift: (id) => this.npcSystem.pickUp(id, WRESTLING, this.grid),
+    carry: (id, x, y) => this.npcSystem.carryTo(id, x, y, this.npcSystem.npcs.get(id)?.dir ?? Dir.Down, this.lastTickAt),
+    drop: (id) => this.npcSystem.putDown(id, this.grid, this.lastTickAt),
+    tell: (ev) => {
+      const json = JSON.stringify({ t: "play", ...ev } satisfies ServerJsonMsg);
+      if (FAR_KINDS.has(ev.k)) this.broadcastEvent(json);
+      else this.queueAoiEvent(OUTSIDE, ev.x, ev.y, json);
+    },
+  });
+
   // ── The bell ──
 
   /** What time of year it is. Whoever runs the room knows; a room by itself does not. */
@@ -2173,6 +2271,27 @@ export class TownRoomEngine {
   /** Residents who have come to lend a hand. */
   private readonly ringers: number[] = [];
   private ringersAt = -Infinity;
+
+  // ── The Netherworld ──
+
+  private readonly nether = new Nether({
+    souls: (roomId) => this.soulsIn(roomId),
+    tell: (roomId, ev) => {
+      const json = JSON.stringify({ t: "play", ...ev } satisfies ServerJsonMsg);
+      for (const sock of this.roomSockets.get(roomId) ?? []) this.clients.get(sock)?.events.push(json);
+    },
+    host: (charId) => {
+      for (const n of this.indoorNpcs.list) if (!n.absent && n.roomId === HOUSE && n.def.sprite === `characters/${charId}.png`) return n;
+      return null;
+    },
+  });
+
+  private *soulsIn(roomId: string): Generator<PlayerState> {
+    for (const sock of this.roomSockets.get(roomId) ?? []) {
+      const s = this.clients.get(sock);
+      if (s && !s.spectating) yield s;
+    }
+  }
 
   /** Until when a lump of mochi is fit to be stuck on anything, by who is holding it. */
   private readonly lumps = new Map<number, number>();
@@ -2549,6 +2668,7 @@ export class TownRoomEngine {
     if (state.hitch === TRAIN_ID) return onTrain((this.nowFn() - this.startTime) / 1000, state.x, state.y, 5);
     if (state.hitch === GIANT_ID) return onGiant(this.giant.since((this.nowFn() - this.startTime) / 1000), state.x, state.y, 6);
     if (benchOf(state.hitch) >= 0) return this.onBench(state.hitch, state.x, state.y, 6);
+    if (state.hitch === ENGINE_ID) return this.games.project.carries(state);
     const by = state.hitch ? this.stateAt(state.hitch) : undefined;
     return Boolean(by && by.roomId === OUTSIDE && !by.spectating && by.ride !== 0 && Math.hypot(by.x - state.x, by.y - state.y) <= TOW_REACH);
   }
@@ -2564,10 +2684,13 @@ export class TownRoomEngine {
     }
     const to = on && typeof msg.to === "number" ? msg.to | 0 : 0;
     if (!on && state.hitch === 0) return true;
+    if (!on && state.hitch === ENGINE_ID) this.games.project.left(state.id);
     if (to === TRAIN_ID) {
       if (state.roomId !== OUTSIDE || !onTrain((now - this.startTime) / 1000, state.x, state.y, state.hitch === to ? 6 : 3)) return true;
     } else if (benchOf(to) >= 0) {
       if (state.roomId !== OUTSIDE || !this.onBench(to, state.x, state.y, state.hitch === to ? 6 : 3)) return true;
+    } else if (to === ENGINE_ID) {
+      if (state.roomId !== OUTSIDE || !this.games.project.carries(state)) return true;
     } else if (to === GIANT_ID) {
       if (state.roomId !== OUTSIDE || !onGiant(this.giant.since((now - this.startTime) / 1000), state.x, state.y, state.hitch === to ? 6 : 3)) return true;
     } else if (on) {
@@ -2706,6 +2829,9 @@ export class TownRoomEngine {
     this.sumo.tick(now, dt);
     this.potato.tick(now);
     this.tickBell(now);
+    this.nether.tick(dt, now);
+    this.spring.tick((now - this.startTime) / 1000, now);
+    this.games.tick(dt, (now - this.startTime) / 1000, now);
     for (const [id, j] of this.jizo) if (now >= j.until || !this.stateAt(id)) this.jizoHome(id);
     if (this.indoorNpcs.list.length > 0) this.indoorNpcs.tick(dt, now, this.indoorHooks);
 

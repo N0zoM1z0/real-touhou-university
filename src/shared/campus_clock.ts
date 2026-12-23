@@ -57,10 +57,10 @@ export const WEEKDAYS: ReadonlyArray<{ kanji: string; name: string }> = [
 
 let epochMinute = START_MINUTE;
 
-/** Solo mode only (`?time=17:30`): the in-tab engine and the client share this module, so both move together. */
-export function setCampusEpoch(hhmm: string | null): boolean {
+/** Solo mode only (`?time=17:30`, and `?day=2` for the third day): the in-tab engine and the client share this module, so both move together. */
+export function setCampusEpoch(hhmm: string | null, day: string | null = null): boolean {
   const m = /^([01]?\d|2[0-3]):([0-5]\d)$/.exec(hhmm ?? "");
-  epochMinute = m ? Number(m[1]) * 60 + Number(m[2]) : START_MINUTE;
+  epochMinute = (m ? Number(m[1]) * 60 + Number(m[2]) : START_MINUTE) + (/^\d$/.test(day ?? "") ? Number(day) * DAY_MINUTES : 0);
   return Boolean(m);
 }
 

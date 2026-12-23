@@ -183,13 +183,33 @@ export class WeatherController {
   }
 
   setMode(next: IncidentWeather, now: number): WeatherMeta {
+    this.lentFrom = null;
     if (next !== this.mode) {
-      this.prevMode = this.mode;
-      this.mode = next;
-      this.transitionStart = now;
+      this.turn(next, now);
       safeLocalSet("rtu.weather", next);
     }
     return this.getMeta(next);
+  }
+
+  private turn(next: IncidentWeather, now: number): void {
+    this.prevMode = this.mode;
+    this.mode = next;
+    this.transitionStart = now;
+  }
+
+  /** What we had before today's came along. */
+  private lentFrom: IncidentWeather | null = null;
+
+  /** Weather that belongs to everybody and is not ours to keep. Choosing any other ends the loan. */
+  lend(next: IncidentWeather | null, now: number): void {
+    if (next !== null) {
+      if (this.lentFrom !== null || next === this.mode) return;
+      this.lentFrom = this.mode;
+      this.turn(next, now);
+    } else if (this.lentFrom !== null) {
+      this.turn(this.lentFrom, now);
+      this.lentFrom = null;
+    }
   }
 
   cycle(now: number): WeatherMeta {

@@ -352,8 +352,8 @@ export class CampusRendererHost {
   }
 
   /** Only rooms do this, and rooms are always drawn flat. */
-  shiftCamera(px: number): void {
-    this.renderer2D.shiftCamera(px);
+  shiftCamera(px: number, py = 0): void {
+    this.renderer2D.shiftCamera(px, py);
   }
 
   snapCamera(px: number, py: number): void {

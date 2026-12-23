@@ -271,8 +271,9 @@ export class TownRenderer {
     this.cam.y = py;
   }
 
-  shiftCamera(px: number): void {
+  shiftCamera(px: number, py = 0): void {
     this.cam.x += px;
+    this.cam.y += py;
   }
 
   constructor(private canvas: HTMLCanvasElement, startPx: Vec2) {
@@ -541,6 +542,8 @@ export class TownRenderer {
     const camTargetPxX = (camTileX + 0.5 - originX) * ts;
     let camTargetPxY = (maxY - camTileY + 0.5) * ts;
     if (!interior && toys?.riding) camTargetPxY -= toys.riding.upOf(0) * 0.8;
+    if (toys) camTargetPxY -= toys.lifted(0, now) * 0.7;
+    if (interior && toys?.nether) camTargetPxY -= toys.nether.z(0, now) * 0.75;
     const camAlpha = 1 - Math.exp(-dt * (tCam ? 10 : 8));
     this.cam.x += (camTargetPxX - this.cam.x) * camAlpha;
     this.cam.y += (camTargetPxY - this.cam.y) * camAlpha;
@@ -616,6 +619,17 @@ export class TownRenderer {
       }
     } else if (tilemap) {
       tilemap.draw(ctx, viewMinX, viewMinY, viewMaxX, viewMaxY, fxNow);
+      const floor = opts.toys?.outings.floor(now);
+      if (floor && floor.alpha > 0) {
+        const k = floor.canvas.width / tilemap.widthPx;
+        const x0 = Math.max(0, Math.floor(viewMinX * k)), y0 = Math.max(0, Math.floor(viewMinY * k));
+        const w = Math.min(floor.canvas.width, Math.ceil(viewMaxX * k) + 1) - x0, h = Math.min(floor.canvas.height, Math.ceil(viewMaxY * k) + 1) - y0;
+        if (w > 0 && h > 0) {
+          ctx.globalAlpha = floor.alpha;
+          ctx.drawImage(floor.canvas, x0, y0, w, h, x0 / k, y0 / k, w / k, h / k);
+          ctx.globalAlpha = 1;
+        }
+      }
       opts.toys?.frost?.draw(ctx, now, viewMinX, viewMinY, viewMaxX, viewMaxY);
       drawOutdoorUnderFx(ctx, fxNow, view, grid);
       weather?.drawUnderWorld(ctx, fxNow, view, grid);
@@ -733,7 +747,7 @@ export class TownRenderer {
     for (const r of entities.values()) {
       // Outdoor NPCs with FLAG_SITTING are riding either a Campus Loop Bus (!moving) or Aerial Cable Car (moving)!
       if (!interior && r.isNpc && r.sitting) {
-        const sprite = lookSprite(skins, r.skinIdx);
+        const sprite = lookSprite(skins, toys?.skinOf(r.id, r.skinIdx) ?? r.skinIdx);
         const chat = now < r.chatUntil ? r.chatText : "";
         if (r.moving) {
           const cab = decodeNpcCable(r.vehicle, r.stepParity);
@@ -767,7 +781,7 @@ export class TownRenderer {
       c.distSq = ddx * ddx + ddy * ddy;
       c.px = px;
       c.py = py;
-      c.sprite = lookSprite(skins, r.skinIdx);
+      c.sprite = lookSprite(skins, toys?.skinOf(r.id, r.skinIdx) ?? r.skinIdx);
       c.dir = r.dir;
       c.moving = r.moving;
       c.parity = r.stepParity;
@@ -904,6 +918,25 @@ export class TownRenderer {
       }
     }
 
+    const solids = (interior ? toys?.nether?.solids : toys?.solids) ?? [];
+    for (let i = 0; i < solids.length; i++) {
+      const b = solids[i]!;
+      const bx = (b.x + 0.5 - originX) * ts;
+      const foot = (maxY - b.y + 0.5) * ts + 14;
+      const paint = (g: CanvasRenderingContext2D): void => {
+        if (!b.flat) sprites.drawShadow(g, bx, foot - 14, Dir.Down, 0);
+        g.save();
+        g.globalAlpha = b.alpha ?? 1;
+        g.translate(Math.round(bx), Math.round(foot - b.z - (b.flat ? 14 : 0)));
+        g.rotate(b.rot);
+        g.drawImage(b.ref.img, b.ref.sx, b.ref.sy, b.ref.w, b.ref.h, -b.w / 2, -b.h / 2, b.w, b.h);
+        g.restore();
+      };
+      // Whatever lies flat is under everybody's feet
+      const depth = b.flat ? foot - 40 : foot;
+      this.pushDraw(depth, 24, null, { id: "stray", kind: "prop", x: b.x, y: b.y, sortY: depth, _paint: paint } as unknown as SortedPlacement, null, -1, i);
+    }
+
     if (!interior) {
       const visMinX = viewMinX - 16;
       const visMaxX = viewMaxX + 16;
@@ -922,25 +955,6 @@ export class TownRenderer {
         const body = gx + 90 < visMinX || gx - 90 > visMaxX || gy + 40 < visMinY || gy - at.z - 170 > visMaxY ? null : giant.figure(gx, gy);
         if (body) this.pushDraw(body._bottomY!, 26, null, body, null, -1, 0);
       }
-      const solids = toys?.solids ?? [];
-      for (let i = 0; i < solids.length; i++) {
-        const b = solids[i]!;
-        const bx = (b.x + 0.5 - originX) * ts;
-        const foot = (maxY - b.y + 0.5) * ts + 14;
-        const paint = (g: CanvasRenderingContext2D): void => {
-          if (!b.flat) sprites.drawShadow(g, bx, foot - 14, Dir.Down, 0);
-          g.save();
-          g.globalAlpha = b.alpha ?? 1;
-          g.translate(Math.round(bx), Math.round(foot - b.z - (b.flat ? 14 : 0)));
-          g.rotate(b.rot);
-          g.drawImage(b.ref.img, b.ref.sx, b.ref.sy, b.ref.w, b.ref.h, -b.w / 2, -b.h / 2, b.w, b.h);
-          g.restore();
-        };
-        // Whatever lies flat is under everybody's feet
-        const depth = b.flat ? foot - 40 : foot;
-        this.pushDraw(depth, 24, null, { id: "stray", kind: "prop", x: b.x, y: b.y, sortY: depth, _paint: paint } as unknown as SortedPlacement, null, -1, i);
-      }
-
       for (let cx = cx0; cx <= cx1; cx++) {
         const base = (cx + 1024) << 11;
         for (let cy = cy0; cy <= cy1; cy++) {
@@ -1127,6 +1141,7 @@ export class TownRenderer {
     if (zone) {
       // Interior light & atmosphere (god rays, dust motes, station sparkles) over objects and characters
       zone.drawOver?.(ctx, now, view);
+      if (toys?.nether?.inside) this.drawToys(ctx, toys, now, renderX, renderY, grid, sprites);
     } else if (interior && this.interiorRenderer) {
       this.interiorRenderer.drawForeground(ctx, interior);
       this.interiorRenderer.drawStationBadges(ctx, interior, now);
@@ -1687,6 +1702,7 @@ export class TownRenderer {
         const k = b.w / 32;
         ctx.save();
         ctx.translate(px, py + 16 - b.z);
+        if (b.rot) ctx.rotate(b.rot);
         ctx.scale(k, k);
         sprites.drawCharacter(ctx, b.sheet, 0, 0, toys.dirOf(0, b.dir, now), b.moving, Math.floor(now / 160) & 1, 0, 0, false, true);
         ctx.restore();
