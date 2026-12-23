@@ -126,7 +126,7 @@ function pushSample(r: RemoteEntity, t: number, x: number, y: number): void {
 }
 
 /** How long a door may stay neither open nor shut, and how often we knock before we play alone. */
-const CONNECT_MS = 8000;
+const CONNECT_MS = 6000;
 const TRIES = 3;
 
 /** A whole room of our own is a good deal of code, and most people have a server. */
