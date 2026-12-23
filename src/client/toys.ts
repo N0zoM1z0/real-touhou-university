@@ -116,6 +116,10 @@ export interface ToyHost {
   waves(x: number, y: number): void;
   /** Something Aya will want to know about. */
   note(deed: Deed): void;
+  /** Where the campus is, in tiles. */
+  land(): { x: number; y: number; w: number; h: number } | null;
+  /** Snow, or whatever it was before. */
+  weather(snow: boolean): void;
 }
 
 interface Aloft {
@@ -273,7 +277,7 @@ export class ToyBox {
     this.lender = lender;
     this.rough = new RoughToys(lender);
     this.party = new PartyToys(lender);
-    this.outings = new Outings({ ...lender, hail: (text) => host.hail(text), soak: (why) => host.soak(why), frozen: (x, y) => this.slick(x, y), busyNight: () => this.busyNight });
+    this.outings = new Outings({ ...lender, hail: (text) => host.hail(text), soak: (why) => host.soak(why), frozen: (x, y) => this.slick(x, y), busyNight: () => this.busyNight, float: (id, ms, px) => void this.floats.set(id, { at: performance.now(), ms, px }) });
   }
 
   private light(x: number, y: number, z: number, r: number, a: number): void {
@@ -633,10 +637,11 @@ export class ToyBox {
   }
 
   hopPx(id: number, now: number): number {
-    return this.jumpPx(id, now) + (this.grove?.z(id, now) ?? 0) + (this.moon?.z(id, now) ?? 0) + (this.nether?.z(id, now) ?? 0) + (this.floats.size > 0 ? this.floatPx(id, now) : 0);
+    return this.jumpPx(id, now) + (this.grove?.z(id, now) ?? 0) + (this.moon?.z(id, now) ?? 0) + (this.nether?.z(id, now) ?? 0) + (this.floats.size > 0 ? this.lifted(id, now) : 0);
   }
 
-  private floatPx(id: number, now: number): number {
+  /** Off the ground by somebody else's doing. */
+  lifted(id: number, now: number): number {
     const f = this.floats.get(id);
     if (!f) return 0;
     const u = (now - f.at) / f.ms;
@@ -872,7 +877,7 @@ export class ToyBox {
       playSfx("spell");
       sig.show(this.stage(0, who.sprite, me.x, me.y, me.dir, seed, at));
       sig.act?.(this.moves(at), seed);
-      if (who.id === "mokou" && this.rough.icedNear(me.x, me.y, WARMTH)) this.host.toast("Something nearby goes *ping*, and then *thank you*.", 3000);
+      if (who.id === "mokou" && this.rough.icedNear(me.x, me.y, WARMTH)) this.host.toast("Something nearby goes ping, and then “thank you”.", 3000);
     }).catch(() => {});
   }
 

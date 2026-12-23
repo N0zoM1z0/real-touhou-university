@@ -173,7 +173,7 @@ export class NetherView {
       this.says(this.resident("youmu"), "There. Much tidier. …It has *shoes*.", now, 3600);
       if (id !== 0) return;
       host.note("trim");
-      host.toast("*Snip snip snip.* You held still for too long. You are now a very neat hedge from the ears up.", 4800);
+      host.toast("Snip snip snip. You held still for too long. You are now a very neat hedge from the ears up.", 4800);
     }
   }
 

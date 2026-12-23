@@ -542,6 +542,7 @@ export class TownRenderer {
     const camTargetPxX = (camTileX + 0.5 - originX) * ts;
     let camTargetPxY = (maxY - camTileY + 0.5) * ts;
     if (!interior && toys?.riding) camTargetPxY -= toys.riding.upOf(0) * 0.8;
+    if (toys) camTargetPxY -= toys.lifted(0, now) * 0.7;
     if (interior && toys?.nether) camTargetPxY -= toys.nether.z(0, now) * 0.75;
     const camAlpha = 1 - Math.exp(-dt * (tCam ? 10 : 8));
     this.cam.x += (camTargetPxX - this.cam.x) * camAlpha;
@@ -618,6 +619,17 @@ export class TownRenderer {
       }
     } else if (tilemap) {
       tilemap.draw(ctx, viewMinX, viewMinY, viewMaxX, viewMaxY, fxNow);
+      const floor = opts.toys?.outings.floor(now);
+      if (floor && floor.alpha > 0) {
+        const k = floor.canvas.width / tilemap.widthPx;
+        const x0 = Math.max(0, Math.floor(viewMinX * k)), y0 = Math.max(0, Math.floor(viewMinY * k));
+        const w = Math.min(floor.canvas.width, Math.ceil(viewMaxX * k) + 1) - x0, h = Math.min(floor.canvas.height, Math.ceil(viewMaxY * k) + 1) - y0;
+        if (w > 0 && h > 0) {
+          ctx.globalAlpha = floor.alpha;
+          ctx.drawImage(floor.canvas, x0, y0, w, h, x0 / k, y0 / k, w / k, h / k);
+          ctx.globalAlpha = 1;
+        }
+      }
       opts.toys?.frost?.draw(ctx, now, viewMinX, viewMinY, viewMaxX, viewMaxY);
       drawOutdoorUnderFx(ctx, fxNow, view, grid);
       weather?.drawUnderWorld(ctx, fxNow, view, grid);

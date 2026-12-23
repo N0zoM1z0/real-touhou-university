@@ -3224,6 +3224,11 @@ async function boot(): Promise<void> {
       mischief?.note(deed);
       if (deed === "bell") passport.award("landmark_secret");
     },
+    land: () => {
+      const data = tilemap?.getData();
+      return data ? { x: data.origin.x, y: data.origin.y, w: data.width, h: data.height } : null;
+    },
+    weather: (snow) => weather.lend(snow ? "snow" : null, performance.now()),
     waves: (x, y) => easterEggs.bellWaves(x, y, performance.now()),
     places: () => config.pois,
     namedThings: () => interactables,
