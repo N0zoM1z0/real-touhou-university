@@ -1,6 +1,11 @@
 #!/usr/bin/env python3
 """
-Generate the 88x56 Real Touhou University (幻想郷立東方大学) Gensokyo campus world:
+Generate the 88x56 Real Touhou University (幻想郷立東方大学) Gensokyo campus world, as it was first laid out.
+
+It knows nothing of what has been placed by hand since (rides, toys, the bamboo forest, `waterRows`) and would delete it,
+so it does nothing without --force. For everyday edits change entities.json or tiles.json and run derive_walkable.py.
+
+Writes:
   - public/content/world/tiles.json    (88x56 editable ASCII tilemap)
   - public/content/world/walkable.json (walkability derived from tiles + building footprints)
   - public/content/world/entities.json (zero-overlap Gensokyo landmarks, shrines, groves & props)
@@ -21,6 +26,7 @@ Canonical Touhou University geography (grounded in N0zoM1z0/touhou-university):
 
 import json
 import math
+import sys
 from pathlib import Path
 from PIL import Image
 
@@ -1070,4 +1076,6 @@ def build_world() -> None:
 
 
 if __name__ == "__main__":
+    if "--force" not in sys.argv[1:]:
+        sys.exit("This would overwrite the hand-edited campus with its first layout. Pass --force if that is what you want.")
     build_world()

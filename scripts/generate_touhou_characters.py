@@ -22,6 +22,7 @@ Column order:
 
 from dataclasses import dataclass
 import math
+import sys
 from pathlib import Path
 from PIL import Image
 
@@ -2015,4 +2016,6 @@ def main() -> None:
 
 
 if __name__ == "__main__":
+    if "--force" not in sys.argv[1:]:
+        sys.exit("This would replace all 28 character sheets with their first drafts. Pass --force if that is what you want.")
     main()
