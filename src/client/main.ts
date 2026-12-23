@@ -257,6 +257,10 @@ async function boot(): Promise<void> {
   let awayVersion = 0;
   /** Never there in the first place, by whoever says so. Walls and doors stay where they are. */
   const unmade = new Map<string, ReadonlySet<string>>();
+  /** We are having an instant to ourselves. */
+  let standstill = false;
+  /** What time the sky thinks it is, while somebody is hanging from the clock. */
+  let skyMinute: number | null = null;
   const isUnmade = (id: string): boolean => unmade.size > 0 && [...unmade.values()].some((s) => s.has(id));
   let everyObject: SortedPlacement[] = [];
 
@@ -2754,6 +2758,12 @@ async function boot(): Promise<void> {
         return;
       }
     }
+    // Some things cannot wait until we have landed
+    if (e.key.toLowerCase() === "x" && !e.shiftKey && !e.repeat && !dialogue.isOpen && toys.outings.urgent()) {
+      toys.use(performance.now());
+      e.preventDefault();
+      return;
+    }
     if (!activeInterior && transport.isActive()) {
       if (transport.onKeyDown(e.key, grid, performance.now())) {
         e.preventDefault();
@@ -3217,6 +3227,16 @@ async function boot(): Promise<void> {
       else if (!unmade.delete(who)) return;
       rearranged();
     },
+    still: (on) => void (standstill = on),
+    elsewhere: (x, y) => {
+      const at = grid.isWalkable(x, y) ? { x, y } : grid.findNearestWalkable(x, y, 2);
+      if (!at) return false;
+      player.snapTo(at.x, at.y);
+      net.sendTransport("gap", at.x, at.y);
+      return true;
+    },
+    deep: () => renderer.is3DActive(),
+    sky: (minute) => void (skyMinute = minute),
     things: () => worldEntities,
     buses: () => busSystem.buses,
     onBus: () => busSystem.ridingBusIdx,
@@ -3288,13 +3308,13 @@ async function boot(): Promise<void> {
   dialogue.extraOptions.push((id) => toys.dare(id));
   dialogue.extraOptions.push((id) => toys.praise(id));
   dialogue.extraOptions.push((id) => toys.volunteer(id));
-  dialogue.extraOptions.push((id) => toys.outings.ask(id));
+  for (const n of [0, 1]) dialogue.extraOptions.push((id) => toys.outings.ask(id, n));
   for (const n of [0, 1]) dialogue.extraOptions.push((id) => lost?.ask(id)[n] ?? null);
   let toyHold = 0;
   toyBtn.addEventListener("pointerdown", () => {
     toyHold = window.setTimeout(() => {
       toyHold = 0;
-      toys.letGo();
+      if (!toys.outings.clutches()) toys.letGo();
     }, 650);
   });
   toyBtn.addEventListener("click", () => {
@@ -3508,7 +3528,7 @@ async function boot(): Promise<void> {
       const critPlayerY = activeCam ? activeCam.y : player.y;
       const critPlayerActive = !busSystem.isRiding() && (!transport.isActive() || transport.mode === "boat");
       critters.tick(
-        easterEggs.isTimeStopped(now) ? 0 : dt,
+        standstill || easterEggs.isTimeStopped(now) ? 0 : dt,
         grid,
         tilemap ? tilemap.getData() : null,
         critPlayerX,
@@ -3518,7 +3538,7 @@ async function boot(): Promise<void> {
     }
     if (!activeInterior) {
       const liveClockSec = net.getBusClockSec(now);
-      const freezeVehicles = easterEggs.isTimeStopped(now) && !busSystem.isRiding() && !transport.isActive();
+      const freezeVehicles = (standstill || easterEggs.isTimeStopped(now)) && !busSystem.isRiding() && !transport.isActive();
       if (freezeVehicles) {
         if (frozenTransitClockSec === null) frozenTransitClockSec = liveClockSec;
         transport.setClockSec(frozenTransitClockSec);
@@ -3545,7 +3565,7 @@ async function boot(): Promise<void> {
       mood.moving = player.moving || player.driving;
       lost?.tick();
     }
-    weather.setCampusMinute(campusLife.minute, campusLife.day);
+    weather.setCampusMinute(skyMinute ?? campusLife.minute, campusLife.day);
     unnoticed.tick(dt, net.entities.values(), player.x, player.y, player.dir, cameraMode.isOpen());
     if (net.myId && !activeInterior && !dialogue.isOpen && !transport.isActive() && !busSystem.isRiding()) {
       const keine = keineNpc();
@@ -3564,7 +3584,7 @@ async function boot(): Promise<void> {
     wasFlying = flying;
     if (net.myId && !activeInterior) {
       incident?.walk(player.x, player.y);
-      if (campusLife.minute < 360 && !toys.busyNight && !dialogue.isOpen && !isAnyUiBusy() && !transport.isActive() && !busSystem.isRiding()) mischief?.haunt(player.x, player.y);
+      if (campusLife.minute < 360 && skyMinute === null && !toys.busyNight && !dialogue.isOpen && !isAnyUiBusy() && !transport.isActive() && !busSystem.isRiding()) mischief?.haunt(player.x, player.y);
     }
 
     const curGrid = activeGrid();
@@ -3658,6 +3678,10 @@ async function boot(): Promise<void> {
           } else {
             hud.setTalkPrompt(null, "station", false);
           }
+        } else if (standstill) {
+          // Nobody has anything to say in no time
+          nearbyStation = nearbyPortal = nearbyDoor = player.nearbyTarget = null;
+          hud.setTalkPrompt(null, "station", false);
         } else if (mySitting) {
           nearbyStation = null;
           player.nearbyTarget = null;
@@ -3823,7 +3847,7 @@ async function boot(): Promise<void> {
         net.sendTransport("cablecar", cAoi.x, cAoi.y);
       }
     }
-    net.tickEntities(now, dt);
+    if (!standstill) net.tickEntities(now, dt);
     if (!activeInterior) {
       const at = riding.follow(now, renderX, renderY);
       if (at) {

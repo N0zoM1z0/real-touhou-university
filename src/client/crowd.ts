@@ -214,7 +214,7 @@ export abstract class CrowdView implements Outing, Carriage {
     this.ask(Crowd.Want, want);
   }
 
-  private ask(a: Crowd, to = 0): void {
+  protected ask(a: Crowd, to = 0): void {
     const { host } = this.l;
     host.send({ k: this.k, x: host.me.x, y: host.me.y, a, to });
   }

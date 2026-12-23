@@ -31,12 +31,14 @@ export interface CampusField {
   coax(id: number, x: number, y: number, pace: number): boolean;
   /** Sitting on something that moves, and not only being carried along by it. */
   rides(id: number): boolean;
+  /** A resident who always stands in one place. */
+  posted(id: number): boolean;
   open(x: number, y: number): boolean;
   wet(x: number, y: number): boolean;
   /** Somewhere else, all at once. Residents only: a browser moves its own player. */
   place(id: number, x: number, y: number): void;
   /** Off their feet, and moved by `carry` until they are put down. */
-  lift(id: number): boolean;
+  lift(id: number, posted?: boolean): boolean;
   carry(id: number, x: number, y: number): void;
   drop(id: number): void;
   /** To everybody who can see it. */

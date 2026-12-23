@@ -52,6 +52,22 @@
     .dare-dark.on { opacity: 1; }
     .false-night { position: fixed; inset: 0; pointer-events: none; z-index: 3; opacity: 0; transition: opacity 3s; background: radial-gradient(circle at 74% 0, rgba(255, 214, 96, 0.26), rgba(64, 104, 40, 0.16) 45%, rgba(20, 30, 70, 0.2)); }
     .false-moon { position: fixed; top: calc(58px + var(--safe-t)); right: calc(26px + var(--safe-r)); width: 128px; height: 128px; pointer-events: none; z-index: 4; image-rendering: pixelated; opacity: 0; transform: translateY(-40px); transition: opacity 2s, transform 3s ease-out; filter: drop-shadow(0 0 22px rgba(255, 214, 110, 0.7)); }
+    .false-moon.mine { z-index: 5; }
+    .moonless .false-moon:not(.mine) { opacity: 0; }
+    .false-moon.hit { animation: clonk 0.7s ease-out; }
+    @keyframes clonk { 0% { transform: rotate(0); } 20% { transform: translate(10px, -8px) rotate(14deg); } 45% { transform: translate(-6px, 4px) rotate(-9deg); } 70% { transform: rotate(4deg); } 100% { transform: none; } }
+    .moon-speck { position: fixed; left: 0; top: 0; width: 32px; height: 32px; pointer-events: none; z-index: 6; image-rendering: pixelated; display: none; }
+    .moon-speck.on { display: block; }
+    .instant-hush { position: fixed; inset: 0; pointer-events: none; z-index: 3; opacity: 0; transition: opacity 0.25s; background: radial-gradient(circle at 50% 50%, rgba(230, 214, 255, 0.05) 30%, rgba(120, 88, 180, 0.3)); }
+    .instant-hush.on { opacity: 1; }
+    .sky-rush { position: fixed; inset: 0; pointer-events: none; z-index: 3; overflow: hidden; animation: rush 3s linear both; background: linear-gradient(to bottom, rgba(40, 40, 120, 0.4), transparent 60%); }
+    .sky-rush i { position: absolute; inset: 0 -100% 30% -100%; background: repeating-linear-gradient(94deg, transparent 0 46px, rgba(255, 246, 214, 0.5) 46px 48px, transparent 48px 131px), repeating-linear-gradient(92deg, transparent 0 83px, rgba(190, 210, 255, 0.4) 83px 84px, transparent 84px 170px); transform-origin: 50% 160%; animation: rush-stars 3s cubic-bezier(0.5, 0, 0.5, 1) both; }
+    .sky-rush b { position: absolute; left: 50%; top: 10vh; width: 72px; height: 72px; margin-left: -36px; border-radius: 50%; background: #fff4cc; box-shadow: 0 0 40px 14px rgba(255, 226, 140, 0.75); transform-origin: 50% 110vh; animation: rush-moon 3s cubic-bezier(0.5, 0, 0.5, 1) both; }
+    .sky-rush b:nth-of-type(2) { animation-delay: 0.05s; opacity: 0.4; }
+    .sky-rush b:nth-of-type(3) { animation-delay: 0.1s; opacity: 0.2; }
+    @keyframes rush { 0%, 100% { opacity: 0; } 12%, 82% { opacity: 1; } }
+    @keyframes rush-stars { from { transform: rotate(-24deg); } to { transform: rotate(24deg); } }
+    @keyframes rush-moon { from { transform: rotate(-62deg); } to { transform: rotate(62deg); } }
     .false-night.on, .false-moon.on { opacity: 1; transform: none; }
     #clock-pill.stopped b { animation: stuck 1s steps(2) infinite; }
     @keyframes stuck { 50% { transform: translateX(1px); opacity: 0.55; } }
@@ -61,7 +77,7 @@
     @keyframes dawn { 0%, 100% { opacity: 0; } 22%, 72% { opacity: 1; } }
     @keyframes haze { from { transform: translateX(-9%); } to { transform: translateX(9%); } }
     @keyframes sunup { from { transform: translateY(110%); } to { transform: translateY(-30%); } }
-    @media (prefers-reduced-motion: reduce) { .sunrise i, #clock-pill.stopped b { animation: none; } }
+    @media (prefers-reduced-motion: reduce) { .sunrise i, .sky-rush i, .sky-rush b, .false-moon.hit, #clock-pill.stopped b { animation: none; } }
     @media (max-width: 640px) { .false-moon { width: 84px; height: 84px; } }
     #game-3d-hud { display: none; position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 2; }
 

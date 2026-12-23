@@ -1445,7 +1445,7 @@ export class TownRoomEngine {
       if (this.longNight.running((this.nowFn() - this.startTime) / 1000)) sock.sendText(this.hourJson({ id: 0, skinIdx: 0, x: 0, y: 0 }, this.longNight.got));
       // An empty room does not tick, so it may not have looked at the calendar yet
       if (this.newYear()) sock.sendText(this.bellJson(0, 0, Peal.Quiet));
-      for (const ev of [...this.spring.greet(), ...this.games.greet(this.nowFn())]) sock.sendText(JSON.stringify({ t: "play", ...ev } satisfies ServerJsonMsg));
+      for (const ev of [...this.spring.greet(), ...this.games.greet(this.nowFn(), (this.nowFn() - this.startTime) / 1000)]) sock.sendText(JSON.stringify({ t: "play", ...ev } satisfies ServerJsonMsg));
       for (const [i, at] of this.benchLeft) if (this.benchPose(i)) sock.sendText(this.benchJson(i, at));
       for (const [id, j] of this.jizo) sock.sendText(this.jizoJson(id, j.i, true));
       this.sendInitialSnapshot(state);
@@ -2264,6 +2264,7 @@ export class TownRoomEngine {
       this.npcSystem.errand(id, x, y, pace);
       return true;
     },
+    posted: (id) => this.npcSystem.npcs.get(id)?.stationary ?? false,
     rides: (id) => {
       const ride = this.npcSystem.npcs.has(id) ? this.npcSystem.rideOf(id) : (this.stateAt(id)?.ride ?? 0);
       return ride > 0 && ride <= Ride.Motorcycle;
@@ -2271,11 +2272,11 @@ export class TownRoomEngine {
     open: (x, y) => this.grid.isWalkable(x, y),
     wet: (x, y) => this.grid.isWater(x, y),
     place: (id, x, y) => {
-      if (!this.npcSystem.pickUp(id, WRESTLING, this.grid)) return;
+      if (!this.npcSystem.pickUp(id, WRESTLING, this.grid, true)) return;
       this.npcSystem.carryTo(id, x, y, Dir.Down, this.lastTickAt);
       this.npcSystem.putDown(id, this.grid, this.lastTickAt);
     },
-    lift: (id) => this.npcSystem.pickUp(id, WRESTLING, this.grid),
+    lift: (id, posted) => this.npcSystem.pickUp(id, WRESTLING, this.grid, posted),
     carry: (id, x, y) => this.npcSystem.carryTo(id, x, y, this.npcSystem.npcs.get(id)?.dir ?? Dir.Down, this.lastTickAt),
     drop: (id) => this.npcSystem.putDown(id, this.grid, this.lastTickAt),
     tell: (ev) => {

@@ -12,7 +12,9 @@ export const COAT_ID = ENGINE_ID - 1;
 export const TOAD_ID = ENGINE_ID - 2;
 export const BALL_ID = ENGINE_ID - 3;
 export const ANTS_ID = ENGINE_ID - 4;
-export const isCarrier = (id: number): boolean => id <= ENGINE_ID && id >= ANTS_ID;
+export const NEEDLE_ID = ENGINE_ID - 5;
+export const DUO_ID = ENGINE_ID - 6;
+export const isCarrier = (id: number): boolean => id <= ENGINE_ID && id >= DUO_ID;
 
 export const enum Crowd {
   /** Asked for: let me in. Told, and told again now and then: `id` is number `to` inside. */

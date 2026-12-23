@@ -3,6 +3,7 @@
  * business; whether we were standing there is ours. Loaded the first time somebody could not leave something alone.
  */
 import { BASIN_HIT, BASIN_MS, FINGER_FLAT, FINGER_GO_MS, FINGER_MS, FINGER_STAY_MS, FINGER_WIDE } from "../shared/pranks";
+import { Threat } from "../shared/brink";
 import { tumble } from "../shared/ram";
 import { Flight, type ToyEvent } from "../shared/toys";
 import { playSfx } from "./sfx";
@@ -41,7 +42,19 @@ export class Pranks {
   private finger: SpriteRef | null = null;
   private star: SpriteRef | null = null;
 
-  constructor(private readonly l: PartyLender & { squash(id: number, now: number, how: number): void; fright(id: number, now: number, of: string): void }) {}
+  constructor(private readonly l: PartyLender & { squash(id: number, now: number, how: number): void; fright(id: number, now: number, of: string): void; spared(now: number, id?: number): boolean }) {}
+
+  /** What is about to land on us, and how soon, in ms. */
+  coming(now: number): { what: Threat; ms: number } | null {
+    const { me } = this.l.host;
+    let best: { what: Threat; ms: number } | null = null;
+    const see = (what: Threat, ms: number) => {
+      if (ms > 0 && ms < (best?.ms ?? Infinity)) best = { what, ms };
+    };
+    for (const b of this.basins) if (!b.done && Math.hypot(me.x - b.x, me.y - b.y) < BASIN_HIT) see(Threat.Basin, b.at + BASIN_MS - now);
+    for (const p of this.fingers) if (!p.done && !p.self && Math.hypot(me.x - p.x, me.y - p.y) < FINGER_WIDE) see(Threat.Finger, p.at + FINGER_MS - now);
+    return best;
+  }
 
   private mine(id: number): boolean {
     return id === this.l.host.myId();
@@ -83,7 +96,8 @@ export class Pranks {
     const near = Math.hypot(me.x - b.x, me.y - b.y);
     if (near < 16) playSfx("gong");
     const up = !host.transport.isActive();
-    if (up && near < BASIN_HIT) {
+    const spared = up && near < BASIN_HIT && this.l.spared(now);
+    if (up && near < BASIN_HIT && !spared) {
       b.hit = true;
       host.shake(8, 300);
       this.l.squash(0, now, 0.55);
@@ -93,7 +107,7 @@ export class Pranks {
       host.toast(this.mine(b.by) ? "GONG. You were warned. There was a sign." : `GONG. ${host.nameOf(b.by) ?? "Somebody"} pulled the rope.`, 3600);
     }
     for (const e of host.entities().values()) {
-      if (e.sitting || Math.hypot(e.x - b.x, e.y - b.y) >= BASIN_HIT) continue;
+      if (e.sitting || Math.hypot(e.x - b.x, e.y - b.y) >= BASIN_HIT || this.l.spared(now, e.id)) continue;
       b.hit = true;
       this.l.squash(e.id, now, 0.55);
       this.l.fright(e.id, now, "washbasin");
@@ -101,7 +115,7 @@ export class Pranks {
       e.chatText = BONKED[(e.id + Math.floor(now / 900)) % BONKED.length]!;
       e.chatUntil = now + 3600;
     }
-    if (this.mine(b.to) && !b.hit) host.toast("CLANG. You stepped aside. The washbasin is disappointed.", 3000);
+    if (this.mine(b.to) && !b.hit && !spared) host.toast("CLANG. You stepped aside. The washbasin is disappointed.", 3000);
     else if (this.mine(b.by) && b.hit && near >= BASIN_HIT) {
       host.toast(`GONG. ${host.nameOf(b.to) ?? "Somebody"} is looking for whoever did that.`, 3400);
       host.note("rope");
@@ -122,7 +136,7 @@ export class Pranks {
       playSfx("land");
       host.shake(Math.max(1, 11 - d * 0.55), 380);
     }
-    const lets = !host.transport.isActive() && host.onFoot();
+    const lets = !host.transport.isActive() && host.onFoot() && !(d < FINGER_WIDE && !p.self && this.l.spared(now));
     if (d < FINGER_WIDE) this.l.fright(0, now, "finger");
     if (p.self) {
       if (this.mine(p.by)) {
@@ -142,7 +156,7 @@ export class Pranks {
     let said = 0;
     for (const e of host.entities().values()) {
       const q = Math.hypot(e.x - p.x, e.y - p.y);
-      if (q > (p.self ? 1.2 : 7) || (p.self && e.id === p.by)) continue;
+      if (q > (p.self ? 1.2 : 7) || (p.self && e.id === p.by) || (!p.self && this.l.spared(now, e.id))) continue;
       if (q < FINGER_FLAT) this.l.squash(e.id, now, 0.18);
       else this.l.hop(e.id, now + q * 40);
       this.l.fright(e.id, now, "finger");

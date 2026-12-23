@@ -23,8 +23,11 @@
  * And five toys: a coat with several people in it, a toad with several people in it, a snowball with several people in it
  * (`carrier.ts`), a head on its own (`heads.ts`) and somebody on a string (`puffball.ts`).
  * And at home with Eientei (`household.ts`): rabbits in a row, a floor-cloth, pillows, bandages, an accident, and again.
- * And what the forest is like (`stilts.ts`, `ants.ts`, `smells.ts`, `rhizome.ts`): it grows, it carries, it beckons, it runs. */
-export const TOY_KINDS = ["fly", "hop", "spell", "boo", "poof", "sig", "ice", "bump", "size", "dig", "fell", "seek", "tag", "hitch", "horn", "crash", "giant", "ram", "sumo", "spud", "basin", "poke", "bench", "jizo", "praise", "shoot", "husk", "lob", "dose", "hour", "bend", "somen", "gift", "wani", "nerve", "bell", "mochi", "ghost", "tray", "trim", "sheet", "feast", "myon", "spring", "borrow", "roll", "cheer", "project", "swap", "leaf", "coat", "toad", "ball", "head", "puff", "crane", "bean", "hare", "cloth", "pillow", "wrap", "oops", "again", "stilt", "ants", "smell", "root", "eat", "knock", "mark"] as const;
+ * And what the forest is like (`stilts.ts`, `ants.ts`, `smells.ts`, `rhizome.ts`): it grows, it carries, it beckons, it runs.
+ * And Keine: a bite, a knock and a mark (`eaten.ts`, `village.ts`, `hakutaku.ts`).
+ * And the night itself: two as one (`duo.ts`), the moment before (`brink.ts`), a dent in the moon (`clonk.ts`), an instant
+ * nobody had (`instant.ts`), and who is hanging from the clock (`needle.ts`). */
+export const TOY_KINDS = ["fly", "hop", "spell", "boo", "poof", "sig", "ice", "bump", "size", "dig", "fell", "seek", "tag", "hitch", "horn", "crash", "giant", "ram", "sumo", "spud", "basin", "poke", "bench", "jizo", "praise", "shoot", "husk", "lob", "dose", "hour", "bend", "somen", "gift", "wani", "nerve", "bell", "mochi", "ghost", "tray", "trim", "sheet", "feast", "myon", "spring", "borrow", "roll", "cheer", "project", "swap", "leaf", "coat", "toad", "ball", "head", "puff", "crane", "bean", "hare", "cloth", "pillow", "wrap", "oops", "again", "stilt", "ants", "smell", "root", "eat", "knock", "mark", "duo", "brink", "clonk", "still", "needle", "eleven"] as const;
 export type ToyKind = (typeof TOY_KINDS)[number];
 
 /** What a player asks for. */
@@ -84,6 +87,8 @@ export const enum Flight {
   Fist = 10,
   /** Over, like a tree, from as high up as it is far. */
   Topple = 11,
+  /** At the moon, and back. */
+  Moon = 12,
 }
 /** Flags on top of the style: the end of the arc that is not on the ground. */
 export const FROM_GAP = 16;
@@ -128,6 +133,8 @@ export function flightShape(a: number, dist: number): FlightShape {
       return { durMs: 420 + dist * 46, peak: 22, spin: 0, z0: 78, z1 };
     case Flight.Topple:
       return { durMs: 520 + dist * 105, peak: dist * 13.2, spin: Math.PI / 2, z0: dist * 32, z1 };
+    case Flight.Moon:
+      return { durMs: 5400, peak: 2300, spin: Math.PI * 14, z0, z1 };
     case Flight.Ice:
       return { durMs: 180 + dist * 70, peak: 0, spin: 0, z0, z1 };
     default:
