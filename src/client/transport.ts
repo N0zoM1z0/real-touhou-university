@@ -92,12 +92,16 @@ export interface FlightReport {
   roof: boolean;
   /** Came down in the hot spring. */
   bath: boolean;
+  /** On one's stomach across the frozen lake, in tiles. */
+  ice: number;
 }
 
 export interface TransportCallbacks {
   onArrive: (x: number, y: number, mode: "catapult" | "cablecar" | "gap" | "boat", summary?: string, flight?: FlightReport) => void;
   /** Off the ground (again): tell whoever is watching. */
   catchFall?: (x: number, y: number) => boolean;
+  /** Is this water frozen, and if so, where does somebody end up who comes down on it going that way? */
+  skid?: (x: number, y: number, dx: number, dy: number, tiles: number) => { x: number; y: number } | null;
   /** A waypoint passed, with a jolt. */
   onBump?: (x: number, y: number) => void;
   onLaunch?: (leg: { x: number; y: number; tx: number; ty: number; a: number }) => void;
@@ -564,7 +568,7 @@ export class TransportController {
   /** Rifts already used on this flight, and the one at the end of this leg. */
   private flyGaps: number[] = [];
   private flyIntoGap = -1;
-  private report: FlightReport = { style: 0, tiles: 0, gaps: 0, water: false, roof: false, bath: false };
+  private report: FlightReport = { style: 0, tiles: 0, gaps: 0, water: false, roof: false, bath: false, ice: 0 };
   private tileData: TileMapData | null = null;
   private pad = { x: 0, y: 0 };
   private hand: { x: number; y: number; at: number } | null = null;
@@ -944,7 +948,7 @@ export class TransportController {
     this.route = [];
     this.mode = "catapult_fly";
     this.flyGaps.length = 0;
-    this.report = { style, tiles: 0, gaps: 0, water: false, roof: false, bath: false };
+    this.report = { style, tiles: 0, gaps: 0, water: false, roof: false, bath: false, ice: 0 };
   }
 
   private leg(x: number, y: number, tx: number, ty: number, flags: number, now: number, intoGap = -1): void {
@@ -1008,7 +1012,24 @@ export class TransportController {
       this.spawnBurst(at.px, at.py, 34, ["#e0f2fe", "#99f6e4", "#ffffff", "#5eead4"]);
       playSfx("splash");
     }
-    const spot = snapWalkable(grid, tx, ty, bath ? 4 : 1);
+    const far = Math.max(1, dist);
+    const skid = grid.isWalkable(tx, ty) ? null : this.cb.skid?.(tx, ty, (tx - fx) / far, (ty - fy) / far, Math.min(9, 3 + dist / 5));
+    if (skid && style <= Flight.Toss && this.report.ice === 0) {
+      // Stomach first, and on across the lake
+      const on = Math.hypot(skid.x - tx, skid.y - ty);
+      this.report.ice = Math.max(1, Math.round(on));
+      this.spawnBurst(at.px, at.py, 30, ["#ffffff", "#dff4fd", "#9fd3ea", "#ffffff"]);
+      this.rings.push({ px: at.px, py: at.py, age: 0, maxAge: 0.7, color: "#dff4fd" });
+      this.shakeUntil = now + 240;
+      this.shakeMag = 6.5;
+      playSfx("headbutt");
+      if (on > 0.5) {
+        this.leg(tx, ty, skid.x, skid.y, Flight.Slip, now);
+        this.updateHud();
+        return;
+      }
+    }
+    const spot = skid ? { x: Math.round(tx), y: Math.round(ty), ok: true } : snapWalkable(grid, tx, ty, bath ? 4 : 1);
     if (!spot.ok && style !== Flight.Toss) {
       const water = isBoatWater(this.tileData, tx, ty);
       const shore = snapWalkable(grid, tx, ty, 16);
@@ -1047,6 +1068,8 @@ export class TransportController {
     const r = this.report;
     const how = r.bath || r.style === Flight.Log
       ? ""
+      : r.ice > 0 && !r.water
+      ? `Stomach first, and ${r.ice === 1 ? "no further" : `the last ${r.ice} of them across the ice`}.`
       : r.water
       ? "Something with a tail threw you back out of the lake."
       : r.roof
@@ -1166,6 +1189,8 @@ export class TransportController {
         ? `<span class="gap">straight into the gap</span>`
         : this.targetValid
           ? `<span class="ok">${dist} tiles, dry ground</span>`
+          : this.cb.skid?.(this.targetX, this.targetY, 1, 0, 1)
+            ? `<span class="ok">${dist} tiles, onto the ice. Stomach first</span>`
           : isBoatWater(this.tileData, this.targetX, this.targetY)
             ? `<span class="no">${dist} tiles, and wet</span>`
             : `<span class="no">${dist} tiles, onto a roof</span>`;

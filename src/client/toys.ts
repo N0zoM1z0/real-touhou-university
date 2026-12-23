@@ -9,6 +9,7 @@ import {
   type FlightShape, type ToyAsk, type ToyEvent,
 } from "../shared/toys";
 import type { DialogueOption } from "./dialogue";
+import type { Deed } from "./mischief_text";
 import { napping } from "./habits";
 import type { RemoteEntity } from "./net";
 import { LEAP, MOON } from "../shared/moon";
@@ -44,6 +45,8 @@ const GATE = { x: -33, y: 8 };
 const LINE = { x: -32, y: -3 };
 /** A step already begun may be finished after she looks up. */
 const GRACE_SEC = 0.45;
+/** How close to Mokou ice stops being ice. */
+const WARMTH = 3.2;
 
 export interface ToyHost {
   readonly grid: TownGrid;
@@ -101,6 +104,8 @@ export interface ToyHost {
   stopClock(text: string | null): void;
   /** Out loud, for everybody. */
   hail(text: string): void;
+  /** Something Aya will want to know about. */
+  note(deed: Deed): void;
 }
 
 interface Aloft {
@@ -253,6 +258,7 @@ export class ToyBox {
       leafOff: () => this.wear(-1, performance.now()),
       sprite: (path: string) => this.sprites?.get(path) ?? null,
       where: (id: number) => this.where(id),
+      ice: (x: number, y: number) => this.ice(x, y),
     };
     this.lender = lender;
     this.rough = new RoughToys(lender);
@@ -331,7 +337,7 @@ export class ToyBox {
     this.pranksSoon.push(ev);
     if (this.pranksSoon.length > 1) return;
     void import("./pranks").then((m) => {
-      this.pranks = new m.Pranks({ ...this.lender, squash: (id, at, how) => void this.squashed.set(id, { at, how }) });
+      this.pranks = new m.Pranks({ ...this.lender, squash: (id, at, how) => void this.squashed.set(id, { at, how }), fright: (id, at, of) => this.fright(id, at, of) });
       for (const e of this.pranksSoon.splice(0)) this.onPrank(e, performance.now());
     }).catch(() => void this.pranksSoon.splice(0));
   }
@@ -665,12 +671,17 @@ export class ToyBox {
 
   // ── Kogasa's umbrella ──
 
+  /** Good for hiccups, whatever it was. */
+  fright(id: number, now: number, of: string): void {
+    this.trial?.fright(id, now, of);
+  }
+
   private startle(id: number, now: number): void {
     this.withLines((l) => {
       const e = this.host.entities().get(id);
       const mine = !e;
       this.hops.set(mine ? 0 : id, now);
-      this.trial?.fright(mine ? 0 : id, now);
+      this.fright(mine ? 0 : id, now, "umbrella");
       if (mine) this.outings.scare(now);
       playSfx("boing");
       if (!e) {
@@ -727,6 +738,7 @@ export class ToyBox {
     const who = this.host.skins[skin % this.host.skins.length];
     if (!who || skin >= DISGUISE_BASE) return;
     void this.loadCast().then((cast) => cast[who.id]?.show(this.stage(id, who.sprite, x, y, (a & 3) as Dir, a >> 2, now))).catch(() => {});
+    if (who.id === "mokou" && Math.hypot(x - this.host.me.x, y - this.host.me.y) < WARMTH) this.rough.melt(now, this.host.nameOf(id));
   }
 
   private stage(id: number, sheet: string, x: number, y: number, dir: Dir, seed: number, now: number): Stage {
@@ -829,6 +841,7 @@ export class ToyBox {
       playSfx("spell");
       sig.show(this.stage(0, who.sprite, me.x, me.y, me.dir, seed, at));
       sig.act?.(this.moves(at), seed);
+      if (who.id === "mokou" && this.rough.icedNear(me.x, me.y, WARMTH)) this.host.toast("Something nearby goes *ping*, and then *thank you*.", 3000);
     }).catch(() => {});
   }
 

@@ -94,6 +94,7 @@ export class Whip implements Outing {
       return;
     }
     host.transport.throwPlayer(Flight.Catapult, host.me.x, host.me.y, to.x, to.y, host.grid, now);
+    host.note("bamboo");
     if (by !== 0) host.toast(`${host.nameOf(by) ?? "Somebody"} let go first.`, 3400);
   }
 

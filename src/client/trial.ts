@@ -101,6 +101,7 @@ export class Trial {
           const kind = 1 + ((i * 3 + host.day()) % 4);
           this.take(kind, performance.now());
           host.toast(SAID[kind]!, 5200);
+          host.note("beaker");
         },
       })),
       ...(has ? [{ prompt: "I would like to stop now", answer: "", onSelect: () => this.end(0, performance.now()) }] : []),
@@ -136,12 +137,12 @@ export class Trial {
     else this.dose(ev.id, Math.min(4, ev.a) as Dose, now, LASTS);
   }
 
-  /** A fright is the only known cure. */
-  fright(id: number, now: number): void {
+  /** A fright is the only known cure. `of` is what it was a dose of. */
+  fright(id: number, now: number, of: string): void {
     const p = this.ward.get(id);
     if (p?.kind !== Dose.Hiccups) return;
     this.end(id, now);
-    if (id === 0) this.l.host.toast("Cured. Eirin will want to know the dose of umbrella.", 3600);
+    if (id === 0) this.l.host.toast(`Cured. Eirin will want to know the dose of ${of}.`, 3600);
   }
 
   alpha(id: number): number {

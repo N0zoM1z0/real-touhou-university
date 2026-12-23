@@ -300,6 +300,7 @@ export class Imperishable {
     sun.innerHTML = "<i></i><b></b>";
     document.body.append(sun);
     window.setTimeout(() => sun.remove(), 13_000);
+    if (by === host.myId()) host.note("sunrise");
     const who = by === host.myId() ? "You bring" : `${host.nameOf(by) ?? "Somebody"} brings`;
     host.toast(`${who} the last hour home, and the sun comes up on the whole campus.`, 5600);
     window.setTimeout(() => host.toast("Yukari: “That was yesterday's sunrise. It was overdue. The rest of the night is yours.”", 5600), 9_500);

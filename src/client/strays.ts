@@ -82,6 +82,7 @@ export class Strays {
       if (this.l.seatedAt(b.x, b.y)) {
         host.toast("The bench has had enough. HOLD ON. (R to jump off)", 4200);
         this.l.climb(benchId(i));
+        host.note("bench");
       }
       return;
     }

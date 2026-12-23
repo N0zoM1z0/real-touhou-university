@@ -25,6 +25,8 @@ export interface Lender {
   sizeOf(id: number, now: number): number;
   /** Where somebody is drawn; `id` 0 is us. */
   where(id: number): { x: number; y: number; z: number } | null;
+  /** Water that will hold somebody up, just now. */
+  ice(x: number, y: number): boolean;
 }
 
 const FROZEN_MS = 90_000;
@@ -93,6 +95,39 @@ export class RoughToys {
     playSfx("coin");
   }
 
+  /** Mokou went up right beside us. Everybody else hears of it as an ordinary thaw. */
+  melt(now: number, by: string | null): void {
+    if (!this.frozen.has(0) || this.l.host.transport.isActive()) return;
+    this.thaw(now);
+    const { x, y } = this.l.host.me;
+    const steam = this.steamRef();
+    this.l.addFx(1900, now, (u, _t, put) => {
+      for (let i = 0; i < 7; i++) {
+        const v = (u * 1.4 + i / 7) % 1;
+        put(steam, x + Math.sin(i * 2.4 + v * 4) * 0.35, y, 14 + v * 46, 8 + v * 12, 7 + v * 10, 0, (1 - v) * (1 - u));
+      }
+    });
+    this.l.hop(0, now);
+    this.l.host.toast(`${by ?? "Somebody"} is very warm. You are out, steaming gently.`, 3400);
+  }
+
+  icedNear(x: number, y: number, reach: number): boolean {
+    for (const id of this.frozen.keys()) {
+      const at = this.l.where(id);
+      if (id !== 0 && at && Math.hypot(at.x - x, at.y - y) < reach) return true;
+    }
+    return false;
+  }
+
+  private steam: SpriteRef | null = null;
+  private steamRef(): SpriteRef {
+    return (this.steam ??= this.l.art(12, 10, (box) => {
+      box(3, 0, 6, 10, "#e8eef4");
+      box(0, 3, 12, 5, "#e8eef4");
+      box(2, 2, 7, 5, "#ffffff");
+    }));
+  }
+
   private shards(x: number, y: number, now: number): void {
     const ref = this.iceRef();
     this.l.addFx(650, now, (u, _t, put) => {
@@ -114,7 +149,8 @@ export class RoughToys {
     const x = Math.round(host.me.x);
     const y = Math.round(host.me.y);
     let n = 0;
-    while (n < 40 && host.grid.isWalkable(x + dx * (n + 1), y + dy * (n + 1)) && !this.at(x + dx * (n + 1), y + dy * (n + 1))) n++;
+    const clear = (px: number, py: number) => host.grid.isWalkable(px, py) || this.l.ice(px, py);
+    while (n < 40 && clear(x + dx * (n + 1), y + dy * (n + 1)) && !this.at(x + dx * (n + 1), y + dy * (n + 1))) n++;
     this.sliding = { dx, dy };
     if (n === 0) {
       this.slideAt = now + 350;

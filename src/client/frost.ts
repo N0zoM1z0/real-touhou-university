@@ -113,6 +113,7 @@ export class FrostView {
     this.y = ev.y;
     const clock = host.clockSec(now);
     if (!frozenAt(ev.at, clock) || clock - ev.at > 3) return;
+    if (ev.id === host.myId()) host.note("lake");
     this.cirno(COUNTING[PRAISES - 1]!, now, 5200);
     playSfx("timestop");
     host.shake(8, 700);

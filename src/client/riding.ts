@@ -36,6 +36,8 @@ export interface RidingHost {
   toast(text: string, ms?: number): void;
   shake(px: number, ms: number): void;
   hop(id: number): void;
+  /** Hisoutensoku stepped on them. */
+  trodden(id: number): void;
   send(ask: ToyAsk): void;
   myId(): number;
   /** Out loud. */
@@ -138,6 +140,7 @@ export class Riding {
         toast: (text, ms) => host.toast(text, ms),
         shake: (px, ms) => host.shake(px, ms),
         hop: (id) => host.hop(id),
+        trodden: (id) => host.trodden(id),
         sprite: (path) => host.sprite(path),
         puff: (x, y, n, spread, up) => fx.ring("steam", x, y, 6, n, spread / 10, up),
         salute: (x, y) => host.salute(x, y),
