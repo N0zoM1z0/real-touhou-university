@@ -75,6 +75,8 @@ export interface Outing {
   urgent?(): boolean;
   /** It was about to happen to them (0 is us), and now it is not. */
   spared?(now: number, id: number): boolean;
+  /** A new connection: whatever still holds will be told again, and whatever is not told again is over. */
+  forget?(): void;
   /** The key is being held, and that is the point of it. */
   clutches?(): boolean;
   /** Something to stand on where there is only water. */
@@ -275,6 +277,15 @@ export class Outings {
   /** Also whatever we are in the middle of: nobody answers a telephone while hanging from a clock. */
   urgent(): boolean {
     return this.up.some((o) => o?.urgent?.() || (o?.inside?.(0) && Boolean(o.label?.())));
+  }
+
+  /** In the middle of something that has no use for the key just now. */
+  waiting(): boolean {
+    return this.up.some((o) => o?.inside?.(0) && !o.label?.());
+  }
+
+  forget(): void {
+    for (const o of this.up) o?.forget?.();
   }
 
   spared(now: number, id = 0): boolean {

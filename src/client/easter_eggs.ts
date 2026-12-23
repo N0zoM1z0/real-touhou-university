@@ -15,6 +15,7 @@ import type { TownGrid } from "../shared/grid";
 import type { ViewRect } from "./interiorart/types";
 import { buzz } from "./haptics";
 import { playSfx } from "./sfx";
+import { CALM } from "./touch";
 
 const TS = 32;
 
@@ -274,7 +275,7 @@ export class EasterEggController {
 
   /** Subtle screen-shake offset (zero per-frame allocation) for Hisoutensoku, Myouren gong, or Tewi pitfall. */
   getShakeOffset(now: number): { sx: number; sy: number } {
-    if (now >= this.shakeUntil) {
+    if (now >= this.shakeUntil || CALM) {
       this.shakeOut.sx = 0;
       this.shakeOut.sy = 0;
       return this.shakeOut;

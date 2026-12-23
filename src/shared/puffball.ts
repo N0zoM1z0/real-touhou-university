@@ -16,13 +16,14 @@ const SNAP = 9;
 const LONELY_MS = 2600;
 const STROLL_MS = 5200;
 const WHOOSH = 9;
+const RETELL_MS = 4000;
 
 export const enum Puff {
   /** `id` has eaten one, and is round for `tx` seconds. */
   Eat = 1,
   /** Asked for: I have the string of `to` (0: not any more). Told: `to` has the string of `id`. */
   Hold = 2,
-  /** Asked for: let the air out, that way (`to`). Told: off they go, to `tx`, `ty`. */
+  /** Asked for: let the air out, that way (`to`). Told: off they go, to `tx`, `ty`, or just gone. */
   Whoosh = 3,
 }
 
@@ -33,6 +34,10 @@ interface Round {
   /** Resident on the way to the string, or walking. */
   guest: number;
   since: number;
+  /** Where they were last, and when that was last mentioned. */
+  x: number;
+  y: number;
+  toldAt: number;
 }
 
 export class Puffs {
@@ -51,7 +56,7 @@ export class Puffs {
       if (this.round.has(w.id) || Math.hypot(w.x - PATCH.x, w.y - PATCH.y) > PATCH_REACH) return;
       // Whatever they were holding goes up on its own
       this.letGo(w.id, now);
-      this.round.set(w.id, { skin: w.skinIdx, until: now + PUFF_SEC * 1000, holder: 0, guest: 0, since: now });
+      this.round.set(w.id, { skin: w.skinIdx, until: now + PUFF_SEC * 1000, holder: 0, guest: 0, since: now, x: w.x, y: w.y, toldAt: now });
       this.f.tell(this.ev(Puff.Eat, w.id, w.skinIdx, { tx: PUFF_SEC }));
     } else if (msg.a === Puff.Whoosh) this.whoosh(w.id, to);
     else if (msg.a === Puff.Hold) {
@@ -88,7 +93,7 @@ export class Puffs {
     if (!r) return;
     this.round.delete(id);
     this.excuse(r);
-    if (!w) return;
+    if (!w) return this.f.tell(this.ev(Puff.Whoosh, id, r.skin, { x: tenth(r.x), y: tenth(r.y) }));
     const a = this.rnd() * Math.PI * 2;
     const go = dir >= 1 && dir <= 8 ? compass(dir) : { x: Math.cos(a), y: Math.sin(a) };
     let to = { x: Math.round(w.x), y: Math.round(w.y) };
@@ -107,6 +112,12 @@ export class Puffs {
       if (!w || now >= r.until) {
         this.whoosh(id, 0);
         continue;
+      }
+      r.x = w.x;
+      r.y = w.y;
+      if (now - r.toldAt > RETELL_MS) {
+        r.toldAt = now;
+        for (const ev of this.news(id, r, now)) this.f.tell(ev);
       }
       const h = r.holder ? this.f.at(r.holder) : null;
       if (r.holder && (!h || Math.hypot(h.x - w.x, h.y - w.y) > SNAP)) {
@@ -144,13 +155,19 @@ export class Puffs {
   }
 
   greet(now: number): ToyEvent[] {
-    return [...this.round].flatMap(([id, r]) => [this.ev(Puff.Eat, id, r.skin, { tx: Math.ceil((r.until - now) / 1000) }), ...(r.holder ? [this.ev(Puff.Hold, id, r.skin, { to: r.holder })] : [])]);
+    return [...this.round].flatMap(([id, r]) => this.news(id, r, now));
+  }
+
+  private news(id: number, r: Round, now: number): ToyEvent[] {
+    return [this.ev(Puff.Eat, id, r.skin, { tx: Math.ceil((r.until - now) / 1000) }), ...(r.holder ? [this.ev(Puff.Hold, id, r.skin, { to: r.holder })] : [])];
   }
 
   left(id: number, now: number): void {
     this.letGo(id, now);
     const r = this.round.get(id);
-    if (r) this.excuse(r);
+    if (!r) return;
+    this.excuse(r);
     this.round.delete(id);
+    this.f.tell(this.ev(Puff.Whoosh, id, r.skin, { x: tenth(r.x), y: tenth(r.y) }));
   }
 }

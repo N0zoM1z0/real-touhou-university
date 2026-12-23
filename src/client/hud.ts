@@ -22,7 +22,8 @@ export interface HudCallbacks {
   getSkinName(idx: number): string;
   onNameChange(name: string): void;
   onSkinChange(skinIdx: number): void;
-  onChat(text: string): void;
+  /** False if it did not get through. */
+  onChat(text: string): boolean;
   onTalkPromptClick(): void;
   onExitBuildingClick(): void;
   onDismountClick(): void;
@@ -36,7 +37,7 @@ const PROMPT_VERBS = {
   world: { words: "Look at", button: "Look" },
   enter: { words: "Enter", button: "Enter" },
   station: { words: "", button: "Use" },
-  ride: { words: "Ride", button: "Ride" },
+  ride: { words: "", button: "Ride" },
   sit: { words: "Sit on", button: "Sit" },
   stand: { words: "", button: "Stand" },
   hitch: { words: "", button: "Go" },
@@ -58,7 +59,7 @@ export class HudController {
 
   private audio: HTMLAudioElement | null = null;
   private musicOn = false;
-  private lastStatusText = "";
+  private lastStatusText = this.statusEl.textContent ?? "";
   private channel = 0;
   private lastStatusOffline = false;
   private statusHoldUntil = 0;
@@ -85,7 +86,7 @@ export class HudController {
   setName(name: string): void {
     const clean = name.trim().slice(0, 24);
     if (!clean) return;
-    setValue(this.nameBtn, clean);
+    this.nameBtn.querySelector(".v")!.textContent = clean;
     this.cb.onNameChange(clean);
   }
 
@@ -120,7 +121,7 @@ export class HudController {
       newTabBtn.style.display = "inline-flex";
     }
 
-    setValue(this.nameBtn, cb.getName());
+    this.nameBtn.querySelector(".v")!.textContent = cb.getName();
     setValue(this.skinBtn, cb.getSkinName(cb.getSkinIdx()));
     this.rideBtn?.addEventListener("click", () => cb.onRideCycleClick?.());
 
@@ -268,8 +269,8 @@ export class HudController {
           .join("\n")
           .trim();
         if (text) {
+          if (!cb.onChat(text.slice(0, 200))) return;
           playSfx("chat");
-          cb.onChat(text.slice(0, 200));
         }
         this.chatInput.value = "";
         autoSizeChat();

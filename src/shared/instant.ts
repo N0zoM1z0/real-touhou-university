@@ -44,7 +44,9 @@ interface Having {
 }
 
 export class Instants {
-  private readonly spent = new Map<number, number>();
+  /** Who has had theirs, on the night of `night`. */
+  private readonly spent = new Set<number>();
+  private night = -1;
   private readonly having = new Map<number, Having>();
   /** Residents who are still working it out. */
   private readonly puzzled = new Map<number, number>();
@@ -58,8 +60,10 @@ export class Instants {
     if (msg.a === Instant.Begin) {
       const night = nightNumber(clockSec);
       if (h || night === null) return;
-      if (this.spent.get(w.id) === night) return this.f.tell(this.ev(w, Instant.Spent));
-      this.spent.set(w.id, night);
+      if (night !== this.night) this.spent.clear();
+      this.night = night;
+      if (this.spent.has(w.id)) return this.f.tell(this.ev(w, Instant.Spent));
+      this.spent.add(w.id);
       this.having.set(w.id, { until: now + (INSTANT_SEC + 3) * 1000, moves: new Map() });
       this.f.tell(this.ev(w, Instant.Begin));
     } else if (h && msg.a === Instant.Move) this.move(w, h, msg);

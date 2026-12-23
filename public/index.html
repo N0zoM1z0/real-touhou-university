@@ -89,7 +89,7 @@
       scrollbar-width: thin; scrollbar-color: var(--rule) transparent;
     }
     .paper :focus-visible { outline-color: var(--crimson); }
-    .seal {
+    i.seal {
       display: inline-grid; place-items: center; width: 1.45em; height: 1.45em; margin-right: 0.45em; flex: none; vertical-align: -0.3em;
       background: var(--seal); color: #fff; border-radius: 2px; font: 600 0.86em/1 var(--serif);
     }
@@ -124,8 +124,11 @@
 
     #notices { position: fixed; top: calc(50px + var(--safe-t)); left: 50%; transform: translateX(-50%); z-index: 36; display: grid; justify-items: center; gap: 6px; pointer-events: none; width: min(560px, 92vw); }
     #notices p { background: var(--paper); color: var(--ink); border: 1px solid var(--ink); border-radius: 2px; box-shadow: 2px 2px 0 rgba(43, 32, 32, 0.5); padding: 5px 14px; font-size: 15px; line-height: 1.4; text-align: center; animation: slip 0.25s ease-out; }
+    /* Not over what they point at */
+    body:has(#handbook.open, #minimap-wrap.expanded) #notices { z-index: 18; }
+    body:has(#editor-bar.open) #notices { top: calc(100px + var(--safe-t)); }
     @keyframes slip { from { opacity: 0; transform: translateY(-8px); } }
-    #place { position: fixed; top: calc(92px + var(--safe-t)); right: calc(22px + var(--safe-r)); z-index: 9; max-width: calc(100vw - 44px); text-align: right; pointer-events: none; opacity: 0; transform: translateX(14px); transition: opacity 0.5s, transform 0.5s; }
+    #place { position: fixed; top: calc(128px + var(--safe-t)); right: calc(22px + var(--safe-r)); z-index: 9; max-width: calc(100vw - 44px); text-align: right; pointer-events: none; opacity: 0; transform: translateX(14px); transition: opacity 0.5s, transform 0.5s; }
     #place.show { opacity: 1; transform: none; }
     #place b { display: block; font: 600 27px/1.25 var(--serif); color: #fff; border-bottom: 2px solid var(--seal); padding: 0 2px 3px; }
     #place small { font: 600 15px/1.6 var(--serif); color: var(--paper); }
@@ -138,6 +141,8 @@
       padding: 5px 14px; font-size: 15px; font-weight: 600; max-width: 92vw; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     }
     #talk-prompt.show { display: block; }
+    body:has(.ride-slip[style*="block"]) #talk-prompt { bottom: calc(136px + var(--safe-b)); }
+    body:has(#chat-input:focus) #talk-prompt { display: none; }
     #talk-prompt.engaged { border-color: var(--seal); box-shadow: 2px 2px 0 var(--seal); }
     .hud-bottom { position: fixed; bottom: calc(10px + var(--safe-b)); left: calc(10px + var(--safe-l)); right: calc(10px + var(--safe-r)); display: flex; justify-content: center; pointer-events: none; z-index: 10; }
     #chat-input {
@@ -192,7 +197,7 @@
     #handbook.open { display: block; }
     #handbook h2 { font: 600 21px/1.3 var(--serif); color: var(--crimson); }
     #handbook h3 { font: 600 15px/1.3 var(--serif); color: var(--ink-2); border-bottom: 1px solid var(--rule); margin: 16px 0 4px; padding-bottom: 3px; }
-    .hb-card { display: grid; grid-template-columns: 76px 1fr; gap: 14px; margin-top: 10px; padding: 12px; background: var(--paper-2); border: 1px solid var(--rule); }
+    .hb-card { display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 14px; margin-top: 10px; padding: 12px; background: var(--paper-2); border: 1px solid var(--rule); }
     #hb-face { width: 76px; height: 92px; border: 1px solid var(--ink); background: #dfe7dd no-repeat 50% 4px / 228px 304px; image-rendering: pixelated; }
     .hb-row { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 32px; background: none; border: 0; padding: 2px 4px; text-align: left; font-size: 15px; }
     button.hb-row:hover { background: var(--paper-2); color: var(--crimson); }
@@ -209,7 +214,8 @@
     .hb-keys { margin-top: 14px; font-size: 14px; color: var(--ink-2); }
     .hb-keys b { color: var(--ink); }
     .faces { display: grid; grid-template-columns: repeat(auto-fill, minmax(42px, 1fr)); gap: 4px; margin-top: 8px; }
-    .faces button { height: 42px; border: 1px solid var(--rule); border-radius: 2px; padding: 0; background: #fffaf0 no-repeat 50% 0 / 120px 160px; image-rendering: pixelated; }
+    .faces button { height: 42px; border: 1px solid var(--rule); border-radius: 2px; padding: 0; background: #fffaf0; display: grid; place-items: center; overflow: hidden; }
+    .faces i { width: 32px; height: 32px; transform: scale(1.25); image-rendering: pixelated; }
     .faces button:hover { background-color: var(--paper-2); }
     .faces button[aria-pressed="true"] { border-color: var(--seal); box-shadow: 0 0 0 2px var(--seal); }
 
@@ -253,7 +259,7 @@
 
     /* The campus guide */
     #minimap-wrap {
-      display: none; position: fixed; bottom: calc(54px + var(--safe-b)); right: calc(12px + var(--safe-r)); z-index: 22;
+      display: none; position: fixed; bottom: calc(118px + var(--safe-b)); right: calc(12px + var(--safe-r)); z-index: 22;
       background: var(--paper); color: var(--ink); border: 1px solid var(--ink); border-radius: 2px; padding: 6px; box-shadow: var(--edge);
     }
     #minimap-wrap.open { display: flex; flex-direction: column; gap: 4px; }
@@ -359,7 +365,7 @@
     .tetris-stat strong { color: var(--crimson); }
     .tetris-hint { font-size: 14px; color: var(--ink-2); margin: 8px 0; }
     .tetris-btns { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
-    .ride-slip { position: fixed; left: 50%; bottom: calc(14px + var(--safe-b)); transform: translateX(-50%); z-index: 26; display: none; background: var(--paper); color: var(--ink); border: 1px solid var(--ink); border-top: 4px solid var(--crimson); border-radius: 2px; box-shadow: var(--edge); padding: 7px 18px 9px; font-size: 15px; line-height: 1.5; text-align: center; width: max-content; max-width: 94vw; pointer-events: none; }
+    .ride-slip { position: fixed; left: 50%; bottom: calc(54px + var(--safe-b)); transform: translateX(-50%); z-index: 19; display: none; background: var(--paper); color: var(--ink); border: 1px solid var(--ink); border-top: 4px solid var(--crimson); border-radius: 2px; box-shadow: var(--edge); padding: 7px 18px 9px; font-size: 15px; line-height: 1.5; text-align: center; width: max-content; max-width: 94vw; pointer-events: none; }
     .ride-slip button { pointer-events: auto; }
     .ride-slip b { font-weight: 600; }
     #leaflets { position: fixed; inset: 0; z-index: 24; pointer-events: none; overflow: hidden; }
@@ -608,6 +614,9 @@
     <textarea id="chat-input" rows="1" maxlength="200" placeholder="Say something (Enter)" aria-label="Chat"></textarea>
   </div>
 
-  <script type="module" src="dist/main.js"></script>
+  <script>
+    (function(){var lost=function(){var c=document.getElementById("boot-curtain"),s=c&&c.querySelector(".boot-sub");if(!s||c.classList.contains("gone")||s.querySelector("button"))return;s.textContent="Part of the campus did not arrive. ";var b=document.createElement("button");b.type="button";b.className="btn";b.textContent="Try again";b.onclick=function(){location.reload()};s.append(b)};addEventListener("rtu-lost",lost);window.__rtuLost=lost})();
+  </script>
+  <script type="module" src="dist/main.js" onerror="__rtuLost()"></script>
 </body>
 </html>

@@ -239,6 +239,14 @@ export class SpringView implements Outing {
     }
   }
 
+  forget(): void {
+    if (!this.on_) return;
+    this.on_ = false;
+    this.petals.clear();
+    this.arms.clear();
+    this.l.host.weather(false);
+  }
+
   private count(ev: ToyEvent): void {
     this.shrine = ev.tx ?? 0;
     this.tree = ev.ty ?? 0;

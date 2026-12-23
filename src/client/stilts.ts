@@ -108,6 +108,10 @@ export class StiltView implements Outing {
     }
   }
 
+  forget(): void {
+    this.up.clear();
+  }
+
   private speak(id: number, text: string, now: number): void {
     const who = id ? this.l.host.entities().get(id) : this.l.host.me;
     if (!who) return;
@@ -131,7 +135,7 @@ export class StiltView implements Outing {
         for (const e of host.entities().values()) if (e.id !== id && Math.hypot(e.x - tx, e.y - ty) < 2.4) this.l.hop(e.id, performance.now());
       }, ms);
     }
-    if (id !== 0) return;
+    if (id !== 0 || host.carried()) return;
     host.transport.throwPlayer(Flight.Topple, host.me.x, host.me.y, tx, ty, host.grid, now, [], "Timber.");
     if ((ev.to ?? 0) < 6) return;
     host.note("stilts");

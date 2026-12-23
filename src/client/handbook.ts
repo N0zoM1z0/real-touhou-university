@@ -6,6 +6,11 @@ import type { SkinDef } from "./sprites";
 /** Buttons that lead somewhere else, so the handbook gets out of the way. */
 const LEAVES = new Set(["name-btn", "photo-btn", "passport-btn", "edit-btn", "thesis-btn", "incident-btn", "paper-btn", "wonders-btn", "spell-btn", "verify-btn", "timetable-btn"]);
 
+type Face = { src: string; x: number; y: number } | null;
+let sheet: (sprite: string) => Face = () => null;
+/** Where the sheet with everybody on it is, once that is known. */
+export const faceSheet = (find: (sprite: string) => Face): void => { sheet = find; };
+
 /** Row of character faces cut from the sprite sheets. */
 export function facePicker(skins: ReadonlyArray<SkinDef>, current: number, onPick: (idx: number) => void): HTMLElement {
   const grid = document.createElement("div");
@@ -16,7 +21,11 @@ export function facePicker(skins: ReadonlyArray<SkinDef>, current: number, onPic
     b.title = s.name;
     b.setAttribute("aria-label", s.name);
     b.setAttribute("aria-pressed", String(i === current));
-    b.style.backgroundImage = `url("${appUrl(`content/sprites/${s.sprite}`)}")`;
+    const at = sheet(s.sprite);
+    const face = document.createElement("i");
+    // Standing still, facing us: the middle one of the first row
+    face.style.background = at ? `url("${at.src}") ${-at.x - 32}px ${-at.y}px` : `url("${appUrl(`content/sprites/${s.sprite}`)}") -32px 0`;
+    b.append(face);
     b.onclick = () => {
       grid.querySelector('[aria-pressed="true"]')?.setAttribute("aria-pressed", "false");
       b.setAttribute("aria-pressed", "true");
@@ -29,6 +38,8 @@ export function facePicker(skins: ReadonlyArray<SkinDef>, current: number, onPic
 
 export class Handbook {
   isOpen = false;
+  /** The event that last closed it by landing somewhere else. */
+  closedAt = -1;
   private readonly panel = document.getElementById("handbook")!;
   private readonly btn = document.getElementById("handbook-btn")!;
   private readonly faces = document.getElementById("handbook-faces")!;
@@ -49,7 +60,10 @@ export class Handbook {
     });
     window.addEventListener("pointerdown", (e) => {
       const t = e.target as Node;
-      if (this.isOpen && !this.panel.contains(t) && !this.btn.contains(t)) this.close();
+      if (this.isOpen && !this.panel.contains(t) && !this.btn.contains(t)) {
+        this.close();
+        this.closedAt = e.timeStamp;
+      }
     }, true);
   }
 

@@ -33,6 +33,9 @@ export class HeadsView implements Outing {
     const { host } = this.l;
     const id = ev.id === host.myId() ? 0 : ev.id;
     const near = host.room() === "outside" && Math.hypot(host.me.x - ev.x, host.me.y - ev.y) < 14;
+    // It is told again now and then, for whoever has only just walked up
+    if (ev.a === Head.Cape && ev.to && this.capes.has(id)) return;
+    if (ev.a === Head.Off && this.loose.has(id) && ev.x === ev.tx && ev.y === ev.ty) return;
     if (ev.a === Head.Cape) {
       if (ev.to) this.capes.set(id, ev.skin);
       else {
@@ -62,6 +65,11 @@ export class HeadsView implements Outing {
       const n = ev.to ?? 0;
       host.toast(ev.tx ? "A polite stranger brings it back under one arm." : n === 0 ? "Click. Back on, and nearly straight." : `Click. Back on, after ${n} kick${n === 1 ? "" : "s"}. There is grass in your hair.`, 3800);
     }
+  }
+
+  forget(): void {
+    this.capes.clear();
+    this.loose.clear();
   }
 
   private roll(h: Loose, now: number): { x: number; y: number; z: number; u: number } {
@@ -133,6 +141,11 @@ export class HeadsView implements Outing {
   }
 
   tick(now: number, outdoors: boolean): void {
+    if (!outdoors) {
+      // It is a cape for outdoors, and the room thinks so too
+      this.capes.delete(0);
+      this.loose.delete(0);
+    }
     if (!outdoors || !this.capes.has(0) || this.loose.has(0) || now - this.onAt < 1500 || now - this.askedAt < 1200) return;
     const { host } = this.l;
     if (!host.me.moving || !host.free()) return;

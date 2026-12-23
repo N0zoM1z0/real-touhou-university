@@ -11,6 +11,7 @@ export function closeSheet(): void {
   open = null;
   window.removeEventListener("keydown", o.key, true);
   o.root.remove();
+  for (const el of document.body.children) el.removeAttribute("inert");
   o.onClose?.();
 }
 
@@ -40,6 +41,8 @@ export function openSheet(o: { label: string; className?: string; body: HTMLElem
   };
   window.addEventListener("keydown", key, true);
   open = { root, key, onClose: o.onClose };
+  // The campus is still there, but not to be touched
+  for (const el of document.body.children) if (el.id !== "notices") el.toggleAttribute("inert", true);
   document.body.append(root);
   card.focus();
 }

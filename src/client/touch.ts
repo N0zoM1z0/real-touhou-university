@@ -1,5 +1,8 @@
 /** Fingers. A second finger never makes a `click`, and there is no X on glass. */
-export const HANDS = typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches;
+const asks = (q: string): boolean => typeof matchMedia === "function" && matchMedia(q).matches;
+/** Somebody whom a shaking screen makes unwell. */
+export const CALM = asks("(prefers-reduced-motion: reduce)");
+export const HANDS = asks("(pointer: coarse)");
 
 const HOLD_MS = 650;
 

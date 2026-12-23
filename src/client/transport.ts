@@ -35,7 +35,7 @@ import { getTileCode, type TileMapData } from "../shared/tiles";
 import type { ViewRect } from "./interiorart/types";
 import { playSfx } from "./sfx";
 import type { SpriteBank } from "./sprites";
-import { HANDS } from "./touch";
+import { CALM, HANDS } from "./touch";
 
 export {
   ALL_CABLE_STATIONS,
@@ -722,7 +722,7 @@ export class TransportController {
   private readonly shakeOut = { sx: 0, sy: 0 };
 
   getShakeOffset(now: number): { sx: number; sy: number } {
-    if (now >= this.shakeUntil) {
+    if (now >= this.shakeUntil || CALM) {
       this.shakeOut.sx = 0;
       this.shakeOut.sy = 0;
       return this.shakeOut;

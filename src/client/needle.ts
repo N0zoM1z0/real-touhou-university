@@ -73,6 +73,17 @@ export class NeedleView extends CrowdView {
     if (!this.aboard) host.toast("It is eleven o'clock. It is still eleven o'clock. Somebody is hanging from the clock tower.", 5600);
   }
 
+  override forget(): void {
+    super.forget();
+    if (this.stoppedAt || this.rushAt) this.release();
+  }
+
+  private release(): void {
+    this.stoppedAt = this.rushAt = 0;
+    this.l.host.stopClock(null);
+    this.l.host.sky(null);
+  }
+
   private go(held: number, now: number): void {
     if (!this.stoppedAt) return;
     const { host } = this.l;
@@ -149,16 +160,12 @@ export class NeedleView extends CrowdView {
     const { host } = this.l;
     if (this.stoppedAt && now - this.stoppedAt > 110_000) {
       // Nobody told us how it ended
-      this.stoppedAt = 0;
-      host.stopClock(null);
-      host.sky(null);
+      this.release();
     }
     if (!this.rushAt) return;
     const u = (now - this.rushAt) / RUSH_MS;
     if (u >= 1) {
-      this.rushAt = 0;
-      host.stopClock(null);
-      host.sky(null);
+      this.release();
       return;
     }
     const e = u * u * (3 - 2 * u);

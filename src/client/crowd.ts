@@ -125,6 +125,7 @@ export abstract class CrowdView implements Outing, Carriage {
         if (!fresh) return;
         host.settle();
         this.l.riding()?.takeHold(this.id, now);
+        this.heldAt = now;
         host.toast(this.intro, 7000);
         this.joined(0, now);
         return;
@@ -153,6 +154,11 @@ export abstract class CrowdView implements Outing, Carriage {
   }
 
   private wasIn = -Infinity;
+  private heldAt = 0;
+
+  forget(): void {
+    this.end();
+  }
 
   private end(): void {
     const mine = this.aboard;
@@ -207,6 +213,12 @@ export abstract class CrowdView implements Outing, Carriage {
     if (!this.aboard || !outdoors) return;
     this.wasIn = now;
     const { host } = this.l;
+    // They have us aboard, and we are standing on the ground
+    if (this.l.riding()?.towed) this.heldAt = now;
+    else if (now - this.heldAt > 1200) {
+      this.heldAt = now;
+      this.ask(Crowd.Out);
+    }
     const i = host.intent();
     const want = headingOf(i.x, i.y);
     if (want === this.sent.want ? now - this.sent.at < 1200 : now - this.sent.at < 90) return;

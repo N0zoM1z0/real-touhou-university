@@ -36,7 +36,8 @@ import type { ThesisOffice } from "./thesis";
 import type { IncidentDesk } from "./incident";
 import type { Mischief } from "./mischief";
 import type { CampusMusic } from "./campus_music";
-import { Handbook } from "./handbook";
+import { faceSheet, Handbook } from "./handbook";
+import { isStaticOnlyHost } from "./statichost";
 import { setAmbientEnabled, setAmbientPreset } from "./ambient";
 import { appUrl } from "./base";
 import { DialogueController } from "./dialogue";
@@ -46,7 +47,7 @@ import { HudController } from "./hud";
 import { dispatchInteraction, getNearbyPromptLabel } from "./interactions";
 import { loadArtPack } from "./interiorart/loader";
 import type { MinimapController } from "./minimap";
-import { NetClient } from "./net";
+import { loadLocalRoom, NetClient } from "./net";
 import { FramePhase, FrameTimeProfiler, SlowFrameWatchdog } from "./perf";
 import { LocalPlayer, PendingInteract } from "./player";
 import type { SortedPlacement } from "./renderer";
@@ -99,11 +100,18 @@ async function boot(): Promise<void> {
     document.body.classList.add("card-capture");
   }
 
+  // Nobody to connect to: the room comes with the page
+  if (isStaticOnlyHost()) loadLocalRoom().catch(() => window.dispatchEvent(new Event("rtu-lost")));
+
   // Spawn-style boot-stall copy + abandoned-boot beacon (`spawn-kernel-curtain` / `spawn-boot-left`)
   const bootStartMs = performance.now();
   let bootStage = "init";
   let bootLeftSent = false;
   const bootSubEl = document.querySelector<HTMLElement>("#boot-curtain .boot-sub");
+  window.addEventListener("rtu-lost", () => {
+    window.clearTimeout(stallTimer1);
+    window.clearTimeout(stallTimer2);
+  });
   const stallTimer1 = window.setTimeout(() => {
     if (bootStage !== "shown" && bootSubEl) {
       bootSubEl.textContent = "Still crossing the Great Hakurei Barrier…";
@@ -241,8 +249,10 @@ async function boot(): Promise<void> {
   if (atlasFrames) sprites.expectAtlas(atlasFrames);
   if (spawnAtlasFrames) {
     sprites.expectAtlas(spawnAtlasFrames);
+    const frames = spawnAtlasFrames;
     const sh = contentHashes["world/spawn_atlas.webp"] ?? contentHashes["world/spawn_atlas.json"];
     const spawnSrc = appUrl(sh ? `content/world/spawn_atlas.webp?h=${sh}` : "content/world/spawn_atlas.webp");
+    faceSheet((sprite) => (frames[sprite] ? { src: spawnSrc, x: frames[sprite][0], y: frames[sprite][1] } : null));
     decodeAndIngest(spawnSrc, spawnAtlasFrames, () => {
       spawnAtlasReady = true;
       if (bootStage === "shown") loadWorldAtlas();
@@ -615,7 +625,7 @@ async function boot(): Promise<void> {
       return true;
     }
     if (climbOn()) return true;
-    const passing = activeInterior || transport.isActive() || busSystem.isRiding() ? null : busSystem.findNearbyBus(player.x, player.y, 3.2);
+    const passing = activeInterior || transport.isActive() || busSystem.isRiding() || standstill || toys.holdsStill() ? null : busSystem.findNearbyBus(player.x, player.y, 3.2);
     if (passing) {
       if (myVehicle !== 0) setVehicle(0, false);
       busSystem.boardBus(passing.index, null);
@@ -1197,6 +1207,7 @@ async function boot(): Promise<void> {
         return inst;
       });
     }
+    editorLoading.catch(() => { editorLoading = null; });
     return editorLoading;
   }
   document.getElementById("edit-btn")?.addEventListener("click", () => {
@@ -1238,6 +1249,7 @@ async function boot(): Promise<void> {
         return ctrl;
       });
     }
+    activitiesLoading.catch(() => { activitiesLoading = null; });
     return activitiesLoading;
   }
 
@@ -1321,7 +1333,7 @@ async function boot(): Promise<void> {
     const run = () => {
       void ensureInteriors();
       void renderer.ensureInteriorRendererReady(sprites);
-      void ensureActivities();
+      void ensureActivities().catch(() => {});
       void import("./mischief").then(({ Mischief: M }) => {
         const faces = new Map<string, HTMLImageElement>();
         const face = () => {
@@ -1408,7 +1420,7 @@ async function boot(): Promise<void> {
     try {
       await Promise.all([
         renderer.ensureInteriorRendererReady(sprites),
-        ensureActivities(),
+        ensureActivities().catch(() => null),
         def.art ? loadArtPack(def.art).catch(() => null) : Promise.resolve(null),
       ]);
       if (gen !== enteringRoomGen) return;
@@ -1434,6 +1446,9 @@ async function boot(): Promise<void> {
   }
 
   function enterBuilding(def: InteriorDef, door?: InteriorDoor): void {
+    if (standstill) return;
+    // Nobody is carried over a threshold
+    if (riding.towed) riding.letGo();
     if (!activeInterior) {
       returnOutdoorPos = { x: Math.round(player.x), y: Math.round(player.y) };
     }
@@ -2359,9 +2374,13 @@ async function boot(): Promise<void> {
       net.updateMeta(myName, lookIdx());
     },
     onChat: (text) => {
+      if (!net.sendChat(text)) {
+        showSysToast("Nobody can hear you just now. It is still in the box.", 3200);
+        return false;
+      }
       player.chatText = text;
       player.chatUntil = performance.now() + Math.min(9500, 5000 + text.length * 45);
-      net.sendChat(text);
+      return true;
     },
     onTalkPromptClick: () => {
       if (dialogue.isOpen || activities?.isOpen || easterEggs.isModalOpen() || isBatch3ModalOpen()) return;
@@ -2399,7 +2418,7 @@ async function boot(): Promise<void> {
           getMyId: () => net.myId,
           isIndoors: () => Boolean(activeInterior),
           onWalkTo: (dest) => {
-            if (activeInterior) return false;
+            if (activeInterior || transport.isActive() || busSystem.isRiding()) return false;
             if (mySitting) standUp(true);
             const startX = Math.round(player.toX);
             const startY = Math.round(player.toY);
@@ -2420,18 +2439,26 @@ async function boot(): Promise<void> {
         return mm;
       });
     }
+    minimapLoading.catch(() => {
+      minimapLoading = null;
+      if (toggle) showSysToast("The map did not arrive. Try it again.", 2800);
+    });
     return minimapLoading.then((mm) => {
       if (toggle) mm.toggleOpen();
       return mm;
     });
   }
+  const openMap = (): void => {
+    if (activeInterior) showSysToast("The map stops at the door.", 2200);
+    else void ensureMinimap(true).catch(() => {});
+  };
   document.getElementById("map-btn")?.addEventListener("click", () => {
-    if (!activeInterior) void ensureMinimap(true);
+    openMap();
   });
 
   if (activeInterior) {
     void renderer.ensureInteriorRendererReady(sprites);
-    void ensureActivities();
+    void ensureActivities().catch(() => {});
     hud.setInBuilding(true);
   } else if (myVehicle !== 0) {
     hud.setVehicle(myVehicle);
@@ -2469,6 +2496,8 @@ async function boot(): Promise<void> {
           renderer.snapCamera(px.x, px.y);
         }
         hasConnectedOnce = true;
+        // The room will say again whatever is still true
+        toys.outings.forget();
         setValue(hud.nameBtn, spectating ? "Spectating" : myName);
         setValue(hud.skinBtn, skins[mySkinIdx]?.name ?? "Reimu");
       },
@@ -2527,7 +2556,7 @@ async function boot(): Promise<void> {
           if (needsRoomSwitch) renderer.holdFade();
           void Promise.all([
             renderer.ensureInteriorRendererReady(sprites),
-            ensureActivities(),
+            ensureActivities().catch(() => null),
             def.art ? loadArtPack(def.art).catch(() => null) : Promise.resolve(null),
           ])
             .then(() => {
@@ -2700,6 +2729,10 @@ async function boot(): Promise<void> {
       return;
     }
     if (easterEggs.isModalOpen() || isBatch3ModalOpen()) return;
+    // What belongs to the browser, and what belongs to the button that has the focus
+    if ((e.metaKey || e.ctrlKey || e.altKey) && !editor?.enabled) return;
+    if (e.key === "Tab" || /^F([4-9]|1\d?)$/.test(e.key)) return;
+    if ((e.key === "Enter" || e.key === " ") && document.activeElement?.matches("button:focus-visible, a:focus-visible, select, summary")) return;
     const actWasOpen = Boolean(activities?.isOpen);
     const actRes = activities ? activities.handleKey(e) : "none";
     if (actRes === "handled") {
@@ -2777,6 +2810,7 @@ async function boot(): Promise<void> {
         }
       }
     }
+    if (e.key === "Enter" && !dialogue.isOpen && transport.mode !== "catapult_aim") { hud.chatInput.focus(); e.preventDefault(); return; }
     if (!activeInterior && busSystem.isRiding()) {
       if (busSystem.onKeyDown(e.key, grid)) {
         e.preventDefault();
@@ -2814,14 +2848,13 @@ async function boot(): Promise<void> {
       // "dismiss_and_move": dialogue closed on movement key — fall through so player walks immediately
     }
     if (e.metaKey || e.ctrlKey || e.altKey) return;
-    if (e.key === "Enter") { hud.chatInput.focus(); e.preventDefault(); return; }
     if (e.key === "Escape") {
       if (minimap?.isExpanded) { minimap.setExpanded(false); lastModalDismissAt = performance.now(); e.preventDefault(); return; }
       if (mySitting) { standUp(); e.preventDefault(); return; }
       if (player.engagedTarget) { player.engagedTarget = null; e.preventDefault(); return; }
       if (activeInterior && performance.now() - lastModalDismissAt > 800) { exitBuilding(); e.preventDefault(); return; }
     }
-    if ((e.key === "m" || e.key === "M") && !activeInterior) { void ensureMinimap(true); e.preventDefault(); return; }
+    if (e.key === "m" || e.key === "M") { openMap(); e.preventDefault(); return; }
     if (e.key === "g" || e.key === "G") {
       if (!e.repeat) {
         if (e.shiftKey) triggerSpellStyleCycle();
@@ -2879,6 +2912,11 @@ async function boot(): Promise<void> {
     }
     if (player.onKeyDown(e.key)) { pendingStation = null; e.preventDefault(); }
   });
+  // A button that has been clicked gives the keyboard back
+  window.addEventListener("click", (e) => {
+    const at = document.activeElement;
+    if (e.detail > 0 && at instanceof HTMLButtonElement && !at.closest('[aria-modal="true"]')) at.blur();
+  });
   window.addEventListener("keyup", (e) => {
     transport.onKeyUp(e.key);
     if (e.key === " ") player.trickHeld = false;
@@ -2903,7 +2941,8 @@ async function boot(): Promise<void> {
       try { (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId); } catch {}
       return;
     }
-    pointerDownPos = { x: e.clientX, y: e.clientY };
+    // The press that closed the handbook is not also a walk
+    pointerDownPos = handbook.closedAt === e.timeStamp ? null : { x: e.clientX, y: e.clientY };
     if (document.activeElement === hud.chatInput) hud.chatInput.blur();
     // Capture keyboard focus inside cross-origin X.com Player Card iframes so WASD/Arrows don't scroll the host timeline
     try {
@@ -3008,6 +3047,8 @@ async function boot(): Promise<void> {
       player.walkToTile(renderer.screenToTile(e.clientX, e.clientY, curGrid), curGrid, net.myId);
       return;
     }
+    // Our feet are not our own
+    if (!activeInterior && (riding.towed || toys.holdsStill())) return;
 
     const curGrid = activeGrid();
     const clickedTile = renderer.screenToTile(e.clientX, e.clientY, curGrid);
@@ -3153,6 +3194,7 @@ async function boot(): Promise<void> {
     entities: () => net.entities,
     clockSec: (at) => net.getBusClockSec(at),
     free: () => Boolean(net.myId) && !activeInterior && !dialogue.isOpen && !isAnyUiBusy() && !transport.isActive() && !busSystem.isRiding() && !mySitting && !editor?.enabled,
+    carried: () => transport.isActive() || busSystem.isRiding(),
     onFoot: () => myVehicle === 0 && !mySitting && !busSystem.isRiding(),
     settle: () => {
       if (mySitting) standUp(true);
@@ -3734,7 +3776,7 @@ async function boot(): Promise<void> {
             : enterDef
               ? toys.outings.nowhere(enterDef.returnDoor.x, enterDef.returnDoor.y) ? "nothing at all" : enterDef.doorLabel
               : isBusStop
-                ? "🚌 Campus Loop Bus Stop"
+                ? "🚌 Wait at the bus stop"
                 : isBoatPier
                   ? "🚣 Launch Lotus Rowboat"
                   : isCatapult
@@ -3744,7 +3786,7 @@ async function boot(): Promise<void> {
                       : isYukariGap
                         ? "🌀 Step into Yukari's Gap"
                         : isRideDock
-                          ? "🧹 Gensokyo Rides"
+                          ? "🧹 Borrow a ride"
                           : isOnsen
                             ? "♨ Soak in Hakurei Onsen"
                             : isSunflowerArbor
@@ -3963,6 +4005,6 @@ async function boot(): Promise<void> {
 
 boot().catch((err) => {
   console.error(err);
-  const el = document.getElementById("status");
-  if (el) el.textContent = "load error";
+  // The page itself says so (`index.html`), as it must when we do not even get this far
+  window.dispatchEvent(new Event("rtu-lost"));
 });

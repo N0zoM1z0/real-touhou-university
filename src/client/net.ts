@@ -3,7 +3,8 @@ import type { ToyAsk, ToyEvent } from "../shared/toys";
 import { MarzulloClock } from "../shared/clock";
 import type { RoomActivityState } from "../shared/interiors";
 import { appUrl } from "./base";
-import { isStaticOnlyHost, LocalWorldBootData, LoopbackWebSocket } from "./localroom";
+import type { LocalWorldBootData, LoopbackWebSocket } from "./localroom";
+import { isStaticOnlyHost } from "./statichost";
 import {
   BinOp,
   ClientJsonMsg,
@@ -124,6 +125,13 @@ function pushSample(r: RemoteEntity, t: number, x: number, y: number): void {
   r.sampleLen++;
 }
 
+/** How long a door may stay neither open nor shut, and how often we knock before we play alone. */
+const CONNECT_MS = 8000;
+const TRIES = 3;
+
+/** A whole room of our own is a good deal of code, and most people have a server. */
+export const loadLocalRoom = () => import("./localroom");
+
 export class NetClient {
   myId = 0;
   sessionId: string;
@@ -131,6 +139,9 @@ export class NetClient {
   readonly entities = new Map<number, RemoteEntity>();
   readonly npcs = new Map<number, RemoteEntity>();
   readonly clock = new MarzulloClock();
+  private failures = 0;
+  /** Why we are alone, when we did not mean to be. */
+  private soloNote: string | undefined;
 
   private metaCache = new Map<number, PlayerMeta>();
   /** Chat that arrived for an entity not created yet (held back by the server's per-tick entry budget). */
@@ -213,7 +224,7 @@ export class NetClient {
       this.reconnectTimer = null;
     }
     if (this.localBoot && isStaticOnlyHost()) {
-      this.connectLocal();
+      void this.connectLocal();
       return;
     }
     if (!this.netEventsBound && typeof window !== "undefined") {
@@ -259,8 +270,15 @@ export class NetClient {
     }
     ws.binaryType = "arraybuffer";
     this.ws = ws;
+    // Neither yes nor no
+    const patience = window.setTimeout(() => {
+      if (ws.readyState === WebSocket.CONNECTING) ws.close();
+    }, CONNECT_MS);
 
     const handleOpen = () => {
+      window.clearTimeout(patience);
+      // The early socket may have opened before anybody listened
+      this.hasEverOpenedRemote = true;
       this.connected = true;
       this.challengeTried = false;
       this.reconnectDelay = 1000;
@@ -269,7 +287,7 @@ export class NetClient {
       this.snapJitterMs = 0;
       this.clock.reset();
       this.sendHello();
-      this.cb.onStatus(true, this.onlineHumans, this.clock.rttMs);
+      this.cb.onStatus(true, this.onlineHumans, this.clock.rttMs, this.soloNote);
     };
 
     const dispatchData = (data: unknown) => {
@@ -288,16 +306,14 @@ export class NetClient {
       }
     };
 
-    ws.onopen = () => {
-      this.hasEverOpenedRemote = true;
-      handleOpen();
-    };
+    ws.onopen = handleOpen;
     ws.onmessage = (ev) => dispatchData(ev.data);
 
     ws.onclose = (ev) => {
-      if (!this.hasEverOpenedRemote && this.localBoot && ev.code !== CLOSE_MOVED && ev.code !== CLOSE_IDLE && ev.code !== CLOSE_FULL) {
+      window.clearTimeout(patience);
+      if (!this.hasEverOpenedRemote && this.localBoot && ev.code !== CLOSE_MOVED && ev.code !== CLOSE_IDLE && ev.code !== CLOSE_FULL && ++this.failures >= TRIES) {
         this.ws = null;
-        this.connectLocal();
+        void this.connectLocal("Alone: no connection");
         return;
       }
       this.connected = false;
@@ -347,9 +363,12 @@ export class NetClient {
     }
   }
 
-  private connectLocal(): void {
-    if (!this.localBoot || this.closedManually) return;
+  /** Run the room ourselves, and say so if that was not the idea. */
+  private async connectLocal(why?: string): Promise<void> {
     this.isLocalSolo = true;
+    this.soloNote = why;
+    const { LoopbackWebSocket } = await loadLocalRoom();
+    if (!this.localBoot || this.closedManually) return;
     const loop = new LoopbackWebSocket(this.localBoot);
     this.ws = loop;
     loop.onopen = () => {
@@ -359,7 +378,7 @@ export class NetClient {
       this.snapJitterMs = 0;
       this.clock.reset();
       this.sendHello();
-      this.cb.onStatus(true, 1, 0, "Gensokyo · Solo");
+      this.cb.onStatus(true, 1, 0, this.soloNote);
     };
     loop.onmessage = (ev) => {
       const data = ev.data;
@@ -418,10 +437,11 @@ export class NetClient {
     this.ws?.close(1000, "handoff");
   }
 
-  sendJson(msg: ClientJsonMsg): void {
-    if (this.ws && this.ws.readyState === WebSocket.OPEN) {
-      this.ws.send(JSON.stringify(msg));
-    }
+  /** False if there was nobody to send it to. */
+  sendJson(msg: ClientJsonMsg): boolean {
+    if (!this.ws || this.ws.readyState !== WebSocket.OPEN) return false;
+    this.ws.send(JSON.stringify(msg));
+    return true;
   }
 
   /** Ours. Goes out with the next hello or meta. */
@@ -438,9 +458,9 @@ export class NetClient {
     this.sendJson({ t: "play", ...ask });
   }
 
-  sendChat(text: string): void {
+  sendChat(text: string): boolean {
     const clean = text.replace(/\r\n?/g, "\n").trim().slice(0, 200);
-    if (clean) this.sendJson({ t: "chat", text: clean });
+    return !clean || (this.connected && this.sendJson({ t: "chat", text: clean }));
   }
 
   /** Report a viewport resize (tiles) so the server can reshape this client's AOI window. */
@@ -720,13 +740,13 @@ export class NetClient {
         this.cb.onChannel?.(msg.channel);
       }
       this.cb.onWelcome(msg.id, msg.name, msg.skinIdx, msg.x, msg.y, msg.spectating, msg.hashes ?? {});
-      this.cb.onStatus(true, this.onlineHumans, this.clock.rttMs);
+      this.cb.onStatus(true, this.onlineHumans, this.clock.rttMs, this.soloNote);
     } else if (msg.t === "patch") {
       this.cb.onPatch(msg.version, msg.changed, msg.hashes);
     } else if (msg.t === "online") {
       if (typeof msg.n === "number" && msg.n !== this.onlineHumans) {
         this.onlineHumans = Math.max(1, msg.n);
-        this.cb.onStatus(this.connected, this.onlineHumans, this.clock.rttMs);
+        this.cb.onStatus(this.connected, this.onlineHumans, this.clock.rttMs, this.soloNote);
       }
     } else if (msg.t === "unwatch") {
       for (let i = 0; i < msg.ids.length; i++) this.removeEntity(msg.ids[i]);
@@ -793,7 +813,7 @@ export class NetClient {
       const pong = decodePong(u8);
       if (pong) {
         this.clock.onPong(pong.clientSendMs, pong.serverTimeMs, performance.now());
-        this.cb.onStatus(this.connected, this.onlineHumans, this.clock.rttMs);
+        this.cb.onStatus(this.connected, this.onlineHumans, this.clock.rttMs, this.soloNote);
       }
       return;
     }
@@ -816,7 +836,9 @@ export class NetClient {
     // Zero-allocation inline binary snapshot decode directly into RemoteEntity ring buffers (no DataView)
     if (u8[0] === BinOp.Snapshot) {
       if (u8.byteLength < SNAPSHOT_HEADER_BYTES) return;
-      const serverMs = (u8[1] | (u8[2] << 8) | (u8[3] << 16) | (u8[4] << 24)) >>> 0;
+      // 32 bits are fifty days, and a room may be older
+      const low = (u8[1] | (u8[2] << 8) | (u8[3] << 16) | (u8[4] << 24)) >>> 0;
+      const serverMs = this.clock.synced ? low + Math.round((this.clock.serverNow(performance.now()) - low) / 2 ** 32) * 2 ** 32 : low;
       const n = u8[5] | (u8[6] << 8);
       const dataEnd = SNAPSHOT_HEADER_BYTES + n * SNAPSHOT_ENTRY_BYTES;
       if (u8.byteLength < dataEnd) return;
