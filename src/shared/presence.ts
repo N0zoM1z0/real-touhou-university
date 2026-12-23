@@ -39,7 +39,9 @@ export const INDOOR_HOURS: Readonly<Record<string, ReadonlyArray<Hours>>> = {
   "kourindou/mokou": [span(18, 21)],
   // Past eleven, once the princess has been dealt with
   "lost_3/mokou": [span(23, 5)],
-  "eientei_garden/kaguya": [span(23, 5)],
+  "eientei_garden/kaguya": [span(15, 19), span(23, 5)],
+  // Home once the barrow is back
+  "eientei_garden/reisen": [span(18.5, 8.5)],
   // At home whenever nobody is serving anything elsewhere
   "hakugyokurou/yuyuko": [span(13.5, 17.5), span(21.25, 7.5)],
   "hakugyokurou/youmu": [span(13.5, 17.5), span(21.25, 7.5)],

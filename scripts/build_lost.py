@@ -139,15 +139,40 @@ def garden() -> dict:
         "npcs": [{
             "id": "in_kaguya_garden", "name": "Princess Kaguya", "sprite": "characters/kaguya.png", "dialogue": "kaguya.json", "x": 14, "y": 18, "dir": 0,
             "patrol": [{"x": 9, "y": 18}, {"x": 14, "y": 18}],
-            "lines": ["You walked? Nobody walks. How charming.", "That moon in the pond is the real one. The other is on loan.", "I would offer tea, but it takes about eighty years to do properly."],
+            "lines": ["You walked? Nobody walks. How charming.", "That moon in the pond is the real one. The other is on loan.", "I would offer tea, but it takes about eighty years to do properly.", "Do something. It has been the same evening for twelve hundred years."],
+        }, {
+            "id": "in_reisen_garden", "name": "Reisen", "sprite": "characters/reisen.png", "dialogue": "reisen.json", "x": 24, "y": 16, "dir": 0,
+            "patrol": [{"x": 24, "y": 16}, {"x": 21, "y": 15}, {"x": 26, "y": 15}],
+            "lines": ["Does that hurt? It looks as if it hurts. Let me see.", "Mind the third stone. Everybody finds the third stone.", "We are out of plasters. We are *never* out of bandages."],
         }],
         "ambient": "bamboo",
+    }
+
+
+FUTON_DOORS = (22, 54)
+
+
+def futons() -> dict:
+    w, h = 20, 13
+    grid = [["w" if 2 <= x <= 17 and 2 <= y <= 8 else " " for x in range(w)] for y in range(h)]
+    for x in (9, 10):
+        grid[1][x] = "w"
+    return {
+        "id": "eientei_futons", "title": "Lights Out", "doorLabel": "Lights Out",
+        "subtitle": "Eientei · That was an hour ago",
+        "theme": "cafe", "art": "futons", "width": w, "height": h, "spawn": {"x": 9, "y": 3}, "exitTiles": [],
+        "returnDoor": {"x": 29, "y": -21}, "layout": ["".join(r) for r in reversed(grid)], "props": [], "stations": [],
+        "initialActivity": {"notes": [], "highScore": 0, "highScoreBy": "", "counter": 0, "counterLabel": ""},
+        "portals": [{"id": "out", "tiles": [{"x": 9, "y": 1}, {"x": 10, "y": 1}], "to": "eientei_corridor", "toX": 22, "toY": 5, "dir": 0, "label": "the Corridor"}],
+        "npcs": [], "ambient": "library",
     }
 
 
 def corridor() -> dict:
     w, h = 96, 14
     rows = [" " * w if y not in (4, 5, 6) else "  " + "w" * (w - 4) + "  " for y in range(h)]
+    # One step in, off the boards, so that nobody goes in by accident with a floor-cloth
+    rows[7] = "".join("w" if x in FUTON_DOORS else " " for x in range(w))
     return {
         "id": "eientei_corridor", "title": "The Corridor of Eientei", "doorLabel": "The Corridor",
         "subtitle": "It is longer than the house",
@@ -157,6 +182,7 @@ def corridor() -> dict:
         "portals": [
             {"id": "out", "tiles": [{"x": 2, "y": y} for y in (4, 5, 6)], "to": "eientei_garden", "toX": 18, "toY": 17, "dir": 0, "label": "the Garden"},
             {"id": "loop", "tiles": [{"x": 76, "y": y} for y in (4, 5, 6)], "to": "eientei_corridor", "toX": 44, "toY": 5, "dir": 2, "label": "the Rest of the Corridor"},
+            {"id": "futons", "tiles": [{"x": x, "y": 7} for x in FUTON_DOORS], "to": "eientei_futons", "toX": 9, "toY": 3, "dir": 3, "label": "the Room That Is Not Quiet"},
         ],
         "npcs": [], "ambient": "library",
     }
@@ -276,12 +302,18 @@ def hakugyokurou() -> dict:
     }
 
 
-MINE = ("lost_", "eientei_garden", "eientei_corridor", "lunar_sea", "nether_stairs", "hakugyokurou")
+# From the clinic by the road straight to the house, for whoever knows the way already
+BACK_DOOR = {"id": "back", "tiles": [{"x": 18, "y": 12}], "to": "eientei_garden", "toX": 18, "toY": 15, "dir": 0, "label": "the Back Door"}
+MINE = ("lost_", "eientei_garden", "eientei_futons", "eientei_corridor", "lunar_sea", "nether_stairs", "hakugyokurou")
 
 
 def main() -> None:
     rooms = [r for r in json.loads(FILE.read_text()) if not r["id"].startswith(MINE)]
-    rooms += [zone(k) for k in range(4)] + [garden(), corridor(), moon(), stairs(), hakugyokurou()]
+    rooms += [zone(k) for k in range(4)] + [garden(), corridor(), futons(), moon(), stairs(), hakugyokurou()]
+    clinic = next(r for r in rooms if r["id"] == "eientei_clinic")
+    clinic["portals"] = [BACK_DOOR]
+    row = clinic["layout"][clinic["height"] - 1 - 12]
+    clinic["layout"][clinic["height"] - 1 - 12] = row[:18] + "R" + row[19:]
     FILE.write_text(json.dumps(rooms, indent=2, ensure_ascii=False) + "\n")
     print("\n".join(hakugyokurou()["layout"]))
 

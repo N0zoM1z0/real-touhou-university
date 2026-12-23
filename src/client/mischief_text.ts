@@ -6,7 +6,8 @@ export type Deed =
   | "lake" | "flop" | "bench" | "basin" | "rope" | "trodden" | "flat" | "sumo" | "potato" | "crocodiles" | "bamboo" | "beaker" | "sunrise" | "bell" | "mochi" | "stairs" | "tray" | "doodle" | "trim" | "pose" | "sheet" | "dinner" | "myon" | "spring"
   | "borrow" | "here" | "caught" | "cheer" | "project" | "swap" | "clubs" | "unrecruited"
   | "adult" | "toppled" | "toad" | "snowball" | "head" | "puffball"
-  | "rival" | "crane" | "oni";
+  | "rival" | "crane" | "oni"
+  | "stone" | "hares" | "hole" | "cloth" | "wrap" | "again" | "pillow";
 
 export type Diary = Partial<Record<Deed, number>>;
 
@@ -208,6 +209,34 @@ const SLANDERS: ReadonlyArray<Slander> = [
     headline: () => "LETTER DELIVERS ITSELF, BOWS",
     subhead: (n) => `${n} folded ten seconds of their life into a crane. Readers may wish to consider what theirs would hold.`,
     brief: (n) => `This paper would remind ${n} that Aya also delivers.` },
+  { deed: "hares", weight: 59, kicker: "PROCESSIONS",
+    headline: () => "NINE RABBITS CANNOT BE WRONG",
+    subhead: (n) => `${n} was seen at the head of a column at Eientei. Asked where it was going, ${n} said they had thought *it* knew.`,
+    brief: (n) => `${n} stopped suddenly. The rabbits send their regrets.` },
+  { deed: "stone", weight: 46, kicker: "GARDENS",
+    headline: () => "THIRD STONE CLAIMS ANOTHER",
+    subhead: (n, c) => `${n} went into the pond at Eientei ${times(c)}. The stone has been loose for thirteen hundred years and sees no reason to stop.`,
+    brief: (n) => `A hat was found in a pond. ${n} was under it.` },
+  { deed: "hole", weight: 53, kicker: "LEADERSHIP",
+    headline: () => "TEN FALL IN HOLE, IN ORDER",
+    subhead: (n) => `${n} joined the back of a march without asking its purpose. Its purpose was the hole.`,
+    brief: (n) => `Tewi denies knowing ${n}, the hole, or what a shovel is.` },
+  { deed: "cloth", weight: 66, kicker: "HOUSEWORK",
+    headline: () => "CORRIDOR SPOTLESS, PRICELESS VASE LESS SO",
+    subhead: (n, c) => `${n} cleaned the longest floor in Gensokyo at a dead run and met their own work coming the other way. Something broke ${times(c)}.`,
+    brief: (n) => `Eientei thanks ${n} for the floor, and asks them to stay off it.` },
+  { deed: "wrap", weight: 49, kicker: "HEALTH",
+    headline: () => "KNEE SAVED. PATIENT STILL TURNING",
+    subhead: (n) => `${n} went to Reisen with a scratch and came away as a spinning top. The gravel has been raked again.`,
+    brief: (n) => `${n} is stable, in the sense that a top is.` },
+  { deed: "again", weight: 71, kicker: "ETERNITY",
+    headline: (name) => `${name.toUpperCase()} RUN OVER BY OWN PAST`,
+    subhead: (n) => `Princess Kaguya has kept four seconds of ${n}, for ever or until Thursday. She says they were the best four.`,
+    brief: (n) => `${n} did it again. And again. And again.` },
+  { deed: "pillow", weight: 58, kicker: "EIENTEI AT NIGHT",
+    headline: () => "ALL WERE ASLEEP, SAY ALL",
+    subhead: (n) => `Feathers were found on the ceiling. ${n} says they were asleep the whole time, and can name six rabbits who will say so.`,
+    brief: (n) => `Anybody who has seen a bucket is asked to look for ${n} under it.` },
   { deed: "puffball", weight: 62, kicker: "AVIATION",
     headline: () => "ROUND STUDENT SEEN ABOVE FOREST",
     subhead: (n) => `${n} ate the one mushroom that was already round. Traffic control has asked for a longer string.`,

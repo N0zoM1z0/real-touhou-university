@@ -48,6 +48,7 @@ import { WORKSHOPS_SPRITES } from "../src/client/interiorart/workshops";
 import { PHANTASM_SPRITES } from "../src/client/interiorart/phantasm";
 import { BAMBOO_SPRITES } from "../src/client/interiorart/bamboo";
 import { CORRIDOR_SPRITES } from "../src/client/interiorart/corridor";
+import { FUTONS_SPRITES } from "../src/client/interiorart/futons";
 import { MOON_SPRITES } from "../src/client/interiorart/moon";
 import { NETHER_SPRITES } from "../src/client/interiorart/nether";
 import { GARDEN_SPRITES } from "../src/client/interiorart/garden";
@@ -2569,6 +2570,7 @@ describe("17. Multi-zone interiors (Boundary Hall)", () => {
       bamboo: BAMBOO_SPRITES,
       garden: GARDEN_SPRITES,
       corridor: CORRIDOR_SPRITES,
+      futons: FUTONS_SPRITES,
       moon: MOON_SPRITES,
       nether: NETHER_SPRITES,
     };

@@ -13,7 +13,9 @@ import type { Deed } from "./mischief_text";
 import { napNow, napping } from "./habits";
 import type { RemoteEntity } from "./net";
 import { LEAP, MOON } from "../shared/moon";
+import { HOUSE_KINDS, inHouse } from "../shared/household";
 import { inNether } from "../shared/nether";
+import type { HouseView, RoomView } from "./house";
 import type { NetherView } from "./nether";
 import { fakeMoonOn, longNight } from "../shared/imperishable";
 import type { Grove } from "./grove";
@@ -106,6 +108,8 @@ export interface ToyHost {
   soak(why: string): void;
   /** Which room, or "outside". */
   room(): string;
+  /** Out by the way marked `id`. */
+  door(id: string): void;
   shove(dx: number, dy: number): void;
   /** Quietly up or down by some tiles, where it all looks the same. */
   climb(dy: number): void;
@@ -284,10 +288,7 @@ export class ToyBox {
     this.party = new PartyToys(lender);
     this.outings = new Outings({ ...lender, hail: (text) => host.hail(text), soak: (why) => host.soak(why), frozen: (x, y) => this.slick(x, y), busyNight: () => this.busyNight, float: (id, ms, px) => void this.floats.set(id, { at: performance.now(), ms, px }), riding: () => this.riding, celebrate: () => this.celebrate(),
       shade: (who, x, y, z, dir, moving, bow) => this.shade(who, x, y, z, dir, moving, 0, 0, bow),
-      words: (text, x, y, z) => {
-        const ref = wording(text, true), size = wordSize(ref);
-        this.board(ref, "", x, y, z + size.h / 2, size.w, size.h);
-      },
+      words: (text, x, y, z) => this.words(text, x, y, z),
       signs: (id, skin, x, y, a) => this.perform(id, skin, x, y, a, performance.now()),
       px: (id) => this.floating(id, performance.now()) + this.jumpPx(id, performance.now()),
       facing: (id, dir) => this.dirOf(id, dir, performance.now()),
@@ -325,6 +326,11 @@ export class ToyBox {
     this.board(s.ref, "", x + side * bow * 0.18, y, z + s.z * (1 - low) - side * side * bow * 4, s.w, s.h * (1 - low), side * bow * 0.7, 0.82);
     const plate = wording(who.name, false), size = wordSize(plate);
     this.board(plate, "", x, y, z + 44 + (ride ? 8 : 0) - bow * 8, size.w, size.h, 0, 0.9);
+  }
+
+  private words(text: string, x: number, y: number, z: number): void {
+    const ref = wording(text, true), size = wordSize(ref);
+    this.board(ref, "", x, y, z + size.h / 2, size.w, size.h);
   }
 
   /** Rooted to the spot, whatever the keys say. */
@@ -463,6 +469,36 @@ export class ToyBox {
     }).catch(() => void (this.netherLoading = false));
   }
 
+  // ── Eientei, and whoever lives there ──
+
+  private house: HouseView | null = null;
+  private houseLoading = false;
+  private readonly houseSoon: ToyEvent[] = [];
+  private onHouse(ev: ToyEvent | null, now: number): void {
+    if (this.house) {
+      if (ev) this.house.on(ev, now);
+      return;
+    }
+    if (ev && this.houseSoon.length < 160) this.houseSoon.push(ev);
+    if (this.houseLoading) return;
+    this.houseLoading = true;
+    void import("./house").then((m) => {
+      this.house = new m.HouseView({
+        ...this.lender,
+        spin: (id, until) => void this.spins.set(id, until),
+        shade: (who, x, y, z, dir, moving) => this.shade(who, x, y, z, dir, moving),
+        words: (text, x, y, z) => this.words(text, x, y, z),
+        door: (id) => this.host.door(id),
+      });
+      for (const e of this.houseSoon.splice(0)) this.house.on(e, performance.now());
+    }).catch(() => void (this.houseLoading = false));
+  }
+
+  /** The room we are in, if it is one of those that play along. */
+  get room(): RoomView | null {
+    return this.nether?.inside ? this.nether : this.house?.inside ? this.house : null;
+  }
+
   // ── The night that does not end ──
 
   private long: Imperishable | null = null;
@@ -531,7 +567,8 @@ export class ToyBox {
 
   /** Things of ours that people can stand in front of. */
   get solids(): ReadonlyArray<Solid> {
-    if (this.nether?.solids.length) return this.nether.solids;
+    const { room } = this;
+    if (room) return room.solids;
     const strays = this.strays?.solids ?? NOTHING;
     const ours = this.outings.solids;
     return ours.length === 0 ? strays : strays.length === 0 ? ours : [...strays, ...ours];
@@ -579,6 +616,7 @@ export class ToyBox {
   onEvent(ev: ToyEvent, now: number): void {
     if (this.outings.on(ev, now)) return;
     if (NETHER_KINDS.has(ev.k)) return this.onNether(ev, now);
+    if (HOUSE_KINDS.has(ev.k)) return this.onHouse(ev, now);
     switch (ev.k) {
       case "fly": {
         if (ev.tx === undefined || ev.ty === undefined) return;
@@ -678,7 +716,7 @@ export class ToyBox {
   }
 
   hopPx(id: number, now: number): number {
-    return this.jumpPx(id, now) + (this.grove?.z(id, now) ?? 0) + (this.moon?.z(id, now) ?? 0) + (this.nether?.z(id, now) ?? 0) + this.lifted(id, now);
+    return this.jumpPx(id, now) + (this.grove?.z(id, now) ?? 0) + (this.moon?.z(id, now) ?? 0) + (this.room?.z(id, now) ?? 0) + this.lifted(id, now);
   }
 
   /** Off the ground by somebody else's doing. */
@@ -700,7 +738,7 @@ export class ToyBox {
   /** How solid somebody looks. */
   alphaOf(id: number, now: number): number {
     if (this.outings.hides(id) || this.outings.inside(id)) return 0;
-    const hidden = Math.min(this.long?.alpha(id) ?? 1, this.grove?.alpha(id) ?? 1, this.trial?.alpha(id) ?? 1, this.nether?.alpha(id) ?? 1);
+    const hidden = Math.min(this.long?.alpha(id) ?? 1, this.grove?.alpha(id) ?? 1, this.trial?.alpha(id) ?? 1, this.room?.alpha(id) ?? 1);
     if (hidden < 1) return hidden;
     const f = this.fades.get(id);
     if (!f) return 1;
@@ -1129,7 +1167,7 @@ export class ToyBox {
       this.moon.use(now);
       return true;
     }
-    if (this.nether?.use(now)) return true;
+    if (this.room?.use(now)) return true;
     if (this.rough.use(now) || this.party.use(now) || this.long?.use(now) || this.grove?.use(now) || this.outings.use(now)) return true;
     if (this.look >= 0) {
       this.wear(-1, now);
@@ -1175,7 +1213,7 @@ export class ToyBox {
       this.residentsNotice(now);
     } else this.creep = null;
     const c = this.creep;
-    const slip = c && !this.host.transport.isActive() ? (c.awake ? "She is awake. Do not move." : "z z z  Meiling is asleep. Go.") : (this.nether?.slip(now) ?? this.brawl?.slip(now) ?? (outdoors ? this.long?.slip() : null) ?? this.grove?.slip(now) ?? this.outings.slip(now) ?? this.party.slip(now));
+    const slip = c && !this.host.transport.isActive() ? (c.awake ? "She is awake. Do not move." : "z z z  Meiling is asleep. Go.") : (this.room?.slip(now) ?? this.brawl?.slip(now) ?? (outdoors ? this.long?.slip() : null) ?? this.grove?.slip(now) ?? this.outings.slip(now) ?? this.party.slip(now));
     if (slip !== this.lastSlip) this.host.slip((this.lastSlip = slip), Boolean(c?.awake));
     for (let i = this.fx.length - 1; i >= 0; i--) if (now - this.fx[i]!.at >= this.fx[i]!.ms) this.fx.splice(i, 1);
     this.rough.tick(now, outdoors);
@@ -1197,10 +1235,13 @@ export class ToyBox {
     const below = inNether(this.host.room());
     if (below && !this.nether) this.onNether(null, now);
     this.nether?.tick(now, below);
+    const home = inHouse(this.host.room());
+    if (home && !this.house) this.onHouse(null, now);
+    this.house?.tick(now, home);
     this.trial?.tick(now);
     this.outings.tick(now, outdoors);
     if (this.party.blind !== this.blinded) this.host.blind((this.blinded = this.party.blind));
-    const toy = (this.onMoon ? this.moon?.label() : null) ?? this.nether?.label() ?? this.rough.label() ?? this.party.label() ?? (outdoors ? (this.long?.label() ?? this.grove?.label() ?? this.outings.label()) : null) ?? (this.look >= 0 ? "Leaf off" : this.umbrella && outdoors ? "Boo!" : null);
+    const toy = (this.onMoon ? this.moon?.label() : null) ?? this.room?.label() ?? this.rough.label() ?? this.party.label() ?? (outdoors ? (this.long?.label() ?? this.grove?.label() ?? this.outings.label()) : null) ?? (this.look >= 0 ? "Leaf off" : this.umbrella && outdoors ? "Boo!" : null);
     const label = toy ?? (outdoors && this.cast ? (this.cast[this.host.skins[this.host.mySkin()]?.id ?? ""]?.name ?? null) : null);
     const ready = toy !== null || now >= this.readyAt;
     const key = `${label}|${ready}`;
@@ -1240,15 +1281,15 @@ export class ToyBox {
     this.myX = this.host.transport.isActive() ? (this.host.transport.getCameraTarget()?.x ?? myX) : myX;
     this.myY = this.host.transport.isActive() ? (this.host.transport.getCameraTarget()?.y ?? myY) : myY;
     // Outdoors and indoors count their tiles from different corners, so nothing may follow us through a door
-    const house = this.nether?.inside ? this.nether : null;
+    const { room } = this;
     for (const f of this.fx) {
-      if (house && f.at < house.since) continue;
+      if (room && f.at < room.since) continue;
       const sec = (now - f.at) / 1000;
       const u = (sec * 1000) / f.ms;
       if (u >= 0 && u < 1) f.draw(u, sec, this.put);
     }
-    if (house) {
-      house.collect(now);
+    if (room) {
+      room.collect(now);
       return { list: this.boards, count: this.boardCount };
     }
     for (const f of this.aloft) {

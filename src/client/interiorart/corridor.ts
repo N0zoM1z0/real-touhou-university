@@ -2,6 +2,7 @@
  * The corridor of Eientei. Everything in it repeats every `DOOR` tiles, and what is behind a door depends on how many
  * doors one has passed since coming in, so that being put back by a few of them does not show.
  */
+import { boardAt, ROW0, ROWS } from "../../shared/cloth";
 import { DOOR, PERIOD } from "../../shared/moon";
 import type { InteriorDef } from "../../shared/interiors";
 import { getRabbitSheet } from "../critters";
@@ -93,6 +94,43 @@ function room(g: Ctx, kind: number, t: number): void {
   }
 }
 
+/** Not quiet. */
+function dorm(g: Ctx, t: number): void {
+  rect(g, -44, -96, 88, 96, "#1c2140");
+  rect(g, -44, -14, 88, 14, "#5a78b8");
+  rect(g, -44, -14, 88, 4, "#dfe8f8");
+  const u = (t * 0.9) % 1;
+  rect(g, -30 + u * 60, -40 - Math.sin(u * Math.PI) * 22, 14, 9, "#f8f4ee");
+  for (const s of [-9, 9]) {
+    const up = Math.max(0, Math.sin(t * 6 + s)) * 6;
+    ellipse(g, s, -20 - up, 7, 7, "#0e1230");
+    rect(g, s - 5, -38 - up, 3, 14, "#0e1230");
+    rect(g, s + 2, -38 - up, 3, 14, "#0e1230");
+  }
+}
+
+/** Boards somebody has been over: the doors stand in them upside down. */
+function polish(c: Ctx, now: number, v: ViewRect, h: number): void {
+  for (let row = 0; row < ROWS; row++) {
+    const y = h - (ROW0 + row + 1) * T;
+    for (let x = Math.max(2, Math.floor(v.minX / T)); x * T < v.maxX; x++) {
+      const left = mood.shine[boardAt(x, ROW0 + row)]! - now;
+      if (left <= 0) continue;
+      const a = Math.min(1, left / 25_000);
+      c.globalAlpha = 0.2 * a;
+      c.fillStyle = "#ffe2a8";
+      c.fillRect(x * T, y, T, T);
+      c.globalAlpha = 0.34 * a;
+      c.fillStyle = "#fff4d2";
+      const sweep = (now * 0.05 + x * 9 + row * 21) % 96;
+      if (sweep < T) c.fillRect(x * T + Math.floor(sweep), y + 2, 3, T - 6);
+      c.fillRect(x * T + 5, y + 5, 18, 1);
+      c.fillRect(x * T + 12, y + 20, 15, 1);
+    }
+  }
+  c.globalAlpha = 1;
+}
+
 export function createArtPack(): ArtPack {
   return {
     bake(def: InteriorDef): BakedZone {
@@ -163,8 +201,9 @@ export function createArtPack(): ArtPack {
             const slides = n > 3 && hash2(n, 1, 8) < 0.2;
             const near = Math.abs(mood.px - cx) < 58;
             const was = open.get(n) ?? 0;
-            const u = slides ? Math.max(0, Math.min(1, was + (near ? 0.05 : -0.03))) : 0;
-            if (slides) open.set(n, u);
+            const futons = k % 8 === 5;
+            const u = futons ? 0.32 : slides ? Math.max(0, Math.min(1, was + (near ? 0.05 : -0.03))) : 0;
+            if (slides && !futons) open.set(n, u);
             if (open.size > 40) open.clear();
             if (u > 0) {
               c.save();
@@ -172,7 +211,8 @@ export function createArtPack(): ArtPack {
               c.rect(cx - 44, SILL - 100, 88, 96);
               c.clip();
               c.translate(cx, SILL - 4);
-              room(c, Math.floor(seed * 4), t);
+              if (futons) dorm(c, t);
+              else room(c, Math.floor(seed * 4), t);
               c.restore();
             }
             for (const s of [0, 1]) {
@@ -203,8 +243,12 @@ export function createArtPack(): ArtPack {
             rect(c, k * step - 11, TOP + 6, 22, 1, "#e8cc98");
             const tag = String(n);
             text3x5(c, tag, k * step - tag.length * 2 + 1, TOP + 9, "#3a2418");
-            if (n % 4 === 2) vase(c, k * step + 1, SILL + 12, n);
+            if (n % 4 === 2) {
+              if (now > mood.broken[n % 8 === 2 ? 0 : 1]!) vase(c, k * step + 1, SILL + 12, n);
+              else for (let i = 0; i < 9; i++) rect(c, k * step - 13 + ((i * 11) % 27), SILL + 8 + ((i * 5) % 9), 3, 2, i % 3 ? "#4a6aa8" : "#f4b6c8");
+            }
           }
+          polish(c, now, v, h);
           const sheet = getRabbitSheet();
           if (sheet) {
             // Going the other way, always, and in a hurry

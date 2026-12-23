@@ -1,7 +1,7 @@
 /** Eientei as it is at the far end of the bamboo: one very long house, a dry garden, and a pond with the moon in it. */
 import { nightAmount } from "../../shared/campus_clock";
+import { moonIsIn } from "../../shared/moon";
 import type { InteriorDef } from "../../shared/interiors";
-import { getRabbitSheet } from "../critters";
 import { Air, field, lantern, plant, puff, smooth } from "./bamboo";
 import { mood } from "./mood";
 import { bayer, ellipse, hash2, makeCanvas, mulberry32, px, rect, type Ctx } from "./pixel";
@@ -243,7 +243,7 @@ export function createArtPack(): ArtPack {
           zone.background = night > 0.35 ? (lit ??= make(true)) : day;
           const t = now * 0.001;
           // The moon, in rows, each of which has its own idea of where it is
-          for (let i = -22; i <= 22; i++) {
+          if (moonIsIn(mood.clock)) for (let i = -22; i <= 22; i++) {
             const half = Math.sqrt(22 * 22 - i * i) * 1.15;
             const off = Math.sin(t * 1.5 + i * 0.55) * (1.2 + Math.abs(i) * 0.09);
             if (Math.sin(t * 0.8 + i * 1.7) > 0.93) continue;
@@ -251,7 +251,7 @@ export function createArtPack(): ArtPack {
             c.fillRect(Math.round(mx - half + off), Math.round(my + i * 0.72), Math.round(half * 2), 1);
           }
           c.fillStyle = "rgba(196,176,110,.55)";
-          for (const [ox, oy, s] of [[-8, -4, 6], [6, 3, 5], [2, -9, 3]] as const) c.fillRect(Math.round(mx + ox + Math.sin(t * 1.5 + oy) * 1.5), Math.round(my + oy), s, 2);
+          if (moonIsIn(mood.clock)) for (const [ox, oy, s] of [[-8, -4, 6], [6, 3, 5], [2, -9, 3]] as const) c.fillRect(Math.round(mx + ox + Math.sin(t * 1.5 + oy) * 1.5), Math.round(my + oy), s, 2);
           for (let i = 0; i < 9; i++) {
             const u = (t * 0.2 + i * 0.31) % 1;
             c.globalAlpha = 0.5 * Math.sin(u * Math.PI);
@@ -260,27 +260,21 @@ export function createArtPack(): ArtPack {
           }
           c.globalAlpha = 1;
           shishi(c, 20.4 * T, h - 12.3 * T, t);
-          // Two on the mortar, and they do not miss
-          const sheet = getRabbitSheet();
-          if (sheet) {
-            const bw = sheet.width / 4, bh = sheet.height / 2;
-            const beat = (t * 1.6) % 2;
-            for (const side of [0, 1]) {
-              const x = 8.5 * T + (side ? 24 : -24), y = h - 9 * T - 8;
-              const up = Math.max(0, Math.sin((beat - side) * Math.PI)) * 7;
-              c.drawImage(sheet, (up > 2 ? 2 : 0) * bw, (side ? 1 : 0) * bh, bw, bh, Math.round(x - 12), Math.round(y - 24 - up), 24, 27);
-              c.fillStyle = "#8a6848";
-              const a = (side ? -1 : 1) * (0.3 + up * 0.1);
-              for (let k = 0; k < 12; k++) c.fillRect(Math.round(x + (side ? -6 : 6) - Math.sin(a) * -k), Math.round(y - 12 - Math.cos(a) * k), 2, 2);
-              c.fillRect(Math.round(x + (side ? -6 : 6) + Math.sin(a) * 12 - 4), Math.round(y - 12 - Math.cos(a) * 12 - 3), 9, 5);
-            }
+          // Where somebody came undone
+          for (const m of mood.marks) {
+            const left = m.until - now;
+            if (left <= 0) continue;
+            c.globalAlpha = Math.min(0.6, left / 30_000);
+            c.fillStyle = "#6c705f";
+            c.fillRect(Math.round((m.x + 0.5) * T) - 2, Math.round(h - (m.y + 0.5) * T) + 13, 5, 2);
           }
+          c.globalAlpha = 1;
         },
         drawOver(c: Ctx, now: number, v: ViewRect): void {
           const night = nightAmount(mood.minute);
           air.draw(c, now, v, 0.8);
           c.globalCompositeOperation = "lighter";
-          c.globalAlpha = 0.16 + night * 0.3 + 0.03 * Math.sin(now * 0.0012);
+          c.globalAlpha = moonIsIn(mood.clock) ? 0.16 + night * 0.3 + 0.03 * Math.sin(now * 0.0012) : 0;
           c.drawImage(moonlight, mx - 150, my - 110, 300, 220);
           if (night > 0.35) for (let x = 6; x < 31; x += 4) {
             if (x === 18) continue;

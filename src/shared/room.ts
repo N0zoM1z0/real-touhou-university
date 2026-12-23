@@ -19,8 +19,10 @@ import { anchorBus, busPlace, FRESH_MS, Mochi, nearMortar, SNAPS, STICK_REACH } 
 import { Lunch } from "./somen";
 import { crocOn, crocsOut, mayTell, SULK_SEC } from "./wani";
 import { CORRIDOR, mayLoop, MOON, PERIOD } from "./moon";
+import { HOUSE_KINDS, Household, inHouse } from "./household";
+import { FUTONS } from "./pillows";
 import { HOUSE, inNether, Nether, STAIR_PERIOD, stairLoops } from "./nether";
-import { stray } from "./lost";
+import { GARDEN, stray } from "./lost";
 import { packRam, RAM_REACH, RAM_REST_MS, ramOf } from "./ram";
 import { SumoReferee } from "./sumo";
 import { WorldStore } from "./ecs";
@@ -890,7 +892,9 @@ export class TownRoomEngine {
     }
 
     if (inNether(oldRoomId) && !inNether(nextRoomId)) this.nether.left(state.id);
-    if (inNether(nextRoomId)) for (const ev of this.nether.greet(nextRoomId)) state.events.push(JSON.stringify({ t: "play", ...ev } satisfies ServerJsonMsg));
+    if (inHouse(oldRoomId)) this.household.left(state.id, oldRoomId, nextRoomId);
+    const news = inNether(nextRoomId) ? this.nether.greet(nextRoomId) : inHouse(nextRoomId) ? this.household.greet(nextRoomId, now) : [];
+    for (const ev of news) state.events.push(JSON.stringify({ t: "play", ...ev } satisfies ServerJsonMsg));
 
     const activity = nextRoomId !== OUTSIDE ? this.interiorActivities.get(nextRoomId) : undefined;
     const roomStr = JSON.stringify({
@@ -1731,7 +1735,8 @@ export class TownRoomEngine {
         // Interior zone transitions (stairs, hatches) and extra exits; must stand on/next to a trigger tile
         const def = getInteriorById(state.roomId);
         const portal = def ? getInteriorPortal(def, msg.id) : undefined;
-        const near = (state.roomId === CORRIDOR && msg.id === "out") || (portal?.tiles.some((t) => (t.x - state.x) ** 2 + (t.y - state.y) ** 2 <= 2.25) ?? false);
+        // The corridor lets one out anywhere, and so does Eirin
+        const near = ((state.roomId === CORRIDOR || state.roomId === FUTONS) && msg.id === "out") || (portal?.tiles.some((t) => (t.x - state.x) ** 2 + (t.y - state.y) ** 2 <= 2.25) ?? false);
         const up = stairLoops(state.roomId, state.y);
         if (msg.id === "loop" && (up || mayLoop(state.roomId, state.x))) {
           // One corridor, and one flight of stairs, over and over. Nothing is said about it to anybody
@@ -1915,6 +1920,7 @@ export class TownRoomEngine {
     this.clients.delete(sock);
     this.unstick(state, Mochi.Off);
     if (inNether(state.roomId)) this.nether.left(state.id);
+    if (inHouse(state.roomId)) this.household.left(state.id, state.roomId, OUTSIDE);
     this.spring.left(state.id);
     this.games.left(state.id, this.nowFn());
     // O(1) swap-remove from dense clientList
@@ -1980,6 +1986,10 @@ export class TownRoomEngine {
     }
     if (msg.k === "ghost" || msg.k === "tray" || msg.k === "trim" || msg.k === "sheet" || msg.k === "feast" || msg.k === "myon") {
       if (!state.spectating && inNether(state.roomId)) this.nether.ask(state, msg, now);
+      return;
+    }
+    if (HOUSE_KINDS.has(msg.k)) {
+      if (!state.spectating && inHouse(state.roomId)) this.household.ask(state, msg, (now - this.startTime) / 1000, now);
       return;
     }
     if (msg.k === "jizo") return this.offer(state, msg.a !== 0, now);
@@ -2277,15 +2287,28 @@ export class TownRoomEngine {
 
   private readonly nether = new Nether({
     souls: (roomId) => this.soulsIn(roomId),
-    tell: (roomId, ev) => {
-      const json = JSON.stringify({ t: "play", ...ev } satisfies ServerJsonMsg);
-      for (const sock of this.roomSockets.get(roomId) ?? []) this.clients.get(sock)?.events.push(json);
-    },
-    host: (charId) => {
-      for (const n of this.indoorNpcs.list) if (!n.absent && n.roomId === HOUSE && n.def.sprite === `characters/${charId}.png`) return n;
-      return null;
-    },
+    tell: (roomId, ev) => this.tellRoom(roomId, ev),
+    host: (charId) => this.atHome(HOUSE, charId),
   });
+
+  // ── Eientei ──
+
+  private readonly household = new Household({
+    souls: (roomId) => this.soulsIn(roomId),
+    tell: (roomId, ev) => this.tellRoom(roomId, ev),
+    host: (charId) => this.atHome(GARDEN, charId),
+  });
+
+  private tellRoom(roomId: string, ev: ToyEvent): void {
+    const json = JSON.stringify({ t: "play", ...ev } satisfies ServerJsonMsg);
+    for (const sock of this.roomSockets.get(roomId) ?? []) this.clients.get(sock)?.events.push(json);
+  }
+
+  /** Whoever lives there, if they are in. */
+  private atHome(roomId: string, charId: string): { x: number; y: number } | null {
+    for (const n of this.indoorNpcs.list) if (!n.absent && n.roomId === roomId && n.def.sprite === `characters/${charId}.png`) return n;
+    return null;
+  }
 
   private *soulsIn(roomId: string): Generator<PlayerState> {
     for (const sock of this.roomSockets.get(roomId) ?? []) {
@@ -2832,6 +2855,7 @@ export class TownRoomEngine {
     this.potato.tick(now);
     this.tickBell(now);
     this.nether.tick(dt, now);
+    this.household.tick(dt, (now - this.startTime) / 1000, now);
     this.spring.tick((now - this.startTime) / 1000, now);
     this.games.tick(dt, (now - this.startTime) / 1000, now);
     for (const [id, j] of this.jizo) if (now >= j.until || !this.stateAt(id)) this.jizoHome(id);

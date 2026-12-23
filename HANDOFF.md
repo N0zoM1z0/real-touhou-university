@@ -39,6 +39,7 @@ src/
 │   ├── whip.ts / somen.ts / treasures.ts / wani.ts / courage.ts   # Rules of the outings (see `client/outings.ts`)
 │   ├── bell.ts / season.ts / mochi.ts   # The bell and its hundred and eight; days of the real calendar; what sticks to what
 │   ├── nether.ts / spring.ts   # The stairs and Hakugyokurou; the day spring was taken
+│   ├── household.ts            # Eientei's referee: hands everything to hares / cloth / pillows / wraps / keeps (.ts)
 │   ├── campus_games.ts / field.ts   # The referees of university life, and what they may ask of the campus
 │   ├── borrow.ts / rollcall.ts / cheer.ts / project.ts / bodies.ts / freshers.ts   # One set of rules each (client modules of the same names)
 │   ├── carrier.ts / coat.ts / toad.ts / snowball.ts   # Several people in one thing that moves, and the three things
@@ -49,7 +50,7 @@ src/
 │   ├── presence.ts             # Duty hours of everybody with an indoor post: one copy of each character at a time
 │   ├── indoorNpc.ts            # Indoor NPC patrol & ambient chat simulation
 │   ├── grid.ts                 # TownGrid walkability, occupancy claims & bounded A* pathfinding
-│   ├── interiors.ts            # Interior zone schemas (13 halls, 7 places beyond the bamboo) + runtime loader (`registerInteriors`)
+│   ├── interiors.ts            # Interior zone schemas (13 halls, 8 places beyond the bamboo) + runtime loader (`registerInteriors`)
 │   ├── interior_doors.ts       # Cold-start manifest of the 12 doors on the ground: 11 buildings and the bamboo
 │   ├── spatial.ts              # O(1) spatial hash for AOI & seat cap queries
 │   ├── ecs.ts                  # Typed-array entity pose store & dirty epoch tracking
@@ -145,6 +146,7 @@ tests/
 ├── presence.test.ts            # Everybody in one place at a time
 ├── lost.test.ts, grove, moon, imperishable, outings          # The bamboo, Eientei and what is played there
 ├── bell.test.ts, mochi.test.ts                              # The bell, New Year, sticky mochi
+├── household.test.ts           # Eientei: the rabbits' day, the floor, lights out, bandages, what Kaguya keeps
 ├── nether.test.ts, spring.test.ts                           # The stairs, dinner, Myon; the stolen spring
 ├── university.test.ts          # The race, roll call, cheers, the group project, the swap, leaflets
 ├── five_toys.test.ts           # The coat, the toad, the snowball, heads, the puffball; no two toys want X in one place
@@ -224,7 +226,13 @@ tests/
 - `client/outings.ts` is the loader for games that are modules of their own (`whip`, `somen`, `treasures`, `wani`, `courage`, each with its rules in `shared/`). A new one implements `Outing` and gets a line in `ENTRIES`; `ToyBox` does not need to know. `occupied()` keeps bamboo shoots from growing under people who stand still on purpose.
 - `shared/season.ts` says which days of the real calendar are special (`?date=12-31` in solo play). `TownRoomEngine.season` is `None` unless the host sets it, so tests do not depend on the day they run. Over the New Year `hushNights` keeps Imperishable Night away; `Vigil` in `shared/bell.ts` counts the strokes, and residents walk up as ringers (`callRingers`).
 - `shared/mochi.ts`: the server only decides who is on a strand with whom (a player only by their own key, and only with somebody holding a lump out). The pull is `LocalPlayer.tug` on each end's own feet, every frame, with `Ride.Feet` underneath; `towed` is for ends that move faster than legs. Buses are anchors with negative ids, placed from the timetable.
-- `shared/nether.ts` is the referee for everything in `nether_stairs` and `hakugyokurou` (class `Nether`: bodies and doodles, the sheet, dinner, Myon). The rooms are written by `scripts/build_lost.py`; the stairs repeat every `STAIR_PERIOD` rows, and the `loop` portal puts people back by that much, which `tests/nether.test.ts` checks tile by tile. Everything the player sees and does is `client/nether.ts`, one lazy module. In these two rooms, and only there, toy pictures are drawn indoors, and they are only this module's.
+- `shared/nether.ts` is the referee for everything in `nether_stairs` and `hakugyokurou` (class `Nether`: bodies and doodles, the sheet, dinner, Myon). The rooms are written by `scripts/build_lost.py`; the stairs repeat every `STAIR_PERIOD` rows, and the `loop` portal puts people back by that much, which `tests/nether.test.ts` checks tile by tile. Everything the player sees and does is `client/nether.ts`, one lazy module. In these two rooms and at Eientei toy pictures are drawn indoors, and they are only that room's: `ToyBox.room` is whichever `RoomView` (`client/house.ts`) we are standing in.
+- `shared/household.ts` is the referee for `eientei_garden`, `eientei_corridor` and `eientei_futons`, one class for each thing one can do there. The client half is `client/house.ts` (lazy): every `Part` belongs to one room, offers an `Act`, and the lowest `rank` gets X. `hare_row.ts`, `accidents.ts`, `ward.ts` and `again.ts` are the garden, `floors.ts` the corridor, `pillow_fight.ts` the futons. What the art packs need to know (polished boards, broken vases, marks in the gravel, who is behind the paper) goes through `interiorart/mood.ts`.
+- Nine rabbits: `hareAt(k, clock)` says where each is by itself, so nothing about that is sent. The server only decides who follows whom. A row is the leader's trail read a beat later, in each browser. Rabbits are not entities, and nobody can bump into them.
+- Boards are numbered within one `PERIOD` (`boardAt`), which is why polish is still there the next time round. No grip is `DriveWorld.ice`; the corridor only counts it as turning back when the feet have hold of the floor (`sliding` in `client/lost.ts`).
+- Pillows and the six in the futon room are simulated on the server at tick rate, but only told as events (grab, throw, run). `Hush` is the round; whoever moves by 0.16 tiles while the door is open is `Caught`, and `Cloth.punish` hands out the buckets. The `out` portal of that room works from anywhere in it.
+- Kaguya keeps positions the *server* recorded, at five a second, so nobody can hand her something that did not happen. A copy is drawn by `ToyBox.shade`; each browser decides whether it has run over its own player.
+- The clinic's back door leads to the garden once this browser has reached it on foot (`rtu.eientei` in `localStorage`). It is a courtesy, not a lock: the server lets anybody through.
 - `shared/spring.ts`: `springAt` says which days are white (`day % 3 === 2`, never before a night with a fake moon), `StolenSpring` is the referee. Petals are picked up by walking, decided on the server; `bumped` is called from boo, bump and ram. Youmu adds one to the tree every `YOUMU_SEC`, so a day nobody plays still ends. The snow is one canvas for the whole campus (`Outing.floor`, sixteen dots to a tile): both renderers lay it over their ground, 3D uploads it at most ten times a second. `WeatherController.lend` is weather that is not saved as the visitor's choice.
 - `shared/campus_games.ts` holds the five referees of university life. They all get the same `CampusField` (`field.ts`), which `room.ts` implements once: who is about, send, lift, carry, tell. A new campus game needs a class, a line there and an entry in `client/outings.ts`. `FAR_KINDS` are heard all over the campus, the rest by whoever can see it.
 - The roll call (`rollcall.ts`) and the leaflets (`freshers.ts`) are functions of the server clock. The server judges the roll call, with 0.4 s for the post; each browser decides what has hit its own face and only tells the others how many (`leaf`).
@@ -305,5 +313,6 @@ Covered by tests or tried in 2D by one player, but worth a look before building 
 
 - **In 3D:** sticky mochi, the pines at New Year, belly-flops on the ice, bent bamboo, the five requests, the test of courage, the end of Imperishable Night, and noodles from close by. (Crocodiles, the flume, the cracked moon and the white day have been looked at, and are fine; the cherry tree at ninety-nine per cent has not. University life has been looked at, all six of it, and is fine. So have the coat, the toad, the snowball, a head on the grass, somebody round, a ghost at the line, a letter being read, and Suika at every size.)
 - **Known, in 3D:** at the southern edge of the map (about y = -25) the treetops of the hidden forest stand between the camera and the player.
+- **At Eientei:** rows of rabbits meeting, several people on one back, three keepsakes at once, and lights out with more than two people.
 - **With two real people:** two or more on the engine at once, a race with several runners, a full row at roll call, bent bamboo, somen, shaking the bamboo at somebody on a test of courage, being swept down the stairs by somebody's tray, a dinner with several people passing, and stealing spring from each other, being scooped up by somebody's snowball, three or more in one coat or toad, and Setsubun with several people throwing. The messages are tested on the server only. (Sticky mochi, drawing on a sleeping friend, swapping bodies and throwing a friend into the air, two in the coat, two in the toad, holding a friend's string and kicking a friend's head have been tried with two browsers on one room, and work.)
 - **On a phone, and with the sound on:** everything from the bamboo forest onward.

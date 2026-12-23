@@ -37,6 +37,8 @@ export interface LostHost {
   loop(): void;
   /** Through the door behind us. */
   out(): void;
+  /** Not going anywhere on purpose: on a cloth, on somebody's back, or on boards without any grip. */
+  sliding(): boolean;
 }
 
 export class LostWoods {
@@ -130,7 +132,8 @@ export class LostWoods {
       const line = FURTHER[mood.rounds - 1];
       if (line) this.host.toast(line, 3600);
     }
-    this.far = Math.max(this.far, me.x);
+    // Only whoever turns round on their own two feet finds the door there
+    this.far = this.host.sliding() ? me.x : Math.max(this.far, me.x);
     if (this.far - me.x < TURN_BACK || (mood.rounds === 0 && this.far < 9)) return;
     this.gone = true;
     const n = Math.floor(((this.far + mood.rounds * PERIOD) * 10) / 11);

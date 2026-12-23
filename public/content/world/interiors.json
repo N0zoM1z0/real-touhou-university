@@ -1956,7 +1956,7 @@
     },
     "layout": [
       "####################",
-      "####################",
+      "##################R#",
       "#RRRRRRRRRRRRRRRRRR#",
       "#..XX....XX....XX..#",
       "#..................#",
@@ -2167,6 +2167,22 @@
           "The moon looks loveliest from this engawa. I say so as somebody who has seen it from the other side.",
           "If Mokou asks where I am, tell her I am reviewing five impossible theses."
         ]
+      }
+    ],
+    "portals": [
+      {
+        "id": "back",
+        "tiles": [
+          {
+            "x": 18,
+            "y": 12
+          }
+        ],
+        "to": "eientei_garden",
+        "toX": 18,
+        "toY": 15,
+        "dir": 0,
+        "label": "the Back Door"
       }
     ]
   },
@@ -4347,7 +4363,36 @@
         "lines": [
           "You walked? Nobody walks. How charming.",
           "That moon in the pond is the real one. The other is on loan.",
-          "I would offer tea, but it takes about eighty years to do properly."
+          "I would offer tea, but it takes about eighty years to do properly.",
+          "Do something. It has been the same evening for twelve hundred years."
+        ]
+      },
+      {
+        "id": "in_reisen_garden",
+        "name": "Reisen",
+        "sprite": "characters/reisen.png",
+        "dialogue": "reisen.json",
+        "x": 24,
+        "y": 16,
+        "dir": 0,
+        "patrol": [
+          {
+            "x": 24,
+            "y": 16
+          },
+          {
+            "x": 21,
+            "y": 15
+          },
+          {
+            "x": 26,
+            "y": 15
+          }
+        ],
+        "lines": [
+          "Does that hurt? It looks as if it hurts. Let me see.",
+          "Mind the third stone. Everybody finds the third stone.",
+          "We are out of plasters. We are *never* out of bandages."
         ]
       }
     ],
@@ -4378,7 +4423,7 @@
       "                                                                                                ",
       "                                                                                                ",
       "                                                                                                ",
-      "                                                                                                ",
+      "                      w                               w                                         ",
       "  wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww  ",
       "  wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww  ",
       "  wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww  ",
@@ -4440,6 +4485,89 @@
         "toY": 5,
         "dir": 2,
         "label": "the Rest of the Corridor"
+      },
+      {
+        "id": "futons",
+        "tiles": [
+          {
+            "x": 22,
+            "y": 7
+          },
+          {
+            "x": 54,
+            "y": 7
+          }
+        ],
+        "to": "eientei_futons",
+        "toX": 9,
+        "toY": 3,
+        "dir": 3,
+        "label": "the Room That Is Not Quiet"
+      }
+    ],
+    "npcs": [],
+    "ambient": "library"
+  },
+  {
+    "id": "eientei_futons",
+    "title": "Lights Out",
+    "doorLabel": "Lights Out",
+    "subtitle": "Eientei · That was an hour ago",
+    "theme": "cafe",
+    "art": "futons",
+    "width": 20,
+    "height": 13,
+    "spawn": {
+      "x": 9,
+      "y": 3
+    },
+    "exitTiles": [],
+    "returnDoor": {
+      "x": 29,
+      "y": -21
+    },
+    "layout": [
+      "                    ",
+      "                    ",
+      "                    ",
+      "                    ",
+      "  wwwwwwwwwwwwwwww  ",
+      "  wwwwwwwwwwwwwwww  ",
+      "  wwwwwwwwwwwwwwww  ",
+      "  wwwwwwwwwwwwwwww  ",
+      "  wwwwwwwwwwwwwwww  ",
+      "  wwwwwwwwwwwwwwww  ",
+      "  wwwwwwwwwwwwwwww  ",
+      "         ww         ",
+      "                    "
+    ],
+    "props": [],
+    "stations": [],
+    "initialActivity": {
+      "notes": [],
+      "highScore": 0,
+      "highScoreBy": "",
+      "counter": 0,
+      "counterLabel": ""
+    },
+    "portals": [
+      {
+        "id": "out",
+        "tiles": [
+          {
+            "x": 9,
+            "y": 1
+          },
+          {
+            "x": 10,
+            "y": 1
+          }
+        ],
+        "to": "eientei_corridor",
+        "toX": 22,
+        "toY": 5,
+        "dir": 0,
+        "label": "the Corridor"
       }
     ],
     "npcs": [],

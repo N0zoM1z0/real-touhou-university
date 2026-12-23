@@ -68,7 +68,7 @@ import { PassportController } from "./passport";
 import { setValue } from "./seal";
 import { closeSheet, isSheetOpen } from "./sheet";
 import { POKE_REST_MS } from "../shared/pranks";
-import { clearingOf, stray, type Step } from "../shared/lost";
+import { clearingOf, GARDEN, stray, type Step } from "../shared/lost";
 import { CORRIDOR, MOON, moonIsIn, PERIOD } from "../shared/moon";
 import { mood } from "./interiorart/mood";
 import type { LostWoods } from "./lost";
@@ -1414,7 +1414,7 @@ async function boot(): Promise<void> {
     if (lost) return lost.arrive(def, turn);
     if (clearingOf(def.id) < 0 && def.id !== CORRIDOR) return;
     void import("./lost").then((m) => {
-      lost ??= new m.LostWoods({ room: () => activeInterior, toast: (t, ms) => showNotice(t, ms), leave: () => exitBuilding(), dialogue: (who, text, options) => dialogue.open(who, text, options), me: player, loop, out: () => {
+      lost ??= new m.LostWoods({ room: () => activeInterior, toast: (t, ms) => showNotice(t, ms), leave: () => exitBuilding(), dialogue: (who, text, options) => dialogue.open(who, text, options), me: player, loop, sliding: () => Boolean(toys.room?.footing()), out: () => {
         const way = activeInterior?.portals?.find((p) => p.id === "out");
         if (way) usePortal(way);
       } });
@@ -1437,6 +1437,12 @@ async function boot(): Promise<void> {
       showNotice("The pond is very clear, and has nothing in it. The moon comes in at dusk.", 3600);
       return;
     }
+    if (activeInterior.id === "eientei_clinic" && portal.id === "back" && !localStorage.getItem("rtu.eientei")) {
+      portalCooldownUntil = performance.now() + 2000;
+      showNotice("Bolted from the other side. It is for patients who came through the bamboo, on foot.", 3600);
+      return;
+    }
+    if (portal.to === GARDEN) localStorage.setItem("rtu.eientei", "1");
     portalCooldownUntil = performance.now() + 700;
     if (portal.to === "outside") {
       returnOutdoorPos = { x: portal.toX, y: portal.toY };
@@ -3202,6 +3208,10 @@ async function boot(): Promise<void> {
     soak: (why) => riding.overboard(why),
     room: () => activeInterior?.id ?? "outside",
     shove: (dx, dy) => player.shove(dx, dy),
+    door: (id) => {
+      const way = activeInterior?.portals?.find((p) => p.id === id);
+      if (way) usePortal(way);
+    },
     climb: (dy) => {
       if (!activeInterior) return;
       player.shift(0, dy);
@@ -3349,7 +3359,7 @@ async function boot(): Promise<void> {
   });
   toys.riding = riding;
   const earthWorld = player.driveWorld;
-  const roomWorld = { land: (x: number, y: number) => Boolean(activeInteriorGrid?.isWalkable(x, y)), water: () => false };
+  const roomWorld = { land: (x: number, y: number) => Boolean(activeInteriorGrid?.isWalkable(x, y)), water: () => false, ice: (x: number, y: number) => toys.room?.slick?.(x, y) ?? false };
   const moonWorld = { land: (x: number, y: number) => Boolean(activeInteriorGrid?.isWalkable(x, y)), water: () => false, light: true };
   trickBtn.addEventListener("pointerdown", (e) => {
     if (riding.towed) riding.cheer(performance.now());
@@ -3453,8 +3463,8 @@ async function boot(): Promise<void> {
     const hasBoost = now < boostUntil;
     const onMoon = activeInterior?.id === MOON;
     player.driveWorld = onMoon ? moonWorld : earthWorld;
-    if (!onMoon && activeInterior && toys.nether) player.driveWorld = roomWorld;
-    player.ride = onMoon ? (mySitting ? 0 : Ride.Feet) : activeInterior ? (mySitting ? 0 : (toys.nether?.footing() ?? 0)) : mySitting || transport.isActive() || busSystem.isRiding() || editor?.enabled || riding.towed ? 0 : myVehicle || toys.footing();
+    if (!onMoon && activeInterior && toys.room) player.driveWorld = roomWorld;
+    player.ride = onMoon ? (mySitting ? 0 : Ride.Feet) : activeInterior ? (mySitting ? 0 : (toys.room?.footing() ?? 0)) : mySitting || transport.isActive() || busSystem.isRiding() || editor?.enabled || riding.towed ? 0 : myVehicle || toys.footing();
     const boostMult = hasBoost ? (player.ride !== 0 ? 1.2 : 1.4) : 1.0;
     player.speed = (player.ride !== 0 ? rideSpec(player.ride).top : basePlayerSpeed) * boostMult;
     player.haste = hasBoost ? 1.2 : 1;
@@ -3548,6 +3558,7 @@ async function boot(): Promise<void> {
       isBatch3ModalOpen() ||
       hud.isModalOpen ||
       Boolean(minimap?.isExpanded) ||
+      Boolean(toys.room?.holds?.(now)) ||
       (!activeInterior && (transport.isActive() || busSystem.isRiding() || toys.holdsStill() || riding.towed));
     simAccum += dt;
     if (simAccum >= FIXED_DT) {
