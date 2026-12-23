@@ -286,6 +286,7 @@
 
     #cam3d-bar { display: none; position: fixed; bottom: calc(12px + var(--safe-b)); left: calc(12px + var(--safe-l)); z-index: 14; gap: 4px; }
     #cam3d-bar.open { display: flex; }
+    @media (max-width: 860px) { #cam3d-bar { bottom: calc(52px + var(--safe-b)); } } /* the chat box is under it */
     #cam3d-bar button { background: var(--paper); color: var(--ink); border: 1px solid var(--ink); border-radius: 2px; min-width: 32px; min-height: 30px; padding: 2px 9px; font-size: 14px; font-weight: 600; white-space: nowrap; }
     #cam3d-bar button:hover { color: var(--seal); }
 
