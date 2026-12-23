@@ -40,6 +40,7 @@ src/
 │   ├── bell.ts / season.ts / mochi.ts   # The bell and its hundred and eight; days of the real calendar; what sticks to what
 │   ├── nether.ts / spring.ts   # The stairs and Hakugyokurou; the day spring was taken
 │   ├── household.ts            # Eientei's referee: hands everything to hares / cloth / pillows / wraps / keeps (.ts)
+│   ├── stilts.ts / ants.ts / smells.ts / rhizome.ts   # The habits of the forest: rules (client modules of the same names)
 │   ├── campus_games.ts / field.ts   # The referees of university life, and what they may ask of the campus
 │   ├── borrow.ts / rollcall.ts / cheer.ts / project.ts / bodies.ts / freshers.ts   # One set of rules each (client modules of the same names)
 │   ├── carrier.ts / coat.ts / toad.ts / snowball.ts   # Several people in one thing that moves, and the three things
@@ -76,7 +77,7 @@ src/
 │   ├── ride_sound.ts           # One quiet voice pitched by speed
 │   ├── garage.ts / horns.ts    # Nitori's garage, and what comes out of it
 │   ├── toys.ts                 # `ToyBox`: toy state, and one list of pictures for both renderers
-│   ├── toys_rough.ts / toys_party.ts / toy_lines.ts / signatures.ts   # Ice, mallet, pitfalls; hide and seek, parade; words; the 28 powers
+│   ├── toys_rough.ts / toys_party.ts / toy_lines.ts / signatures.ts   # Ice, mallet, pitfalls; hide and seek, parade; words; the 29 powers
 │   ├── scrum.ts / brawl.ts / squash.ts / pranks.ts / tabletop.ts / giant.ts   # Bumps, sumo and potato, flat people, the rope, the tiny campus, Hisoutensoku
 │   ├── grove.ts / canopy.ts / trial.ts / moonwalk.ts / imperishable.ts   # Bamboo, Eientei and the long night (lazy)
 │   ├── outings.ts              # Loader for `whip`, `somen`, `treasures`, `wani` and `courage`, each a lazy module
@@ -126,7 +127,7 @@ scripts/                        # Offline Python 3 + Pillow generators & QA tool
 ├── generate_tileset.py         # Generates public/content/world/tileset.png (512x32, 16 tiles)
 ├── derive_walkable.py          # Recomputes walkable.json from tiles + footprints; run after every layout edit
 ├── draw_toys.py                # Kogasa's umbrella, the tanuki and his leaves
-├── draw_places.py / draw_bamboo.py / draw_rides.py / draw_tewi.py   # Gap Stations; bamboo; rides; Tewi
+├── draw_places.py / draw_bamboo.py / draw_rides.py / draw_tewi.py / draw_wriggle.py   # Gap Stations; bamboo; rides; Tewi; Wriggle
 ├── build_giant_rig.py          # Cuts the statue into limbs, and writes src/client/giant_rig.ts
 ├── subset_fonts.py             # Cuts Shippori Mincho down to the characters the game shows
 ├── clean_cutouts.py            # Clears matte colour left inside sprite cut-outs; run before pack_atlases.py
@@ -142,11 +143,12 @@ tests/
 ├── campus_music.test.ts        # Themes stay in key, blends sum to one
 ├── incidents.test.ts           # 600 weeks solvable, every duel clearable
 ├── rides.test.ts, ram, giant, strays, frost, pranks, brawl   # Rides, bumps and pranks
-├── toys.test.ts                # Toys, the 28 powers, hide and seek, the parade
+├── toys.test.ts                # Toys, the 29 powers, hide and seek, the parade
 ├── presence.test.ts            # Everybody in one place at a time
 ├── lost.test.ts, grove, moon, imperishable, outings          # The bamboo, Eientei and what is played there
 ├── bell.test.ts, mochi.test.ts                              # The bell, New Year, sticky mochi
 ├── household.test.ts           # Eientei: the rabbits' day, the floor, lights out, bandages, what Kaguya keeps
+├── forest.test.ts              # Stilts, ants, smells, the root, and Wriggle at home
 ├── nether.test.ts, spring.test.ts                           # The stairs, dinner, Myon; the stolen spring
 ├── university.test.ts          # The race, roll call, cheers, the group project, the swap, leaflets
 ├── five_toys.test.ts           # The coat, the toad, the snowball, heads, the puffball; no two toys want X in one place
@@ -212,7 +214,7 @@ tests/
 - `src/client/toys.ts` holds the state. `collect()` returns the frame's billboards (flyers, umbrellas, smoke, water) and both renderers draw that one list; add new effects there, not in a renderer.
 - A flight is a series of legs in `transport.ts` (`leg` / `endLeg`): a rift, a roof or water at the end starts another one. Only the last landing is sent as `transport`. Use `throwPlayer` to launch somebody (yourself only).
 - Looks from `DISGUISE_BASE` (240) up are things. Use `lookSprite(skins, skinIdx)`, never `skins[i % n]`, to turn a look into a sprite.
-- `signatures.ts` (lazy, about 20 KB) holds the 28 powers. `show` is drawn on every screen from a position, a facing and a 6-bit seed; `act` runs only for the owner and moves only through `SelfMoves`, which picks free tiles. Tests throw every power from all over the map and fail on a landing in a wall.
+- `signatures.ts` (lazy, about 20 KB) holds the 29 powers. `show` is drawn on every screen from a position, a facing and a 6-bit seed; `act` runs only for the owner and moves only through `SelfMoves`, which picks free tiles. Tests throw every power from all over the map and fail on a landing in a wall.
 - `toys_rough.ts` holds the heavier toys. Ice: `slide` works out the whole run and flies it as `Flight.Ice`; a `bump` is only a message, and the other browser decides to move its own player, and only if that player asked to be frozen. Size is cosmetic, apart from the catapult's `reach`. Pitfalls belong to the server (`mayDig`, `springTraps` in `room.ts`): one each, ten minutes, never by a door, a stop, a post or the spawn; the hop is drawn, nobody is moved.
 - `shared/hideseek.ts` is the referee for hide and seek: one game at a time, driven by `room.ts` through `SeekField`. It decides who is found; taking the leaf off is up to the browser of whoever was.
 - `shared/parade.ts` is a function of the campus clock, so Suika is drawn by each browser and is not an entity. Whoever stands in the line has a lantern (`inParade`), with no message. Residents join through `NpcSystem.errands`, which overrides their day until it is deleted; use `isFree` before giving anybody one.
@@ -234,12 +236,17 @@ tests/
 - Kaguya keeps positions the *server* recorded, at five a second, so nobody can hand her something that did not happen. A copy is drawn by `ToyBox.shade`; each browser decides whether it has run over its own player.
 - The clinic's back door leads to the garden once this browser has reached it on foot (`rtu.eientei` in `localStorage`). It is a courtesy, not a lock: the server lets anybody through.
 - `shared/spring.ts`: `springAt` says which days are white (`day % 3 === 2`, never before a night with a fake moon), `StolenSpring` is the referee. Petals are picked up by walking, decided on the server; `bumped` is called from boo, bump and ram. Youmu adds one to the tree every `YOUMU_SEC`, so a day nobody plays still ends. The snow is one canvas for the whole campus (`Outing.floor`, sixteen dots to a tile): both renderers lay it over their ground, 3D uploads it at most ten times a second. `WeatherController.lend` is weather that is not saved as the visitor's choice.
-- `shared/campus_games.ts` holds the five referees of university life. They all get the same `CampusField` (`field.ts`), which `room.ts` implements once: who is about, send, lift, carry, tell. A new campus game needs a class, a line there and an entry in `client/outings.ts`. `FAR_KINDS` are heard all over the campus, the rest by whoever can see it.
+- `shared/campus_games.ts` holds the referees of the outdoor games. They all get the same `CampusField` (`field.ts`), which `room.ts` implements once: who is about, send, lift, carry, tell. A new campus game needs a class, a line there and an entry in `client/outings.ts`. `FAR_KINDS` are heard all over the campus, the rest by whoever can see it.
 - The roll call (`rollcall.ts`) and the leaflets (`freshers.ts`) are functions of the server clock. The server judges the roll call, with 0.4 s for the post; each browser decides what has hit its own face and only tells the others how many (`leaf`).
 - The group project runs on the server (`GroupProject.drive`), which averages four levers and sends a pose every 120 ms. Riders use the ordinary hitch, to `ENGINE_ID`, so R lets go; `Riding.carriage` places them. Residents pull at `SENSE`, less than a player, and at full strength when they have an idea. Left alone it is late about every other time; `tests/university.test.ts` drives it.
 - A swapped body is a look, not a change of player: `ToyBox.skinOf` is asked by both renderers and by `host.mySkin()`, so signatures follow the body. The name stays. The borrowing race counts the body, too.
 - `shared/carrier.ts` is several people in one thing that moves: they gather, the server drives, a pose goes out every 120 ms, and everybody comes out by flight or on foot. `Coat`, `GreatToad` and `Snowball` each fill in how it drives and how it ends. Riders use the ordinary hitch, to `COAT_ID`, `TOAD_ID` or `BALL_ID`, so R lets go. The client half is `CrowdView` in `client/crowd.ts`. The `Crowd` numbers in `a` are only for these kinds: a `fly` event has a flight style there.
 - The coat is an inverted pendulum (`CoatWalk`): the legs step under it, the others lean, and it sways by itself. Marching straight always falls and stepping the way it tips always arrives; `tests/five_toys.test.ts` holds both to it, so run it after touching the constants.
+- `shared/ants.ts` is a carrier on a rail: `antAt(s)` is the way from the moss to the nest, and the number in each pose holds both what the ants are trying and how far along they are (`readGauge`). Whoever is tiny does fit, and comes out at `BACK_DOOR`. Wriggle is sent ahead of the procession and speaks through `Crowd.Say`.
+- Wriggle is in `LOCALS` (`shared/routines.ts`): residents there wander within a few tiles of one spot, start the day there, and never take the bus or the cable car. They need no entry in `ROUTINES`.
+- `shared/stilts.ts`: joints are counted from tiles walked on the server. Falling is an ordinary flight (`Flight.Topple`), and the poles are drawn with the same `flightZ`, so change both or neither. `ToyBox.lifted` keeps the camera at the height of the head in both renderers.
+- `shared/smells.ts`: a grill has a heat that fans raise and time lowers, and `handReach` and `pullOf` follow from it. With both hands on somebody, `pullOf` swings by the server clock, and the hotter grill wins in the end. The server only says who is held; each browser pulls its own player (`pulls`), residents are sent. Mokou fans back when somebody fans Mystia's.
+- `shared/rhizome.ts`: only the moment of a shake is sent. Where a hump is (`humpAt`) and where two meet (`meeting`) are functions of the server clock, and each browser jolts what stands there (`ToyBox.jolt`, `joltPx` for buses). A jolt is a picture; only a meeting launches anybody.
 - A head that is off (`heads.ts`) and a person who is round (`puffball.ts`) are states kept by the server. The body still walks with its own browser; `Outing.gaze` says where the camera looks instead. Whoever holds a string only lends their position, and the browser of the round person follows it. The wind moves only that person, and only over ground the server allows.
 - **Links** (`client/link.ts`, `takeLink` in `main.ts`): `#thesis=`, `#lap=`, `#crane=`. Everything is after the `#`, so no server ever sees it, and a refresh returns to campus. `shared/keepsake.ts` refuses what is too long, too far or mangled. A lap is ridden again through `Lap` (`splitsOf`) before anybody is asked to beat it; that keeps out nonsense, not a determined liar.
 - Whoever comes out of a link is only drawn, by `ToyBox.shade` (pictures in `client/shade.ts`). They are not an entity, nobody else sees them, and they walk through walls. A letter records positions five times a second, chat lines and signatures; playing a signature goes through the same code as somebody else's, with an id nobody has (`GUEST`).
@@ -311,8 +318,9 @@ A push to `main` runs the same three steps and deploys to GitHub Pages; a failin
 
 Covered by tests or tried in 2D by one player, but worth a look before building on it:
 
-- **In 3D:** sticky mochi, the pines at New Year, belly-flops on the ice, bent bamboo, the five requests, the test of courage, the end of Imperishable Night, and noodles from close by. (Crocodiles, the flume, the cracked moon and the white day have been looked at, and are fine; the cherry tree at ninety-nine per cent has not. University life has been looked at, all six of it, and is fine. So have the coat, the toad, the snowball, a head on the grass, somebody round, a ghost at the line, a letter being read, and Suika at every size.)
+- **In 3D:** sticky mochi, the pines at New Year, belly-flops on the ice, bent bamboo, the five requests, the test of courage, the end of Imperishable Night, and noodles from close by. (Crocodiles, the flume, the cracked moon and the white day have been looked at, and are fine; the cherry tree at ninety-nine per cent has not. University life has been looked at, all six of it, and is fine. So have the coat, the toad, the snowball, a head on the grass, somebody round, a ghost at the line, a letter being read, Suika at every size, and the four habits of the forest.)
 - **Known, in 3D:** at the southern edge of the map (about y = -25) the treetops of the hidden forest stand between the camera and the player.
 - **At Eientei:** rows of rabbits meeting, several people on one back, three keepsakes at once, and lights out with more than two people.
-- **With two real people:** two or more on the engine at once, a race with several runners, a full row at roll call, bent bamboo, somen, shaking the bamboo at somebody on a test of courage, being swept down the stairs by somebody's tray, a dinner with several people passing, and stealing spring from each other, being scooped up by somebody's snowball, three or more in one coat or toad, and Setsubun with several people throwing. The messages are tested on the server only. (Sticky mochi, drawing on a sleeping friend, swapping bodies and throwing a friend into the air, two in the coat, two in the toad, holding a friend's string and kicking a friend's head have been tried with two browsers on one room, and work.)
+- **In the forest:** Yuyuko coming for both grills has been seen in tests and in passing, not watched from beginning to end; somebody tiny being posted by the ants, and more than two players on one procession, only in tests.
+- **With two real people:** two or more on the engine at once, a race with several runners, a full row at roll call, bent bamboo, somen, shaking the bamboo at somebody on a test of courage, being swept down the stairs by somebody's tray, a dinner with several people passing, and stealing spring from each other, being scooped up by somebody's snowball, three or more in one coat or toad, and Setsubun with several people throwing. The messages are tested on the server only. (Sticky mochi, drawing on a sleeping friend, swapping bodies and throwing a friend into the air, two in the coat, two in the toad, holding a friend's string, kicking a friend's head, two on stilts leaning on each other, two carried off by ants, and somebody between two fanned grills have been tried with two browsers on one room, and work.)
 - **On a phone, and with the sound on:** everything from the bamboo forest onward.

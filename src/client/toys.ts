@@ -127,6 +127,8 @@ export interface ToyHost {
   note(deed: Deed): void;
   /** Where the campus is, in tiles. */
   land(): { x: number; y: number; w: number; h: number } | null;
+  /** Something has gone by under this spot. Buses and rabbits mind. */
+  bump(x: number, y: number): void;
   /** Snow, or whatever it was before. */
   weather(snow: boolean): void;
 }
@@ -292,6 +294,7 @@ export class ToyBox {
       signs: (id, skin, x, y, a) => this.perform(id, skin, x, y, a, performance.now()),
       px: (id) => this.floating(id, performance.now()) + this.jumpPx(id, performance.now()),
       facing: (id, dir) => this.dirOf(id, dir, performance.now()),
+      jolt: () => this.outings.scare(performance.now()),
     });
   }
 
@@ -1295,7 +1298,7 @@ export class ToyBox {
     for (const f of this.aloft) {
       if (f.style === Flight.Log || f.style === Flight.Fist) continue;
       const u = Math.max(0, Math.min(1, (now - f.at) / f.shape.durMs));
-      this.board(null, lookSprite(this.host.skins, f.skin), f.x + (f.tx - f.x) * u, f.y + (f.ty - f.y) * u, flightZ(f.shape, u), 32, 32, u * f.shape.spin, 1, Math.atan2(f.y - f.ty, f.tx - f.x));
+      this.board(null, lookSprite(this.host.skins, f.skin), f.x + (f.tx - f.x) * u, f.y + (f.ty - f.y) * u, flightZ(f.shape, u), 32, 32, u * f.shape.spin * (f.style === Flight.Topple && f.tx < f.x ? -1 : 1), 1, Math.atan2(f.y - f.ty, f.tx - f.x));
     }
     const t = this.host.transport;
     if (t.flightStyle === Flight.Log || t.flightStyle === Flight.Fist) this.astride(t.flightStyle, this.host.mySkin(), this.myX, this.myY, t.flightZ, t.flightHeading, now);

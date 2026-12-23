@@ -1,0 +1,21 @@
+{
+  "speakerName": "Wriggle Nightbug — Insect Affairs, Bamboo Forest Office",
+  "greetings": [
+    "Mind your feet! No, really. There are nine thousand people between you and me, and all of them have right of way.",
+    "Oh! Somebody looked down before stepping. You have no idea how rare that is."
+  ],
+  "options": [
+    {
+      "prompt": "What do the ants do here?",
+      "answer": "Removals. If it lies still on the moss for more than a moment, it goes to the nest. I only do the traffic. I have *asked* them to measure first."
+    },
+    {
+      "prompt": "Are you a cockroach?",
+      "answer": "A FIREFLY. I glow. Tastefully, and at the back. It is on the door of my office, and in the next edition of everybody's encyclopaedia, or there will be moths."
+    },
+    {
+      "prompt": "Do you live out here all year?",
+      "answer": "I was told insects do not get through the winter. I got a coat. That was the whole secret, and nobody had thought of asking a tailor."
+    }
+  ]
+}

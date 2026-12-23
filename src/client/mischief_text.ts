@@ -7,7 +7,8 @@ export type Deed =
   | "borrow" | "here" | "caught" | "cheer" | "project" | "swap" | "clubs" | "unrecruited"
   | "adult" | "toppled" | "toad" | "snowball" | "head" | "puffball"
   | "rival" | "crane" | "oni"
-  | "stone" | "hares" | "hole" | "cloth" | "wrap" | "again" | "pillow";
+  | "stone" | "hares" | "hole" | "cloth" | "wrap" | "again" | "pillow"
+  | "stilts" | "ants" | "smells" | "root";
 
 export type Diary = Partial<Record<Deed, number>>;
 
@@ -189,6 +190,22 @@ const SLANDERS: ReadonlyArray<Slander> = [
     headline: (name) => `TOAD RETURNS ${name.toUpperCase()}, UNOPENED`,
     subhead: (n, c) => `${n} has now been inside ${times(c)} and describes it as "warm". The toad had no comment and a wide smile.`,
     brief: (n) => `Would ${n} please rinse before using the library.` },
+  { deed: "stilts", weight: 72, kicker: "FORESTRY",
+    headline: (name) => `${name.toUpperCase()} FELLED IN BAMBOO FOREST`,
+    subhead: (n, c) => `The student came down ${times(c)}, full length. Foresters counted the joints and put the age of ${n} at eleven days.`,
+    brief: (n) => `Lost: two poles, still growing. Ask ${n}.` },
+  { deed: "ants", weight: 70, kicker: "POST",
+    headline: (name) => `${name.toUpperCase()} UNDELIVERABLE`,
+    subhead: (n) => `${n} did not fit head first, or feet first, or at a run. The ants regret nothing and will try again.`,
+    brief: (n) => `Would whoever keeps lying down on the moss please be ${n} somewhere else.` },
+  { deed: "smells", weight: 66, kicker: "FOOD",
+    headline: (name) => `${name.toUpperCase()} LED TO LUNCH BY NOSE`,
+    subhead: (n) => `Two chefs claim ${n} as a regular. ${n} claims to have been on the way to a lecture.`,
+    brief: () => "The Night Sparrow wishes it known that its grill in the forest is *not* self-service." },
+  { deed: "root", weight: 64, kicker: "GEOLOGY",
+    headline: () => "FOREST CONFIRMED TO BE ONE PLANT, TICKLISH",
+    subhead: (n) => `Two waves met under ${n}, who went up and came down on the same spot and would like that noted.`,
+    brief: (n) => `The bus company has written to ${n}.` },
   { deed: "snowball", weight: 69, kicker: "TRAFFIC",
     headline: () => "SNOWBALL FLEES SCENE ON FOOT, SEVERAL FEET",
     subhead: (n) => `Witnesses counted the shoes. ${n} was wearing two of them.`,

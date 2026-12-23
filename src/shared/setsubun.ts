@@ -9,7 +9,7 @@ import { hash, tenth } from "./field";
 import { compass } from "./project";
 import type { ToyAsk, ToyEvent } from "./toys";
 
-export const ONI_ID = -24;
+export const ONI_ID = -30;
 export const BEAN_STAND = { x: -31, y: -8 } as const;
 export const STAND_REACH = 2;
 export const ONI_HOME = { x: -29, y: -11 } as const;

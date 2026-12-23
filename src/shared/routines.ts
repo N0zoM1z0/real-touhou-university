@@ -52,6 +52,12 @@ export const ROUTINES: Readonly<Record<string, Routine>> = {
   koishi: { classes: [PLAZA, HIEDA, LIBRARY], free: [YAGURA, SHRINE, PRESS], night: [GATE, MYSTIA] },
 };
 
+/** Residents who do not go about the campus at all, but potter within `r` tiles of one spot. */
+export const LOCALS: Readonly<Record<string, { x: number; y: number; r: number }>> = {
+  // There is an office. It is under a leaf
+  wriggle: { x: 29, y: -23, r: 4 },
+};
+
 export function routineStops(charId: string, minute: number): ReadonlyArray<string> | null {
   const r = ROUTINES[charId];
   if (!r) return null;

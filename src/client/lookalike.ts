@@ -28,6 +28,7 @@ export const LOOKALIKE: Readonly<Record<string, string>> = {
   ran: "You are short by several tails. I have counted. I have counted twice.",
   chen: "Nyaa?! Did I learn to split? Lady Ran! LADY RAN! I learned to split!",
   koishi: "You're wearing me! Did anyone notice? No? Me neither!",
+  wriggle: "Mimicry! Very good. Birds will leave you alone now. Mostly. Not Mystia.",
 };
 
 const said = new Set<string>();

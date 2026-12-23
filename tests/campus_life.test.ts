@@ -18,7 +18,7 @@ import { judgeHomeroom } from "../src/client/campus_life";
 import { isUnnoticed, noticeTarget } from "../src/client/unnoticed";
 import { Dir } from "../src/shared/protocol";
 import { smallTalkFor } from "../src/shared/npc";
-import { ROUTINES } from "../src/shared/routines";
+import { LOCALS, ROUTINES } from "../src/shared/routines";
 import { TownRoomEngine } from "../src/shared/room";
 import { SKITS, skitsFor } from "../src/shared/skits";
 
@@ -87,7 +87,7 @@ describe("skits and routines", () => {
 
   test("every wanderer has a routine made of real places and someone to talk to", () => {
     const pois = new Set(config.pois.map((p: { name: string }) => p.name));
-    for (const id of wanderers) {
+    for (const id of wanderers.filter((w: string) => !LOCALS[w])) {
       const r = ROUTINES[id]!;
       expect(r).toBeDefined();
       for (const stop of [...r.classes, ...r.free, ...r.night]) expect(pois.has(stop)).toBe(true);

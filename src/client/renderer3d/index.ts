@@ -181,7 +181,7 @@ export function createCampus3DRenderer(options: CreateCampus3DOptions): Renderer
     const tCam = transport?.getCameraTarget() ?? busSystem?.getCameraTarget() ?? opts.toys?.eyes(now) ?? null;
     const camTileX = tCam ? tCam.x : renderX;
     const camTileY = tCam ? tCam.y : renderY;
-    const camElev = transport?.mode === "cablecar" ? 3.8 : transport?.mode === "catapult_fly" ? 2.4 : 0.35 + ((opts.toys?.riding?.upOf(0) ?? 0) / 32) * 0.8;
+    const camElev = transport?.mode === "cablecar" ? 3.8 : transport?.mode === "catapult_fly" ? 2.4 : 0.35 + (((opts.toys?.riding?.upOf(0) ?? 0) + (opts.toys?.lifted(0, now) ?? 0)) / 32) * 0.8;
 
     let shakeX = 0;
     let shakeY = 0;

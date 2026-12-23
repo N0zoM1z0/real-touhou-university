@@ -66,6 +66,11 @@ export const SKITS: ReadonlyArray<Skit> = [
   { a: "koishi", b: "keine", lines: [["b", "Everyone is present. Thirty names, thirty-one chairs…"], ["a", "Here!"], ["b", "…Must be a draught."]] },
   { a: "koishi", b: "aya", lines: [["b", "Strange. There's an extra hat in every photo this week."], ["a", "It's a nice hat!"], ["b", "And now the hat has a voice-over."]] },
   { a: "koishi", b: "reimu", lines: [["b", "Who keeps leaving flowers in the donation box?"], ["a", "They're money, for flowers!"], ["b", "…The wind's chatty today."]] },
+  { a: "wriggle", b: "mystia", lines: [["a", "I am here on behalf of several insects."], ["b", "I only cook eels! Honest!"], ["a", "They were hoping for a table by the window."]] },
+  { a: "wriggle", b: "mokou", lines: [["a", "Could you burn slightly less, after dark?"], ["b", "Why? Am I scaring your lot?"], ["a", "They keep proposing to you."]] },
+  { a: "wriggle", b: "cirno", lines: [["b", "I'm the strongest! What are you?"], ["a", "An insect. We carry fifty times our own weight."], ["b", "…I'm the SECOND strongest until Tuesday."]] },
+  { a: "wriggle", b: "akyuu", lines: [["a", "About my entry."], ["b", "Harmless, common, found under stones?"], ["a", "*I* was looking for something I had dropped."]] },
+  { a: "wriggle", b: "reisen", when: "night", lines: [["a", "Your eyes are glowing."], ["b", "So are you."], ["a", "…At the front?"], ["b", "No."]] },
   { a: "flandre", b: "koishi", lines: [["a", "Koishi! I can see you!"], ["b", "You can? How?"], ["a", "I just look where nobody is!"]] },
 ];
 
@@ -84,6 +89,7 @@ export const SMALL_TALK: Readonly<Record<string, ReadonlyArray<string>>> = {
   akyuu: ["I'll be writing this down.", "Nine lifetimes and there's still a reading list."],
   ran: ["This route is 4.7% longer than it needs to be.", "Has anyone seen Chen eat lunch today? A proper lunch?"],
   chen: ["I'm an honour student AND a shikigami!", "I did NOT fall in the pond. The pond moved."],
+  wriggle: ["Left! LEFT! …Not you. The four hundred behind you.", "Office hours are from dusk until somebody turns on a lamp."],
   koishi: ["Nobody asked, so I answered!", "I've been in this class all year!"],
 };
 

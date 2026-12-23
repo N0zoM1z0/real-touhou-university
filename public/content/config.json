@@ -297,6 +297,11 @@
       "id": "koishi",
       "name": "Koishi Komeiji",
       "sprite": "characters/koishi.png"
+    },
+    {
+      "id": "wriggle",
+      "name": "Wriggle Nightbug",
+      "sprite": "characters/wriggle.png"
     }
   ],
   "fixedNpcs": [
@@ -575,6 +580,12 @@
       "name": "Koishi",
       "sprite": "characters/koishi.png",
       "dialogue": "koishi.json"
+    },
+    {
+      "id": "npc_wriggle",
+      "name": "Wriggle",
+      "sprite": "characters/wriggle.png",
+      "dialogue": "wriggle.json"
     }
   ],
   "districts": [

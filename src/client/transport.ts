@@ -1293,7 +1293,8 @@ export class TransportController {
       this.flyCurX = this.flyFromX + (this.flyToX - this.flyFromX) * u;
       this.flyCurY = this.flyFromY + (this.flyToY - this.flyFromY) * u;
       this.flyCurZ = flightZ(this.flyShape, u);
-      this.flySpin = u * this.flyShape.spin;
+      // A tree falls the way it falls
+      this.flySpin = u * this.flyShape.spin * (this.report.style === Flight.Topple && this.flyToX < this.flyFromX ? -1 : 1);
 
       // Spawn airborne starlight & steam contrail behind flying player
       if (Math.random() < 0.72) {

@@ -11,7 +11,8 @@ import { Flight, type ToyAsk, type ToyEvent, type ToyKind } from "./toys";
 export const COAT_ID = ENGINE_ID - 1;
 export const TOAD_ID = ENGINE_ID - 2;
 export const BALL_ID = ENGINE_ID - 3;
-export const isCarrier = (id: number): boolean => id <= ENGINE_ID && id >= BALL_ID;
+export const ANTS_ID = ENGINE_ID - 4;
+export const isCarrier = (id: number): boolean => id <= ENGINE_ID && id >= ANTS_ID;
 
 export const enum Crowd {
   /** Asked for: let me in. Told, and told again now and then: `id` is number `to` inside. */
