@@ -35,6 +35,7 @@ import { getTileCode, type TileMapData } from "../shared/tiles";
 import type { ViewRect } from "./interiorart/types";
 import { playSfx } from "./sfx";
 import type { SpriteBank } from "./sprites";
+import { HANDS } from "./touch";
 
 export {
   ALL_CABLE_STATIONS,
@@ -1207,14 +1208,14 @@ export class TransportController {
             : `<span class="no">${dist} tiles, onto a roof</span>`;
       this.hudBar.innerHTML =
         `<b>Kappa Catapult</b> · ${badge}<br>` +
-        `<span class="help">Aim with the pointer or WASD. <b>Click</b> or <b>Space</b> to let go. <b>Esc</b> to climb out.</span>`;
+        (HANDS ? "Tap where you would like to land." : `<span class="help">Aim with the pointer or WASD. <b>Click</b> or <b>Space</b> to let go. <b>Esc</b> to climb out.</span>`);
     } else if (this.mode === "catapult_fly") {
       const style = this.flyFlags & 15;
       this.hudBar.innerHTML =
         style === Flight.Log
           ? `<b>Timber.</b> Hold the rope. There is no rope.`
           : style === Flight.Geyser
-          ? `<b>Caution. Caution. Caution.</b><br><span class="help">WASD to steer. The hot spring is just next door.</span>`
+          ? `<b>Caution. Caution. Caution.</b><br><span class="help">${HANDS ? "Arrows" : "WASD"} to steer. The hot spring is just next door.</span>`
           : style === Flight.Kick
             ? `<b>${this.kickCaption}</b>`
             : this.flyFlags & FROM_GAP
@@ -1228,11 +1229,11 @@ export class TransportController {
       this.hudBar.innerHTML = this.gapDestName ? `<b>Stepping through Yukari's Boundary Gap</b> → ${this.gapDestName}...` : `<b>In.</b>`;
     } else if (this.mode === "boat") {
       const dockHint = this.boatCanDock
-        ? `<span class="ok">Shore nearby: press <b>E</b> to Dock!</span>`
+        ? `<span class="ok">Shore nearby${HANDS ? "" : ": press <b>E</b> to Dock!"}</span>`
         : `<span>Open water</span>`;
       this.hudBar.innerHTML =
         `<b>Misty Lake Lotus Skiff</b> · ${dockHint} ` +
-        `<button id="boat-fish-btn" type="button" class="btn" style="margin-left:6px">Fish (F)</button><br>` +
+        `<button id="boat-fish-btn" type="button" class="btn" style="margin-left:6px">Fish${HANDS ? "" : " (F)"}</button><br>` +
         `<span class="help">WASD or Click Lake to Row · <b>SPACE</b> Oar Dash · <b>F</b> Fish Lake · <b>E / ESC</b> Dock Ashore</span>`;
       const fishBtn = this.hudBar.querySelector<HTMLButtonElement>("#boat-fish-btn");
       if (fishBtn) {
@@ -1366,6 +1367,11 @@ export class TransportController {
       if (this.keysHeld.has("d") || this.keysHeld.has("arrowright")) ax += 1;
       if (this.keysHeld.has("w") || this.keysHeld.has("arrowup")) ay += 1;
       if (this.keysHeld.has("s") || this.keysHeld.has("arrowdown")) ay -= 1;
+      if (this.pad.x !== 0 || this.pad.y !== 0) {
+        this.boatSteerTarget = null;
+        ax = this.pad.x;
+        ay = this.pad.y;
+      }
 
       if (ax === 0 && ay === 0 && this.boatSteerTarget) {
         const dx = this.boatSteerTarget.x - this.boatX;

@@ -4,6 +4,7 @@ import { appUrl, BASE_PATH } from "./base";
 import { buzz } from "./haptics";
 import { playSfx } from "./sfx";
 import { sealLabel, setValue } from "./seal";
+import { onPress } from "./touch";
 import { detectWebView, escapeWebView } from "./webview";
 
 export interface HudCallbacks {
@@ -39,6 +40,7 @@ const PROMPT_VERBS = {
   sit: { words: "Sit on", button: "Sit" },
   stand: { words: "", button: "Stand" },
   hitch: { words: "", button: "Go" },
+  leave: { words: "", button: "" },
 } as const;
 
 export class HudController {
@@ -282,7 +284,7 @@ export class HudController {
     });
 
     this.promptEl.addEventListener("click", () => cb.onTalkPromptClick());
-    this.actionBtn.addEventListener("click", () => cb.onTalkPromptClick());
+    onPress(this.actionBtn, () => cb.onTalkPromptClick());
     this.exitRoomBtn.addEventListener("click", () => cb.onExitBuildingClick());
     this.dismountBtn.addEventListener("click", () => cb.onDismountClick());
     this.standBtn.addEventListener("click", () => cb.onStandClick());
@@ -397,7 +399,7 @@ export class HudController {
 
   setTalkPrompt(
     label: string | null,
-    kind: "npc" | "world" | "enter" | "station" | "ride" | "sit" | "stand" | "hitch" = "npc",
+    kind: "npc" | "world" | "enter" | "station" | "ride" | "sit" | "stand" | "hitch" | "leave" = "npc",
     engaged = false
   ): void {
     const show = Boolean(label);
@@ -410,7 +412,9 @@ export class HudController {
       key.className = "key";
       key.textContent = "E";
       this.promptEl.append(key);
-      this.actionBtn.textContent = verb.button;
+      this.actionBtn.textContent = verb.button || text;
+      // The round button says it all
+      this.promptEl.classList.toggle("bare", !verb.button);
       this.actionBtn.setAttribute("aria-label", text);
     }
     if (show !== this.lastPromptShow) {
@@ -418,7 +422,7 @@ export class HudController {
       this.promptEl.classList.toggle("show", show);
       this.actionBtn.disabled = !show;
     }
-    const nextEngaged = show && (engaged || kind === "enter" || kind === "station" || kind === "ride" || kind === "hitch" || kind === "sit" || kind === "stand");
+    const nextEngaged = show && (engaged || kind === "enter" || kind === "station" || kind === "ride" || kind === "hitch" || kind === "leave" || kind === "sit" || kind === "stand");
     if (nextEngaged !== this.lastPromptEngaged) {
       this.lastPromptEngaged = nextEngaged;
       this.promptEl.classList.toggle("engaged", nextEngaged);
@@ -451,7 +455,13 @@ export class HudController {
     }
     this.dismountBtn.firstChild!.textContent = rideSpec(vehicle).park;
     this.dismountBtn.style.display = "inline-flex";
-    document.getElementById("trick-btn")!.firstChild!.textContent = rideSpec(vehicle).trick;
+    this.setTrick(rideSpec(vehicle).trick);
+  }
+
+  /** What Space would do, on the button that a phone has for it. */
+  setTrick(label: string): void {
+    const text = document.getElementById("trick-btn")!.firstChild!;
+    if (text.textContent !== label) text.textContent = label;
   }
 
   setBoost(label: string | null): void {

@@ -23,7 +23,7 @@ const DROPPED = ["Finally!", "Morning?!", "I blinked.", "Where did the night go?
 export class NeedleView extends CrowdView {
   protected readonly enter = "Hang from the hour hand";
   protected readonly key = "Hold on!";
-  protected readonly intro = "Eleven o'clock, and it is staying that way. Tap X to keep your grip. Up to three of you hold it well; any more, and it creaks back to ten. Shift and X to let go.";
+  protected readonly intro = "Eleven o'clock, and it is staying that way. Tap X to keep your grip. Up to three of you hold it well; any more, and it creaks back to ten. Shift+X lets go.";
   private grip = 100;
   private stoppedAt = 0;
   private since = 0;

@@ -8,6 +8,7 @@ import { CrowdView, slice, stride } from "./crowd";
 import type { OutingLender } from "./outings";
 import { playSfx } from "./sfx";
 import type { SpriteRef } from "./sprites";
+import { HANDS } from "./touch";
 
 const SEEN = ["Is that one person or two?", "They are flying!", "Whose idea was the lake?", "Don't let go. Do NOT let go.", "Ah, young people."];
 
@@ -27,15 +28,16 @@ export class DuoView extends CrowdView {
     });
     window.addEventListener("blur", up);
     // A thumb, on a phone
-    document.getElementById("toy-btn")?.addEventListener("pointerdown", () => {
+    document.getElementById("toy-btn")?.addEventListener("pointerdown", (down) => {
       if (!this.aboard) return;
       this.press(true);
-      const off = () => {
-        for (const k of ["pointerup", "pointercancel"]) window.removeEventListener(k, off);
+      const off = (e: PointerEvent) => {
+        if (e.pointerId !== down.pointerId) return;
+        for (const k of ["pointerup", "pointercancel"] as const) window.removeEventListener(k, off);
         this.upAt = performance.now();
         up();
       };
-      for (const k of ["pointerup", "pointercancel"]) window.addEventListener(k, off);
+      for (const k of ["pointerup", "pointercancel"] as const) window.addEventListener(k, off);
     });
   }
 
@@ -113,7 +115,7 @@ export class DuoView extends CrowdView {
     const over = (this.gauge & OVER) !== 0;
     const alone = this.riders.size < 2;
     const line = !focus
-      ? over ? "Don't look down" : this.steers ? "You steer. Hold X to fly" : "The human steers"
+      ? over ? "Don't look down" : this.steers ? `You steer. Hold ${HANDS ? "the button" : "X"} to fly` : "The human steers"
       : alone && this.steers ? `${this.partner} steers, towards ${WHIMS[this.gauge >> 2]?.name ?? "something"}`
       : this.steers ? "The youkai steers. Hold on" : alone && over ? `You steer. ${this.partner} says their thumb hurts` : "You steer. Trust the thumb";
     return `${line} · ${this.left} of ${DUO_SEC} s`;

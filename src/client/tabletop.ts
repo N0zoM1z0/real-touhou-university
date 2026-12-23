@@ -58,6 +58,7 @@ export function openTabletop(o: Tabletop): void {
 
   const body = document.createElement("div");
   body.className = "tabletop";
+  body.style.setProperty("--shape", String(W / H));
   body.innerHTML = `<h2>The tiny campus</h2><p class="sub">Look with your eyes, please, not with your fingers. <i>A. M.</i></p>`;
   const c = document.createElement("canvas");
   c.width = W;
@@ -168,6 +169,6 @@ export function openTabletop(o: Tabletop): void {
     fy = Math.max(0, Math.min(H, fy + s[1] * PX));
   };
   window.addEventListener("keydown", keys, true);
-  c.focus();
+  c.focus({ preventScroll: true });
   requestAnimationFrame(loop);
 }

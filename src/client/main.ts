@@ -1,5 +1,6 @@
 import { cleanKit } from "../shared/kit";
 import { Ride, RIDE_COUNT, RIDES, rideSpec } from "../shared/rides";
+import { HANDS, inHand, onPress } from "./touch";
 import { tumble } from "../shared/ram";
 import { lookSprite } from "../shared/toys";
 import { seen as seenRide, setMyKit } from "./vehicles";
@@ -606,6 +607,33 @@ async function boot(): Promise<void> {
     if (by) riding.accept(by.id, performance.now());
     return by !== null;
   }
+
+  /** What E does on foot, and the round button on a phone. */
+  function act(): boolean {
+    if (mySitting) {
+      standUp();
+      return true;
+    }
+    if (climbOn()) return true;
+    const passing = activeInterior || transport.isActive() || busSystem.isRiding() ? null : busSystem.findNearbyBus(player.x, player.y, 3.2);
+    if (passing) {
+      if (myVehicle !== 0) setVehicle(0, false);
+      busSystem.boardBus(passing.index, null);
+      passport.award("bus_rider");
+    } else if (activeInterior && nearbyStation) interactWithStation(nearbyStation);
+    else if (!activeInterior && nearbyDoor) enterBuilding(nearbyDoor.def, nearbyDoor.door);
+    else if (player.nearbyTarget) interactWith(player.nearbyTarget);
+    else if (activeInterior && nearbyPortal) usePortal(nearbyPortal);
+    else return false;
+    return true;
+  }
+
+  /** The way off whatever is carrying us, for a phone. Everybody else reads it on the slip. */
+  const wayOff = (): string | null => {
+    if (!HANDS || activeInterior) return null;
+    if (busSystem.isRiding() || transport.mode === "cablecar") return "Hop off";
+    return transport.mode === "boat" ? "Dock" : transport.mode === "catapult_aim" ? "Climb out" : null;
+  };
 
   /** A tea bowl only holds the thumb-sized. */
   const fits = (ride: number): boolean => ride !== Ride.Bowl || toys.sizeOf(0, performance.now()) < 1;
@@ -1776,7 +1804,7 @@ async function boot(): Promise<void> {
       ];
       dialogue.open(
         "Ride rack",
-        "They all handle differently. B changes ride, R parks it, and Space does whatever the ride does best.",
+        HANDS ? "They all handle differently. The Handbook changes ride, the button at the top parks it, and the red one does whatever the ride does best." : "They all handle differently. B changes ride, R parks it, and Space does whatever the ride does best.",
         opts
       );
       return;
@@ -2337,12 +2365,9 @@ async function boot(): Promise<void> {
     },
     onTalkPromptClick: () => {
       if (dialogue.isOpen || activities?.isOpen || easterEggs.isModalOpen() || isBatch3ModalOpen()) return;
-      if (mySitting) { standUp(); return; }
-      if (climbOn()) return;
-      if (activeInterior && nearbyStation) interactWithStation(nearbyStation);
-      else if (!activeInterior && nearbyDoor) enterBuilding(nearbyDoor.def, nearbyDoor.door);
-      else if (player.nearbyTarget) interactWith(player.nearbyTarget);
-      else if (activeInterior && nearbyPortal) usePortal(nearbyPortal);
+      if (!activeInterior && busSystem.isRiding()) busSystem.onKeyDown("e", grid);
+      else if (!activeInterior && transport.isActive()) transport.onKeyDown(transport.mode === "catapult_aim" ? "Escape" : "e", grid, performance.now());
+      else act();
     },
     onExitBuildingClick: () => exitBuilding(),
     onDismountClick: () => setVehicle(0, true),
@@ -2837,22 +2862,7 @@ async function boot(): Promise<void> {
       return;
     }
     if (e.key === "e" || e.key === "E") {
-      if (mySitting) { standUp(); e.preventDefault(); return; }
-      if (climbOn()) { e.preventDefault(); return; }
-      if (!activeInterior && !transport.isActive() && !busSystem.isRiding()) {
-        const passing = busSystem.findNearbyBus(player.x, player.y, 3.2);
-        if (passing) {
-          if (myVehicle !== 0) setVehicle(0, false);
-          busSystem.boardBus(passing.index, null);
-          passport.award("bus_rider");
-          e.preventDefault();
-          return;
-        }
-      }
-      if (activeInterior && nearbyStation) { interactWithStation(nearbyStation); e.preventDefault(); return; }
-      if (!activeInterior && nearbyDoor) { enterBuilding(nearbyDoor.def, nearbyDoor.door); e.preventDefault(); return; }
-      if (player.nearbyTarget) { interactWith(player.nearbyTarget); e.preventDefault(); return; }
-      if (activeInterior && nearbyPortal) { usePortal(nearbyPortal); e.preventDefault(); return; }
+      if (act()) { e.preventDefault(); return; }
     }
     if (mySitting) {
       const lower = e.key.toLowerCase();
@@ -3310,22 +3320,13 @@ async function boot(): Promise<void> {
   dialogue.extraOptions.push((id) => toys.volunteer(id));
   for (const n of [0, 1]) dialogue.extraOptions.push((id) => toys.outings.ask(id, n));
   for (const n of [0, 1]) dialogue.extraOptions.push((id) => lost?.ask(id)[n] ?? null);
-  let toyHold = 0;
-  toyBtn.addEventListener("pointerdown", () => {
-    toyHold = window.setTimeout(() => {
-      toyHold = 0;
-      if (!toys.outings.clutches()) toys.letGo();
-    }, 650);
+  onPress(toyBtn, () => toys.use(performance.now()), () => {
+    if (!toys.outings.clutches()) toys.letGo();
   });
-  toyBtn.addEventListener("click", () => {
-    // Held long enough to have done its work already
-    if (toyHold === 0 && toys.umbrella) return;
-    window.clearTimeout(toyHold);
-    toys.use(performance.now());
-  });
+  if (HANDS) hud.chatInput.placeholder = "Say something";
   const trickBtn = document.getElementById("trick-btn") as HTMLButtonElement;
   const hornBtn = document.getElementById("horn-btn") as HTMLButtonElement;
-  hornBtn.addEventListener("click", () => riding.horn(performance.now()));
+  onPress(hornBtn, () => riding.horn(performance.now()));
   let lapSlip: HTMLDivElement | null = null;
   const riding: Riding = new Riding({
     grid,
@@ -3377,7 +3378,7 @@ async function boot(): Promise<void> {
         document.body.appendChild(lapSlip);
       }
       lapSlip.style.display = text ? "block" : "none";
-      if (text) lapSlip.textContent = text;
+      if (text) lapSlip.textContent = inHand(text);
     },
     photo: snap,
     sprite: (path) => sprites.get(path),
@@ -3401,7 +3402,9 @@ async function boot(): Promise<void> {
   const roomWorld = { land: (x: number, y: number) => Boolean(activeInteriorGrid?.isWalkable(x, y)), water: () => false, ice: (x: number, y: number) => toys.room?.slick?.(x, y) ?? false };
   const moonWorld = { land: (x: number, y: number) => Boolean(activeInteriorGrid?.isWalkable(x, y)), water: () => false, light: true };
   trickBtn.addEventListener("pointerdown", (e) => {
-    if (riding.towed) riding.cheer(performance.now());
+    if (busSystem.isRiding()) busSystem.onKeyDown(" ", grid);
+    else if (transport.mode === "boat") transport.onKeyDown(" ", grid, performance.now());
+    else if (riding.towed) riding.cheer(performance.now());
     else player.trickHeld = true;
     trickBtn.setPointerCapture(e.pointerId);
     e.preventDefault();
@@ -3772,8 +3775,11 @@ async function boot(): Promise<void> {
                                                       ? (isCafeSeat ? "Café Chair" : "Bench")
                                                       : getNearbyPromptLabel(nearby, config);
           const lift = locked ? null : riding.offer();
-          if (riding.towed) {
-            hud.setTalkPrompt("Let go", "hitch", false);
+          const off = wayOff();
+          if (off) {
+            hud.setTalkPrompt(off, "leave", true);
+          } else if (riding.towed) {
+            hud.setTalkPrompt("Let go", "leave", false);
           } else if (lift) {
             hud.setTalkPrompt(lift.label, "hitch", true);
           } else if (passingBus) {
@@ -3873,7 +3879,9 @@ async function boot(): Promise<void> {
     renderOpts.buildingList = buildingList;
     renderOpts.objectList = objectList;
     riding.frame(now, dt, renderX, renderY, !activeInterior);
-    trickBtn.classList.toggle("on", player.ride !== 0 || riding.towed);
+    const aboard = activeInterior ? null : busSystem.isRiding() ? "Bell" : transport.mode === "boat" ? "Dash" : null;
+    trickBtn.classList.toggle("on", player.ride !== 0 || riding.towed || aboard !== null);
+    if (HANDS && (aboard || myVehicle !== 0)) hud.setTrick(aboard ?? rideSpec(myVehicle).trick);
     hornBtn.classList.toggle("on", myVehicle !== 0);
     renderOpts.renderX = renderX;
     renderOpts.renderY = renderY;

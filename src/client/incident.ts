@@ -51,7 +51,7 @@ const CSS = `
 #incident h2{font:700 25px/1.2 Georgia,"Noto Serif CJK JP",serif;color:#5d1a22;margin:0}
 #incident h3{font:700 16px Georgia,serif;color:#5d1a22;margin:20px 0 8px}
 #incident p{margin:6px 0 0}
-#incident .x{background:none;border:0;font-size:20px;line-height:1;color:#5d4636;cursor:pointer;padding:6px}
+#incident .x{position:static;flex:none;background:none;border:0;font-size:20px;line-height:1;color:#5d4636;cursor:pointer;padding:6px}
 #incident ol{list-style:none;margin:0;padding:0;display:grid;gap:7px}
 #incident li{background:#f6ecd2;border-radius:4px;padding:9px 12px;display:grid;grid-template-columns:26px 1fr;gap:8px}
 #incident li.todo{background:none;border:1.5px dashed #a98e66;color:#5d4636}

@@ -14,6 +14,7 @@ import { InteriorDef, InteriorStation, RoomActivityState } from "../shared/inter
 import { buzz } from "./haptics";
 import { parseMarkdownLines, renderMarkdownToDom } from "./markdown";
 import { getSharedAudioContext, suspendAudioIfIdle } from "./sfx";
+import { HANDS, onPress } from "./touch";
 
 export interface ActivityCallbacks {
   sendNote(text: string): void;
@@ -729,12 +730,12 @@ export class ActivityController {
     this.dStatusEl = document.createElement("div");
     this.dStatusEl.className = "act-desc";
     this.dStatusEl.style.fontSize = "11.5px";
-    this.dStatusEl.textContent = "WASD/Arrows or Drag to dodge!\nHold Shift = Focus Hitbox\nSpace / X = Spirit Bomb";
+    this.dStatusEl.textContent = HANDS ? "Drag to dodge!" : "WASD/Arrows or Drag to dodge!\nHold Shift = Focus Hitbox\nSpace / X = Spirit Bomb";
 
     const bombBtn = document.createElement("button");
     bombBtn.className = "act-btn primary";
-    bombBtn.textContent = "☯ Spirit Bomb (X)";
-    bombBtn.onclick = () => this.triggerBomb();
+    bombBtn.textContent = HANDS ? "☯ Spirit Bomb" : "☯ Spirit Bomb (X)";
+    onPress(bombBtn, () => this.triggerBomb());
 
     const restartBtn = document.createElement("button");
     restartBtn.className = "act-btn";

@@ -11,6 +11,9 @@
 import { buzz } from "./haptics";
 import { playSfx } from "./sfx";
 import { safeLocalGet, safeLocalSet } from "./stored";
+import { HANDS } from "./touch";
+
+const KEY = HANDS ? "" : " (SPACE)";
 
 export type CatchRarity = "Common" | "Uncommon" | "Rare" | "Legendary";
 
@@ -317,7 +320,7 @@ export class FishingController {
         <button id="fish-close-btn" type="button" style="background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.18);color:#e4e4e7;border-radius:6px;padding:4px 9px;font-size:12px;cursor:pointer;">✕ Close</button>
       </div>
       <div id="fish-status" style="font-size:14px;font-weight:700;color:#fde68a;text-align:center;margin:8px 0 3px;">Ready to cast your bamboo line!</div>
-      <div id="fish-sub" style="font-size:11.5px;color:#cbd5e1;text-align:center;min-height:17px;margin-bottom:10px;">Press SPACE or tap Cast Line below.</div>
+      <div id="fish-sub" style="font-size:11.5px;color:#cbd5e1;text-align:center;min-height:17px;margin-bottom:10px;">${HANDS ? "Tap Cast Line below." : "Press SPACE or tap Cast Line below."}</div>
       <div id="fish-bar-wrap" style="position:relative;height:28px;border-radius:14px;background:rgba(2,6,23,0.9);border:1px solid rgba(148,163,184,0.32);overflow:hidden;margin-bottom:12px;">
         <div id="fish-zone" style="position:absolute;top:0;bottom:0;left:36%;width:28%;background:rgba(34,197,94,0.32);border-left:2px solid #4ade80;border-right:2px solid #4ade80;display:none;"></div>
         <div id="fish-perfect" style="position:absolute;top:0;bottom:0;left:46%;width:8%;background:rgba(250,204,21,0.5);display:none;"></div>
@@ -325,7 +328,7 @@ export class FishingController {
       </div>
       <div id="fish-result" style="display:none;background:rgba(15,23,42,0.8);border:1px solid rgba(253,230,138,0.35);border-radius:10px;padding:10px 12px;margin-bottom:12px;font-size:12px;line-height:1.45;"></div>
       <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-bottom:10px;">
-        <button id="fish-action-btn" type="button" style="flex:1;min-width:170px;background:linear-gradient(135deg,#0284c7,#0369a1);border:1.5px solid #7dd3fc;color:#f0f9ff;font-weight:700;font-size:13px;padding:10px 14px;border-radius:9px;cursor:pointer;touch-action:manipulation;user-select:none;">🎣 Cast Line (SPACE)</button>
+        <button id="fish-action-btn" type="button" style="flex:1;min-width:170px;background:linear-gradient(135deg,#0284c7,#0369a1);border:1.5px solid #7dd3fc;color:#f0f9ff;font-weight:700;font-size:13px;padding:10px 14px;border-radius:9px;cursor:pointer;touch-action:manipulation;user-select:none;">🎣 Cast Line${KEY}</button>
         <button id="fish-dex-btn" type="button" style="background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.2);color:#e4e4e7;font-size:12px;padding:10px 12px;border-radius:9px;cursor:pointer;">📖 Catchdex (${this.caughtIds.size}/${GENSOKYO_CATCHES.length})</button>
       </div>
       <div id="fish-dex-grid" style="display:${this.showDex ? "grid" : "none"};grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:8px;"></div>
@@ -415,7 +418,7 @@ export class FishingController {
       if (this.subEl) this.subEl.textContent = "Wait for the bobber to bite before reeling in.";
       if (this.barWrapEl) this.barWrapEl.style.boxShadow = "none";
       if (this.actionBtnEl) {
-        this.actionBtnEl.textContent = "🎣 Cast Again (SPACE)";
+        this.actionBtnEl.textContent = `🎣 Cast Again${KEY}`;
         this.actionBtnEl.style.background = "linear-gradient(135deg,#0284c7,#0369a1)";
         this.actionBtnEl.style.borderColor = "#7dd3fc";
       }
@@ -471,7 +474,7 @@ export class FishingController {
       this.needleEl.style.display = "block";
     }
     if (this.actionBtnEl) {
-      this.actionBtnEl.textContent = "🎣 REEL IN NOW! (SPACE)";
+      this.actionBtnEl.textContent = `🎣 REEL IN NOW!${KEY}`;
       this.actionBtnEl.style.background = "linear-gradient(135deg,#16a34a,#15803d)";
       this.actionBtnEl.style.borderColor = "#86efac";
     }
@@ -485,7 +488,7 @@ export class FishingController {
     this.phase = "result";
     this.unlockAt = now + 380;
     if (this.actionBtnEl) {
-      this.actionBtnEl.textContent = "🎣 Cast Again (SPACE)";
+      this.actionBtnEl.textContent = `🎣 Cast Again${KEY}`;
       this.actionBtnEl.style.background = "linear-gradient(135deg,#0284c7,#0369a1)";
       this.actionBtnEl.style.borderColor = "#7dd3fc";
     }
