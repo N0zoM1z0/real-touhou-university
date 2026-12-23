@@ -277,7 +277,7 @@ A push to `main` runs the same three steps and deploys to GitHub Pages; a failin
 
 Covered by tests or tried in 2D by one player, but worth a look before building on it:
 
-- **In 3D:** bent bamboo, the five requests, the test of courage, the end of Imperishable Night, and noodles from close by. (Crocodiles, the flume and the cracked moon have been looked at, and are fine.)
+- **In 3D:** sticky mochi, the pines at New Year, belly-flops on the ice, bent bamboo, the five requests, the test of courage, the end of Imperishable Night, and noodles from close by. (Crocodiles, the flume and the cracked moon have been looked at, and are fine.)
 - **Known, in 3D:** at the southern edge of the map (about y = -25) the treetops of the hidden forest stand between the camera and the player.
-- **With two real people:** bent bamboo, somen and shaking the bamboo at somebody on a test of courage. The messages are tested on the server only.
+- **With two real people:** bent bamboo, somen and shaking the bamboo at somebody on a test of courage. The messages are tested on the server only. (Sticky mochi has been tried with two browsers on one room, and works.)
 - **On a phone, and with the sound on:** everything from the bamboo forest onward.
