@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """
 Generate public/content/world/interiors.json for Real Touhou University.
-Includes 11 richly furnished interior zones across 9 enterable campus buildings:
+Run build_lost.py straight afterwards: it adds the bamboo forest, the garden, the corridor and the moon, which are not here.
+Includes 13 richly furnished interior zones across 11 enterable campus buildings:
   - Boundary Hall Multi-Zone Complex:
       1. boundary_hall      (Main Atrium — Ran & Chen patrolling, Danmaku Practicum, Hieda Chronicle)
       2. boundary_mezzanine (Sage's Gap Mezzanine — Yukari Yakumo, Boundary Guestbook, Jukebox)
@@ -14,6 +15,8 @@ Includes 11 richly furnished interior zones across 9 enterable campus buildings:
   - 9. mystia_izakaya       (Night Sparrow Dining — Mystia Lorelei, Lamprey Skewers, Jukebox, Guestbook)
   -10. hieda_history_hall   (Terakoya & Archives — Hieda no Akyuu, Touhou Entrance Exam, Chronicle)
   -11. hakurei_shrine       (Founding Sanctuary — Reimu Hakurei, Danmaku Practicum, Shrine Wish Ledger, Tea)
+  -12. kourindou            (Outside-object appraisal)
+  -13. phantasm_hall        (Ninth Period)
 """
 
 import json

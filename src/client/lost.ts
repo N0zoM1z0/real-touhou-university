@@ -120,7 +120,7 @@ export class LostWoods {
   private far = 0;
   private gone = false;
 
-  tick(now: number): void {
+  tick(): void {
     if (this.room !== CORRIDOR || this.host.room()?.id !== CORRIDOR || this.gone) return;
     const { me } = this.host;
     if (me.x >= LOOP_X) {

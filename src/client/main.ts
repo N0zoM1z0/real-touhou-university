@@ -1183,7 +1183,7 @@ async function boot(): Promise<void> {
           music?.setDucked(playing || document.hidden);
         };
         activities = ctrl;
-        if (activeInterior) ctrl.setRoomState(activeInterior, activeRoomState);
+        if (activeInterior) ctrl.setRoomState(activeRoomState);
         return ctrl;
       });
     }
@@ -1362,7 +1362,7 @@ async function boot(): Promise<void> {
       renderer.snapCamera(px.x, px.y);
       hud.setInBuilding(true);
       wander(def, turn);
-      activities?.setRoomState(def, activeRoomState);
+      activities?.setRoomState(activeRoomState);
       setAmbientPreset(def.ambient);
       persistPlayerState(true);
     } finally {
@@ -1463,7 +1463,7 @@ async function boot(): Promise<void> {
     renderer.snapCamera(px.x, px.y);
     renderer.triggerFade();
     hud.setInBuilding(false);
-    activities?.setRoomState(null, null);
+    activities?.setRoomState(null);
     setAmbientPreset(null);
     persistPlayerState(true);
     if (viaPortalId) net.sendPortal(viaPortalId, "outside");
@@ -2444,7 +2444,7 @@ async function boot(): Promise<void> {
           activeInteriorGrid = null;
           activeRoomState = null;
           hud.setInBuilding(false);
-          activities?.setRoomState(null, null);
+          activities?.setRoomState(null);
           setAmbientPreset(null);
           if (roomChanged || Math.hypot(player.x - x, player.y - y) > 1.25) {
             player.snapTo(x, y, roomChanged ? Dir.Down : player.dir);
@@ -2493,7 +2493,7 @@ async function boot(): Promise<void> {
               }
               activeRoomState = activity ?? cloneActivityState(def.initialActivity);
               hud.setInBuilding(true);
-              activities?.setRoomState(def, activeRoomState);
+              activities?.setRoomState(activeRoomState);
               if (roomChanged || Math.hypot(player.x - x, player.y - y) > 1.25) {
                 player.snapTo(x, y, roomChanged ? Dir.Up : player.dir);
                 const px = activeInteriorGrid!.tileToPixel(player.x, player.y);
@@ -2509,7 +2509,7 @@ async function boot(): Promise<void> {
       onRoomState: (roomId, activity) => {
         if (activeInterior && activeInterior.id === roomId) {
           activeRoomState = activity;
-          activities?.setRoomState(activeInterior, activity);
+          activities?.setRoomState(activity);
         }
       },
       onPatch: async (version, changed, hashes) => {
@@ -3465,7 +3465,7 @@ async function boot(): Promise<void> {
       mood.px = (player.x + 0.5) * 32;
       mood.py = (activeInterior.height - player.y - 0.5) * 32;
       mood.moving = player.moving || player.driving;
-      lost?.tick(now);
+      lost?.tick();
     }
     weather.setCampusMinute(campusLife.minute, campusLife.day);
     unnoticed.tick(dt, net.entities.values(), player.x, player.y, player.dir, cameraMode.isOpen());

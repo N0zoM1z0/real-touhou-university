@@ -342,12 +342,10 @@ export class ActivityController {
   private bodyEl: HTMLElement;
   private closeBtn: HTMLElement;
   private activeStation: InteriorStation | null = null;
-  private activeRoom: InteriorDef | null = null;
   private roomState: RoomActivityState | null = null;
 
   // Danmaku Practicum runtime state
   private danmakuRaf: number | null = null;
-  private danmakuCanvas: HTMLCanvasElement | null = null;
   private danmakuCtx: CanvasRenderingContext2D | null = null;
   private dPx = D_W / 2;
   private dPy = D_H - 42;
@@ -399,7 +397,6 @@ export class ActivityController {
 
   openStation(room: InteriorDef, station: InteriorStation, state: RoomActivityState | null): void {
     this.stopMiniGames();
-    this.activeRoom = room;
     this.activeStation = station;
     this.roomState = state;
 
@@ -462,8 +459,7 @@ export class ActivityController {
     }
   }
 
-  setRoomState(room: InteriorDef | null, state: RoomActivityState | null): void {
-    this.activeRoom = room;
+  setRoomState(state: RoomActivityState | null): void {
     this.roomState = state;
     if (state) this.onRoomStateUpdate(state);
   }
@@ -704,7 +700,6 @@ export class ActivityController {
     canvas.className = "tetris-canvas";
     canvas.style.touchAction = "none";
     canvas.style.cursor = "crosshair";
-    this.danmakuCanvas = canvas;
     this.danmakuCtx = canvas.getContext("2d");
 
     // Pointer/touch direct drag control for mobile & desktop mouse!

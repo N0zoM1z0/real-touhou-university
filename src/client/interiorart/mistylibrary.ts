@@ -31,12 +31,6 @@ function makeCanvas(w: number, h: number): [HTMLCanvasElement, CanvasRenderingCo
   return [c, g];
 }
 
-function hash(x: number, y: number, s = 0): number {
-  let n = Math.imul(x, 374761393) ^ Math.imul(y, 668265263) ^ Math.imul(s, 1442695041);
-  n = Math.imul(n ^ (n >>> 13), 1274126177);
-  return ((n ^ (n >>> 16)) >>> 0) & 255;
-}
-
 const SEVEN_ELEMENTS = ["#e04848", "#4898e0", "#54b868", "#e8d264", "#c88848", "#f6f0d8", "#9868d8"];
 
 const OAK = { tones: ["#664232", "#5e3c2d", "#5c3b2c", "#543528"], seam: "#42281e", grain: "#4d3024" };
@@ -302,7 +296,6 @@ export function createArtPack(): ArtPack {
       for (const p of def.props ?? []) {
         const img = paintProp(p);
         const pw = (p.w ?? 1) * T;
-        const ph = (p.h ?? 1) * T;
         const x = p.x * T;
         const baseY = (h - p.y) * T;
         const y = baseY - img.height;

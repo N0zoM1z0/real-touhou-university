@@ -6,7 +6,10 @@ This document summarizes the architecture, invariants, asset pipelines, and depl
 
 ## 1. Project Constraints & Conventions
 
-- **Zero npm runtime dependencies:** Everything runs on Bun + browser native Canvas 2D / Web Audio / WebSocket APIs. Only `typescript` is invoked via `bunx -p typescript tsc --noEmit`.
+- **One runtime dependency:** Three.js, for the 3D mode only, in a chunk that is not fetched until somebody switches it on. Everything else is Bun and what browsers have: Canvas 2D, Web Audio, WebSocket. Think twice before adding a second.
+- **2D first:** the 2D canvas is the default and gets new things first; 3D follows, from the same shared functions. Interiors are always 2D.
+- **Small first load:** anything not needed on arrival is a lazy `import()`.
+- **No dead code:** `bun run check` fails on unused locals, parameters and imports.
 - **In-game language rule:** All in-game UI, signs, HUD badges, dialogues, newspaper prints, NPC chatter, comments, commits, and documentation must be **English and/or authentic Japanese only** (no Simplified/Traditional Chinese text in-game).
 - **Clean-room IP compliance:** Never commit `assets_raw/` (ignored in `.gitignore`) or any copyrighted retail Touhou `.dat` / `.exe` files.
 - **GitHub Pages static deployment:** `.github/workflows/pages.yml` uses a two-job `build` → `deploy` pipeline (`bun run check`, `bun test`, `rm -rf public/dist/* && bun run build`, upload artifact, then separate `actions/deploy-pages@v4` job) publishing `public/` to `https://n0zom1z0.github.io/real-touhou-university/`. *(If a deploy ever needs a manual re-trigger, use `gh workflow run pages.yml` rather than `gh run rerun --failed` to avoid duplicate `github-pages` artifacts.)*
@@ -28,12 +31,18 @@ src/
 │   ├── skits.ts                # Two-sided skits keyed by character pair + per-character small talk
 │   ├── incidents.ts            # Weekly mystery generator, suspects and their duel cards
 │   ├── spellcard.ts            # Danmaku Thesis: card format, share-link codec, deterministic simulator, marking
+│   ├── rides.ts / kit.ts       # Every ride and its cap; paint, charm and horn in nine bits
+│   ├── ram.ts / sumo.ts / potato.ts / hideseek.ts   # Bumps, and the referees of games between people
+│   ├── commute.ts / train.ts / parade.ts / giant.ts / strays.ts   # Things that move by the server clock
+│   ├── pranks.ts / frost.ts    # The rope, the finger; the frozen lake
+│   ├── lost.ts / grove.ts / moon.ts / imperishable.ts   # The bamboo, the corridor, the moon, Imperishable Night
+│   ├── whip.ts / somen.ts / treasures.ts / wani.ts / courage.ts   # Rules of the outings (see `client/outings.ts`)
 │   ├── toys.ts                 # Toys both sides agree on: relayed events, flight arcs, geyser and nap clocks, disguises
 │   ├── presence.ts             # Duty hours of everybody with an indoor post: one copy of each character at a time
 │   ├── indoorNpc.ts            # Indoor NPC patrol & ambient chat simulation
 │   ├── grid.ts                 # TownGrid walkability, occupancy claims & bounded A* pathfinding
-│   ├── interiors.ts            # 13 interior zone schemas + runtime loader (`registerInteriors`)
-│   ├── interior_doors.ts       # Cold-start manifest of all 11 ground-level enterable building doors
+│   ├── interiors.ts            # Interior zone schemas (13 halls, 7 places beyond the bamboo) + runtime loader (`registerInteriors`)
+│   ├── interior_doors.ts       # Cold-start manifest of the 12 doors on the ground: 11 buildings and the bamboo
 │   ├── spatial.ts              # O(1) spatial hash for AOI & seat cap queries
 │   ├── ecs.ts                  # Typed-array entity pose store & dirty epoch tracking
 │   ├── tiles.ts                # 16 terrain tile definitions (Misty Lake, avenues, bridges, etc.)
@@ -43,6 +52,9 @@ src/
 │   ├── main.ts                 # Bootstrap, input loop, dialogue/interact routing, Batch 1–4 wiring
 │   ├── localroom.ts            # LoopbackWebSocket: runs TownRoomEngine in-tab for Solo/GitHub Pages mode
 │   ├── net.ts                  # NetClient: binary snapshot interpolation, clock sync, getBusClockSec()
+│   ├── renderer_host.ts        # Switches between 2D and 3D, and falls back to 2D
+│   ├── renderer3d/             # The HD-2D view (lazy): terrain, entities, characters, transit, weather, fx, toys
+│   ├── interior.ts / interactions.ts / lost.ts   # Rooms, what `E` does, and finding one's way
 │   ├── renderer.ts             # Strictly Y-sorted 3/4 Canvas 2D renderer, chunk culling, label atlas, transit passes
 │   ├── bus.ts                  # CampusBusSystem: 2 live vintage buses, panoramic passenger windows, HUD
 │   ├── transport.ts            # Kappa Catapult, 4 Aerial Cable Car lines (8 cabins), Misty Lake Rowboat, Yukari Gaps
@@ -53,6 +65,12 @@ src/
 │   ├── riding.ts               # The local rider: bumps, splashes, hints
 │   ├── ride_fx.ts              # Trails, skid marks, lean, lamps; same for local and remote riders
 │   ├── ride_sound.ts           # One quiet voice pitched by speed
+│   ├── garage.ts / horns.ts    # Nitori's garage, and what comes out of it
+│   ├── toys.ts                 # `ToyBox`: toy state, and one list of pictures for both renderers
+│   ├── toys_rough.ts / toys_party.ts / toy_lines.ts / signatures.ts   # Ice, mallet, pitfalls; hide and seek, parade; words; the 28 powers
+│   ├── scrum.ts / brawl.ts / squash.ts / pranks.ts / tabletop.ts / giant.ts   # Bumps, sumo and potato, flat people, the rope, the tiny campus, Hisoutensoku
+│   ├── grove.ts / canopy.ts / trial.ts / moonwalk.ts / imperishable.ts   # Bamboo, Eientei and the long night (lazy)
+│   ├── outings.ts              # Loader for `whip`, `somen`, `treasures`, `wani` and `courage`, each a lazy module
 │   ├── vehicles.ts             # Ride sprites and seats (`sprites/rides/*.png` from `scripts/draw_rides.py`)
 │   ├── glow_cache.ts           # Pre-baked 64x64 offscreen radial glow texture cache (zero per-frame gradient allocs)
 │   ├── outdoor_fx.ts           # Viewport-culled 60fps biome particles & landmark atmospheric FX
@@ -76,14 +94,17 @@ src/
 │   ├── critters.ts             # Living micro-life: 4-frame Lunar Rabbits, Koi/Wakasagihime/Periscope, Dolls, Myon, Crows
 │   ├── minimap.ts              # Expandable click-to-walk map + live buses, 4 aerial cable car lines & scenic pins
 │   ├── activities.ts           # Danmaku Practicum, Entrance Exam, Guestbook, BYO thbgm.dat player
-│   ├── interiorart/            # 7 bespoke 16-bit Touhou interior art packs + registry (`loader.ts`)
+│   ├── interiorart/            # Bespoke 16-bit interior art packs + registry (`loader.ts`)
 │   │   ├── boundaryhall.ts     # Boundary Hall (3 zones: Atrium, Mezzanine, Spire Roof)
 │   │   ├── mistylibrary.ts     # Misty Lake Library
 │   │   ├── eientei.ts          # Eientei Lunar Clinic
 │   │   ├── village_halls.ts    # Mystia's Izakaya, Hieda History Hall, Kourindou
 │   │   ├── sanctuary.ts        # Hakurei Shrine
 │   │   ├── workshops.ts        # Seven-Day Lab, Kappa Workshop, Bunbunmaru Tengu Press
-│   │   └── phantasm.ts         # Phantasm Hall
+│   │   ├── phantasm.ts         # Phantasm Hall
+│   │   ├── bamboo.ts / garden.ts / corridor.ts / moon.ts   # Beyond the bamboo
+│   │   ├── mood.ts             # What a room that is really an outdoors needs to know every frame
+│   │   └── mit10.ts            # From the project this one grew out of. No room uses it; one test does
 │   └── sprites.ts / tilemap.ts / player.ts / hud.ts / dialogue.ts / editor.ts / sfx.ts / ambient.ts / stored.ts
 │
 ├── server/
@@ -91,17 +112,19 @@ src/
 │   └── worker.ts               # Cloudflare Workers + Durable Objects multi-channel edge deployment
 │
 scripts/                        # Offline Python 3 + Pillow generators & QA tools
-├── generate_touhou_world.py    # Canonical 88x56 Gensokyo map, 3-tile bus boulevards, bridges & entities
 ├── generate_batch1_sprites.py  # Generates 14 bespoke 16-bit Touhou scenic landmark sprites
-├── generate_touhou_interiors.py# Generates public/content/world/interiors.json (13 zones / 11 buildings)
+├── generate_touhou_interiors.py# interiors.json, the 13 halls. Always run build_lost.py straight after it
+├── build_lost.py               # interiors.json, the clearings, the garden, the corridor and the moon
 ├── generate_tileset.py         # Generates public/content/world/tileset.png (512x32, 16 tiles)
 ├── derive_walkable.py          # Recomputes walkable.json from tiles + footprints; run after every layout edit
 ├── draw_toys.py                # Kogasa's umbrella, the tanuki and his leaves
-├── draw_places.py              # Gap Stations and bamboo groves
+├── draw_places.py / draw_bamboo.py / draw_rides.py / draw_tewi.py   # Gap Stations; bamboo; rides; Tewi
+├── build_giant_rig.py          # Cuts the statue into limbs, and writes src/client/giant_rig.ts
 ├── subset_fonts.py             # Cuts Shippori Mincho down to the characters the game shows
 ├── clean_cutouts.py            # Clears matte colour left inside sprite cut-outs; run before pack_atlases.py
-├── generate_touhou_characters.py / process_touhou_characters.py / regame_char_pipeline.py
-├── generate_touhou_dialogues.py# Generates 28 character dialogue JSON trees in public/content/dialogues/
+├── process_touhou_characters.py / regame_char_pipeline.py / sprite_pipeline.py   # Raw art (in assets_raw/) to character sheets
+├── generate_touhou_world.py / generate_touhou_characters.py / generate_touhou_dialogues.py
+│                               # First drafts, long since edited by hand. They refuse to run without --force
 ├── pack_atlases.py             # Packs sprites into two-tier WebP atlases (`spawn_atlas`, `touhou_atlas`)
 └── render_map_qa.py            # Offline map composite & building-facade overlap checker -> assets_raw/qa/
 
@@ -110,6 +133,11 @@ tests/
 ├── mischief.test.ts            # Front pages, quizzes and wonder sites
 ├── campus_music.test.ts        # Themes stay in key, blends sum to one
 ├── incidents.test.ts           # 600 weeks solvable, every duel clearable
+├── rides.test.ts, ram, giant, strays, frost, pranks, brawl   # Rides, bumps and pranks
+├── toys.test.ts                # Toys, the 28 powers, hide and seek, the parade
+├── presence.test.ts            # Everybody in one place at a time
+├── lost.test.ts, grove, moon, imperishable, outings          # The bamboo, Eientei and what is played there
+├── ui.test.ts                  # Every kanji on screen is in the font subset
 ├── solver.ts                   # Look-ahead player used by the spell-card tests
 ├── spellcard.test.ts           # Link codec, simulator, a solver that clears every reference card
 └── campus_life.test.ts         # Clock, skits, routines, homeroom, Koishi + a simulated campus day
@@ -128,23 +156,25 @@ tests/
 - **`src/shared/cable_schedule.ts`:** Computes all 8 overhead Kappa Steam Gondolas across 4 aerial lines (13 physical towers, 4 shared interchange hubs) from the same synchronized `serverMs` clock with 2.6s station dwells.
 - **8-bit Pose Flag Encoding (`src/shared/protocol.ts`):**
   - The direction byte of a position is `packDir(dir, ride, trick)`: 2 bits of direction, 4 of ride (`shared/rides.ts`), 2 of trick. Humans no longer use the `FLAG_RIDE_*` flags; `FLAG_SITTING (128)` is for benches.
-  - The server only checks `cap` (tiles a second) and where a ride may be: `waterRows` in `walkable.json` (from `derive_walkable.py`) is open to rides with `water: true`. `tests/rides.test.ts` holds every ride to its cap.
-  - A passenger sends ride `Tow` (15) and their own positions, and repeats a `hitch` toy event every four seconds so that newcomers learn of it. The server believes `Tow` only while the one in front is within `TOW_REACH`. Every browser overrides the drawn place of passengers from the leader's trail (`Convoy`), in `riding.follow`, after `net.tickEntities`.
-  - Residents in the barrow are in `NpcSystem.carried`: the room moves them with the player every tick and puts them down on land when the barrow is gone. `hitch` with `a` 3 loads one, or tips everybody out.
-  - `seen()` in `vehicles.ts` turns the UFO into one of six drawings, by viewer, rider and time. Draw rides through it.
-  - `shared/train.ts` is a function of the server clock, like the parade: no messages, no entity. Passengers send `hitch` to `TRAIN_ID` (-1), and the server believes them only while `onTrain` does. Its road (`TRAIN_Y`) has to stay clear; a test holds it to that.
-  - `shared/giant.ts` is Hisoutensoku's walk: the server counts strokes of the pump (`GiantPump`, toy kind `giant`), tells the whole campus the moment it wakes (`at`, server clock) and tells late arrivals on joining. The rest is `giantAt(seconds since then)`. Passengers `hitch` to `GIANT_ID` (-2) and may cross buildings and water while `onGiant` holds. `client/giant.ts` (lazy) puts the body together from `hisoutensoku_rig.png` on one canvas, by whole pixels, only when the pose changes; the 3D view shows that same canvas. `scripts/build_giant_rig.py` cuts the parts out of the statue again.
-  - `shared/ram.ts` is a bump: toy kind `ram`, `to` whom, `a` = way and speed (`packRam`). The server checks reach and a rest per pair and passes it on; the browser of whoever was hit moves its own player (`client/scrum.ts`), by mass, and over free ground only (`tumble`). `Ride.Feet` (16) is a local-only ride for charging in the ring and for sliding on ice. It must never be sent: the ride field has four bits.
-  - `shared/strays.ts`: a bench on the run is `benchAt(gallopOf(i), seconds since it left)`, the same everywhere. Passengers `hitch` to `benchId(i)` (-10 and down). The original leaves `objectList` through `host.away`, which raises `awayVersion`: the prop indexes follow it, the terrain does not.
-  - `client/dolls.ts` draws Shanghai and Hourai for both views.
-  - Somebody rowing sends the boat's position with ride `Boat` (10). `Ski`, `Roof`, `Aboard` and `Pillion` are only ever drawn, never sent.
-  - `shared/kit.ts` packs paint, charm and horn into nine bits. They travel in `meta`, and the server alone decides which horn a `horn` event has. `seen()` puts the paint and charm above the low byte of the drawn ride, and `rideArt()` in `vehicles.ts` paints the sheet once and keeps it, for both views. A new ride needs a line in `COATS` and `HOOKS`.
-  - `shared/commute.ts` lists which resident rides what, when and where. While somebody is on the way, `updatePresence` leaves them alone, so a late Marisa is not in two places. Every stop has to be walkable; a test runs the whole day.
-  - Click-to-walk on a ride still goes tile by tile; keys and the d-pad go through `LocalPlayer.driveFixed`.
   - **Outdoor NPC riding a Campus Bus:** sets `FLAG_IS_NPC | FLAG_SITTING` (`moving = false`), using `FLAG_RIDE_MOTO` for `busIdx` (`0 | 1`) and `(FLAG_RIDE_BIKE, FLAG_STEP_PARITY)` for `seatIdx` (`0 | 1 | 2`).
   - **Outdoor NPC riding an Aerial Cable Car:** sets `FLAG_IS_NPC | FLAG_SITTING | FLAG_MOVING` (`moving = true`), using `(FLAG_RIDE_BIKE, FLAG_RIDE_MOTO)` for `lineIdx` (`0..3`) and `FLAG_STEP_PARITY` for `cabinIdx` (`0 | 1`).
   - `renderer.ts` routes bus and cable-car NPC riders cleanly into `CampusBusSystem.drawBuses(...)` and `TransportController.drawOverWorld(...)` respectively, and `player.ts` excludes them from ground click/talk targeting.
   - While the local player rides a bus or cable car, `main.ts` periodically sends `transport("bus" | "cablecar", ...)` so server AOI glides smoothly across the map.
+
+### Rides & Things That Move
+- The server only checks `cap` (tiles a second) and where a ride may be: `waterRows` in `walkable.json` (from `derive_walkable.py`) is open to rides with `water: true`. `tests/rides.test.ts` holds every ride to its cap.
+- A passenger sends ride `Tow` (15) and their own positions, and repeats a `hitch` toy event every four seconds so that newcomers learn of it. The server believes `Tow` only while the one in front is within `TOW_REACH`. Every browser overrides the drawn place of passengers from the leader's trail (`Convoy`), in `riding.follow`, after `net.tickEntities`.
+- Residents in the barrow are in `NpcSystem.carried`: the room moves them with the player every tick and puts them down on land when the barrow is gone. `hitch` with `a` 3 loads one, or tips everybody out.
+- `seen()` in `vehicles.ts` turns the UFO into one of six drawings, by viewer, rider and time. Draw rides through it.
+- `shared/train.ts` is a function of the server clock, like the parade: no messages, no entity. Passengers send `hitch` to `TRAIN_ID` (-1), and the server believes them only while `onTrain` does. Its road (`TRAIN_Y`) has to stay clear; a test holds it to that.
+- `shared/giant.ts` is Hisoutensoku's walk: the server counts strokes of the pump (`GiantPump`, toy kind `giant`), tells the whole campus the moment it wakes (`at`, server clock) and tells late arrivals on joining. The rest is `giantAt(seconds since then)`. Passengers `hitch` to `GIANT_ID` (-2) and may cross buildings and water while `onGiant` holds. `client/giant.ts` (lazy) puts the body together from `hisoutensoku_rig.png` on one canvas, by whole pixels, only when the pose changes; the 3D view shows that same canvas. `scripts/build_giant_rig.py` cuts the parts out of the statue again.
+- `shared/ram.ts` is a bump: toy kind `ram`, `to` whom, `a` = way and speed (`packRam`). The server checks reach and a rest per pair and passes it on; the browser of whoever was hit moves its own player (`client/scrum.ts`), by mass, and over free ground only (`tumble`). `Ride.Feet` (16) is a local-only ride for charging in the ring and for sliding on ice. It must never be sent: the ride field has four bits.
+- `shared/strays.ts`: a bench on the run is `benchAt(gallopOf(i), seconds since it left)`, the same everywhere. Passengers `hitch` to `benchId(i)` (-10 and down). The original leaves `objectList` through `host.away`, which raises `awayVersion`: the prop indexes follow it, the terrain does not.
+- `client/dolls.ts` draws Shanghai and Hourai for both views.
+- Somebody rowing sends the boat's position with ride `Boat` (10). `Ski`, `Roof`, `Aboard` and `Pillion` are only ever drawn, never sent.
+- `shared/kit.ts` packs paint, charm and horn into nine bits. They travel in `meta`, and the server alone decides which horn a `horn` event has. `seen()` puts the paint and charm above the low byte of the drawn ride, and `rideArt()` in `vehicles.ts` paints the sheet once and keeps it, for both views. A new ride needs a line in `COATS` and `HOOKS`.
+- `shared/commute.ts` lists which resident rides what, when and where. While somebody is on the way, `updatePresence` leaves them alone, so a late Marisa is not in two places. Every stop has to be walkable; a test runs the whole day.
+- Click-to-walk on a ride still goes tile by tile; keys and the d-pad go through `LocalPlayer.driveFixed`.
 
 ### Campus Clock, Skits & Natural Light
 - Campus time is `f(serverMs)` in `campus_clock.ts`, like the bus timetable. Never store it or send it over the wire. One day is 960 s and server clock 0 is 07:50.
@@ -158,7 +188,7 @@ tests/
 - `beat` on a fixed NPC in `config.json` is a list of tiles to potter between (Reimu's sweeping). Vampires (`SUN_SHY` in `npc.ts`) keep to the lakeside by day and never ride by daylight at boot.
 - `src/client/habits.ts` is drawing only, shared by 2D and 3D: roof perches, the parasol, the broom, Meiling's nap. A perched character keeps their tile on the server, so `main.ts` leaves that tile unclaimed and sends clicks on the roof to it.
 - There is no shared pool of chatter. A character says their own lines (`skits.ts`) or nothing. Signs are written in the voice of whoever would have put them up; no brochure copy.
-- `generate_touhou_interiors.py` still reproduces `interiors.json` byte for byte. Change indoor text in both.
+- `generate_touhou_interiors.py` followed by `build_lost.py` reproduces `interiors.json` byte for byte. Change indoor text in both the script and the file.
 - The dragon statue's eyes follow `weather.dragonEye()`: white clear, blue rain or snow, grey cloud, red incident. In clear weather they are wrong about three days in ten, on purpose.
 
 ### Toys
@@ -204,6 +234,9 @@ tests/
 - Thesis draft and its proof: `rtu.thesis`
 - Small mischief: `rtu.diary` (today only) and `rtu.mischief` = "coins,lost bits,wonder bits"
 - Weekly Incident: `rtu.incident` = "week,clues,wrong,state,closed"
+- 2D or 3D: `rtu.viewMode`
+- Rides: `rtu.kit` (paint, charm, horn) and `rtu.lap.<ride>` (best lap and its ghost)
+- Kaguya's five requests: `rtu.five`
 
 ### World & Road Invariants
 - Every tile across the 3-tile-wide 216-tile Grand Campus Bus Loop must remain dry/paved (`K | H | V | A | B`) and walkable (`#` in `walkable.json`).
@@ -217,7 +250,7 @@ tests/
 - **Hidden forest (`N`):** the outer two rings of `tiles.json`. Never walkable; everything outside the map counts as `N`. `src/client/ground_art.ts` paints its treetops and mist, `terrain3d.ts` continues it as instanced treetops, and `LocalPlayer.turnAround` walks you back out. Water (`W`) exists only inside the map.
 - **Baked ground (`src/client/ground_art.ts`):** village earth, the borders where one ground creeps over another (`RANK`) and the forest edge are painted once per chunk. Keep per-frame ground work at zero.
 - **Lit windows (`src/client/window_light.ts`):** a new building needs its window boxes listed in `LIT`; both renderers use the same overlay.
-- **Layout Polish Note:** `public/content/world/entities.json` and `public/content/world/walkable.json` include post-generation zero-overlap refinements (relocating benches, lanterns, and trees off bus lanes and neighbor bounding boxes). If you ever re-run `python3 scripts/generate_touhou_world.py`, re-verify zero bench/bus/facade overlaps and run `bun test` before committing.
+- **The campus is edited by hand:** change `entities.json` and `tiles.json` directly, then run `derive_walkable.py` and `bun test`. `generate_touhou_world.py` is only the first layout and would remove everything placed since.
 
 ---
 
@@ -226,9 +259,22 @@ tests/
 Before pushing to `main`:
 
 ```bash
-bun run check             # 0 TypeScript errors
+bun run check             # 0 TypeScript errors, unused code included
 bun test                  # 0 fail
 rm -rf public/dist/* && bun run build
 ```
 
-> **Note:** Always clear `public/dist/*` before `bun run build` so old hashed JS chunks do not accumulate in git.
+`public/dist` is in git. Clear it before building so that old hashed chunks do not pile up.
+
+A push to `main` runs the same three steps and deploys to GitHub Pages; a failing test stops the deployment.
+
+---
+
+## 5. Not Yet Seen by Anybody
+
+Covered by tests or tried in 2D by one player, but worth a look before building on it:
+
+- **In 3D:** bent bamboo, the five requests, the test of courage, the end of Imperishable Night, and noodles from close by. (Crocodiles, the flume and the cracked moon have been looked at, and are fine.)
+- **Known, in 3D:** at the southern edge of the map (about y = -25) the treetops of the hidden forest stand between the camera and the player.
+- **With two real people:** bent bamboo, somen and shaking the bamboo at somebody on a test of courage. The messages are tested on the server only.
+- **On a phone, and with the sound on:** everything from the bamboo forest onward.

@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import type { TownGrid, Vec2 } from "../../shared/grid";
-import type { Camera3DPreset, Renderer3DHandle, RenderFrameOpts } from "../render_types";
+import type { Renderer3DHandle, RenderFrameOpts } from "../render_types";
 import type { IncidentWeather } from "../weather";
 import { Camera3DController } from "./camera3d";
 import { Characters3DLayer } from "./characters3d";

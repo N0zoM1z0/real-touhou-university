@@ -16,7 +16,6 @@ import { BUS_ROUTE_POINTS, BUS_STOPS, type LiveBus } from "./bus";
 import {
   CABLE_LINES,
   CABINS_PER_LINE,
-  findCableLinesAtTower,
   PHYSICAL_CABLE_TOWERS,
   sampleCableCabinAt,
 } from "../shared/cable_schedule";

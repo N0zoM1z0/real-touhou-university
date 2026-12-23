@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
-"""Draw the Gap Stations and the bamboo groves. Run pack_atlases.py afterwards.
+"""Draw the Gap Stations. Run pack_atlases.py afterwards. (The bamboo is in draw_bamboo.py.)
 
   gap_station.png          two cedar posts holding a rift open, a bow on each corner, eyes looking out
-  props/bamboo_grove.png   the bamboo cluster massed seven deep, darker towards the back
 """
 
 import math
@@ -12,31 +11,6 @@ from PIL import Image
 
 SPRITES = Path(__file__).resolve().parent.parent / "public" / "content" / "sprites" / "touhou"
 INK = (24, 14, 34, 255)
-
-
-def grove() -> Image.Image:
-    src = Image.open(SPRITES / "props" / "bamboo_cluster.png").convert("RGBA")
-    flip = src.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
-    img = Image.new("RGBA", (112, 118), (0, 0, 0, 0))
-
-    def layer(copy: Image.Image, x: int, y: int, k: float) -> None:
-        c = copy.copy()
-        px = c.load()
-        for j in range(c.height):
-            for i in range(c.width):
-                r, g, b, a = px[i, j]
-                # Stalks sink into shade towards the ground
-                s = k * (1 - 0.35 * max(0, (j - 48) / 34))
-                px[i, j] = (int(r * s + 10 * (1 - k)), int(g * s + 20 * (1 - k)), int(b * s + 26 * (1 - k)), 255 if a > 127 else 0)
-        img.alpha_composite(c, (x, y))
-
-    for x, y, k, copy in (
-        (-2 + 4, 0, 0.4, flip), (38, 2, 0.4, src), (20, 6, 0.48, flip),
-        (0, 14, 0.62, src), (42, 16, 0.62, flip),
-        (22, 26, 0.8, src), (0, 35, 0.95, flip), (44, 36, 0.95, src),
-    ):
-        layer(copy, x, y, k)
-    return img
 
 
 def gap_station() -> Image.Image:
@@ -129,5 +103,4 @@ def gap_station() -> Image.Image:
 
 if __name__ == "__main__":
     gap_station().save(SPRITES / "gap_station.png")
-    grove().save(SPRITES / "props" / "bamboo_grove.png")
-    print("gap_station.png, props/bamboo_grove.png")
+    print("gap_station.png")

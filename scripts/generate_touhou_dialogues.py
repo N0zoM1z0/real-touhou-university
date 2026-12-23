@@ -6,6 +6,7 @@ campus incidents, fieldwork, clubs, and authentic Touhou Project character voice
 """
 
 import json
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -543,4 +544,6 @@ def main() -> None:
 
 
 if __name__ == "__main__":
+    if "--force" not in sys.argv[1:]:
+        sys.exit("This would undo the lines rewritten by hand in dialogues/*.json. Pass --force if that is what you want.")
     main()
