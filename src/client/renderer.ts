@@ -747,7 +747,7 @@ export class TownRenderer {
     for (const r of entities.values()) {
       // Outdoor NPCs with FLAG_SITTING are riding either a Campus Loop Bus (!moving) or Aerial Cable Car (moving)!
       if (!interior && r.isNpc && r.sitting) {
-        const sprite = lookSprite(skins, r.skinIdx);
+        const sprite = lookSprite(skins, toys?.skinOf(r.id, r.skinIdx) ?? r.skinIdx);
         const chat = now < r.chatUntil ? r.chatText : "";
         if (r.moving) {
           const cab = decodeNpcCable(r.vehicle, r.stepParity);
@@ -781,7 +781,7 @@ export class TownRenderer {
       c.distSq = ddx * ddx + ddy * ddy;
       c.px = px;
       c.py = py;
-      c.sprite = lookSprite(skins, r.skinIdx);
+      c.sprite = lookSprite(skins, toys?.skinOf(r.id, r.skinIdx) ?? r.skinIdx);
       c.dir = r.dir;
       c.moving = r.moving;
       c.parity = r.stepParity;

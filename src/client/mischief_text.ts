@@ -3,7 +3,8 @@ import type { BunbunmaruStory } from "./camera_mode";
 
 export type Deed =
   | "present" | "headbutt" | "coin" | "pitfall" | "catapult" | "photo" | "fail" | "thesis" | "wrong" | "solved" | "remedial" | "lost" | "wonder"
-  | "lake" | "flop" | "bench" | "basin" | "rope" | "trodden" | "flat" | "sumo" | "potato" | "crocodiles" | "bamboo" | "beaker" | "sunrise" | "bell" | "mochi" | "stairs" | "tray" | "doodle" | "trim" | "pose" | "sheet" | "dinner" | "myon" | "spring";
+  | "lake" | "flop" | "bench" | "basin" | "rope" | "trodden" | "flat" | "sumo" | "potato" | "crocodiles" | "bamboo" | "beaker" | "sunrise" | "bell" | "mochi" | "stairs" | "tray" | "doodle" | "trim" | "pose" | "sheet" | "dinner" | "myon" | "spring"
+  | "borrow" | "here" | "caught" | "cheer" | "project" | "swap" | "clubs" | "unrecruited";
 
 export type Diary = Partial<Record<Deed, number>>;
 
@@ -141,6 +142,38 @@ const SLANDERS: ReadonlyArray<Slander> = [
     headline: () => "HALF A GARDENER RETURNED TO OWNER",
     subhead: (n) => `${n} held on to it all the way round the garden. "It was more that it held on to them," says Youmu.`,
     brief: () => "Anybody who finds the other half is asked to hand it in at the gate." },
+  { deed: "borrow", weight: 71, kicker: "ATHLETICS",
+    headline: () => "RESIDENT BORROWED, RETURNED WITH ONE SLEEVE LONGER",
+    subhead: (n, c) => `${n} brought somebody home by the sleeve ${times(c)}. The slip has been classified.`,
+    brief: (n) => `Residents who see ${n} reading a small piece of paper are advised to run.` },
+  { deed: "here", weight: 68, kicker: "ATTENDANCE",
+    headline: () => "CLASS FULL OF PEOPLE WHO WERE SEEN ELSEWHERE",
+    subhead: (n, c) => `A voice very like ${n}'s answered for somebody else ${times(c)}. Several somebodies.`,
+    brief: (n) => `Kaguya thanks ${n} for her perfect attendance, from bed.` },
+  { deed: "caught", weight: 76, kicker: "SCHOOL VIOLENCE",
+    headline: () => "ONE FOREHEAD, SIX CASUALTIES",
+    subhead: (n, c) => `${n} said "Here!" at the wrong moment ${times(c)}. The row went down like dominoes.`,
+    brief: () => "Five of the injured were made of cardboard and are expected to recover." },
+  { deed: "cheer", weight: 70, kicker: "CELEBRATIONS",
+    headline: () => "SCHOLAR THROWN INTO AIR, CAUGHT, TO GENERAL SURPRISE",
+    subhead: (n, c) => `${n} went up three times and came down three times. That makes ${c * 3}.`,
+    brief: (n) => `In the photograph everybody is smiling except ${n}, who is looking for the ground.` },
+  { deed: "project", weight: 79, kicker: "ENGINEERING",
+    headline: () => "ENORMOUS ENGINE HANDED IN; NOBODY KNOWS WHAT IT DOES",
+    subhead: (n) => `${n} and three others deny having chosen the direction.`,
+    brief: (n) => `Asked who did the work, ${n} pointed. So did the other three.` },
+  { deed: "swap", weight: 83, kicker: "MAGIC",
+    headline: () => "ENTIRE CIRCLE LEAVES IN EACH OTHER'S BODIES",
+    subhead: (n, c) => `${n} was somebody else ${times(c)}. Nobody noticed at first, which hurt.`,
+    brief: (n) => `If ${n} owes you money, please make sure it was ${n}.` },
+  { deed: "clubs", weight: 66, kicker: "CLUBS",
+    headline: () => "STUDENT JOINS EVERYTHING ON WAY TO BRIDGE",
+    subhead: (n) => `${n} was seen walking into a lamp post with several leaflets where a face should be.`,
+    brief: (n) => `${n} is expected at four first meetings tonight.` },
+  { deed: "unrecruited", weight: 74, kicker: "CLUBS",
+    headline: () => "ONE STUDENT GOT THROUGH",
+    subhead: (n) => `${n} crossed the club stalls without taking a leaflet. The clubs have formed a club about it.`,
+    brief: (n) => `The clubs would like ${n} to know that it is not over.` },
   { deed: "spring", weight: 72, kicker: "WEATHER",
     headline: () => "SPRING RETURNED, SLIGHTLY USED",
     subhead: (n) => `${n} carried it across campus in both hands. The lawn has asked for a receipt.`,

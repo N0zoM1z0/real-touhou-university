@@ -114,6 +114,8 @@ export interface ToyHost {
   hail(text: string): void;
   /** Rings in the air, as from a bell. */
   waves(x: number, y: number): void;
+  /** One for the album. `wide`: from this much further back. */
+  photo(title: string, line: string, wide?: number): void;
   /** Something Aya will want to know about. */
   note(deed: Deed): void;
   /** Where the campus is, in tiles. */
@@ -277,7 +279,7 @@ export class ToyBox {
     this.lender = lender;
     this.rough = new RoughToys(lender);
     this.party = new PartyToys(lender);
-    this.outings = new Outings({ ...lender, hail: (text) => host.hail(text), soak: (why) => host.soak(why), frozen: (x, y) => this.slick(x, y), busyNight: () => this.busyNight, float: (id, ms, px) => void this.floats.set(id, { at: performance.now(), ms, px }) });
+    this.outings = new Outings({ ...lender, hail: (text) => host.hail(text), soak: (why) => host.soak(why), frozen: (x, y) => this.slick(x, y), busyNight: () => this.busyNight, float: (id, ms, px) => void this.floats.set(id, { at: performance.now(), ms, px }), riding: () => this.riding, celebrate: () => this.celebrate() });
   }
 
   private light(x: number, y: number, z: number, r: number, a: number): void {
@@ -510,6 +512,15 @@ export class ToyBox {
     return ours.length === 0 ? strays : strays.length === 0 ? ours : [...strays, ...ours];
   }
 
+  celebrate(): void {
+    this.outings.open("cheer");
+  }
+
+  /** The look they have on, which is not always the one they came in. */
+  skinOf(id: number, skin: number): number {
+    return skin >= DISGUISE_BASE ? skin : (this.outings.wears(id) ?? skin);
+  }
+
   /** How tall somebody is just now: 1 is as usual. */
   flat(id: number, now: number): number {
     const k = this.riding?.giant?.flat(id, now) ?? 1;
@@ -560,7 +571,7 @@ export class ToyBox {
         this.poof(ev.x, ev.y, now);
         break;
       case "sig":
-        this.perform(ev.id, ev.skin, ev.x, ev.y, ev.a ?? 0, now);
+        this.perform(ev.id, this.skinOf(ev.id, ev.skin), ev.x, ev.y, ev.a ?? 0, now);
         break;
       case "seek":
         this.party.onSeek(ev.a ?? 0, ev.id, ev.skin, ev.x, ev.y, now);
@@ -637,12 +648,16 @@ export class ToyBox {
   }
 
   hopPx(id: number, now: number): number {
-    return this.jumpPx(id, now) + (this.grove?.z(id, now) ?? 0) + (this.moon?.z(id, now) ?? 0) + (this.nether?.z(id, now) ?? 0) + (this.floats.size > 0 ? this.lifted(id, now) : 0);
+    return this.jumpPx(id, now) + (this.grove?.z(id, now) ?? 0) + (this.moon?.z(id, now) ?? 0) + (this.nether?.z(id, now) ?? 0) + this.lifted(id, now);
   }
 
   /** Off the ground by somebody else's doing. */
   lifted(id: number, now: number): number {
-    const f = this.floats.get(id);
+    return this.outings.z(id, now) + this.floating(id, now);
+  }
+
+  private floating(id: number, now: number): number {
+    const f = this.floats.size > 0 ? this.floats.get(id) : undefined;
     if (!f) return 0;
     const u = (now - f.at) / f.ms;
     if (u >= 1) {
@@ -669,7 +684,7 @@ export class ToyBox {
 
   dirOf(id: number, dir: Dir, now: number): Dir {
     const until = this.spins.get(id);
-    if (until === undefined) return dir;
+    if (until === undefined) return this.outings.turns(id, now) ?? dir;
     if (now >= until) {
       this.spins.delete(id);
       return dir;
@@ -1099,6 +1114,7 @@ export class ToyBox {
 
   /** Shift+X, or holding the button. */
   letGo(): void {
+    if (this.outings.drop()) return;
     if (this.umbrella) {
       this.umbrella = false;
       this.host.toast("The umbrella hops home by itself. On one leg, obviously.", 2800);

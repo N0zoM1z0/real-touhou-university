@@ -342,6 +342,11 @@
     .tetris-btns { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
     .ride-slip { position: fixed; left: 50%; bottom: calc(14px + var(--safe-b)); transform: translateX(-50%); z-index: 26; display: none; background: var(--paper); color: var(--ink); border: 1px solid var(--ink); border-top: 4px solid var(--crimson); border-radius: 2px; box-shadow: var(--edge); padding: 7px 18px 9px; font-size: 15px; line-height: 1.5; text-align: center; width: max-content; max-width: 94vw; }
     .ride-slip b { font-weight: 600; }
+    #leaflets { position: fixed; inset: 0; z-index: 24; pointer-events: none; overflow: hidden; }
+    #leaflets div { position: absolute; width: min(34vw, 270px); padding: 14px 16px 20px; background: #fffdf4; color: #3a2f45; border-top: 14px solid var(--hue); box-shadow: 2px 4px 0 #0003; font-size: 14px; line-height: 1.4; transform: translate(-50%, -50%) rotate(var(--turn)); animation: leaflet .16s ease-out; }
+    #leaflets b { display: block; font-size: 18px; line-height: 1.2; margin-bottom: 5px; }
+    #leaflets .off { transition: transform .4s ease-in, opacity .4s ease-in; transform: translate(-50%, 90vh) rotate(calc(var(--turn) * 5)); opacity: 0; }
+    @keyframes leaflet { from { transform: translate(-50%, -50%) rotate(var(--turn)) scale(1.7); opacity: 0; } }
     .ride-slip .ok { color: #2f6b3c; font-weight: 600; }
     .ride-slip .no { color: var(--seal); font-weight: 600; }
     .ride-slip .gap { color: #6b3fa0; font-weight: 600; }

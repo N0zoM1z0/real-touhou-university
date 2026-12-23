@@ -347,7 +347,7 @@ export class Characters3DLayer {
     // 1. Remote players & NPCs
     for (const r of entities.values()) {
       if (r.isNpc && r.sitting) {
-        const sprite = lookSprite(skins, r.skinIdx);
+        const sprite = lookSprite(skins, opts.toys?.skinOf(r.id, r.skinIdx) ?? r.skinIdx);
         const chat = now < r.chatUntil ? r.chatText : "";
         if (r.moving) {
           const cab = decodeNpcCable(r.vehicle, r.stepParity);
@@ -379,7 +379,7 @@ export class Characters3DLayer {
       if (opts.toys && opts.toys.alphaOf(r.id, now) < 0.3) continue;
       const age = (now - r.spawnedAt) / 180;
       const scale = age >= 1 ? 1 : 1 - Math.pow(1 - Math.max(0, age), 3);
-      const sprite = lookSprite(skins, r.skinIdx);
+      const sprite = lookSprite(skins, opts.toys?.skinOf(r.id, r.skinIdx) ?? r.skinIdx);
       placeCharacter(
         r.x,
         r.y,

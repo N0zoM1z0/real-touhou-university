@@ -9,6 +9,7 @@ import type { Colossus } from "./giant";
 import { onTrain, TRAIN_FROM, TRAIN_ID, TRAIN_TO, TRAIN_Y, trainAt } from "../shared/train";
 import { LOAD_MAX, Ride, RIDES, rideSpec, TRICK_BOOST, TRICK_STALL } from "../shared/rides";
 import { Flight, type ToyAsk, type ToyEvent } from "../shared/toys";
+import { ENGINE_ID } from "../shared/project";
 import { benchOf } from "../shared/strays";
 import type { Strays } from "./strays";
 import { Convoy, type Head } from "./convoy";
@@ -25,6 +26,12 @@ import { Scrum } from "./scrum";
 import { playSfx } from "./sfx";
 import { pixelArt } from "./toys";
 import type { TransportController } from "./transport";
+
+/** Something with places on it that somebody else is looking after. */
+export interface Carriage {
+  head(): Head | null;
+  seat(id: number): { x: number; y: number; up: number };
+}
 
 export interface RidingHost {
   readonly grid: TownGrid;
@@ -305,6 +312,21 @@ export class Riding {
 
   // ── Holding on to somebody ──
 
+  private engine: Carriage | null = null;
+
+  /** The group project, for as long as it is under way. */
+  carriage(c: Carriage | null): void {
+    this.engine = c;
+  }
+
+  hold(id: number, on: number, now: number): void {
+    this.convoy.link(id, on, now);
+  }
+
+  release(id: number): void {
+    this.convoy.unlink(id);
+  }
+
   get towed(): boolean {
     return this.host.ride() === Ride.Tow;
   }
@@ -380,6 +402,7 @@ export class Riding {
     const { host } = this;
     if (host.player.drive.overWater) return;
     const root = this.convoy.root(id);
+    // The engine keeps its own list of who sits where
     const to = id < 0 ? id : this.convoy.tail(root);
     host.player.snapTo(host.player.x, host.player.y);
     this.joinedFrom = { x: host.player.x, y: host.player.y };
@@ -388,7 +411,7 @@ export class Riding {
     this.convoy.link(0, to, now);
     this.tell(to, 1, now);
     playSfx("bike");
-    if (benchOf(id) >= 0) return;
+    if (benchOf(id) >= 0 || id === ENGINE_ID) return;
     if (id === GIANT_ID) host.toast("Up on its shoulders. Hold a direction and press Space for the rocket punch. R to jump off.", 5200);
     else if (id === TRAIN_ID) host.toast("All aboard, or at least on top. Space to cheer, R to jump off.", 4200);
     else host.toast(`${host.entities().get(root)?.vehicle === Ride.Barrow ? "In with" : "On behind"} ${host.entities().get(root)?.name ?? "them"}. Space to cheer, R to let go.`, 4200);
@@ -471,6 +494,7 @@ export class Riding {
     const head = (id: number): Head | null => {
       if (id === GIANT_ID) return giant && giant.phase <= Giant.Leak ? { x: giant.x, y: giant.y, dir: giant.side ? Dir.Left : Dir.Down, ride: Ride.Boat } : null;
       if (id === TRAIN_ID) return train && { x: train.x, y: TRAIN_Y, dir: Dir.Right, ride: Ride.Boat };
+      if (id === ENGINE_ID) return this.engine?.head() ?? null;
       if (benchOf(id) >= 0) {
         const at = this.strays?.head(id);
         return at ? { ...at, ride: Ride.Boat } : null;
@@ -483,6 +507,7 @@ export class Riding {
     const riders: number[] = mine !== 0 ? [0] : [];
     if (train) riders.push(TRAIN_ID);
     if (giant) riders.push(GIANT_ID);
+    if (this.engine) riders.push(ENGINE_ID);
     this.giant?.riders.clear();
     this.onBench.clear();
     if (this.strays) {
@@ -500,9 +525,9 @@ export class Riding {
         p.y = at.y;
         this.giant!.riders.set(p.id, at.up);
       }
-      const bench = benchOf(p.root) >= 0;
+      const bench = benchOf(p.root) >= 0 || p.root === ENGINE_ID;
       if (bench) {
-        const at = this.strays!.seat(p.root, p.id);
+        const at = p.root === ENGINE_ID ? this.engine!.seat(p.id) : this.strays!.seat(p.root, p.id);
         p.x = at.x;
         p.y = at.y;
         this.onBench.set(p.id, at.up);
@@ -523,7 +548,7 @@ export class Riding {
       e.dir = p.dir;
       e.vehicle = p.ride;
       e.moving = moving;
-      if (e.isNpc && now > e.chatUntil + 1500) {
+      if (e.isNpc && p.root !== ENGINE_ID && now > e.chatUntil + 1500) {
         e.chatText = "z z z";
         e.chatUntil = now + 1700;
       }
