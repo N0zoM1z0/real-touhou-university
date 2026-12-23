@@ -75,6 +75,12 @@ The south-east corner: lunch and crocodiles by day, everything else after dark.
 - **Hakugyokurou:** hold still near Youmu and get a haircut, or strike a pose and be praised as a shrub. Keep Yuyuko's table supplied, because when it runs out she looks at whoever sits closest. Catch Myon, or let it catch you. Be thrown into the blossom from a picnic sheet.
 - **The Spring That Was Taken (春雪異変):** one day in three the campus is white. Carry the bits of spring that are lying about, and the snow melts under your feet; a bump, and they are everywhere. Enough of them at the shrine and it is spring again. Enough of them at the old cherry tree, and it is ninety-nine per cent open.
 - **New Year (31 December to 3 January):** from nine in the evening it is rung a hundred and eight times, by residents and by anybody else who pulls the rope. The sooner it is done, the sooner the sun comes up. Pines at the gates, new fortunes in the box, and Reimu is *nice*.
+- **The borrowing race:** Tewi has a box of slips by the drum tower. "Somebody who has died." "A vampire (check the sun first)." Take one by the sleeve, by barrow or by bus, and bring them back before the time is up.
+- **Answering for the absent:** straight after homeroom Keine calls the names of everybody who is not there. Kneel on the right cushion and say "Here!" while she is writing on the board. If she turns round, the whole row goes down.
+- **Three cheers:** pass a thesis (or get an A for the group project) and be thrown into the air three times by whoever is about. On the last one everybody looks at the camera.
+- **The group project:** one enormous engine, four levers, four opinions, and a deadline at the library. Residents fill the empty seats, and they have ideas.
+- **The freshers' gauntlet:** from 15:00 the clubs line the road to the bridge. Every leaflet that finds you stays on your face, where you can read it.
+- **Practical magic:** read the spell aloud in Marisa's chalk circle, and everybody in it is wearing somebody else's body. `X` does what that body is used to doing. `Shift`+`X` gives it back.
 - **Eight crocodiles:** by day they line up from the angling pier to the path to Cirno's islet. Bubbles mean that one is about to dive. Do not tell them why you are counting.
 - **Kaguya and Mokou:** every night at 22:00, in the clearing, until both fall over. It is always a draw.
 - **A test of courage:** ask Mokou after dark. Eight candles, three nerves; look at whatever rustles. Friends can hide in the bamboo and shake it.
