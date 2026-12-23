@@ -18,7 +18,7 @@
  * A stalk pulled down (`whip.ts`, `a` 1 takes hold, 0 lets go) and a mouthful of noodles (`somen.ts`, `a` which).
  * What somebody is carrying to Kaguya (`treasures.ts`, `a` is a bit for each), a word to the crocodiles (`wani.ts`), and
  * how brave somebody still is (`courage.ts`). */
-export const TOY_KINDS = ["fly", "hop", "spell", "boo", "poof", "sig", "ice", "bump", "size", "dig", "fell", "seek", "tag", "hitch", "horn", "crash", "giant", "ram", "sumo", "spud", "basin", "poke", "bench", "jizo", "praise", "shoot", "husk", "lob", "dose", "hour", "bend", "somen", "gift", "wani", "nerve", "bell", "mochi"] as const;
+export const TOY_KINDS = ["fly", "hop", "spell", "boo", "poof", "sig", "ice", "bump", "size", "dig", "fell", "seek", "tag", "hitch", "horn", "crash", "giant", "ram", "sumo", "spud", "basin", "poke", "bench", "jizo", "praise", "shoot", "husk", "lob", "dose", "hour", "bend", "somen", "gift", "wani", "nerve", "bell", "mochi", "ghost", "tray", "trim", "sheet", "feast", "myon"] as const;
 export type ToyKind = (typeof TOY_KINDS)[number];
 
 /** What a player asks for. */

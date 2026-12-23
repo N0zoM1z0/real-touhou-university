@@ -49,6 +49,7 @@ import { PHANTASM_SPRITES } from "../src/client/interiorart/phantasm";
 import { BAMBOO_SPRITES } from "../src/client/interiorart/bamboo";
 import { CORRIDOR_SPRITES } from "../src/client/interiorart/corridor";
 import { MOON_SPRITES } from "../src/client/interiorart/moon";
+import { NETHER_SPRITES } from "../src/client/interiorart/nether";
 import { GARDEN_SPRITES } from "../src/client/interiorart/garden";
 import { SpatialHash } from "../src/shared/spatial";
 import { getTileCode, setTileCode, TILE_BY_CODE, TileMapData } from "../src/shared/tiles";
@@ -2569,6 +2570,7 @@ describe("17. Multi-zone interiors (Boundary Hall)", () => {
       garden: GARDEN_SPRITES,
       corridor: CORRIDOR_SPRITES,
       moon: MOON_SPRITES,
+      nether: NETHER_SPRITES,
     };
     for (const def of INTERIORS) {
       if (def.ambient !== undefined) expect(AMBIENT_PRESET_NAMES).toContain(def.ambient);

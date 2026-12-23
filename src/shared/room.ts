@@ -19,6 +19,7 @@ import { anchorBus, busPlace, FRESH_MS, Mochi, nearMortar, SNAPS, STICK_REACH } 
 import { Lunch } from "./somen";
 import { crocOn, crocsOut, mayTell, SULK_SEC } from "./wani";
 import { CORRIDOR, mayLoop, MOON, PERIOD } from "./moon";
+import { HOUSE, inNether, Nether, STAIR_PERIOD, stairLoops } from "./nether";
 import { stray } from "./lost";
 import { packRam, RAM_REACH, RAM_REST_MS, ramOf } from "./ram";
 import { SumoReferee } from "./sumo";
@@ -884,6 +885,9 @@ export class TownRoomEngine {
       this.encodeEntitySlot(state.id);
     }
 
+    if (inNether(oldRoomId) && !inNether(nextRoomId)) this.nether.left(state.id);
+    if (inNether(nextRoomId)) for (const ev of this.nether.greet(nextRoomId)) state.events.push(JSON.stringify({ t: "play", ...ev } satisfies ServerJsonMsg));
+
     const activity = nextRoomId !== OUTSIDE ? this.interiorActivities.get(nextRoomId) : undefined;
     const roomStr = JSON.stringify({
       t: "room",
@@ -1723,12 +1727,15 @@ export class TownRoomEngine {
         const def = getInteriorById(state.roomId);
         const portal = def ? getInteriorPortal(def, msg.id) : undefined;
         const near = (state.roomId === CORRIDOR && msg.id === "out") || (portal?.tiles.some((t) => (t.x - state.x) ** 2 + (t.y - state.y) ** 2 <= 2.25) ?? false);
-        if (msg.id === "loop" && mayLoop(state.roomId, state.x)) {
-          // One corridor, over and over. Nothing is said about it to anybody
+        const up = stairLoops(state.roomId, state.y);
+        if (msg.id === "loop" && (up || mayLoop(state.roomId, state.x))) {
+          // One corridor, and one flight of stairs, over and over. Nothing is said about it to anybody
           const room = this.roomOf(state.roomId);
           room.grid.release(state.cellX, state.cellY, state.id);
-          state.x -= PERIOD;
+          if (up) state.y -= STAIR_PERIOD;
+          else state.x -= PERIOD;
           state.cellX = Math.round(state.x);
+          state.cellY = Math.round(state.y);
           room.grid.claim(state.cellX, state.cellY, state.id);
           this.hashUpdate(state.id, state.roomIdx, state.x, state.y);
           this.store.setPose(state.id, state.x, state.y, state.dir, state.flags, state.skinIdx);
@@ -1902,6 +1909,7 @@ export class TownRoomEngine {
     if (!state) return;
     this.clients.delete(sock);
     this.unstick(state, Mochi.Off);
+    if (inNether(state.roomId)) this.nether.left(state.id);
     // O(1) swap-remove from dense clientList
     const idx = state.listIdx;
     if (idx >= 0 && idx < this.clientList.length) {
@@ -1955,6 +1963,10 @@ export class TownRoomEngine {
     if (msg.k === "somen") return this.slurp(state, now);
     if (msg.k === "bell") return this.ringBell(state, now);
     if (msg.k === "mochi") return this.mochi(state, msg, now);
+    if (msg.k === "ghost" || msg.k === "tray" || msg.k === "trim" || msg.k === "sheet" || msg.k === "feast" || msg.k === "myon") {
+      if (!state.spectating && inNether(state.roomId)) this.nether.ask(state, msg, now);
+      return;
+    }
     if (msg.k === "jizo") return this.offer(state, msg.a !== 0, now);
     if (msg.k === "spud") {
       if (state.roomId === OUTSIDE && !state.spectating && Math.hypot(state.x - BONFIRE.x, state.y - BONFIRE.y) <= SPUD_REACH) this.potato.take(state.id, now);
@@ -2173,6 +2185,27 @@ export class TownRoomEngine {
   /** Residents who have come to lend a hand. */
   private readonly ringers: number[] = [];
   private ringersAt = -Infinity;
+
+  // ── The Netherworld ──
+
+  private readonly nether = new Nether({
+    souls: (roomId) => this.soulsIn(roomId),
+    tell: (roomId, ev) => {
+      const json = JSON.stringify({ t: "play", ...ev } satisfies ServerJsonMsg);
+      for (const sock of this.roomSockets.get(roomId) ?? []) this.clients.get(sock)?.events.push(json);
+    },
+    host: (charId) => {
+      for (const n of this.indoorNpcs.list) if (!n.absent && n.roomId === HOUSE && n.def.sprite === `characters/${charId}.png`) return n;
+      return null;
+    },
+  });
+
+  private *soulsIn(roomId: string): Generator<PlayerState> {
+    for (const sock of this.roomSockets.get(roomId) ?? []) {
+      const s = this.clients.get(sock);
+      if (s && !s.spectating) yield s;
+    }
+  }
 
   /** Until when a lump of mochi is fit to be stuck on anything, by who is holding it. */
   private readonly lumps = new Map<number, number>();
@@ -2706,6 +2739,7 @@ export class TownRoomEngine {
     this.sumo.tick(now, dt);
     this.potato.tick(now);
     this.tickBell(now);
+    this.nether.tick(dt, now);
     for (const [id, j] of this.jizo) if (now >= j.until || !this.stateAt(id)) this.jizoHome(id);
     if (this.indoorNpcs.list.length > 0) this.indoorNpcs.tick(dt, now, this.indoorHooks);
 

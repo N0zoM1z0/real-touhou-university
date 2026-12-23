@@ -17,6 +17,8 @@ export const mood = {
   rounds: 0,
   /** How far off the ground we are, in pixels. */
   lift: 0,
+  /** On the stairs of the Netherworld: how much of the way up has been taken away again, in room pixels. */
+  climbed: 0,
   /** What the curtain between two rooms is made of. */
   curtain: "#0c0a09",
 };

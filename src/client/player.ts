@@ -92,13 +92,23 @@ export class LocalPlayer {
   }
 
   /** The whole of us, some tiles to the side, in the middle of a step. Nobody should be able to tell. */
-  shift(dx: number): void {
+  shift(dx: number, dy = 0): void {
     this.x += dx;
     this.prevX += dx;
     this.fromX += dx;
     this.toX += dx;
-    for (const p of this.path) p.x += dx;
-    if (this.clickRing) this.clickRing.x += dx;
+    this.y += dy;
+    this.prevY += dy;
+    this.fromY += dy;
+    this.toY += dy;
+    for (const p of this.path) {
+      p.x += dx;
+      p.y += dy;
+    }
+    if (this.clickRing) {
+      this.clickRing.x += dx;
+      this.clickRing.y += dy;
+    }
   }
 
   /** Place player cleanly on a sub-tile bench/chair seat (preserving exact seat slot coordinates). */
