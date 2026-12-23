@@ -11,6 +11,10 @@ import { RACK } from "../shared/stilts";
 import { hungry } from "../shared/eaten";
 import { hornsAt } from "../shared/hakutaku";
 import { villageGone } from "../shared/village";
+import { moonUp } from "../shared/clonk";
+import { POST } from "../shared/duo";
+import { nightNumber } from "../shared/instant";
+import { clockWaits, TOWER } from "../shared/needle";
 import { FLUME, lunchAt } from "../shared/somen";
 import { crocsOut, ROW_Y } from "../shared/wani";
 import { CANDLES, darkEnough } from "../shared/courage";
@@ -29,6 +33,7 @@ import { HEAP } from "../shared/snowball";
 import { CAPE } from "../shared/heads";
 import { PATCH } from "../shared/puffball";
 import { BEAN_STAND } from "../shared/setsubun";
+import type { Threat } from "../shared/brink";
 import type { Dir } from "../shared/protocol";
 import type { Riding } from "./riding";
 import type { DialogueOption } from "./dialogue";
@@ -66,6 +71,12 @@ export interface Outing {
   talk?(): void;
   /** There is nothing here, whatever one walks into. */
   nowhere?(x: number, y: number): boolean;
+  /** Whatever else there is to do here can wait. */
+  urgent?(): boolean;
+  /** It was about to happen to them (0 is us), and now it is not. */
+  spared?(now: number, id: number): boolean;
+  /** The key is being held, and that is the point of it. */
+  clutches?(): boolean;
   /** Something to stand on where there is only water. */
   bears?(x: number, y: number): boolean;
   /** Something has hold of us, and our feet slide. */
@@ -113,6 +124,10 @@ export interface OutingLender extends PartyLender {
   facing(id: number, dir: Dir): Dir;
   /** The ground has just kicked us: whatever we were balancing on is over. */
   jolt(): void;
+  /** Out of the sky and onto us, this soon (in ms). */
+  dread(now: number): { what: Threat; ms: number } | null;
+  /** Flat to `how` of their height, and frightened by `of`. */
+  strike(id: number, how: number, of: string): void;
 }
 
 interface Entry {
@@ -127,6 +142,10 @@ interface Entry {
 }
 
 const ENTRIES: readonly Entry[] = [
+  { kinds: ["brink"], near: () => true, load: (l) => import("./brink").then((m) => new m.BrinkView(l)) },
+  { kinds: ["clonk"], near: (_x, _y, clock) => moonUp(clock), load: (l) => import("./clonk").then((m) => new m.ClonkView(l)) },
+  { kinds: ["needle", "eleven"], near: (x, y, clock) => clockWaits(clock + 20) && Math.hypot(x - TOWER.x, y - TOWER.y) < 32, load: (l) => import("./needle").then((m) => new m.NeedleView(l)) },
+  { kinds: ["duo"], near: (x, y) => Math.hypot(x - POST.x, y - POST.y) < 28, load: (l) => import("./duo").then((m) => new m.DuoView(l)) },
   // Whoever is standing on a house wants to get down before anything else
   { kinds: ["mark"], near: (x, y, clock) => hornsAt(clock) !== null && Math.hypot(x - KEINE.x, y - KEINE.y) < 32, load: (l) => import("./hakutaku").then((m) => new m.HakutakuView(l)) },
   { kinds: ["knock"], near: (x, y, clock) => villageGone(clock + 20) && Math.hypot(x - 4, y + 17) < 40, load: (l) => import("./village").then((m) => new m.VillageView(l)) },
@@ -165,6 +184,11 @@ const ENTRIES: readonly Entry[] = [
   { kinds: ["crane"], near: (x, y) => Math.hypot(x - CRANE_TABLE.x, y - CRANE_TABLE.y) < 28, load: (l) => import("./crane").then((m) => new m.Cranes(l)) },
   { kinds: ["bean"], near: (x, y) => seasonNow() === Season.Setsubun && Math.hypot(x - BEAN_STAND.x, y - BEAN_STAND.y) < 30, load: (l) => import("./setsubun").then((m) => new m.SetsubunView(l)) },
   { kinds: ["spring"], near: (_x, _y, clock) => springAt(clock) !== null, load: (l) => import("./spring").then((m) => new m.SpringView(l)) },
+  // Good anywhere, so everything else comes first
+  {
+    kinds: ["still"], near: () => false, load: (l) => import("./instant").then((m) => new m.InstantView(l)),
+    who: "kaguya", prompt: "Could I borrow an instant?", when: (_l, clock) => nightNumber(clock) !== null,
+  },
 ];
 
 /** Something of Kaguya's is still to be found. */
@@ -196,10 +220,10 @@ export class Outings {
     return (this.loading[i] ??= ENTRIES[i]!.load(this.l).then((o) => (this.up[i] = o)).catch(() => (this.loading[i] = null)));
   }
 
-  /** For whoever is being talked to. */
-  ask(charId: string): DialogueOption | null {
-    const i = ENTRIES.findIndex((e) => e.who === charId);
-    const e = ENTRIES[i];
+  /** For whoever is being talked to: the `n`th thing they know about. */
+  ask(charId: string, n: number): DialogueOption | null {
+    const e = ENTRIES.filter((q) => q.who === charId)[n];
+    const i = e ? ENTRIES.indexOf(e) : -1;
     if (!e || (e.when && !e.when(this.l, this.l.host.clockSec(performance.now())))) return null;
     return { prompt: e.prompt!, answer: "", onSelect: () => void this.fetch(i).then((o) => o?.talk?.()) };
   }
@@ -248,6 +272,19 @@ export class Outings {
     return this.up.some((o) => o?.nowhere?.(x, y));
   }
 
+  /** Also whatever we are in the middle of: nobody answers a telephone while hanging from a clock. */
+  urgent(): boolean {
+    return this.up.some((o) => o?.urgent?.() || (o?.inside?.(0) && Boolean(o.label?.())));
+  }
+
+  spared(now: number, id = 0): boolean {
+    return this.up.some((o) => o?.spared?.(now, id));
+  }
+
+  clutches(): boolean {
+    return this.up.some((o) => o?.clutches?.());
+  }
+
   bears(x: number, y: number): boolean {
     return this.up.some((o) => o?.bears?.(x, y));
   }
@@ -286,7 +323,7 @@ export class Outings {
 
   /** Whose key it is: what we are in the middle of comes before what we happen to be standing next to. */
   private get keyed(): Outing | null {
-    const ours = this.up.find((o) => o?.inside?.(0) && o.label?.());
+    const ours = this.up.find((o) => o?.urgent?.() && o.label?.()) ?? this.up.find((o) => o?.inside?.(0) && o.label?.());
     return ours ?? this.up.find((o) => o?.label?.()) ?? null;
   }
 

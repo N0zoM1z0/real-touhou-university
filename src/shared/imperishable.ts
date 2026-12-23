@@ -14,15 +14,16 @@ export const CLAIM_REACH = 1.7;
 /** After a wrong one, everybody has to wait a moment. */
 export const WRONG_MS = 2500;
 
-let hushed = false;
+let quiet = false;
 /** Over the New Year the moon is left alone: the nights belong to the bell. */
 export function hushNights(on: boolean): void {
-  hushed = on;
+  quiet = on;
 }
+export const hushed = (): boolean => quiet;
 
 /** The number of the night if it is one of those, or null. */
 export function longNight(clockSec: number): number | null {
-  if (hushed) return null;
+  if (quiet) return null;
   const m = campusMinute(clockSec);
   const day = campusDay(clockSec);
   const n = m >= NIGHT_FROM ? day : m < NIGHT_UNTIL ? day - 1 : -1;
@@ -31,7 +32,7 @@ export function longNight(clockSec: number): number | null {
 
 /** Is the moon a fake tonight? It goes up long before the clock stops. */
 export function fakeMoonOn(clockSec: number): boolean {
-  if (hushed) return false;
+  if (quiet) return false;
   const m = campusMinute(clockSec);
   const day = m < NIGHT_UNTIL ? campusDay(clockSec) - 1 : campusDay(clockSec);
   return day >= 0 && day % 3 === 0;
@@ -91,6 +92,11 @@ export const enum Eyes {
 const HUMAN = new Set(["reimu", "marisa", "sakuya", "sanae", "akyuu", "kosuzu"]);
 /** Half of them sees one thing, and the other half the other. Mokou is still a person, whatever she says. */
 const HALF = new Set(["youmu", "keine", "rinnosuke"]);
+
+/** Half of one counts. Whoever is on nobody's list walks on two feet, and that will do. */
+export function humanAt(charId: string): boolean {
+  return HUMAN.has(charId) || HALF.has(charId) || charId === "mokou" || charId === "";
+}
 
 export function eyesOf(skinId: string, hour: number): Eyes {
   if (HALF.has(skinId)) return Eyes.Both;

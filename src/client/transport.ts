@@ -912,6 +912,17 @@ export class TransportController {
     return true;
   }
 
+  /** Straight up. There is something up there to aim at. */
+  fireAtMoon(grid: TownGrid, now: number): boolean {
+    if (this.mode !== "catapult_aim") return false;
+    const { catOriginX: x, catOriginY: y } = this;
+    const a = Math.random() * Math.PI * 2;
+    const to = grid.findNearestWalkable(x + Math.cos(a) * 5, y + Math.sin(a) * 4, 6) ?? { x, y };
+    this.throwPlayer(Flight.Moon, x, y, to.x, to.y, grid, now, [], "The moon was not as far away as it looks.");
+    playSfx("catapult");
+    return true;
+  }
+
   /** Thrown by something other than the catapult: a geyser, a gatekeeper. */
   throwPlayer(style: Flight, x: number, y: number, tx: number, ty: number, grid: TownGrid, now: number, route: ReadonlyArray<{ x: number; y: number }> = [], caption = "Meiling was awake."): void {
     this.beginFlight(style);

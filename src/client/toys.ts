@@ -109,6 +109,14 @@ export interface ToyHost {
   /** Into the water and out on the bank. */
   /** These things on the campus were never there, as far as `who` is concerned. Null: they are again. */
   vanish(who: string, ids: ReadonlySet<string> | null): void;
+  /** Everything on wheels stands still, for us alone. */
+  still(on: boolean): void;
+  /** We are somewhere else, and it took no time. False if there is nowhere to stand. */
+  elsewhere(x: number, y: number): boolean;
+  /** Are buildings as deep as they are wide, just now? */
+  deep(): boolean;
+  /** The sky has its own idea of the time (null: no longer). */
+  sky(minute: number | null): void;
   things(): ReadonlyArray<WorldEntityDef>;
   buses(): ReadonlyArray<LiveBus>;
   /** Which bus we are on, or -1. */
@@ -303,6 +311,12 @@ export class ToyBox {
       px: (id) => this.floating(id, performance.now()) + this.jumpPx(id, performance.now()),
       facing: (id, dir) => this.dirOf(id, dir, performance.now()),
       jolt: () => this.outings.scare(performance.now()),
+      dread: (at) => this.pranks?.coming(at) ?? null,
+      strike: (id, how, of) => {
+        const at = performance.now();
+        if (how < 1) this.squashed.set(id, { at, how });
+        this.fright(id, at, of);
+      },
     });
   }
 
@@ -395,7 +409,7 @@ export class ToyBox {
     this.pranksSoon.push(ev);
     if (this.pranksSoon.length > 1) return;
     void import("./pranks").then((m) => {
-      this.pranks = new m.Pranks({ ...this.lender, squash: (id, at, how) => void this.squashed.set(id, { at, how }), fright: (id, at, of) => this.fright(id, at, of) });
+      this.pranks = new m.Pranks({ ...this.lender, squash: (id, at, how) => void this.squashed.set(id, { at, how }), fright: (id, at, of) => this.fright(id, at, of), spared: (at, id) => this.outings.spared(at, id) });
       for (const e of this.pranksSoon.splice(0)) this.onPrank(e, performance.now());
     }).catch(() => void this.pranksSoon.splice(0));
   }
@@ -691,6 +705,7 @@ export class ToyBox {
         this.onPrank(ev, now);
         break;
       case "ram":
+        if (ev.to === this.host.myId() && this.outings.spared(now)) break;
         this.riding?.scrum.onRam(ev, now);
         break;
       case "crash":
@@ -1178,6 +1193,7 @@ export class ToyBox {
       this.moon.use(now);
       return true;
     }
+    if (this.outings.urgent() && this.outings.use(now)) return true;
     if (this.room?.use(now)) return true;
     if (this.rough.use(now) || this.party.use(now) || this.long?.use(now) || this.grove?.use(now) || this.outings.use(now)) return true;
     if (this.look >= 0) {
@@ -1252,7 +1268,8 @@ export class ToyBox {
     this.trial?.tick(now);
     this.outings.tick(now, outdoors);
     if (this.party.blind !== this.blinded) this.host.blind((this.blinded = this.party.blind));
-    const toy = (this.onMoon ? this.moon?.label() : null) ?? this.room?.label() ?? this.rough.label() ?? this.party.label() ?? (outdoors ? (this.long?.label() ?? this.grove?.label() ?? this.outings.label()) : null) ?? (this.look >= 0 ? "Leaf off" : this.umbrella && outdoors ? "Boo!" : null);
+    const now1st = outdoors && this.outings.urgent() ? this.outings.label() : null;
+    const toy = now1st ?? (this.onMoon ? this.moon?.label() : null) ?? this.room?.label() ?? this.rough.label() ?? this.party.label() ?? (outdoors ? (this.long?.label() ?? this.grove?.label() ?? this.outings.label()) : null) ?? (this.look >= 0 ? "Leaf off" : this.umbrella && outdoors ? "Boo!" : null);
     const label = toy ?? (outdoors && this.cast ? (this.cast[this.host.skins[this.host.mySkin()]?.id ?? ""]?.name ?? null) : null);
     const ready = toy !== null || now >= this.readyAt;
     const key = `${label}|${ready}`;

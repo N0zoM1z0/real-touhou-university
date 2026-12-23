@@ -9,7 +9,8 @@ export type Deed =
   | "rival" | "crane" | "oni"
   | "stone" | "hares" | "hole" | "cloth" | "wrap" | "again" | "pillow"
   | "stilts" | "ants" | "smells" | "root"
-  | "eaten" | "village" | "putback" | "marked";
+  | "eaten" | "village" | "putback" | "marked"
+  | "duo" | "brink" | "clonk" | "mooned" | "instant" | "eleven";
 
 export type Diary = Partial<Record<Deed, number>>;
 
@@ -27,6 +28,30 @@ const times = (n: number) => (n === 1 ? "once" : n === 2 ? "twice" : `${n} times
 const s = (n: number) => (n === 1 ? "" : "s");
 
 const SLANDERS: ReadonlyArray<Slander> = [
+  { deed: "eleven", weight: 94, kicker: "TIME, STOPPED",
+    headline: () => "IT WAS ELEVEN O'CLOCK FOR AGES",
+    subhead: (n) => `${n} was seen hanging from the hour hand. The night filed a complaint, late.`,
+    brief: (n, k) => `${n} held up the night ${times(k)}, by the hour hand.` },
+  { deed: "clonk", weight: 92, kicker: "ASTRONOMY, PERCUSSIVE",
+    headline: () => "THE MOON IS HOLLOW, AND DENTED",
+    subhead: (n) => `The dent is the exact shape of ${n}. The moon could not be reached. ${n} could.`,
+    brief: (n, k) => `${n} hit the moon ${times(k)}. It went clonk.` },
+  { deed: "mooned", weight: 86, kicker: "ROAD SAFETY",
+    headline: (n) => `MOON RUNS OVER ${n.toUpperCase()}`,
+    subhead: () => "It did not stop. It did not signal. It was on its way home.",
+    brief: (n, k) => `${n} was run over by the moon ${times(k)}.` },
+  { deed: "instant", weight: 81, kicker: "MISSING TIME",
+    headline: () => "STUDENTS FOUND HOLDING HANDS, CANNOT SAY WHY",
+    subhead: (n) => `Everybody was walking, and then they were not. ${n} saw nothing. ${n} said so before we asked.`,
+    brief: (n, k) => `${n} had ${k} instant${s(k)} that nobody else had.` },
+  { deed: "brink", weight: 67, kicker: "INSURANCE",
+    headline: () => "ACCIDENT HAPPENS TO WRONG PEOPLE",
+    subhead: (n) => `It was about to happen to ${n}. Then it was happening to everybody else.`,
+    brief: (n, k) => `${n} passed on ${k} accident${s(k)} to the neighbours.` },
+  { deed: "duo", weight: 48, kicker: "AIR TRAFFIC",
+    headline: () => "TWO PEOPLE COUNTED AS ONE",
+    subhead: (n) => `${n} crossed the lake by thumb. Opinion is divided on whose fault the landing was.`,
+    brief: (n, k) => `${n} travelled as half of somebody ${times(k)}.` },
   { deed: "solved", weight: 95, kicker: "CONVENIENT TIMING",
     headline: () => "DETECTIVE SOLVES CASE SUSPICIOUSLY WELL",
     subhead: (n) => `How did ${n} know? This paper asks what the culprit was too polite to ask.`,

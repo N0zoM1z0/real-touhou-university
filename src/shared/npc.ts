@@ -213,9 +213,10 @@ export class NpcSystem {
   }
 
   /** Up they go. Where they are is now where `by` is: call `carryTo` every tick. */
-  pickUp(id: number, by: number, grid: TownGrid): boolean {
+  pickUp(id: number, by: number, grid: TownGrid, posted = false): boolean {
     const npc = this.npcs.get(id);
-    if (!npc || !this.isFree(npc)) return false;
+    // `posted`: also those with a post, or in a queue. Whoever asks sees them home
+    if (!npc || this.carried.has(id) || !(this.isFree(npc) || (posted && this.canRide(npc)))) return false;
     grid.release(npc.fromX, npc.fromY, id);
     grid.release(npc.toX, npc.toY, id);
     npc.busState = "none";
