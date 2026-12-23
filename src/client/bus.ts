@@ -55,6 +55,8 @@ export interface LiveBus {
   etaToNextSec: number;
   /** When something last went by underneath. */
   joltAt?: number;
+  /** It has never existed. Whoever is on it goes on anyway. */
+  gone?: boolean;
 }
 
 /** How far off the road that has put it, in pixels. */
@@ -682,6 +684,7 @@ export class CampusBusSystem {
     // Draw in Y order so southern bus renders cleanly in front if ever close
     const sorted = [...this.buses].sort((a, b) => b.y - a.y);
     for (const bus of sorted) {
+      if (bus.gone) continue;
       const pt = tileToPx(bus.x, bus.y, grid);
       if (pt.px + 96 < view.minX || pt.px - 96 > view.maxX || pt.py + 96 < view.minY || pt.py - 96 > view.maxY) {
         continue;

@@ -3,6 +3,9 @@ import { AntTrain } from "./ants";
 import { Bodies } from "./bodies";
 import { BorrowingRace } from "./borrow";
 import { Cheers } from "./cheer";
+import { Appetite } from "./eaten";
+import { Marking } from "./hakutaku";
+import { Doors } from "./village";
 import { CoatWalk } from "./coat";
 import type { Body, CampusField } from "./field";
 import { Heads } from "./heads";
@@ -17,9 +20,9 @@ import { Stilts } from "./stilts";
 import { GreatToad } from "./toad";
 import type { ToyAsk, ToyEvent } from "./toys";
 
-export const GAME_KINDS: ReadonlySet<string> = new Set(["borrow", "roll", "cheer", "project", "swap", "coat", "toad", "ball", "head", "puff", "bean", "stilt", "ants", "smell", "root"]);
+export const GAME_KINDS: ReadonlySet<string> = new Set(["borrow", "roll", "cheer", "project", "swap", "coat", "toad", "ball", "head", "puff", "bean", "stilt", "ants", "smell", "root", "eat", "knock", "mark"]);
 /** Heard all over the campus. The rest is only told to whoever can see it. */
-export const FAR_KINDS: ReadonlySet<string> = new Set(["borrow", "swap"]);
+export const FAR_KINDS: ReadonlySet<string> = new Set(["borrow", "swap", "eat"]);
 
 export class CampusGames {
   readonly bodies: Bodies;
@@ -37,6 +40,9 @@ export class CampusGames {
   readonly ants: AntTrain;
   readonly smells: Smells;
   readonly root: Rhizome;
+  readonly appetite: Appetite;
+  readonly doors: Doors;
+  readonly marking: Marking;
 
   /** `beans`: is it Setsubun outside? */
   constructor(field: CampusField, beans: () => boolean) {
@@ -56,6 +62,9 @@ export class CampusGames {
     this.ants = new AntTrain(field);
     this.smells = new Smells(field);
     this.root = new Rhizome(field);
+    this.appetite = new Appetite(field);
+    this.doors = new Doors(field);
+    this.marking = new Marking(field);
   }
 
   /** What people who hold on to `id` are in, if it is one of ours. */
@@ -77,6 +86,9 @@ export class CampusGames {
     else if (msg.k === "stilt") this.stilts.ask(w, msg, now);
     else if (msg.k === "smell") this.smells.ask(w, msg, now);
     else if (msg.k === "root") this.root.ask(w, msg, clockSec, now);
+    else if (msg.k === "eat") this.appetite.ask(w, msg, clockSec, now);
+    else if (msg.k === "knock") this.doors.ask(w, msg, clockSec, now);
+    else if (msg.k === "mark") this.marking.ask(w, msg, clockSec, now);
   }
 
   tick(dt: number, clockSec: number, now: number): void {
@@ -95,10 +107,12 @@ export class CampusGames {
     this.ants.tick(dt, now);
     this.smells.tick(dt, now, clockSec);
     this.root.tick(clockSec);
+    this.appetite.tick(clockSec, now);
+    this.marking.tick(clockSec, now);
   }
 
   greet(now: number): ToyEvent[] {
-    return [...this.bodies.greet(now), ...this.toad.greet(), ...this.heads.greet(), ...this.puffs.greet(now), ...this.setsubun.greet(), ...this.stilts.greet(), ...this.root.greet()];
+    return [...this.bodies.greet(now), ...this.toad.greet(), ...this.heads.greet(), ...this.puffs.greet(now), ...this.setsubun.greet(), ...this.stilts.greet(), ...this.root.greet(), ...this.appetite.greet(), ...this.marking.greet()];
   }
 
   left(id: number, now: number): void {
@@ -115,5 +129,6 @@ export class CampusGames {
     this.stilts.left(id);
     this.ants.left(id);
     this.smells.left(id);
+    this.marking.left(id);
   }
 }

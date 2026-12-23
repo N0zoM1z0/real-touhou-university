@@ -8,6 +8,9 @@ import { ANT_PATH } from "../shared/ants";
 import { ROOT } from "../shared/rhizome";
 import { GRILLS } from "../shared/smells";
 import { RACK } from "../shared/stilts";
+import { hungry } from "../shared/eaten";
+import { hornsAt } from "../shared/hakutaku";
+import { villageGone } from "../shared/village";
 import { FLUME, lunchAt } from "../shared/somen";
 import { crocsOut, ROW_Y } from "../shared/wani";
 import { CANDLES, darkEnough } from "../shared/courage";
@@ -61,6 +64,8 @@ export interface Outing {
   gaze?(now: number): { x: number; y: number } | null;
   /** Somebody asked about it. */
   talk?(): void;
+  /** There is nothing here, whatever one walks into. */
+  nowhere?(x: number, y: number): boolean;
   /** Something to stand on where there is only water. */
   bears?(x: number, y: number): boolean;
   /** Something has hold of us, and our feet slide. */
@@ -122,6 +127,10 @@ interface Entry {
 }
 
 const ENTRIES: readonly Entry[] = [
+  // Whoever is standing on a house wants to get down before anything else
+  { kinds: ["mark"], near: (x, y, clock) => hornsAt(clock) !== null && Math.hypot(x - KEINE.x, y - KEINE.y) < 32, load: (l) => import("./hakutaku").then((m) => new m.HakutakuView(l)) },
+  { kinds: ["knock"], near: (x, y, clock) => villageGone(clock + 20) && Math.hypot(x - 4, y + 17) < 40, load: (l) => import("./village").then((m) => new m.VillageView(l)) },
+  { kinds: ["eat"], near: (x, y, clock) => hungry(clock) && Math.hypot(x - KEINE.x, y - KEINE.y) < 28, load: (l) => import("./eaten").then((m) => new m.EatenView(l)) },
   // Stalks to bend are everywhere, so whatever stands in one place comes first
   { kinds: ["stilt"], near: (x, y) => Math.hypot(x - RACK.x, y - RACK.y) < 28, load: (l) => import("./stilts").then((m) => new m.StiltView(l)) },
   { kinds: ["ants"], near: (x, y) => ANT_PATH.some((p) => Math.hypot(x - p.x, y - p.y) < 26), load: (l) => import("./ants").then((m) => new m.AntView(l)) },
@@ -233,6 +242,10 @@ export class Outings {
 
   drop(): boolean {
     return this.up.some((o) => o?.drop?.());
+  }
+
+  nowhere(x: number, y: number): boolean {
+    return this.up.some((o) => o?.nowhere?.(x, y));
   }
 
   bears(x: number, y: number): boolean {

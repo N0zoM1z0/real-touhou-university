@@ -53,189 +53,195 @@
     96,
     128
   ],
-  "characters/koishi.png": [
+  "characters/keine_moon.png": [
     884,
+    2,
+    96,
+    128
+  ],
+  "characters/koishi.png": [
+    982,
     2,
     96,
     128
   ],
   "characters/kosuzu.png": [
-    982,
+    1080,
     2,
     96,
     128
   ],
   "characters/marisa.png": [
-    1080,
     2,
+    132,
     96,
     128
   ],
   "characters/meiling.png": [
-    2,
+    100,
     132,
     96,
     128
   ],
   "characters/mokou.png": [
-    100,
+    198,
     132,
     96,
     128
   ],
   "characters/mystia.png": [
-    198,
+    296,
     132,
     96,
     128
   ],
   "characters/nitori.png": [
-    296,
+    394,
     132,
     96,
     128
   ],
   "characters/patchouli.png": [
-    394,
+    492,
     132,
     96,
     128
   ],
   "characters/ran.png": [
-    492,
+    590,
     132,
     96,
     128
   ],
   "characters/reimu.png": [
-    590,
+    688,
     132,
     96,
     128
   ],
   "characters/reisen.png": [
-    688,
-    132,
-    96,
-    128
-  ],
-  "characters/remilia.png": [
     786,
     132,
     96,
     128
   ],
-  "characters/rinnosuke.png": [
+  "characters/remilia.png": [
     884,
     132,
     96,
     128
   ],
-  "characters/sakuya.png": [
+  "characters/rinnosuke.png": [
     982,
     132,
     96,
     128
   ],
-  "characters/sanae.png": [
+  "characters/sakuya.png": [
     1080,
     132,
     96,
     128
   ],
-  "characters/suika.png": [
+  "characters/sanae.png": [
     2,
     262,
     96,
     128
   ],
-  "characters/suwako.png": [
+  "characters/suika.png": [
     100,
     262,
     96,
     128
   ],
-  "characters/tewi.png": [
+  "characters/suwako.png": [
     198,
     262,
     96,
     128
   ],
-  "characters/wriggle.png": [
+  "characters/tewi.png": [
     296,
     262,
     96,
     128
   ],
-  "characters/youmu.png": [
+  "characters/wriggle.png": [
     394,
     262,
     96,
     128
   ],
-  "characters/yukari.png": [
+  "characters/youmu.png": [
     492,
     262,
     96,
     128
   ],
-  "characters/yuyuko.png": [
+  "characters/yukari.png": [
     590,
     262,
     96,
     128
   ],
-  "touhou/props/shrine_water_basin.png": [
+  "characters/yuyuko.png": [
     688,
+    262,
+    96,
+    128
+  ],
+  "touhou/props/shrine_water_basin.png": [
+    786,
     262,
     66,
     74
   ],
   "touhou/props/torii_gate.png": [
-    756,
+    854,
     262,
     82,
     72
   ],
   "touhou/props/sakura_tree.png": [
-    840,
+    938,
     262,
     68,
     66
   ],
   "touhou/props/ema_wish_rack.png": [
-    910,
+    1008,
     262,
     56,
     66
   ],
   "touhou/props/paper_lantern_post.png": [
-    968,
+    1066,
     262,
     21,
     56
   ],
   "touhou/props/donation_box.png": [
-    991,
+    1089,
     262,
     46,
     53
   ],
   "touhou/props/stone_lantern.png": [
-    1039,
+    1137,
     262,
     21,
     52
   ],
   "touhou/props/lotus_boat.png": [
-    1062,
-    262,
+    2,
+    392,
     64,
     43
   ],
   "touhou/props/wooden_bench.png": [
-    1128,
-    262,
+    68,
+    392,
     56,
     38
   ]

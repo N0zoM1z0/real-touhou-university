@@ -19,6 +19,7 @@ export function campus(residents: Array<[string, number, number]>, players: Arra
   const people = players.map(([id, x, y]) => ({ id, x, y, skinIdx: 0 }));
   const errands = new Map<number, { x: number; y: number }>();
   const lifted = new Set<number>();
+  const riding = new Set<number>();
   const all = () => [...people, ...npcs];
   const field: CampusField = {
     players: () => people,
@@ -29,6 +30,8 @@ export function campus(residents: Array<[string, number, number]>, players: Arra
     charOf: (id, skin) => looks[skin ?? all().find((b) => b.id === id)?.skinIdx ?? -1] ?? "",
     send: (id, x, y) => void errands.set(id, { x, y }),
     dismiss: (id) => void errands.delete(id),
+    coax: (id, x, y) => Boolean(errands.set(id, { x, y })),
+    rides: (id) => riding.has(id),
     open: (x, y) => grid.isWalkable(x, y),
     wet: (x, y) => grid.isWater(x, y),
     place: (id, x, y) => void Object.assign(npcs.find((n) => n.id === id) ?? {}, { x, y }),
@@ -38,7 +41,7 @@ export function campus(residents: Array<[string, number, number]>, players: Arra
     tell: (ev) => void said.push(ev),
   };
   const arrive = () => { for (const [id, e] of errands) Object.assign(npcs.find((n) => n.id === id)!, e); };
-  return { field, said, npcs, people, errands, lifted, arrive, of: (a: number) => said.filter((e) => e.k !== "fly" && e.a === a) };
+  return { field, said, npcs, people, errands, lifted, riding, arrive, of: (a: number) => said.filter((e) => e.k !== "fly" && e.a === a) };
 }
 
 /** The real thing, at this minute of the day. */

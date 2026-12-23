@@ -62,10 +62,16 @@ const UFOS: ReadonlyArray<RideLook> = [
 ];
 /** Drawn numbers from here on are UFOs. */
 const UFO_BASE = 32;
+/** Drawn for a ride that has been eaten from under somebody. */
+const NOTHING = 48;
+const ON_AIR: RideLook = { lift: 7, seat: 0, crop: 5, hover: true, shadow: 9 };
+/** Who has not been told yet, 0 being us. */
+export const unmade = new Set<number>();
 const EYES = Math.floor(Math.random() * 1e6);
 
 /** The ride as this pair of eyes sees it. It never stays what it was for long. */
 export function seen(ride: VehicleKind, rider: number, now: number, kit = mine): VehicleKind {
+  if (ride > 0 && unmade.has(rider)) return NOTHING as VehicleKind;
   // The kit rides along above the low byte. Nobody could agree what colour the UFO was, so it has none
   if (ride !== Ride.Ufo) return (ride > 0 && ride <= Ride.Motorcycle ? ride | ((kit & 63) << 8) : ride) as VehicleKind;
   const h = Math.imul(EYES + rider * 7919 + Math.floor(now / 38_000) * 104_729, 0x9e3779b1) >>> 16;
@@ -84,12 +90,14 @@ const BEHIND: RideLook = { lift: 5, seat: 0, crop: 5, hover: false, shadow: 1 };
 
 export function rideLook(drawn: number): RideLook {
   const ride = drawn & 255;
+  if (ride === NOTHING) return ON_AIR;
   return LOOKS[ride] ?? UFOS[ride - UFO_BASE] ?? (ride === Ride.Aboard ? ABOARD : ride === Ride.Tow ? CUSHION : ride === Ride.Pillion ? BEHIND : PLAIN);
 }
 
 /** Empty when there is nothing to draw but the rider. */
 export function rideSheet(drawn: number): string {
   const ride = drawn & 255;
+  if (ride === NOTHING) return "";
   if (ride >= UFO_BASE) return `rides/ufo${ride - UFO_BASE}.png`;
   if (ride === Ride.Ski) return "rides/ski.png";
   const { key } = rideSpec(ride);

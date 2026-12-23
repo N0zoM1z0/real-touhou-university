@@ -255,21 +255,24 @@ async function boot(): Promise<void> {
   /** Things that have left their places for a while, and how often that has changed. */
   let away: ReadonlySet<string> = new Set();
   let awayVersion = 0;
+  /** Never there in the first place, by whoever says so. Walls and doors stay where they are. */
+  const unmade = new Map<string, ReadonlySet<string>>();
+  const isUnmade = (id: string): boolean => unmade.size > 0 && [...unmade.values()].some((s) => s.has(id));
   let everyObject: SortedPlacement[] = [];
 
   function rebuildWorldIndex(): void {
     worldVersion++;
     const maxY = grid.originY + grid.height - 1;
     buildingList = worldEntities
-      .filter((e) => e.sprite && e.kind === "building")
+      .filter((e) => e.sprite && e.kind === "building" && !isUnmade(e.id))
       .map((e) => ({ ...e, sortY: (maxY - (e.y + (e.offY ?? 0)) + 1.0) * grid.tileSize + (e.pivotY ?? 16) }))
       .sort((a, b) => a.sortY - b.sortY);
     everyObject = worldEntities
       .filter((e) => e.sprite && (e.kind === "object" || e.kind === "prop"))
       .map((e) => ({ ...e, sortY: (maxY - (e.y + (e.offY ?? 0)) + 1.0) * grid.tileSize + (e.pivotY ?? 16) }))
       .sort((a, b) => a.sortY - b.sortY);
-    objectList = away.size > 0 ? everyObject.filter((e) => !away.has(e.id)) : everyObject;
-    interactables = worldEntities.filter((e) => Boolean(e.interact || e.interactPreset || e.transitStation) && !away.has(e.id));
+    objectList = away.size + unmade.size > 0 ? everyObject.filter((e) => !away.has(e.id) && !isUnmade(e.id)) : everyObject;
+    interactables = worldEntities.filter((e) => Boolean(e.interact || e.interactPreset || e.transitStation) && !away.has(e.id) && (e.kind === "building" || !isUnmade(e.id)));
     // Prioritize sprites near spawn first so high-RTT links render spawn immediately;
     // off-screen sprites load lazily on-demand in renderer.ts.
     const sx = walkableData.spawn.x;
@@ -280,6 +283,14 @@ async function boot(): Promise<void> {
       }
     }
     minimap?.markDirty();
+  }
+
+  /** Something has gone, or is back. The ground is where it was. */
+  function rearranged(): void {
+    awayVersion++;
+    const v = worldVersion;
+    rebuildWorldIndex();
+    worldVersion = v;
   }
 
   let interiorsMod: typeof import("../shared/interiors") | null = null;
@@ -3199,12 +3210,16 @@ async function boot(): Promise<void> {
       for (const e of worldEntities) if ((isBenchEntity(e) || e.interactPreset === "stone_jizo_statue") && gone.some((p) => p.x === e.x && p.y === e.y)) ids.add(e.id);
       if (ids.size === away.size && [...ids].every((id) => away.has(id))) return;
       away = ids;
-      awayVersion++;
-      const v = worldVersion;
-      rebuildWorldIndex();
-      // The ground is where it was
-      worldVersion = v;
+      rearranged();
     },
+    vanish: (who, ids) => {
+      if (ids) unmade.set(who, ids);
+      else if (!unmade.delete(who)) return;
+      rearranged();
+    },
+    things: () => worldEntities,
+    buses: () => busSystem.buses,
+    onBus: () => busSystem.ridingBusIdx,
     soak: (why) => riding.overboard(why),
     room: () => activeInterior?.id ?? "outside",
     shove: (dx, dy) => player.shove(dx, dy),
@@ -3688,9 +3703,9 @@ async function boot(): Promise<void> {
           const isDonationBox = nearby?.kind === "world" && Boolean(nearby.entity.sprite?.includes("donation_box"));
           const isMochiMortar = nearby?.kind === "world" && Boolean(nearby.entity.sprite?.includes("eientei_mortar"));
           const nearbyLabel = passingBus
-            ? `🚌 Board ${passingBus.code}`
+            ? passingBus.gone ? "nothing in particular" : `🚌 Board ${passingBus.code}`
             : enterDef
-              ? enterDef.doorLabel
+              ? toys.outings.nowhere(enterDef.returnDoor.x, enterDef.returnDoor.y) ? "nothing at all" : enterDef.doorLabel
               : isBusStop
                 ? "🚌 Campus Loop Bus Stop"
                 : isBoatPier

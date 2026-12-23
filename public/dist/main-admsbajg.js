@@ -1,0 +1,2 @@
+var q=9;var v=120,x=9,y=15;var B=4.5,C=2.5;class m{at=-1;count=0;lastMs=-1/0;praise(b,d){if(this.at>=0&&d<this.at+120+150)return this.count=0,!1;if(this.count=b-this.lastMs>45000?1:this.count+1,this.lastMs=b,this.count<9)return!1;return this.at=d,!0}frozen(b,d=0){return p(this.at,b,d)}}function p(b,d,j=0){return b>=0&&d>=b&&d<b+120+j}
+export{q as Ub,v as Vb,x as Wb,y as Xb,B as Yb,C as Zb,m as _b,p as $b};

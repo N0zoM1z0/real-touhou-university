@@ -24,7 +24,7 @@
  * (`carrier.ts`), a head on its own (`heads.ts`) and somebody on a string (`puffball.ts`).
  * And at home with Eientei (`household.ts`): rabbits in a row, a floor-cloth, pillows, bandages, an accident, and again.
  * And what the forest is like (`stilts.ts`, `ants.ts`, `smells.ts`, `rhizome.ts`): it grows, it carries, it beckons, it runs. */
-export const TOY_KINDS = ["fly", "hop", "spell", "boo", "poof", "sig", "ice", "bump", "size", "dig", "fell", "seek", "tag", "hitch", "horn", "crash", "giant", "ram", "sumo", "spud", "basin", "poke", "bench", "jizo", "praise", "shoot", "husk", "lob", "dose", "hour", "bend", "somen", "gift", "wani", "nerve", "bell", "mochi", "ghost", "tray", "trim", "sheet", "feast", "myon", "spring", "borrow", "roll", "cheer", "project", "swap", "leaf", "coat", "toad", "ball", "head", "puff", "crane", "bean", "hare", "cloth", "pillow", "wrap", "oops", "again", "stilt", "ants", "smell", "root"] as const;
+export const TOY_KINDS = ["fly", "hop", "spell", "boo", "poof", "sig", "ice", "bump", "size", "dig", "fell", "seek", "tag", "hitch", "horn", "crash", "giant", "ram", "sumo", "spud", "basin", "poke", "bench", "jizo", "praise", "shoot", "husk", "lob", "dose", "hour", "bend", "somen", "gift", "wani", "nerve", "bell", "mochi", "ghost", "tray", "trim", "sheet", "feast", "myon", "spring", "borrow", "roll", "cheer", "project", "swap", "leaf", "coat", "toad", "ball", "head", "puff", "crane", "bean", "hare", "cloth", "pillow", "wrap", "oops", "again", "stilt", "ants", "smell", "root", "eat", "knock", "mark"] as const;
 export type ToyKind = (typeof TOY_KINDS)[number];
 
 /** What a player asks for. */
@@ -184,9 +184,13 @@ export function disguiseOf(skinIdx: number): (typeof DISGUISES)[number] | null {
   return skinIdx >= DISGUISE_BASE ? (DISGUISES[skinIdx - DISGUISE_BASE] ?? DISGUISES[0]) : null;
 }
 
+/** Not to be had in any shop: Keine, once a month. */
+export const HORNED = DISGUISE_BASE - 1;
+
 /** The sprite for a look, person or thing. */
 export function lookSprite(skins: ReadonlyArray<{ sprite: string }>, skinIdx: number): string {
   const d = disguiseOf(skinIdx);
   if (d) return d.sprite;
+  if (skinIdx === HORNED) return "characters/keine_moon.png";
   return skins[skinIdx % Math.max(1, skins.length)]?.sprite ?? "characters/player.png";
 }

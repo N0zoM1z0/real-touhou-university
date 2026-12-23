@@ -41,6 +41,7 @@ src/
 │   ├── nether.ts / spring.ts   # The stairs and Hakugyokurou; the day spring was taken
 │   ├── household.ts            # Eientei's referee: hands everything to hares / cloth / pillows / wraps / keeps (.ts)
 │   ├── stilts.ts / ants.ts / smells.ts / rhizome.ts   # The habits of the forest: rules (client modules of the same names)
+│   ├── eaten.ts / village.ts / hakutaku.ts   # Keine: what she eats, the village she hides, the full moon (client modules of the same names)
 │   ├── campus_games.ts / field.ts   # The referees of university life, and what they may ask of the campus
 │   ├── borrow.ts / rollcall.ts / cheer.ts / project.ts / bodies.ts / freshers.ts   # One set of rules each (client modules of the same names)
 │   ├── carrier.ts / coat.ts / toad.ts / snowball.ts   # Several people in one thing that moves, and the three things
@@ -127,7 +128,7 @@ scripts/                        # Offline Python 3 + Pillow generators & QA tool
 ├── generate_tileset.py         # Generates public/content/world/tileset.png (512x32, 16 tiles)
 ├── derive_walkable.py          # Recomputes walkable.json from tiles + footprints; run after every layout edit
 ├── draw_toys.py                # Kogasa's umbrella, the tanuki and his leaves
-├── draw_places.py / draw_bamboo.py / draw_rides.py / draw_tewi.py / draw_wriggle.py   # Gap Stations; bamboo; rides; Tewi; Wriggle
+├── draw_places.py / draw_bamboo.py / draw_rides.py / draw_tewi.py / draw_wriggle.py / draw_hakutaku.py   # Gap Stations; bamboo; rides; Tewi; Wriggle; Keine with horns
 ├── build_giant_rig.py          # Cuts the statue into limbs, and writes src/client/giant_rig.ts
 ├── subset_fonts.py             # Cuts Shippori Mincho down to the characters the game shows
 ├── clean_cutouts.py            # Clears matte colour left inside sprite cut-outs; run before pack_atlases.py
@@ -149,6 +150,7 @@ tests/
 ├── bell.test.ts, mochi.test.ts                              # The bell, New Year, sticky mochi
 ├── household.test.ts           # Eientei: the rabbits' day, the floor, lights out, bandages, what Kaguya keeps
 ├── forest.test.ts              # Stilts, ants, smells, the root, and Wriggle at home
+├── keine.test.ts               # Her calendar, what she eats, who is not at home, and what goes back where
 ├── nether.test.ts, spring.test.ts                           # The stairs, dinner, Myon; the stolen spring
 ├── university.test.ts          # The race, roll call, cheers, the group project, the swap, leaflets
 ├── five_toys.test.ts           # The coat, the toad, the snowball, heads, the puffball; no two toys want X in one place
@@ -247,6 +249,10 @@ tests/
 - `shared/stilts.ts`: joints are counted from tiles walked on the server. Falling is an ordinary flight (`Flight.Topple`), and the poles are drawn with the same `flightZ`, so change both or neither. `ToyBox.lifted` keeps the camera at the height of the head in both renderers.
 - `shared/smells.ts`: a grill has a heat that fans raise and time lowers, and `handReach` and `pullOf` follow from it. With both hands on somebody, `pullOf` swings by the server clock, and the hotter grill wins in the end. The server only says who is held; each browser pulls its own player (`pulls`), residents are sent. Mokou fans back when somebody fans Mystia's.
 - `shared/rhizome.ts`: only the moment of a shake is sent. Where a hump is (`humpAt`) and where two meet (`meeting`) are functions of the server clock, and each browser jolts what stands there (`ToyBox.jolt`, `joltPx` for buses). A jolt is a picture; only a meeting launches anybody.
+- Keine's nights come in threes (`moonNight` in `shared/eaten.ts`): false moon, full moon, plain. She is hungry by day and on plain evenings, hides the village under the false moon, and marks under the full one. `tests/keine.test.ts` fails if two of these ever overlap, or if she is indoors for one of them.
+- Being eaten is a picture. The server only says what and when; the bus keeps its timetable, the bench its tile, the rider their speed. `LiveBus.gone` hides a bus in both renderers and `EatenView` draws who is on it; `unmade` in `vehicles.ts` does the same for rides; `host.vanish(who, ids)` takes things out of the world index and leaves walls and doors alone. `Outing.nowhere` hides the door markers.
+- `CampusField.coax` is `send` for somebody with a post to keep, like Keine. Whoever uses it has to lead them home and then `dismiss` them.
+- `HORNED` in `shared/toys.ts` is a look nobody can choose: only `wears()` gives it.
 - A head that is off (`heads.ts`) and a person who is round (`puffball.ts`) are states kept by the server. The body still walks with its own browser; `Outing.gaze` says where the camera looks instead. Whoever holds a string only lends their position, and the browser of the round person follows it. The wind moves only that person, and only over ground the server allows.
 - **Links** (`client/link.ts`, `takeLink` in `main.ts`): `#thesis=`, `#lap=`, `#crane=`. Everything is after the `#`, so no server ever sees it, and a refresh returns to campus. `shared/keepsake.ts` refuses what is too long, too far or mangled. A lap is ridden again through `Lap` (`splitsOf`) before anybody is asked to beat it; that keeps out nonsense, not a determined liar.
 - Whoever comes out of a link is only drawn, by `ToyBox.shade` (pictures in `client/shade.ts`). They are not an entity, nobody else sees them, and they walk through walls. A letter records positions five times a second, chat lines and signatures; playing a signature goes through the same code as somebody else's, with an id nobody has (`GUEST`).
@@ -318,9 +324,10 @@ A push to `main` runs the same three steps and deploys to GitHub Pages; a failin
 
 Covered by tests or tried in 2D by one player, but worth a look before building on it:
 
-- **In 3D:** sticky mochi, the pines at New Year, belly-flops on the ice, bent bamboo, the five requests, the test of courage, the end of Imperishable Night, and noodles from close by. (Crocodiles, the flume, the cracked moon and the white day have been looked at, and are fine; the cherry tree at ninety-nine per cent has not. University life has been looked at, all six of it, and is fine. So have the coat, the toad, the snowball, a head on the grass, somebody round, a ghost at the line, a letter being read, Suika at every size, and the four habits of the forest.)
+- **In 3D:** sticky mochi, the pines at New Year, belly-flops on the ice, bent bamboo, the five requests, the test of courage, the end of Imperishable Night, and noodles from close by. (Crocodiles, the flume, the cracked moon and the white day have been looked at, and are fine; the cherry tree at ninety-nine per cent has not. University life has been looked at, all six of it, and is fine. So have the coat, the toad, the snowball, a head on the grass, somebody round, a ghost at the line, a letter being read, Suika at every size, the four habits of the forest, and Keine's three.)
 - **Known, in 3D:** at the southern edge of the map (about y = -25) the treetops of the hidden forest stand between the camera and the player.
 - **At Eientei:** rows of rabbits meeting, several people on one back, three keepsakes at once, and lights out with more than two people.
 - **In the forest:** Yuyuko coming for both grills has been seen in tests and in passing, not watched from beginning to end; somebody tiny being posted by the ants, and more than two players on one procession, only in tests.
-- **With two real people:** two or more on the engine at once, a race with several runners, a full row at roll call, bent bamboo, somen, shaking the bamboo at somebody on a test of courage, being swept down the stairs by somebody's tray, a dinner with several people passing, and stealing spring from each other, being scooped up by somebody's snowball, three or more in one coat or toad, and Setsubun with several people throwing. The messages are tested on the server only. (Sticky mochi, drawing on a sleeping friend, swapping bodies and throwing a friend into the air, two in the coat, two in the toad, holding a friend's string, kicking a friend's head, two on stilts leaning on each other, two carried off by ants, and somebody between two fanned grills have been tried with two browsers on one room, and work.)
+- **Keine's bite:** a player's own ride eaten by somebody else, and another player sitting on an eaten bus, have not been seen, only a resident's ride and one's own seat on the bus.
+- **With two real people:** two or more on the engine at once, a race with several runners, a full row at roll call, bent bamboo, somen, shaking the bamboo at somebody on a test of courage, being swept down the stairs by somebody's tray, a dinner with several people passing, and stealing spring from each other, being scooped up by somebody's snowball, three or more in one coat or toad, and Setsubun with several people throwing. The messages are tested on the server only. (Sticky mochi, drawing on a sleeping friend, swapping bodies and throwing a friend into the air, two in the coat, two in the toad, holding a friend's string, kicking a friend's head, two on stilts leaning on each other, two carried off by ants, somebody between two fanned grills, an eaten bench, knocking at a house that is not there, and two people put on top of things at once have been tried with two browsers on one room, and work.)
 - **On a phone, and with the sound on:** everything from the bamboo forest onward.

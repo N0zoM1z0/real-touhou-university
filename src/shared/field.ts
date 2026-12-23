@@ -27,6 +27,10 @@ export interface CampusField {
   charOf(id: number, skin?: number): string;
   send(id: number, x: number, y: number, pace: number): void;
   dismiss(id: number): void;
+  /** As `send`, and also for those who have a post to keep. Whoever asks sees them home. False if they are busy. */
+  coax(id: number, x: number, y: number, pace: number): boolean;
+  /** Sitting on something that moves, and not only being carried along by it. */
+  rides(id: number): boolean;
   open(x: number, y: number): boolean;
   wet(x: number, y: number): boolean;
   /** Somewhere else, all at once. Residents only: a browser moves its own player. */

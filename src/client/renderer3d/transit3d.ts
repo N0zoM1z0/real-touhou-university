@@ -1170,6 +1170,7 @@ export class Transit3DLayer {
       for (let i = 0; i < busSystem.buses.length && i < this.busVisuals.length; i++) {
         const bus: LiveBus = busSystem.buses[i]!;
         const bv = this.busVisuals[i]!;
+        bv.root.visible = !bus.gone;
         const wx = tileToWorldX(bus.x);
         const wz = tileToWorldZ(bus.y);
         const baseY = smoothBridgeBaseY(bus.x, bus.y, tileData);

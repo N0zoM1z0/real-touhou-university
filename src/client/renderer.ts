@@ -655,6 +655,7 @@ export class TownRenderer {
       const doors = this.doorMarkers();
       for (let i = 0; i < doors.length; i++) {
         const door = doors[i];
+        if (opts.toys?.outings.nowhere(door.x, door.y)) continue;
         const dpx = (door.x + 0.5 - originX) * ts;
         const dpy = (maxY - door.y + 0.5) * ts;
         if (dpx < dMinX || dpx > dMaxX || dpy < dMinY || dpy > dMaxY) continue;

@@ -2255,6 +2255,18 @@ export class TownRoomEngine {
     },
     dismiss: (id) => {
       if (!this.commuters.has(id)) this.npcSystem.errands.delete(id);
+      const npc = this.npcSystem.npcs.get(id);
+      if (npc?.stationary) npc.dir = npc.restDir;
+    },
+    coax: (id, x, y, pace) => {
+      const npc = this.npcSystem.npcs.get(id);
+      if (!npc || this.commuters.has(id) || !(this.npcSystem.errands.has(id) || this.npcSystem.canRide(npc))) return false;
+      this.npcSystem.errand(id, x, y, pace);
+      return true;
+    },
+    rides: (id) => {
+      const ride = this.npcSystem.npcs.has(id) ? this.npcSystem.rideOf(id) : (this.stateAt(id)?.ride ?? 0);
+      return ride > 0 && ride <= Ride.Motorcycle;
     },
     open: (x, y) => this.grid.isWalkable(x, y),
     wet: (x, y) => this.grid.isWater(x, y),

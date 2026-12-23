@@ -33,7 +33,7 @@ export const INDOOR_HOURS: Readonly<Record<string, ReadonlyArray<Hours>>> = {
   "mystia_izakaya/youmu": [span(12, 13.25), span(18, 21)],
   "hieda_history_hall/akyuu": [span(8.5, 15), span(20, 7)],
   // Homeroom is outside, and runs until 10:15
-  "hieda_history_hall/keine": [span(10.25, 13.25), span(21, 6)],
+  "hieda_history_hall/keine": [span(10.25, 13.25), span(23, 6)],
   "hieda_history_hall/kosuzu": [span(8.5, 10.25)],
   "kourindou/rinnosuke": [span(15.5, 14.5)],
   "kourindou/mokou": [span(18, 21)],
