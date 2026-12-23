@@ -1,15 +1,15 @@
 # Real Touhou University (幻想郷立東方大学)
 
-A playable, zero-dependency TypeScript + HTML5 Canvas 2D pixel-art pocket-world of **Gensokyo National Touhou University** — built on a high-concurrency authoritative tick engine and grounded in the lore of [touhou-university](https://github.com/N0zoM1z0/touhou-university) and the `N0zoM1z0/th01..th20` source-reconstruction ecosystem.
+A playable TypeScript + HTML5 Canvas pixel-art pocket-world of **Gensokyo National Touhou University**, in 2D or as an HD-2D diorama in 3D — built on a high-concurrency authoritative tick engine and grounded in the lore of [touhou-university](https://github.com/N0zoM1z0/touhou-university) and the `N0zoM1z0/th01..th20` source-reconstruction ecosystem.
 
 > **Play live on GitHub Pages:** https://n0zom1z0.github.io/real-touhou-university/  
-> Runs directly in any modern browser in **Solo Campus Mode** (powered by an in-browser loopback `TownRoomEngine` with all 28 Touhou characters, autonomous bus & aerial cable car NPC commuters, 11 enterable buildings / 13 bespoke interior zones, full sea-land-air transport, dynamic Gensokyo incident weather, Bunbunmaru snapshot press mode, fishing Catchdex, stamp passport, living micro-life, and playable mini-games), and scales seamlessly to **Live Multiplayer** when hosted on Bun or Cloudflare Workers + Durable Objects.
+> Runs directly in any modern browser in **Solo Campus Mode** (powered by an in-browser loopback `TownRoomEngine` with all 28 Touhou characters, autonomous bus & aerial cable car NPC commuters, 11 enterable buildings, a bamboo forest to get lost in, full sea-land-air transport, dynamic Gensokyo incident weather, Bunbunmaru snapshot press mode, fishing Catchdex, stamp passport, living micro-life, and playable mini-games), and scales seamlessly to **Live Multiplayer** when hosted on Bun or Cloudflare Workers + Durable Objects.
 
 ---
 
 ## Campus Highlights
 
-### 88×56 Gensokyo University Pocket-World (284 Entities · 29 POIs · 100 Atlas Sprites)
+### 88×56 Gensokyo University Pocket-World
 Six themed districts radiating from **Vermilion Shrine Bridge `(0, 0)`** across **Misty Lake** and **Genbu Stream**, enriched with viewport-culled 60fps biome particles (sakura petals, Bamboo Forest fireflies, Youkai Mountain maple leaves, Forest of Magic spores, Misty Lake sunlit glints & fairy frost):
 
 | Region | District | Key Landmarks, Scenic Spots & Enterable Halls |
@@ -19,7 +19,7 @@ Six themed districts radiating from **Vermilion Shrine Bridge `(0, 0)`** across 
 | **North-East** | **Youkai Mountain & Genbu Ravine** | **Kappa Joint Engineering Workshop** *(enterable)*, **Bunbunmaru Tengu Press** *(enterable)*, Moriya Shrine Sanctuary, Hisoutensoku Monument *(pump it up)*, Aki Sisters' Autumn Bonfire, Kappa Waterwheel |
 | **South-West** | **Hakurei Gate & Shrine Sanctuary** | **Hakurei Shrine** *(enterable)*, Hakurei Rear Hot Spring & Former Hell Geyser Shaft, Hakurei Donation Box & Omikuji, Saigyou Sakura Gazebo, Torii Sandō, Yakumo Gap Station |
 | **South-Center** | **Human Village & History Quarter** | **Mystia's Night Sparrow Dining Hall** *(enterable)*, **Hieda History Hall & Terakoya** *(enterable)*, **Kourindou Appraisal** *(enterable)*, Village Festival Yagura Drum Stage, Kingyo-Sukui Goldfish Stall, Suzunaan Bookstall, Terakoya Desk, Dragon God Square |
-| **South-East** | **Bamboo Forest of the Lost & Eientei** | **Eientei Lunar Clinic & Pharmacy** *(enterable)*, Yuuka Kazami's Garden of the Sun, Eientei Lunar Mochi Mortars *(rhythm game!)*, Tewi's Secret Bamboo Pitfalls, Bamboo Dormitory, Rabbit Stop & Yakumo Gap Station |
+| **South-East** | **Bamboo Forest of the Lost & Eientei** | **Eientei Lunar Clinic & Pharmacy** *(enterable)*, **the Bamboo Forest of the Lost** *(enterable, and larger inside)*, Yuuka Kazami's Garden of the Sun, Eientei Lunar Mochi Mortars *(rhythm game!)*, Tewi's Secret Bamboo Pitfalls, Bamboo Dormitory, Rabbit Stop & Yakumo Gap Station |
 
 ### 11 Enterable Buildings · 13 Bespoke 16-Bit Interior Zones
 Every interior features hand-crafted 16-bit Touhou pixel-art packs (`src/client/interiorart/`):
@@ -31,6 +31,8 @@ Every interior features hand-crafted 16-bit Touhou pixel-art packs (`src/client/
 - **Arcane & Engineering Workshops:** `seven_day_lab`, `kappa_workshop`, `tengu_press` (`workshops.ts`)
 - **Phantasm Dream Hall:** `phantasm_hall` (`phantasm.ts`)
 
+Beyond the bamboo there are seven more places that are not quite indoors: four clearings, Eientei's garden, its corridor and the moon (`bamboo.ts`, `garden.ts`, `corridor.ts`, `moon.ts`).
+
 ### Sea-Land-Air Gensokyo Transport Network
 - **Grand Campus Loop Bus (`Hakurei #1 · はくれい号` & `Kappa #2 · かっぱ号`):**
   - Two vintage Japanese commuter buses spaced 180° apart on a widened 216-tile, 3-tile-wide stone boulevard & bridge loop serving **9 named campus stops**.
@@ -40,6 +42,10 @@ Every interior features hand-crafted 16-bit Touhou pixel-art packs (`src/client/
   - Four synchronized aerial lines covering all six districts with swaying brass-and-cedar cabins, live minimap tracking, multi-line interchange transfer menus, and **autonomous Touhou NPC sky riders** gliding overhead.
 - **Aimable Kappa Human-Catapult** *(3 launch pads)*: 360° mouse/WASD aiming, glowing parabolic trajectory preview with green/red landing reticle, spring-recoil launch, spinning high-altitude flight, and shockwave landing.
 - **Free-Roaming Misty Lake Lotus Rowboat** *(4 lakeside piers)*: WASD/click steering across Misty Lake and Genbu Stream — glides smoothly underneath all 4 bridges, with animated oars, V-wake foam, `SPACE` oar dash, and **`F` (or Boat HUD button) to fish directly from the boat**.
+- **The abandoned train:** every few minutes it comes out of a gap on the south road, waits a while and runs straight across half the campus into another. Anybody can climb on the roof.
+- **Yukari Gap Rift Swirl-Warp** *(3 secret blinking rifts)* + **4 Yakumo Gap Express Stations**.
+
+### Rides
 - **Rides that ride differently (`B` to change, `Space` for the trick):**
   - **Magic broom:** drifts through corners. Hold `Space` and let go to dash, over water too, as long as you do not stop.
   - **Kappa scooter:** grips the road and leaves rubber on it. Hold `Space` for steam and let go in the green for a jet; hold it too long and it is soot and an apology.
@@ -52,28 +58,31 @@ Every interior features hand-crafted 16-bit Touhou pixel-art packs (`src/client/
   - **Byakuren's motorcycle:** the fastest thing on the road. No brakes to speak of, and a sermon trailing out behind.
 - **Campus circuit:** cross the line by the sign south of Misty Lake on any ride and the clock starts. Through the four gates, either way about, short cuts over water allowed. Each ride keeps its best time and a ghost of it, and Aya photographs the finish.
 - **Trains:** press `E` beside a friend on a ride to get on behind them. The next one hooks a cushion on behind you, and so on. `Space` cheers, `R` lets go.
-- **The abandoned train:** every few minutes it comes out of a gap on the south road, waits a while and runs straight across half the campus into another. Anybody can climb on the roof.
-- **Hisoutensoku goes for a walk:** pump up the statue in the north-east (`E`, ten strokes, friends count), and it jumps off its plinth, tramps along the mountain road and wades into Misty Lake. Climb on its shoulders, hold a direction and press `Space` to leave on its fist. Anybody it treads on is flat for a moment and otherwise fine: officially, it is a weather balloon, and it goes home the way balloons do.
-- **The Bamboo Forest of the Lost:** walk into the grove in the south-east and it is far larger inside. A clue in each clearing shows the way on; a wrong turn costs nothing, and one key always takes you out. At the end is Eientei's garden.
-- **Things that grow:** stand still in the bamboo and a shoot lifts you above the canopy to look at the moon. One stalk glows each night, and somebody small lives in it.
-- **Kaguya and Mokou:** every night at 22:00, in the clearing, until both fall over. It is always a draw.
-- **Eirin's trial:** four beakers, no labels. Hiccups are catching; a fright cures them.
-- **The corridor and the pond:** Eientei's corridor has no far end, and the way out is behind you. At night the moon in the pond is the way to the moon, where `X` leaps and a bump sends people a long way.
-- **Imperishable Night:** one night in three the moon is a fake and the clock stops at eleven. Five hours are missing. One of a human and a youkai sees where each might be, the other sees which is real, and it swaps every hour, so talk. Alone, a resident comes along. The last one brings the sunrise to the whole campus.
-- **Bent bamboo:** hold on to a stalk with friends and it comes down. Whoever lets go first stays; everybody else leaves by air.
-- **Nagashi somen:** from 11:30 noodles float down a split bamboo behind the clinic. Upstream eats first, and Yuyuko got there early.
-- **Five impossible requests:** ask Kaguya, find something *like* each of her five treasures lying about the campus, and balance it all on your head on the way back.
-- **Eight crocodiles:** by day they line up from the angling pier to the path to Cirno's islet. Bubbles mean that one is about to dive. Do not tell them why you are counting.
-- **A test of courage:** ask Mokou after dark. Eight candles, three nerves; look at whatever rustles. Friends can hide in the bamboo and shake it.
 - **Bumps go both ways:** run into a friend on a ride and both of you feel it, by weight. A scooter leaves Genjii where he was, the saucer lifts people and puts them down again, Unzan flicks them away, and the barrow at a run scoops up whoever is in front of it.
 - **Water-skiing:** press `E` near a friend in a rowboat.
 - **Nitori's garage:** beside the kappa workshop. Seven paints, six charms and six horns (`N` to honk), and everybody else sees and hears them.
 - **Residents ride too:** Marisa pops out at 09:35 and is late for her own class, Sanae has a licence from outside, Chen cannot stop the orb, and Reisen does her rounds with a barrow.
-- **Yukari Gap Rift Swirl-Warp** *(3 secret blinking rifts)* + **4 Yakumo Gap Express Stations**.
+
+### The Bamboo Forest & Eientei
+The south-east corner: lunch and crocodiles by day, everything else after dark.
+- **The Bamboo Forest of the Lost:** walk into the grove in the south-east and it is far larger inside. A clue in each clearing shows the way on; a wrong turn costs nothing, and one key always takes you out. At the end is Eientei's garden.
+- **Things that grow:** stand still in the bamboo and a shoot lifts you above the canopy to look at the moon. One stalk glows each night, and somebody small lives in it.
+- **Bent bamboo:** hold on to a stalk with friends and it comes down. Whoever lets go first stays; everybody else leaves by air.
+- **Nagashi somen:** from 11:30 noodles float down a split bamboo behind the clinic. Upstream eats first, and Yuyuko got there early.
+- **Eight crocodiles:** by day they line up from the angling pier to the path to Cirno's islet. Bubbles mean that one is about to dive. Do not tell them why you are counting.
+- **Kaguya and Mokou:** every night at 22:00, in the clearing, until both fall over. It is always a draw.
+- **A test of courage:** ask Mokou after dark. Eight candles, three nerves; look at whatever rustles. Friends can hide in the bamboo and shake it.
+- **Eirin's trial:** four beakers, no labels. Hiccups are catching; a fright cures them.
+- **Five impossible requests:** ask Kaguya, find something *like* each of her five treasures lying about the campus, and balance it all on your head on the way back.
+- **The corridor and the pond:** Eientei's corridor has no far end, and the way out is behind you. At night the moon in the pond is the way to the moon, where `X` leaps and a bump sends people a long way.
+- **Imperishable Night:** one night in three the moon is a fake and the clock stops at eleven. Five hours are missing. One of a human and a youkai sees where each might be, the other sees which is real, and it swaps every hour, so talk. Alone, a resident comes along. The last one brings the sunrise to the whole campus.
 
 ### Arriving
 - **Admission letter:** newcomers sign their name, choose a look and step onto the bridge through one of Yukari's gaps.
 - **Student Handbook (`H`):** student card, thesis, photo, stamps, sky, 3D and the rest live here, so the screen stays clear.
+
+### 2D or 3D
+- **HD-2D mode (`V`):** the same campus as a miniature diorama, with pixel-art characters among 3D buildings, bridges, buses and weather. It is fetched only when switched on; interiors stay in 2D. `Q` / `C` turn the camera, `0` faces north again, `Shift+V` changes the angle.
 
 ### The Living Timetable
 - **Campus clock (`T`):** one shared 16-minute campus day with class periods, school bells and a timetable. Everyone on a server sees the same time; solo visitors can start at any hour with `?time=17:30`.
@@ -94,6 +103,7 @@ Every interior features hand-crafted 16-bit Touhou pixel-art packs (`src/client/
 
 ### Toys
 No quests, no points. Friends nearby see all of it.
+- **Hisoutensoku goes for a walk:** pump up the statue in the north-east (`E`, ten strokes, friends count), and it jumps off its plinth, tramps along the mountain road and wades into Misty Lake. Climb on its shoulders, hold a direction and press `Space` to leave on its fist. Anybody it treads on is flat for a moment and otherwise fine: officially, it is a weather balloon, and it goes home the way balloons do.
 - **Shoot the gap:** aim the kappa catapult at one of Yukari's rifts and come out of another, still spinning, up to three in a row. Lakes and roofs are allowed now, and uncomfortable.
 - **Okuu's geyser:** stand on the vent south of the hot spring and wait for the "CAUTION!". Hold a direction on the way up and land in the bath.
 - **Don't wake Meiling:** tell her you could walk right up to her while she naps. Move only while she snores.
@@ -167,6 +177,8 @@ All 28 characters feature custom 16-bit 3×4 (`96×128`) sprite sheets, distinct
 | `X` / button by the corner | What your character is known for. With a toy in hand: open Kogasa's umbrella, or take the leaf off (`Shift+X` or hold: send the umbrella home) |
 | `H` / HUD Handbook | Open the Student Handbook |
 | `T` / HUD clock | Open the campus timetable |
+| `V` / Handbook | Switch between 2D and 3D |
+| `Q` / `C` / `0` / `Shift+V` *(in 3D)* | Turn the camera / face north / next camera angle |
 | `P` / Handbook | Open/close **Aya's Bunbunmaru Newspaper** live viewfinder (`SPACE` to snap!) |
 | `F` *(while boating)* | Cast fishing line from the **Lotus Rowboat** into Misty Lake |
 | `Space` | Ring **Next-Stop Bell** (bus), **Oar Dash** (boat), **Launch** (catapult), **Snap** (camera), **Reel** (fishing), **Pound** (mochi), or **Bomb** (Danmaku) |
@@ -179,27 +191,30 @@ All 28 characters feature custom 16-bit 3×4 (`96×128`) sprite sheets, distinct
 
 ## Local Development & Verification
 
-Requires [Bun](https://bun.sh/) (zero npm runtime dependencies) and Python 3 + Pillow for offline world/sprite regeneration scripts. See [`HANDOFF.md`](./HANDOFF.md) for full architecture, protocol, and maintenance notes.
+Requires [Bun](https://bun.sh/). The only runtime dependency is Three.js, for the 3D mode. The offline art and world scripts need Python 3 with Pillow. See [`HANDOFF.md`](./HANDOFF.md) for architecture, protocol and maintenance notes.
 
 ```bash
-bun run check   # TypeScript strict check (0 errors)
+bun install     # Three.js and its types
+bun run check   # TypeScript strict check, unused code included (0 errors)
 bun test        # Property, gameplay & regression tests
 bun run build   # Code-split browser bundle -> public/dist/
 bun run dev     # Build and start live multiplayer Bun server (http://localhost:3000)
 ```
 
-### Regenerating Content & Visual QA
+Handy while trying things out: `?solo=1` runs the whole campus in the tab, `?time=20:20` starts a solo visit at that hour, `?3d=1` starts in 3D and `?perf` shows frame times.
+
+### Changing the World & Its Art
+
+`public/content/world/entities.json` and `tiles.json` have been edited by hand since they were generated, so edit them directly.
 
 ```bash
-python3 scripts/generate_tileset.py            # 16-tile 512x32 Gensokyo terrain atlas
-python3 scripts/generate_batch1_sprites.py     # 14 bespoke 16-bit Touhou scenic landmark sprites
-python3 scripts/generate_touhou_characters.py  # 28 Touhou 3x4 character sprite sheets
-python3 scripts/generate_touhou_dialogues.py   # 28 character dialogue JSON trees
-python3 scripts/generate_touhou_world.py       # 88x56 campus map, walkability, entities & config
-python3 scripts/generate_touhou_interiors.py   # 13 bespoke campus interior zone definitions
-python3 scripts/pack_atlases.py                # Two-tier lossless WebP sprite atlases
+python3 scripts/derive_walkable.py             # After moving anything: walkability and water from tiles + footprints
+python3 scripts/pack_atlases.py                # After changing a sprite: two-tier lossless WebP atlases
 python3 scripts/render_map_qa.py               # Offline QA preview & doorway overlap audit
+python3 scripts/generate_touhou_interiors.py && python3 scripts/build_lost.py   # interiors.json: the halls, then the bamboo. Always both
 ```
+
+The `draw_*.py` scripts paint individual sprites; each says at the top what it writes. `generate_touhou_world.py`, `generate_touhou_characters.py` and `generate_touhou_dialogues.py` are first drafts, kept for the record: they would overwrite the campus, the sprites and the lines as they are now, and refuse to run without `--force`.
 
 ---
 
