@@ -1,2 +1,0 @@
-import{zj as U}from"./main-vdp0kk7g.js";var V=2.3,X=1.8,$=7,v=30;function H(k,j){let q=-1,z=V;return U.forEach((G,J)=>{let F=Math.hypot(G.x-k,G.y-j);if(F<z)z=F,q=J}),q}function Y(k){let j=Math.max(0,Math.min(1,k/X));return j*(2-j)}function K(k,j){return Math.max(2,Math.round((4+3*Math.min(5,Math.max(1,k)))*Y(j)))}function L(k,j,q,z,G,J){let F=Math.hypot(q,z)||1,O=q/F,P=z/F;for(let I=G;I>=2;I--)for(let Q of[0,1,-1,2,-2]){let M={x:Math.round(k+O*I-P*Q),y:Math.round(j+P*I+O*Q)};if(J(M.x,M.y))return M}return null}
-export{$ as ei,v as fi,H as gi,Y as hi,K as ii,L as ji};
