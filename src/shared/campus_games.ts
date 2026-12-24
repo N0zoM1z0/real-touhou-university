@@ -11,6 +11,8 @@ import { FalseMoon } from "./clonk";
 import { CoatWalk } from "./coat";
 import { PairFlight } from "./duo";
 import { Instants } from "./instant";
+import { HouseWalk } from "./legs";
+import { Teletype } from "./tty";
 import { EndlessNight } from "./needle";
 import type { Body, CampusField } from "./field";
 import { Heads } from "./heads";
@@ -28,9 +30,9 @@ import { GreatToad } from "./toad";
 import type { ToyAsk, ToyEvent } from "./toys";
 import { Yuletide } from "./yule";
 
-export const GAME_KINDS: ReadonlySet<string> = new Set(["borrow", "roll", "cheer", "project", "swap", "coat", "toad", "ball", "head", "puff", "bean", "stilt", "ants", "smell", "root", "eat", "knock", "mark", "duo", "brink", "clonk", "still", "needle", "yule", "qi"]);
+export const GAME_KINDS: ReadonlySet<string> = new Set(["borrow", "roll", "cheer", "project", "swap", "coat", "toad", "ball", "head", "puff", "bean", "stilt", "ants", "smell", "root", "eat", "knock", "mark", "duo", "brink", "clonk", "still", "needle", "yule", "qi", "legs", "tty"]);
 /** Heard all over the campus. The rest is only told to whoever can see it. */
-export const FAR_KINDS: ReadonlySet<string> = new Set(["borrow", "swap", "eat", "clonk", "eleven", "yule"]);
+export const FAR_KINDS: ReadonlySet<string> = new Set(["borrow", "swap", "eat", "clonk", "eleven", "yule", "moved", "report"]);
 
 export class CampusGames {
   readonly bodies: Bodies;
@@ -58,6 +60,8 @@ export class CampusGames {
   readonly needle: EndlessNight;
   readonly yule: Yuletide;
   readonly qi: LatePalm;
+  readonly legs: HouseWalk;
+  readonly tty: Teletype;
 
   constructor(field: CampusField, season: () => Season) {
     this.bodies = new Bodies(field);
@@ -86,12 +90,14 @@ export class CampusGames {
     this.needle = new EndlessNight(field);
     this.yule = new Yuletide(field, () => season() === Season.Christmas);
     this.qi = new LatePalm(field);
+    this.legs = new HouseWalk(field);
+    this.tty = new Teletype(field, this.legs);
   }
 
   /** What people who hold on to `id` are in, if it is one of ours. */
   carrier(id: number): { carries(w: Body): boolean; left(id: number): void } | null {
     if (id === ENGINE_ID) return this.project;
-    return id === CoatWalk.ID ? this.coat : id === GreatToad.ID ? this.toad : id === Snowball.ID ? this.ball : id === AntTrain.ID ? this.ants : id === PairFlight.ID ? this.duo : id === EndlessNight.ID ? this.needle : null;
+    return id === CoatWalk.ID ? this.coat : id === GreatToad.ID ? this.toad : id === Snowball.ID ? this.ball : id === AntTrain.ID ? this.ants : id === PairFlight.ID ? this.duo : id === EndlessNight.ID ? this.needle : id === HouseWalk.ID ? this.legs : null;
   }
 
   ask(w: Body, msg: ToyAsk, clockSec: number, now: number): void {
@@ -100,7 +106,7 @@ export class CampusGames {
     else if (msg.k === "cheer") this.cheers.ask(w, msg.a ?? 0, now);
     else if (msg.k === "project") this.project.ask(w, msg, now);
     else if (msg.k === "swap") this.bodies.ask(w, msg, now);
-    else if (msg.k === "coat" || msg.k === "toad" || msg.k === "ball" || msg.k === "ants" || msg.k === "duo") this[msg.k].ask(w, msg, now);
+    else if (msg.k === "coat" || msg.k === "toad" || msg.k === "ball" || msg.k === "ants" || msg.k === "duo" || msg.k === "legs") this[msg.k].ask(w, msg, now);
     else if (msg.k === "head") this.heads.ask(w, msg, now);
     else if (msg.k === "puff") this.puffs.ask(w, msg, now);
     else if (msg.k === "bean") this.setsubun.ask(w, msg, clockSec, now);
@@ -116,6 +122,7 @@ export class CampusGames {
     else if (msg.k === "needle") this.needle.askAt(w, msg, clockSec, now);
     else if (msg.k === "yule") this.yule.ask(w, msg, clockSec, now);
     else if (msg.k === "qi") this.qi.ask(w, msg, clockSec);
+    else if (msg.k === "tty") this.tty.ask(w, msg, now);
   }
 
   tick(dt: number, clockSec: number, now: number): void {
@@ -141,14 +148,17 @@ export class CampusGames {
     this.instants.tick(now);
     this.yule.tick(clockSec, now);
     this.qi.tick(clockSec);
+    this.legs.night(clockSec, now);
+    this.legs.tick(dt, now);
+    this.tty.tick(now);
   }
 
   greet(now: number, clockSec: number): ToyEvent[] {
-    return [...this.bodies.greet(now), ...this.toad.greet(), ...this.heads.greet(), ...this.puffs.greet(now), ...this.setsubun.greet(), ...this.stilts.greet(), ...this.root.greet(), ...this.appetite.greet(), ...this.marking.greet(), ...this.moon.greet(clockSec), ...this.yule.greet(clockSec), ...this.needle.greet()];
+    return [...this.bodies.greet(now), ...this.toad.greet(), ...this.heads.greet(), ...this.puffs.greet(now), ...this.setsubun.greet(), ...this.stilts.greet(), ...this.root.greet(), ...this.appetite.greet(), ...this.marking.greet(), ...this.moon.greet(clockSec), ...this.yule.greet(clockSec), ...this.needle.greet(), ...this.legs.greet()];
   }
 
   emptied(): void {
-    for (const c of [this.coat, this.toad, this.ball, this.ants, this.duo, this.needle]) c.emptied();
+    for (const c of [this.coat, this.toad, this.ball, this.ants, this.duo, this.needle, this.legs]) c.emptied();
   }
 
   left(id: number, now: number): void {
@@ -171,5 +181,7 @@ export class CampusGames {
     this.borders.left(id);
     this.moon.left(id);
     this.instants.left(id);
+    this.legs.left(id);
+    this.tty.left(id);
   }
 }

@@ -35,6 +35,10 @@ export interface CampusField {
   posted(id: number): boolean;
   open(x: number, y: number): boolean;
   wet(x: number, y: number): boolean;
+  /** There is something standing on this ground now, or (false) nothing any more. */
+  cover(tiles: ReadonlyArray<{ readonly x: number; readonly y: number }>, on: boolean): void;
+  /** Where somebody has to be able to stand: posts, stops and wherever people are always going. */
+  posts(): ReadonlyArray<{ readonly x: number; readonly y: number }>;
   /** Somewhere else, all at once. Residents only: a browser moves its own player. */
   place(id: number, x: number, y: number): void;
   /** Off their feet, and moved by `carry` until they are put down. */

@@ -1,0 +1,48 @@
+/** Words and colours for the terminal (`say.ts`). */
+export const red = (s: string): string => `\x1b[31m${s}\x1b[0m`;
+export const green = (s: string): string => `\x1b[32m${s}\x1b[0m`;
+export const gold = (s: string): string => `\x1b[33m${s}\x1b[0m`;
+export const blue = (s: string): string => `\x1b[34m${s}\x1b[0m`;
+export const violet = (s: string): string => `\x1b[35m${s}\x1b[0m`;
+export const dim = (s: string): string => `\x1b[90m${s}\x1b[0m`;
+
+export const clockLabel = (minute: number): string => `${String(Math.floor(minute / 60) % 24).padStart(2, "0")}:${String(Math.floor(minute % 60)).padStart(2, "0")}`;
+
+export const FORTUNES = [
+  "大吉. Great blessing. Reimu wants to see your slip, and then your purse.",
+  "吉. A lost thing will be found, by Marisa, who will keep it.",
+  "中吉. Your code compiles. Do not ask it why.",
+  "小吉. Somebody is thinking of you. It is a rabbit, with a shovel.",
+  "末吉. Bring an umbrella. Mind that it is not Kogasa.",
+  "凶. The bus was here. It has never existed.",
+  "大凶. You are standing on it.",
+  "Any sufficiently old umbrella is indistinguishable from a colleague.",
+  "There are 10 kinds of youkai: those who read binary, and Cirno, who says 9.",
+  "A watched kappa never boils.",
+];
+
+export const NEOFETCH = [
+  "      .-\"\"\"\"-.      ", "    .'  ____  '.    ", "   /  .'    '.  \\   ", "  |  (  o  o  )  |  ", "  |  |   __   |  |  ", "   \\  \\  \\/  /  /   ", "    '._'----'_.'    ", "     /|  ||  |\\     ", "    (_|  ||  |_)    ",
+];
+
+/** For `man`. The first line is what it is, for `whatis`. */
+export const PAGES: Readonly<Record<string, string>> = {
+  reimu: "shrine maiden, garbage collector\n\nReimu runs in the background. She collects incidents that are no longer referenced, and coins that are.\n\nBUGS\n  Sending her money has no effect that anybody has documented.",
+  marisa: "copy files, permanently\n\nSYNOPSIS\n  marisa SOURCE...\n\nThere is no DEST. There is no need to know about DEST.\n\nSEE ALSO\n  borrow(1), patchouli(8)",
+  cirno: "the strongest\n\nReturns 9.\n\nEXIT STATUS\n  9",
+  sakuya: "real-time scheduler\n\nEverything she does takes 0.00s real. Nobody has been able to measure it, because she tidies the clocks.",
+  yukari: "mount everything everywhere\n\nSee gap(1). Better still, do not.",
+  yuyuko: "consume standard input\n\nReads until end of file. There is no end of file.",
+  koishi: "No manual entry for koishi.\n\nWhy did you look?",
+  flandre: "destroy\n\nWARNING\n  There is no option to ask first. She may ask *you* to play.",
+  chmod: "change who may do what with something\n\nSYNOPSIS\n  chmod +x FILE     let it run\n  chmod -x FILE     make it stop\n\nNOTES\n  Things that have been used for a hundred years take +x literally.",
+  sudo: "do it as somebody more important\n\n  sudo -l    what you may do that way\n\nEverything else will be reported. In this country the word for that is 異変, and there is a person whose job it is.",
+  kill: "send somebody a spell card\n\n  kill -l    the list\n\nNobody here has ever been killed by it. One does not die of danmaku.",
+  gap: "go somewhere without being anywhere in between\n\nSYNOPSIS\n  gap PLACE     see /campus for the names\n\nBUGS\n  There are eyes in there. They are a feature.",
+  borrow: "install software, the ordinary way\n\nSYNOPSIS\n  borrow THING\n\nIt will be returned when you die.",
+  incidentctl: "control the incidents of Gensokyo\n\n  incidentctl            list them\n  incidentctl status X   how it is going\n  incidentctl stop X     call a shrine maiden instead",
+  ls: "list things, the way a librarian does\n\n  -l  with who may touch them\n  -a  also those that would rather not be seen",
+  spell: "declare a spell card\n\nSpell cards are announced before use. It is only polite.",
+  man: "read about something instead of doing it\n\nSee Patchouli.",
+  vi: "an editor, and an eternity\n\n  Type to add lines.  :w keeps them.  :q leaves.\n\nHISTORY\n  Kaguya opened it in the eighth century and is still looking for the way out.",
+};

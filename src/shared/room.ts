@@ -51,6 +51,7 @@ import { cleanKit, hornOf } from "./kit";
 import { onDutyIndoors } from "./presence";
 import { BUS_STOPS } from "./bus_schedule";
 import { INTERIOR_DOORS } from "./interior_doors";
+import { PHYSICAL_CABLE_TOWERS } from "./cable_schedule";
 import { HideSeek, Seek, SEEK_RANGE, type Hider } from "./hideseek";
 import { LOAD_MAX, packDir, Ride, rideOf, rideSpec, TOW_REACH, trickOf } from "./rides";
 import { onTrain, TRAIN_ID } from "./train";
@@ -1722,12 +1723,13 @@ export class TownRoomEngine {
         // Extra entrances (`doors`) must be used from right in front of them; main doors allow 8 tiles
         const viaDoor = typeof msg.door === "string" ? getInteriorDoor(msg.door) : undefined;
         const def = viaDoor ? viaDoor.def : getInteriorForBuilding(msg.buildingId);
-        const doorX = viaDoor ? viaDoor.door.x : def?.returnDoor.x;
-        const doorY = viaDoor ? viaDoor.door.y : def?.returnDoor.y;
+        const moved = viaDoor ? null : this.games.legs.places.door(msg.buildingId);
+        const doorX = viaDoor ? viaDoor.door.x : (moved ?? def?.returnDoor)?.x;
+        const doorY = viaDoor ? viaDoor.door.y : (moved ?? def?.returnDoor)?.y;
         const maxDistSq = viaDoor ? 9 : 64;
         const dx = def && doorX !== undefined ? state.x - doorX : Infinity;
         const dy = def && doorY !== undefined ? state.y - doorY : Infinity;
-        if (!def || state.roomId !== OUTSIDE || now - state.lastRoomSwitchAt < 300 || dx * dx + dy * dy > maxDistSq) {
+        if (!def || state.roomId !== OUTSIDE || now - state.lastRoomSwitchAt < 300 || this.games.legs.places.away(msg.buildingId) || dx * dx + dy * dy > maxDistSq) {
           // Resync client to authoritative room so optimistic clients never desync on rejected enter
           this.resyncRoom(state, now);
           return;
@@ -1747,7 +1749,8 @@ export class TownRoomEngine {
           const def = getInteriorById(state.roomId);
           const rx = Number.isFinite(state.returnX) ? state.returnX : (def?.returnDoor.x ?? this.world.spawn.x);
           const ry = Number.isFinite(state.returnY) ? state.returnY : (def?.returnDoor.y ?? this.world.spawn.y);
-          this.movePlayerToRoom(sock, state, OUTSIDE, rx, ry, Dir.Down, now);
+          const out = this.games.legs.wayOut(def?.buildingId, { x: rx, y: ry }) ?? { x: rx, y: ry };
+          this.movePlayerToRoom(sock, state, OUTSIDE, out.x, out.y, Dir.Down, now);
         }
       } else if (msg.t === "portal" && typeof msg.id === "string" && !state.spectating) {
         // Interior zone transitions (stairs, hatches) and extra exits; must stand on/next to a trigger tile
@@ -2002,7 +2005,8 @@ export class TownRoomEngine {
       return;
     }
     if (GAME_KINDS.has(msg.k)) {
-      if (state.roomId === OUTSIDE && !state.spectating) this.games.ask(state, msg, (now - this.startTime) / 1000, now);
+      // There is a terminal in the workshop, too
+      if ((state.roomId === OUTSIDE || msg.k === "tty") && !state.spectating) this.games.ask(state, msg, (now - this.startTime) / 1000, now);
       return;
     }
     if (msg.k === "ghost" || msg.k === "tray" || msg.k === "trim" || msg.k === "sheet" || msg.k === "feast" || msg.k === "myon") {
@@ -2267,6 +2271,10 @@ export class TownRoomEngine {
     return [...this.npcSystem.npcs.values()].filter((n) => this.npcSystem.isFree(n) && n.charId !== "koishi" && !this.commuters.has(n.id));
   }
 
+  private get posts(): ReadonlyArray<{ x: number; y: number }> {
+    return [this.world.spawn, ...this.config.fixedNpcs, ...(this.config.transitStops ?? []), ...(this.config.pois ?? []), ...PHYSICAL_CABLE_TOWERS.map((c) => ({ x: c.dropX, y: c.dropY }))];
+  }
+
   private readonly games = new CampusGames({
     players: () => this.clientList.filter(this.outdoors),
     free: () => this.residents(),
@@ -2296,6 +2304,8 @@ export class TownRoomEngine {
     },
     open: (x, y) => this.grid.isWalkable(x, y),
     wet: (x, y) => this.grid.isWater(x, y),
+    cover: (tiles, on) => this.grid.cover(tiles, on),
+    posts: () => this.posts,
     place: (id, x, y) => {
       if (!this.npcSystem.pickUp(id, WRESTLING, this.grid, true)) return;
       this.npcSystem.carryTo(id, x, y, Dir.Down, this.lastTickAt);

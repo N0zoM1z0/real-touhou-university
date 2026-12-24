@@ -9,6 +9,7 @@ import {
   type FlightShape, type ToyAsk, type ToyEvent,
 } from "../shared/toys";
 import type { DialogueOption } from "./dialogue";
+import type { Whereabouts } from "../shared/houses";
 import type { Deed } from "./mischief_text";
 import { napNow, napping } from "./habits";
 import type { RemoteEntity } from "./net";
@@ -140,6 +141,11 @@ export interface ToyHost {
   /** Into the water and out on the bank. */
   /** These things on the campus were never there, as far as `who` is concerned. Null: they are again. */
   vanish(who: string, ids: ReadonlySet<string> | null): void;
+  /** House `i` (`shared/houses.ts`) stands here now, walls, door and all. Null: it is on its feet. */
+  house(i: number, at: { x: number; y: number } | null): void;
+  houses(): Whereabouts;
+  /** In by its door, wherever that is. */
+  enter(i: number): void;
   /** Everything on wheels stands still, for us alone. */
   still(on: boolean): void;
   /** We are somewhere else, and it took no time. False if there is nowhere to stand. */

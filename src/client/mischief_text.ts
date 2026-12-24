@@ -11,7 +11,8 @@ export type Deed =
   | "stilts" | "ants" | "smells" | "root"
   | "eaten" | "village" | "putback" | "marked"
   | "duo" | "brink" | "clonk" | "mooned" | "instant" | "eleven" | "globe"
-  | "fold" | "dome" | "mirror" | "qi" | "letters" | "paper" | "shelf" | "fate" | "framed" | "bats" | "dark" | "waltz";
+  | "fold" | "dome" | "mirror" | "qi" | "letters" | "paper" | "shelf" | "fate" | "framed" | "bats" | "dark" | "waltz"
+  | "housewalk" | "satupon" | "reported";
 
 export type Diary = Partial<Record<Deed, number>>;
 
@@ -237,6 +238,18 @@ const SLANDERS: ReadonlyArray<Slander> = [
     headline: () => "NOTHING MISSING, SAYS BUS COMPANY THAT NEVER WAS",
     subhead: (n) => `${n} was seen with Dean Keine shortly before nothing happened. Four people arrived at the library sitting down.`,
     brief: (n) => `Found: a ticket. Nobody knows what for. It has ${n}'s name on it.` },
+  { deed: "housewalk", weight: 79, kicker: "PROPERTY",
+    headline: () => "SHOP LAST SEEN HEADING NORTH, AT A JOG",
+    subhead: (n) => `${n} was holding on to it at the time. The owner says that he was in all evening, and that it is a very steady shop.`,
+    brief: (n) => `Would ${n} please return one antique shop, undamaged, to where it was.` },
+  { deed: "satupon", weight: 77, kicker: "PROPERTY",
+    headline: (name) => `BUILDING SITS ON ${name.toUpperCase()}`,
+    subhead: (n) => `${n} describes the experience as sudden, dark and full of clocks. The building has not apologised.`,
+    brief: (n) => `${n} is reminded that one enters a shop by the door.` },
+  { deed: "reported", weight: 81, kicker: "INCIDENT",
+    headline: (name) => `${name.toUpperCase()} NOT IN SUDOERS FILE`,
+    subhead: (n, c) => `The incident was reported ${times(c)}. The Hakurei maiden resolved it with the usual instrument, and ${n} has a bump.`,
+    brief: () => "What is a sudoers file? Our science desk is still looking for the science desk." },
   { deed: "village", weight: 74, kicker: "PROPERTY",
     headline: (name) => `${name.toUpperCase()} WALKS INTO OPEN FIELD, BREAKS NOSE`,
     subhead: (n, c) => `${n} struck nothing at all ${times(c)}. Residents of the area do not exist and could not be reached.`,

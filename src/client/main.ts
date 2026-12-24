@@ -13,6 +13,7 @@ import { ToyBox } from "./toys";
 import { clickThroughPerch, perchOf } from "./habits";
 import { lookalikeLine } from "./lookalike";
 import { TownGrid, Vec2, WorldData } from "../shared/grid";
+import { doorstep, houseOf, HOUSES, plot, Whereabouts } from "../shared/houses";
 import {
   allInteriorDoors,
   buildInteriorWorldData,
@@ -26,6 +27,7 @@ import {
   INTERIORS,
   InteriorStation,
   isInteriorExitTile,
+  moveDoor,
   registerInteriors,
   RoomActivityState,
 } from "../shared/interiors";
@@ -273,6 +275,9 @@ async function boot(): Promise<void> {
   let standstill = false;
   /** What time the sky thinks it is, while somebody is hanging from the clock. */
   let skyMinute: number | null = null;
+  /** Houses that are out for a walk, and where the others are. */
+  const afoot = new Set<string>();
+  const houses = new Whereabouts();
   const isUnmade = (id: string): boolean => unmade.size > 0 && [...unmade.values()].some((s) => s.has(id));
   let everyObject: SortedPlacement[] = [];
 
@@ -280,7 +285,7 @@ async function boot(): Promise<void> {
     worldVersion++;
     const maxY = grid.originY + grid.height - 1;
     buildingList = worldEntities
-      .filter((e) => e.sprite && e.kind === "building" && !isUnmade(e.id))
+      .filter((e) => e.sprite && e.kind === "building" && !isUnmade(e.id) && !afoot.has(e.id))
       .map((e) => ({ ...e, sortY: (maxY - (e.y + (e.offY ?? 0)) + 1.0) * grid.tileSize + (e.pivotY ?? 16) }))
       .sort((a, b) => a.sortY - b.sortY);
     everyObject = worldEntities
@@ -288,7 +293,7 @@ async function boot(): Promise<void> {
       .map((e) => ({ ...e, sortY: (maxY - (e.y + (e.offY ?? 0)) + 1.0) * grid.tileSize + (e.pivotY ?? 16) }))
       .sort((a, b) => a.sortY - b.sortY);
     objectList = away.size + unmade.size > 0 ? everyObject.filter((e) => !away.has(e.id) && !isUnmade(e.id)) : everyObject;
-    interactables = worldEntities.filter((e) => Boolean(e.interact || e.interactPreset || e.transitStation) && !away.has(e.id) && (e.kind === "building" || !isUnmade(e.id)));
+    interactables = worldEntities.filter((e) => Boolean(e.interact || e.interactPreset || e.transitStation) && !away.has(e.id) && !afoot.has(e.id) && (e.kind === "building" || !isUnmade(e.id)));
     // Prioritize sprites near spawn first so high-RTT links render spawn immediately;
     // off-screen sprites load lazily on-demand in renderer.ts.
     const sx = walkableData.spawn.x;
@@ -795,6 +800,16 @@ async function boot(): Promise<void> {
   };
   document.getElementById("clock-pill")?.addEventListener("click", openTimetable);
   document.getElementById("timetable-btn")?.addEventListener("click", openTimetable);
+  /** One has to have used the one in the workshop. After that Nitori lets it come along. */
+  const terminal = (): void => {
+    let mine = false;
+    try {
+      mine = localStorage.getItem("rtu.tty") !== null;
+    } catch {}
+    if (mine) toys.outings.open("tty");
+    else showSysToast("There is a terminal in the Kappa Workshop, on the bench by the north wall. Use that one first, and Nitori will lend you one to carry about.", 6000);
+  };
+  document.getElementById("tty-btn")?.addEventListener("click", terminal);
   document.getElementById("thesis-btn")?.addEventListener("click", () => void openThesis());
   const weatherBtn = document.getElementById("weather-btn");
   const spellBtn = document.getElementById("spell-btn");
@@ -1555,7 +1570,9 @@ async function boot(): Promise<void> {
       seatedEntityId = null;
       hud.setSitting(false);
     }
-    const dest = grid.isWalkable(returnOutdoorPos.x, returnOutdoorPos.y)
+    // Some buildings are not where we went in
+    const strayed = houseOf(def.buildingId) >= 0 && Math.hypot(returnOutdoorPos.x - def.returnDoor.x, returnOutdoorPos.y - def.returnDoor.y) >= 7;
+    const dest = !strayed && grid.isWalkable(returnOutdoorPos.x, returnOutdoorPos.y)
       ? returnOutdoorPos
       : def.returnDoor;
     player.snapTo(dest.x, dest.y, Dir.Down);
@@ -1578,6 +1595,13 @@ async function boot(): Promise<void> {
     player.dir = vecToDir(st.x - player.x, st.y - player.y, player.dir);
     if (st.kind === "tewi") {
       lost?.tewi();
+      return;
+    }
+    if (st.kind === "tty") {
+      try {
+        localStorage.setItem("rtu.tty", "1");
+      } catch {}
+      toys.outings.open("tty");
       return;
     }
     if (st.kind === "plaque" && st.facts && st.facts.length > 0) {
@@ -2783,6 +2807,14 @@ async function boot(): Promise<void> {
         e.preventDefault();
         return;
       }
+      if (e.code === "Backquote" && !e.shiftKey) {
+        if (!e.repeat) {
+          player.clearInput();
+          terminal();
+        }
+        e.preventDefault();
+        return;
+      }
       if (e.key === "t" || e.key === "T") {
         if (!e.repeat) openTimetable();
         e.preventDefault();
@@ -3293,6 +3325,25 @@ async function boot(): Promise<void> {
       if (ids) unmade.set(who, ids);
       else if (!unmade.delete(who)) return;
       rearranged();
+    },
+    house: (i, at) => {
+      const { id } = HOUSES[i]!, was = houses.at[i]!;
+      if (!houses.up[i]) grid.cover(plot(was.x, was.y), false);
+      houses.up[i] = !at;
+      if (at) {
+        houses.at[i] = { x: at.x, y: at.y };
+        grid.cover(plot(at.x, at.y), true);
+        const e = worldEntities.find((t) => t.id === id);
+        if (e) Object.assign(e, { x: at.x, y: at.y });
+        moveDoor(id, doorstep(at));
+        afoot.delete(id);
+      } else afoot.add(id);
+      rearranged();
+    },
+    houses: () => houses,
+    enter: (i) => {
+      const def = getInteriorForBuilding(HOUSES[i]!.id);
+      if (def && !activeInterior) enterBuilding(def);
     },
     still: (on) => void (standstill = on),
     elsewhere: (x, y) => {

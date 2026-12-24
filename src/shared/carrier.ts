@@ -14,7 +14,8 @@ export const BALL_ID = ENGINE_ID - 3;
 export const ANTS_ID = ENGINE_ID - 4;
 export const NEEDLE_ID = ENGINE_ID - 5;
 export const DUO_ID = ENGINE_ID - 6;
-export const isCarrier = (id: number): boolean => id <= ENGINE_ID && id >= DUO_ID;
+export const HOUSE_ID = ENGINE_ID - 7;
+export const isCarrier = (id: number): boolean => id <= ENGINE_ID && id >= HOUSE_ID;
 
 export const enum Crowd {
   /** Asked for: let me in. Told, and told again now and then: `id` is number `to` inside. */
@@ -91,6 +92,14 @@ export abstract class Carrier {
   protected idle(_now: number): void {}
   /** Everybody who is coming is in. */
   protected off(_now: number): void {}
+  /** Nobody who is really here is in it any more. */
+  protected deserted(): void {
+    this.stop(0);
+  }
+  /** What the others are told about where somebody is in it. */
+  protected place(_r: Rider, i: number): number {
+    return i;
+  }
 
   carries(w: Body): boolean {
     return this.riders.some((r) => r.id === w.id) && Math.hypot(w.x - this.x, w.y - this.y) < LOST;
@@ -118,7 +127,7 @@ export abstract class Carrier {
     }
   }
 
-  private start(now: number): void {
+  protected start(now: number): void {
     this.running = true;
     this.vx = this.vy = 0;
     this.goAt = now + this.gatherMs;
@@ -142,7 +151,10 @@ export abstract class Carrier {
       const b = this.f.at(r.id);
       if (!b || (!r.resident && Math.hypot(b.x - this.x, b.y - this.y) > LOST)) this.out(r);
     }
-    if (!this.riders.some((r) => !r.resident)) return this.stop(0);
+    if (!this.riders.some((r) => !r.resident)) {
+      this.deserted();
+      if (!this.running) return;
+    }
     if (this.goAt) {
       this.pose(now);
       const here = this.coming.every((id) => Math.hypot((this.f.at(id)?.x ?? 99) - this.x, (this.f.at(id)?.y ?? 99) - this.y) < 2.5);
@@ -170,22 +182,22 @@ export abstract class Carrier {
     // For whoever has just come round the corner
     if (now - this.seatedAt > SEATS_MS) {
       this.seatedAt = now;
-      this.riders.forEach((r, i) => this.f.tell(this.ev(Crowd.In, r.id, r.skin, { to: i })));
+      this.riders.forEach((r, i) => this.f.tell(this.ev(Crowd.In, r.id, r.skin, { to: this.place(r, i) })));
     }
     this.f.tell(this.ev(Crowd.Pose, 0, 0, { tx: cent(this.vx), ty: cent(this.vy), to: this.gauge(), at: this.dueAt ? Math.max(1, Math.ceil((this.dueAt - now) / 1000)) : 0 }));
   }
 
-  /** What the players inside would like, on average. */
-  protected wish(): { x: number; y: number } {
+  /** What the players inside (or those of them who are `who`) would like, on average and all told. */
+  protected wish(who?: (r: Rider) => boolean): { x: number; y: number; sum: { x: number; y: number } } {
     let x = 0, y = 0, n = 0;
     for (const r of this.riders) {
-      if (r.resident) continue;
+      if (r.resident || (who && !who(r))) continue;
       const c = compass(r.want);
       x += c.x;
       y += c.y;
       n++;
     }
-    return { x: x / Math.max(1, n), y: y / Math.max(1, n) };
+    return { x: x / Math.max(1, n), y: y / Math.max(1, n), sum: { x, y } };
   }
 
   /** The nearest place to stand, or null. */

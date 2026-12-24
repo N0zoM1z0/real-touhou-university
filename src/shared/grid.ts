@@ -116,6 +116,19 @@ export class TownGrid {
     return this.walkable[ly * this.width + lx] === 1;
   }
 
+  /** A house has sat down here, or has got up. */
+  cover(tiles: ReadonlyArray<{ readonly x: number; readonly y: number }>, on: boolean): void {
+    for (const t of tiles) {
+      if (!this.inBounds(t.x, t.y)) continue;
+      const i = this.toIndex(t.x, t.y), was = this.walkable[i] === 1;
+      if (was !== on) continue;
+      this.walkable[i] = on ? 0 : 1;
+      const at = this.walkableList.findIndex((p) => p.x === t.x && p.y === t.y);
+      if (on && at >= 0) this.walkableList.splice(at, 1);
+      else if (!on && at < 0) this.walkableList.push({ x: t.x, y: t.y });
+    }
+  }
+
   isWater(x: number, y: number): boolean {
     const lx = Math.round(x) - this.originX;
     const ly = Math.round(y) - this.originY;
