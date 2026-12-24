@@ -53,6 +53,8 @@ export interface Campus {
   signal(p: Person, n: number): Promise<Answer>;
   fork(): Promise<Answer>;
   train(): Promise<Answer>;
+  /** Let the crack in the ground close, if there is one. */
+  mend(): void;
   /** Said by them, and heard by us alone. */
   mutter(p: Person, text: string): void;
   /** In the chat, for everybody. */

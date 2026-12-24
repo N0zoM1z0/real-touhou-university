@@ -237,7 +237,7 @@ export function createCampus3DRenderer(options: CreateCampus3DOptions): Renderer
       weather ? weather.natural : null
     );
     const frost = opts.toys?.frost;
-    terrain.setFloor(opts.toys?.outings.floor(now) ?? null, now);
+    terrain.setFloors(opts.toys?.outings.floors(now) ?? [], now);
     if (frost) terrain.setIce(frost.centre.x, frost.centre.y, frost.reach(now), frost.cracks(now));
     terrain.update(dt, fxNow, visualWeather, fog.color, fog.density, camYaw, weather ? weather.lakeMist(fxNow) : 0);
     if (weather) entities3d.dragonEyeMat.color.set(weather.dragonEye());

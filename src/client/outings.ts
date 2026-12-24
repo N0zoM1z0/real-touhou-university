@@ -176,6 +176,7 @@ const ENTRIES: readonly Entry[] = [
   { kinds: ["legs", "moved"], near: () => false, load: (l) => import("./legs").then((m) => new m.LegsView(l)) },
   { kinds: ["hand"], near: () => false, load: (l) => import("./hands").then((m) => new m.HandsView(l)) },
   { kinds: ["tty", "report"], near: () => false, load: (l) => import("./report").then((m) => new m.ReportView(l)) },
+  { kinds: ["quake"], near: () => false, load: (l) => import("./quake").then((m) => new m.QuakeView(l)) },
   { kinds: ["qi"], near: (x, y) => Math.hypot(x + 33, y - 8) < 9, load: (l) => import("./qi").then((m) => new m.LatePalmView(l)) },
   { kinds: ["yule"], near: () => seasonNow() === Season.Christmas, load: (l) => import("./yule").then((m) => new m.YuleView(l)) },
   { kinds: ["bell"], near: (x, y) => seasonNow() === Season.NewYear || Math.hypot(x - BELL.x, y - BELL.y) < 9, load: (l) => import("./bell").then((m) => new m.Bell(l)) },
@@ -195,6 +196,8 @@ const ENTRIES: readonly Entry[] = [
   { kinds: ["crane"], near: (x, y) => Math.hypot(x - CRANE_TABLE.x, y - CRANE_TABLE.y) < 28, load: (l) => import("./crane").then((m) => new m.Cranes(l)) },
   { kinds: ["bean"], near: (x, y) => seasonNow() === Season.Setsubun && Math.hypot(x - BEAN_STAND.x, y - BEAN_STAND.y) < 30, load: (l) => import("./setsubun").then((m) => new m.SetsubunView(l)) },
   { kinds: ["spring"], near: (_x, _y, clock) => springAt(clock) !== null, load: (l) => import("./spring").then((m) => new m.SpringView(l)) },
+  // Under everything else that lies on the ground
+  { kinds: ["trail"], near: () => false, load: (l) => import("./trails").then((m) => new m.TrailsView(l)) },
   // Good anywhere, so everything else comes first
   {
     kinds: ["still"], near: () => false, load: (l) => import("./instant").then((m) => new m.InstantView(l)),
@@ -364,12 +367,14 @@ export class Outings {
     return null;
   }
 
-  floor(now: number): Floor | null {
+  /** The last one lies on top. */
+  floors(now: number): Floor[] {
+    const out: Floor[] = [];
     for (const o of this.up) {
       const f = o?.floor?.(now);
-      if (f) return f;
+      if (f && f.alpha > 0) out.unshift(f);
     }
-    return null;
+    return out;
   }
 
   holds(): boolean {

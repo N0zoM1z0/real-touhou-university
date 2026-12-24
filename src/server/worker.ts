@@ -288,6 +288,8 @@ interface DurableObjectStateLike {
   getWebSockets(tag?: string): WebSocket[];
   setWebSocketAutoResponse?(pair: unknown): void;
   storage?: {
+    get?(key: string): Promise<unknown>;
+    put?(key: string, value: unknown): Promise<void>;
     getAlarm?(): Promise<number | null>;
     setAlarm?(scheduledTimeMs: number): Promise<void>;
     deleteAlarm?(): Promise<void>;
@@ -348,6 +350,11 @@ export class TownRoom {
       this._room.syncTransitFromEntities(entitiesData as unknown as Array<{ x?: number; y?: number; transitStation?: string }>);
       this._room.channel = this.channel;
       this._room.season = seasonNow;
+      const { trails } = this._room;
+      void this.ctx?.storage?.get?.("trails").then((kept) => {
+        const k = kept as { at?: number; list?: unknown } | undefined;
+        if (k) trails.recall(k.list, Date.now() - Number(k.at));
+      }, () => {});
     }
     return this._room;
   }
@@ -400,6 +407,12 @@ export class TownRoom {
     return adapter;
   }
 
+  /** Where people have been walking, for tomorrow. */
+  private keepTrails(): void {
+    const trails = this._room?.trails;
+    if (trails?.fresh) void this.ctx?.storage?.put?.("trails", { at: Date.now(), list: trails.remember() }).catch(() => {});
+  }
+
   private ensureTimer(): void {
     const count = this._room ? this._room.playerCount : 0;
     if (count > 0 && !this.timer) {
@@ -407,10 +420,12 @@ export class TownRoom {
         this._room?.tick();
         // Heartbeat so the lobby never expires a busy channel whose population is stable (~30 s)
         if (++this.tickCount % 450 === 0) this.scheduleReport(true);
+        if (this.tickCount % 4500 === 0) this.keepTrails();
       }, 66);
     } else if (count === 0 && this.timer) {
       clearInterval(this.timer);
       this.timer = null;
+      this.keepTrails();
     }
   }
 

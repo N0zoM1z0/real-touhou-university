@@ -19,6 +19,7 @@ import type { Body, CampusField } from "./field";
 import { Heads } from "./heads";
 import { ENGINE_ID, GroupProject } from "./project";
 import { Puffs } from "./puffball";
+import { Cracks } from "./quake";
 import { Rhizome } from "./rhizome";
 import { Register } from "./rollcall";
 import { LatePalm } from "./qi";
@@ -29,11 +30,13 @@ import { Snowball } from "./snowball";
 import { Stilts } from "./stilts";
 import { GreatToad } from "./toad";
 import type { ToyAsk, ToyEvent } from "./toys";
+import type { TownGrid } from "./grid";
+import { Trails } from "./trails";
 import { Yuletide } from "./yule";
 
-export const GAME_KINDS: ReadonlySet<string> = new Set(["borrow", "roll", "cheer", "project", "swap", "coat", "toad", "ball", "head", "puff", "bean", "stilt", "ants", "smell", "root", "eat", "knock", "mark", "duo", "brink", "clonk", "still", "needle", "yule", "qi", "legs", "tty", "hand"]);
+export const GAME_KINDS: ReadonlySet<string> = new Set(["borrow", "roll", "cheer", "project", "swap", "coat", "toad", "ball", "head", "puff", "bean", "stilt", "ants", "smell", "root", "eat", "knock", "mark", "duo", "brink", "clonk", "still", "needle", "yule", "qi", "legs", "tty", "hand", "quake"]);
 /** Heard all over the campus. The rest is only told to whoever can see it. */
-export const FAR_KINDS: ReadonlySet<string> = new Set(["borrow", "swap", "eat", "clonk", "eleven", "yule", "moved", "report", "hand"]);
+export const FAR_KINDS: ReadonlySet<string> = new Set(["borrow", "swap", "eat", "clonk", "eleven", "yule", "moved", "report", "hand", "trail", "quake"]);
 
 export class CampusGames {
   readonly bodies: Bodies;
@@ -64,8 +67,10 @@ export class CampusGames {
   readonly legs: HouseWalk;
   readonly tty: Teletype;
   readonly hands: Hands;
+  readonly trails: Trails;
+  readonly cracks: Cracks;
 
-  constructor(field: CampusField, season: () => Season) {
+  constructor(field: CampusField, season: () => Season, grid: () => TownGrid) {
     this.bodies = new Bodies(field);
     this.register = new Register(field);
     this.cheers = new Cheers(field);
@@ -95,6 +100,8 @@ export class CampusGames {
     this.legs = new HouseWalk(field);
     this.tty = new Teletype(field, this.legs);
     this.hands = new Hands(field);
+    this.trails = new Trails(field, grid);
+    this.cracks = new Cracks(field);
   }
 
   /** What people who hold on to `id` are in, if it is one of ours. */
@@ -127,6 +134,7 @@ export class CampusGames {
     else if (msg.k === "qi") this.qi.ask(w, msg, clockSec);
     else if (msg.k === "tty") this.tty.ask(w, msg, now);
     else if (msg.k === "hand") this.hands.ask(w, msg, clockSec, now);
+    else if (msg.k === "quake") this.cracks.ask(w, msg, clockSec, now);
   }
 
   tick(dt: number, clockSec: number, now: number): void {
@@ -156,14 +164,16 @@ export class CampusGames {
     this.legs.tick(dt, now);
     this.tty.tick(now);
     this.hands.tick(clockSec, now);
+    this.trails.tick(now);
+    this.cracks.tick(clockSec, now);
   }
 
   greet(now: number, clockSec: number): ToyEvent[] {
-    return [...this.bodies.greet(now), ...this.toad.greet(), ...this.heads.greet(), ...this.puffs.greet(now), ...this.setsubun.greet(), ...this.stilts.greet(), ...this.root.greet(), ...this.appetite.greet(), ...this.marking.greet(), ...this.moon.greet(clockSec), ...this.yule.greet(clockSec), ...this.needle.greet(), ...this.legs.greet(), ...this.hands.greet()];
+    return [...this.bodies.greet(now), ...this.toad.greet(), ...this.heads.greet(), ...this.puffs.greet(now), ...this.setsubun.greet(), ...this.stilts.greet(), ...this.root.greet(), ...this.appetite.greet(), ...this.marking.greet(), ...this.moon.greet(clockSec), ...this.yule.greet(clockSec), ...this.needle.greet(), ...this.legs.greet(), ...this.hands.greet(), ...this.trails.greet(), ...this.cracks.greet()];
   }
 
   emptied(): void {
-    for (const c of [this.coat, this.toad, this.ball, this.ants, this.duo, this.needle, this.legs, this.hands]) c.emptied();
+    for (const c of [this.coat, this.toad, this.ball, this.ants, this.duo, this.needle, this.legs, this.hands, this.cracks]) c.emptied();
   }
 
   left(id: number, now: number): void {
@@ -189,5 +199,7 @@ export class CampusGames {
     this.legs.left(id);
     this.tty.left(id);
     this.hands.left(id);
+    this.trails.left(id);
+    this.cracks.left(id);
   }
 }
