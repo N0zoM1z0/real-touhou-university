@@ -13,7 +13,8 @@ export type Deed =
   | "duo" | "brink" | "clonk" | "mooned" | "instant" | "eleven" | "globe"
   | "fold" | "dome" | "mirror" | "qi" | "letters" | "paper" | "shelf" | "fate" | "framed" | "bats" | "dark" | "waltz"
   | "housewalk" | "satupon" | "reported"
-  | "trail" | "stuck" | "peach";
+  | "trail" | "stuck" | "peach"
+  | "ferry" | "mind" | "woke" | "legend";
 
 export type Diary = Partial<Record<Deed, number>>;
 
@@ -251,6 +252,22 @@ const SLANDERS: ReadonlyArray<Slander> = [
     headline: (name) => `${name.toUpperCase()} NOT IN SUDOERS FILE`,
     subhead: (n, c) => `The incident was reported ${times(c)}. The Hakurei maiden resolved it with the usual instrument, and ${n} has a bump.`,
     brief: () => "What is a sudoers file? Our science desk is still looking for the science desk." },
+  { deed: "legend", weight: 79, kicker: "FOREIGN NEWS",
+    headline: () => "GIRL FROM OUTSIDE FINISHES A SENTENCE",
+    subhead: (n, c) => `${n} kept quiet for half a minute, ${times(c)}. Experts had called it impossible.`,
+    brief: (n) => `${n} has heard a story from outside, to the end, and will not stop telling it.` },
+  { deed: "woke", weight: 63, kicker: "FOREIGN NEWS",
+    headline: () => "PUPIL DISAPPEARS MID-SENT",
+    subhead: (n, c) => `${n} woke her ${times(c)}. She has been given extra homework, and knows whom to thank.`,
+    brief: (n) => `A girl outside would like ${n} to be quieter during history.` },
+  { deed: "mind", weight: 61, kicker: "CORRECTIONS",
+    headline: (n) => `WHAT ${n.toUpperCase()} ALMOST SAID`,
+    subhead: (n) => `${n} deleted it. It was read by everybody. This paper prints only the full stop.`,
+    brief: (n) => `${n} thought better of something, out loud.` },
+  { deed: "ferry", weight: 46, kicker: "SHIPPING",
+    headline: () => "RIVER WIDENS WITHOUT WARNING",
+    subhead: (n, c) => `${n} crossed ${times(c)}. The ferryman blames the passengers. The passengers were rowing.`,
+    brief: (n) => `${n} owes the ferry six mon.` },
   { deed: "stuck", weight: 80, kicker: "SEISMOLOGY",
     headline: (name) => `${name.toUpperCase()} FOUND GROWING NEAR FOOTPATH`,
     subhead: (n, c) => `${n} was planted up to the neck ${times(c)}. Asked for a comment, a celestial said: "Ha ha ha ha ha."`,

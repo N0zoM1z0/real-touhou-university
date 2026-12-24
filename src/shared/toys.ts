@@ -27,7 +27,7 @@
  * And Keine: a bite, a knock and a mark (`eaten.ts`, `village.ts`, `hakutaku.ts`).
  * And the night itself: two as one (`duo.ts`), the moment before (`brink.ts`), a dent in the moon (`clonk.ts`), an instant
  * nobody had (`instant.ts`), and who is hanging from the clock (`needle.ts`). */
-export const TOY_KINDS = ["fly", "hop", "spell", "boo", "poof", "sig", "ice", "bump", "size", "dig", "fell", "seek", "tag", "hitch", "horn", "crash", "giant", "ram", "sumo", "spud", "basin", "poke", "bench", "jizo", "praise", "shoot", "husk", "lob", "dose", "hour", "bend", "somen", "gift", "wani", "nerve", "bell", "mochi", "ghost", "tray", "trim", "sheet", "feast", "myon", "spring", "borrow", "roll", "cheer", "project", "swap", "leaf", "coat", "toad", "ball", "head", "puff", "crane", "bean", "hare", "cloth", "pillow", "wrap", "oops", "again", "stilt", "ants", "smell", "root", "eat", "knock", "mark", "duo", "brink", "clonk", "still", "needle", "eleven", "yule", "fold", "dinner", "mirror", "word", "page", "shelf", "doom", "none", "bats", "orb", "waltz", "qi", "legs", "moved", "tty", "report", "hand", "trail", "quake"] as const;
+export const TOY_KINDS = ["fly", "hop", "spell", "boo", "poof", "sig", "ice", "bump", "size", "dig", "fell", "seek", "tag", "hitch", "horn", "crash", "giant", "ram", "sumo", "spud", "basin", "poke", "bench", "jizo", "praise", "shoot", "husk", "lob", "dose", "hour", "bend", "somen", "gift", "wani", "nerve", "bell", "mochi", "ghost", "tray", "trim", "sheet", "feast", "myon", "spring", "borrow", "roll", "cheer", "project", "swap", "leaf", "coat", "toad", "ball", "head", "puff", "crane", "bean", "hare", "cloth", "pillow", "wrap", "oops", "again", "stilt", "ants", "smell", "root", "eat", "knock", "mark", "duo", "brink", "clonk", "still", "needle", "eleven", "yule", "fold", "dinner", "mirror", "word", "page", "shelf", "doom", "none", "bats", "orb", "waltz", "qi", "legs", "moved", "tty", "report", "hand", "trail", "quake", "ferry", "mind", "dream"] as const;
 export type ToyKind = (typeof TOY_KINDS)[number];
 
 /** What a player asks for. */
@@ -42,6 +42,8 @@ export interface ToyAsk {
   a?: number;
   /** Who got the fright. */
   to?: number;
+  /** Many numbers at once: how bare the ground is, or the letters of a thought. */
+  list?: number[];
 }
 
 /** What everybody near hears. */
@@ -50,8 +52,6 @@ export interface ToyEvent extends ToyAsk {
   skin: number;
   /** Server clock, in seconds. */
   at?: number;
-  /** Many numbers at once: how bare the ground is. */
-  list?: number[];
   /** What they were riding when they ran into somebody. */
   ride?: number;
 }

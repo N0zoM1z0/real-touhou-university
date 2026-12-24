@@ -3241,7 +3241,7 @@ async function boot(): Promise<void> {
     entities: () => net.entities,
     clockSec: (at) => net.getBusClockSec(at),
     free: () => Boolean(net.myId) && !activeInterior && !dialogue.isOpen && !isAnyUiBusy() && !transport.isActive() && !busSystem.isRiding() && !mySitting && !editor?.enabled,
-    carried: () => transport.isActive() || busSystem.isRiding(),
+    carried: () => transport.isActive() || busSystem.isRiding() || toys.outings.afloat(),
     onFoot: () => myVehicle === 0 && !mySitting && !busSystem.isRiding(),
     settle: () => {
       if (mySitting) standUp(true);
