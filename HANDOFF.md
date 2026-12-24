@@ -339,7 +339,7 @@ rm -rf public/dist/* && bun run build
 
 A push to `main` runs the same three steps and deploys to GitHub Pages; a failing test stops the deployment.
 
-GitHub runs every test file in one process, and not in the order you see here. A test that turns something on for the whole program (`hushNights`, a fake `document`, `Math.random`) turns it off again.
+GitHub runs every test file in one process, and not in the order you see here. A test that turns something on for the whole program (`hushNights`, a fake `document`, `Math.random`) turns it off again. `tests/setup.ts` gives every test the same dice, because residents walk about at random and one may stand in the way; `DICE=7 bun test` rolls others, which is worth doing now and then.
 
 ---
 

@@ -1,5 +1,4 @@
-import { describe, expect, spyOn, test } from "bun:test";
-import { mulberry32 } from "../src/client/interiorart/pixel";
+import { describe, expect, test } from "bun:test";
 import { arrival, Borders, Brink, Threat } from "../src/shared/brink";
 import { Crowd } from "../src/shared/carrier";
 import { Clonk, CLONK_SEC, DROP_SEC, FalseMoon, FEWEST, MOON_R, moonAt, moonUp, MOST, ROLL_SEC, WAY_HOME } from "../src/shared/clonk";
@@ -347,8 +346,6 @@ describe("In the real campus", () => {
   });
 
   test.each([true, false])("an instant moves a resident (with a post: %p), and they go back to what they did", (posted) => {
-    // The same people about the same business every time: somebody who strikes up a talk just then is not moved, and rightly
-    const dice = spyOn(Math, "random").mockImplementation(mulberry32(5));
     const { room, join, pass } = open(20 * 60);
     pass(0.2);
     const a = join();
@@ -369,6 +366,5 @@ describe("In the real campus", () => {
     pass(60);
     if (who.stationary) expect(Math.hypot(who.x - home.x, who.y - home.y)).toBeLessThan(0.03);
     else expect(room.npcSystem.carried.has(who.id)).toBe(false);
-    dice.mockRestore();
   });
 });
