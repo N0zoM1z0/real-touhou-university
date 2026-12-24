@@ -1,10 +1,10 @@
 /**
  * Cloudflare Worker + Durable Objects with full TownRoomEngine parity:
  *  - `TownRoom`: one Durable Object per channel (town instance), each running its own engine
- *    (26 NPCs, SpatialHash AOI, delta snapshots, Marzullo PING/PONG, validation + CORRECT snap-back)
+ *    (all residents, SpatialHash AOI, delta snapshots, Marzullo PING/PONG, validation + CORRECT snap-back)
  *  - `TownLobby`: single lightweight Durable Object that assigns sockets to channels (dense packing,
  *    sticky `?ch=` honored) from player counts the TownRoom objects report
- * Deploy with: `npx wrangler deploy`
+ * There is no wrangler configuration in the repository yet: it needs one with the ASSETS, TOWN and LOBBY bindings below.
  */
 import walkableData from "../../public/content/world/walkable.json";
 import configData from "../../public/content/config.json";

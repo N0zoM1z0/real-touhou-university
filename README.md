@@ -3,7 +3,7 @@
 A playable TypeScript + HTML5 Canvas pixel-art pocket-world of **Gensokyo National Touhou University**, in 2D or as an HD-2D diorama in 3D — built on a high-concurrency authoritative tick engine and grounded in the lore of [touhou-university](https://github.com/N0zoM1z0/touhou-university) and the `N0zoM1z0/th01..th20` source-reconstruction ecosystem.
 
 > **Play live on GitHub Pages:** https://n0zom1z0.github.io/real-touhou-university/  
-> Runs directly in any modern browser in **Solo Campus Mode** (powered by an in-browser loopback `TownRoomEngine` with all 29 Touhou characters, autonomous bus & aerial cable car NPC commuters, 11 enterable buildings, a bamboo forest to get lost in, full sea-land-air transport, dynamic Gensokyo incident weather, Bunbunmaru snapshot press mode, fishing Catchdex, stamp passport, living micro-life, and playable mini-games), and scales seamlessly to **Live Multiplayer** when hosted on Bun or Cloudflare Workers + Durable Objects.
+> Runs directly in any modern browser in **Solo Campus Mode** (powered by an in-browser loopback `TownRoomEngine` with all 29 Touhou characters, autonomous bus & aerial cable car NPC commuters, 12 enterable buildings, a bamboo forest to get lost in, full sea-land-air transport, dynamic Gensokyo incident weather, Bunbunmaru snapshot press mode, fishing Catchdex, stamp passport, living micro-life, and playable mini-games), and scales seamlessly to **Live Multiplayer** when hosted on Bun. (A Cloudflare Workers + Durable Objects version is in `src/server/worker.ts`, but the repository has no `wrangler` configuration for it yet.)
 
 ---
 
@@ -35,7 +35,7 @@ Every interior features hand-crafted 16-bit Touhou pixel-art packs (`src/client/
 - **The sisters (2 rooms):** `sdm_salon` and `sdm_cellar` (`sisters.ts`)
 - **Upstairs (2 rooms):** `sdm_ballroom`, and `sdm_over`, which is not indoors (`ballroom.ts`)
 
-Beyond the bamboo there are eight more places that are not quite indoors: four clearings, Eientei's garden, its corridor, the room at lights out and the moon (`bamboo.ts`, `garden.ts`, `corridor.ts`, `futons.ts`, `moon.ts`).
+Ten more places are not in any of these buildings (33 rooms in all): beyond the bamboo, four clearings, Eientei's garden, its corridor, the room at lights out and the moon (`bamboo.ts`, `garden.ts`, `corridor.ts`, `futons.ts`, `moon.ts`), and past the cherry gazebo, the stairs and Hakugyokurou (`nether.ts`).
 
 ### Sea-Land-Air Gensokyo Transport Network
 - **Grand Campus Loop Bus (`Hakurei #1 · はくれい号` & `Kappa #2 · かっぱ号`):**
@@ -44,7 +44,7 @@ Beyond the bamboo there are eight more places that are not quite indoors: four c
   - Wave down any passing bus on the street (`E`), board from any Bus Stop Sign with live ETAs and auto-exit selection, ring the next-stop bell (`SPACE`), or hop off anywhere (`E` / `ESC`).
 - **4-Line Kappa Aerial Steam Cable Car Network** *(13 physical towers · 4 multi-line interchange hubs · 8 live gondolas)*:
   - Four synchronized aerial lines covering all six districts with swaying brass-and-cedar cabins, live minimap tracking, multi-line interchange transfer menus, and **autonomous Touhou NPC sky riders** gliding overhead.
-- **Aimable Kappa Human-Catapult** *(3 launch pads)*: 360° mouse/WASD aiming, glowing parabolic trajectory preview with green/red landing reticle, spring-recoil launch, spinning high-altitude flight, and shockwave landing.
+- **Aimable Kappa Human-Catapult** *(2 launch pads)*: 360° mouse/WASD aiming, glowing parabolic trajectory preview with green/red landing reticle, spring-recoil launch, spinning high-altitude flight, and shockwave landing.
 - **Free-Roaming Misty Lake Lotus Rowboat** *(4 lakeside piers)*: WASD/click steering across Misty Lake and Genbu Stream — glides smoothly underneath all 4 bridges, with animated oars, V-wake foam, `SPACE` oar dash, and **`F` (or Boat HUD button) to fish directly from the boat**.
 - **The abandoned train:** every few minutes it comes out of a gap on the south road, waits a while and runs straight across half the campus into another. Anybody can climb on the roof.
 - **Yukari Gap Rift Swirl-Warp** *(3 secret blinking rifts)* + **4 Yakumo Gap Express Stations**.
@@ -149,7 +149,7 @@ The south-east corner: lunch and crocodiles by day, everything else after dark.
 ### The Living Timetable
 - **Campus clock (`T`):** one shared 16-minute campus day with class periods, school bells and a timetable. Everyone on a server sees the same time; solo visitors can start at any hour with `?time=17:30`.
 - **Natural sky:** dawn, noon, golden hour and lantern-lit night follow the clock in 2D and 3D, with shadows that swing as the sun crosses campus.
-- **40 two-sided skits:** characters talk *to each other* according to who they are (Kaguya and Mokou, Sakuya and a sleeping Meiling), and wanderers keep routines: lectures by day, Mystia's by night.
+- **45 two-sided skits:** characters talk *to each other* according to who they are (Kaguya and Mokou, Sakuya and a sleeping Meiling), and wanderers keep routines: lectures by day, Mystia's by night.
 - **Homeroom:** be near Dean Keine at Hieda Hall for the 08:30 bell. Late arrivals meet her forehead.
 - **Koishi:** she is there until you look. Try the camera.
 
@@ -218,7 +218,7 @@ All 29 characters feature custom 16-bit 3×4 (`96×128`) sprite sheets, distinct
 - **One of Each, With a Day of Their Own:** Everybody keeps hours. Keine takes homeroom outside and then goes in to teach, Patchouli gets one hour of evening air, Reimu sweeps the approach, Marisa and Aya sit on their roofs, Meiling dozes at the gate, and the Scarlets carry a parasol until sunset. Walk up to somebody wearing their own face and see what they say.
 
 ### Indoor Mini-Games & Clean-Room Audio
-- **60fps Spell-Card Danmaku Practicum** (inside *Boundary Hall*, *Seven-Day Lab*, *Kappa Workshop*, and *Hakurei Shrine*): `Shift` Focus Mode (slow precision + visible central hitbox), `Space` / `X` Spirit Bomb, Graze scoring across 4 Spell Cards (*Icicle Fall*, *Master Spark*, *Fantasy Seal*, *Wave & Particle*).
+- **60fps Spell-Card Danmaku Practicum** (inside *Boundary Hall* and on its roof, *Seven-Day Lab*, *Kappa Workshop*, *Hakurei Shrine* and *Phantasm Hall*): `Shift` Focus Mode (slow precision + visible central hitbox), `Space` / `X` Spirit Bomb, Graze scoring across 4 Spell Cards (*Icicle Fall*, *Master Spark*, *Fantasy Seal*, *Wave & Particle*).
 - **Kappa Engineering `thXX` & BYO Legal `thbgm.dat` Terminal** (inside *Kappa Workshop*): Links to **[TH08 Web (C++ → WASM)](https://th08-web.pages.dev/)** and `N0zoM1z0/th01..th20`, plus a clean-room browser-local audio loader for user-supplied `thbgm.dat` / `.wav` / `.mp3` / `.ogg` files (zero retail assets bundled or uploaded).
 - **Synthesized Gensokyo BGM** (Web Audio Yo-Pentatonic & ZUNpet FM jukebox), **Keine's Entrance Exam**, **Hieda Chronicle Markdown Guestbook**, and **Hourai Herbal Tea / Mystia's Lamprey / Vending / Onsen speed boosts**.
 
@@ -257,13 +257,15 @@ Requires [Bun](https://bun.sh/). The only runtime dependency is Three.js, for th
 
 ```bash
 bun install     # Three.js and its types
-bun run check   # TypeScript strict check, unused code included (0 errors)
+bun run check   # TypeScript strict check of src/, unused code included (0 errors)
 bun test        # Property, gameplay & regression tests
 bun run build   # Code-split browser bundle -> public/dist/
 bun run dev     # Build and start live multiplayer Bun server (http://localhost:3000)
 ```
 
-Handy while trying things out: `?solo=1` runs the whole campus in the tab, `?time=20:20` starts a solo visit at that hour, `?day=2` on the third day (which is a white one), `?3d=1` starts in 3D and `?perf` shows frame times.
+The server reads `PORT`, `BIND_HOST`, `BASE_PATH` and `ADMIN_TOKEN`; `.env.example` says what each is for. Set `ADMIN_TOKEN` on any public host.
+
+Handy while trying things out: `?solo=1` runs the whole campus in the tab, `?time=20:20` starts a solo visit at that hour, `?day=2` on the third day (which is a white one), `?date=12-31` on that date of the real calendar (New Year, Setsubun, Christmas), `?3d=1` starts in 3D and `?perf` shows frame times.
 
 ### Changing the World & Its Art
 

@@ -2,7 +2,7 @@
 """
 Pack two-tier lossless WebP sprite atlases for Real Touhou University:
   - public/content/world/spawn_atlas.webp/.json  (Tier 1: all 29 Touhou characters + spawn-area props)
-  - public/content/world/touhou_atlas.webp/.json (Tier 2: all 16 Touhou buildings + remaining props)
+  - public/content/world/touhou_atlas.webp/.json (Tier 2: all Touhou buildings + remaining props)
 
 Uses a simple deterministic shelf packer with 2px padding to prevent UV bleed.
 """

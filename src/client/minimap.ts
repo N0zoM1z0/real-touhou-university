@@ -1,7 +1,7 @@
 /**
  * Interactive expandable minimap for Real Touhou University:
  *  - Compact corner mode (click to expand) & large centered interactive mode (click anywhere to walk)
- *  - Curated landmark icons (11 enterable halls / 13 interior zones, Scenic Spots, Yakumo Gap Express, Grand Campus Bus loop, 4 Aerial Cable Car lines)
+ *  - Curated landmark icons (every door in `INTERIOR_DOORS`, Scenic Spots, Yakumo Gap Express, Grand Campus Bus loop, 4 Aerial Cable Car lines)
  *  - Live route preview line, moving Campus Loop Buses & Aerial Cable Car cabins, target pin, characters, and hover landmark readout
  */
 import { TownGrid, Vec2 } from "../shared/grid";
