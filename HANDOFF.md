@@ -40,6 +40,7 @@ src/
 │   ├── bell.ts / season.ts / mochi.ts   # The bell and its hundred and eight; days of the real calendar; what sticks to what
 │   ├── nether.ts / spring.ts   # The stairs and Hakugyokurou; the day spring was taken
 │   ├── household.ts            # Eientei's referee: hands everything to hares / cloth / pillows / wraps / keeps (.ts)
+│   ├── mansion.ts              # The mansion's referee: hands everything to fold / dinner / mirror (.ts). `maids.ts` is a clock, `qi.ts` is outdoors
 │   ├── stilts.ts / ants.ts / smells.ts / rhizome.ts   # The habits of the forest: rules (client modules of the same names)
 │   ├── eaten.ts / village.ts / hakutaku.ts   # Keine: what she eats, the village she hides, the full moon (client modules of the same names)
 │   ├── duo.ts / brink.ts / clonk.ts / instant.ts / needle.ts   # The night itself: two as one, the moment before, the false moon, a borrowed instant, the clock (client modules of the same names)
@@ -118,6 +119,7 @@ src/
 │   │   ├── workshops.ts        # Seven-Day Lab, Kappa Workshop, Bunbunmaru Tengu Press
 │   │   ├── phantasm.ts         # Phantasm Hall
 │   │   ├── bamboo.ts / garden.ts / corridor.ts / moon.ts   # Beyond the bamboo
+│   │   ├── mansion.ts          # The four rooms of the Scarlet Devil Mansion
 │   │   └── mood.ts             # What a room that is really an outdoors needs to know every frame
 │   └── sprites.ts / tilemap.ts / player.ts / hud.ts / dialogue.ts / editor.ts / sfx.ts / ambient.ts / stored.ts
 │
@@ -129,6 +131,7 @@ scripts/                        # Offline Python 3 + Pillow generators & QA tool
 ├── generate_batch1_sprites.py  # Generates 14 bespoke 16-bit Touhou scenic landmark sprites
 ├── generate_touhou_interiors.py# interiors.json, the 13 halls. Always run build_lost.py straight after it
 ├── build_lost.py               # interiors.json, the clearings, the garden, the corridor and the moon
+├── build_mansion.py            # interiors.json, the Scarlet Devil Mansion. After build_lost.py
 ├── generate_tileset.py         # Generates public/content/world/tileset.png (512x32, 16 tiles)
 ├── derive_walkable.py          # Recomputes walkable.json from tiles + footprints; run after every layout edit
 ├── draw_toys.py                # Kogasa's umbrella, the tanuki and his leaves
@@ -153,6 +156,7 @@ tests/
 ├── lost.test.ts, grove, moon, imperishable, outings          # The bamboo, Eientei and what is played there
 ├── bell.test.ts, mochi.test.ts                              # The bell, New Year, sticky mochi
 ├── household.test.ts           # Eientei: the rabbits' day, the floor, lights out, bandages, what Kaguya keeps
+├── mansion.test.ts             # The maids, the fold, dinner, the mirror, Meiling's finger, and a walk through the house
 ├── forest.test.ts              # Stilts, ants, smells, the root, and Wriggle at home
 ├── night.test.ts               # Two as one, the last instant, dents in the moon, who is moved in no time, and who holds eleven
 ├── keine.test.ts               # Her calendar, what she eats, who is not at home, and what goes back where
@@ -213,7 +217,7 @@ tests/
 - `beat` on a fixed NPC in `config.json` is a list of tiles to potter between (Reimu's sweeping). Vampires (`SUN_SHY` in `npc.ts`) keep to the lakeside by day and never ride by daylight at boot.
 - `src/client/habits.ts` is drawing only, shared by 2D and 3D: roof perches, the parasol, the broom, Meiling's nap. A perched character keeps their tile on the server, so `main.ts` leaves that tile unclaimed and sends clicks on the roof to it.
 - There is no shared pool of chatter. A character says their own lines (`skits.ts`) or nothing. Signs are written in the voice of whoever would have put them up; no brochure copy.
-- `generate_touhou_interiors.py` followed by `build_lost.py` reproduces `interiors.json` byte for byte. Change indoor text in both the script and the file.
+- `generate_touhou_interiors.py`, `build_lost.py` and `build_mansion.py`, in that order, reproduce `interiors.json` byte for byte. Change indoor text in both the script and the file.
 - The dragon statue's eyes follow `weather.dragonEye()`: white clear, blue rain or snow, grey cloud, red incident. In clear weather they are wrong about three days in ten, on purpose.
 
 ### Toys
@@ -238,6 +242,9 @@ tests/
 - `shared/mochi.ts`: the server only decides who is on a strand with whom (a player only by their own key, and only with somebody holding a lump out). The pull is `LocalPlayer.tug` on each end's own feet, every frame, with `Ride.Feet` underneath; `towed` is for ends that move faster than legs. Buses are anchors with negative ids, placed from the timetable.
 - `shared/nether.ts` is the referee for everything in `nether_stairs` and `hakugyokurou` (class `Nether`: bodies and doodles, the sheet, dinner, Myon). The rooms are written by `scripts/build_lost.py`; the stairs repeat every `STAIR_PERIOD` rows, and the `loop` portal puts people back by that much, which `tests/nether.test.ts` checks tile by tile. Everything the player sees and does is `client/nether.ts`, one lazy module. In these two rooms and at Eientei toy pictures are drawn indoors, and they are only that room's: `ToyBox.room` is whichever `RoomView` (`client/house.ts`) we are standing in.
 - `shared/household.ts` is the referee for `eientei_garden`, `eientei_corridor` and `eientei_futons`, one class for each thing one can do there. The client half is `client/house.ts` (lazy): every `Part` belongs to one room, offers an `Act`, and the lowest `rank` gets X. `hare_row.ts`, `accidents.ts`, `ward.ts` and `again.ts` are the garden, `floors.ts` the corridor, `pillow_fight.ts` the futons. What the art packs need to know (polished boards, broken vases, marks in the gravel, who is behind the paper) goes through `interiorart/mood.ts`.
+- `client/parts.ts` is what the two houses share: `Part`, `Kit` and `HouseView`. `house.ts` furnishes Eientei with it and `mansion.ts` the Scarlet Devil Mansion. A part with `room: null` is there in every room and keeps what it knows between them. What the server says about a room arrives *before* the room does, so a part that belongs to one room is wiped when that room is left, never when it is entered.
+- `shared/mansion.ts` is the referee for the rooms called `sdm_*`. Size in the gallery is `foldSize(x, side)`: only the door somebody came in by is sent. `toys.sizeOf` and `toys.pace` take it from there. A door marked `shut` (the dumbwaiter) opens for nobody who has not asked: it is skipped by feet and by E, and used with `host.door(id)`.
+- The ten maids are like the rabbits: `maidAt(k, clock)`, nothing sent. In the mirror the server sends a seed and a start, and both sides work out the moves from `moveOf` and `moveAt`.
 - Nine rabbits: `hareAt(k, clock)` says where each is by itself, so nothing about that is sent. The server only decides who follows whom. A row is the leader's trail read a beat later, in each browser. Rabbits are not entities, and nobody can bump into them.
 - Boards are numbered within one `PERIOD` (`boardAt`), which is why polish is still there the next time round. No grip is `DriveWorld.ice`; the corridor only counts it as turning back when the feet have hold of the floor (`sliding` in `client/lost.ts`).
 - Pillows and the six in the futon room are simulated on the server at tick rate, but only told as events (grab, throw, run). `Hush` is the round; whoever moves by 0.16 tiles while the door is open is `Caught`, and `Cloth.punish` hands out the buckets. The `out` portal of that room works from anywhere in it.
@@ -355,6 +362,7 @@ Covered by tests or tried in 2D by one player, but worth a look before building 
 - **In 3D:** sticky mochi, the pines at New Year, belly-flops on the ice, bent bamboo, the five requests, the test of courage, the end of Imperishable Night, and noodles from close by. (Crocodiles, the flume, the cracked moon and the white day have been looked at, and are fine; the cherry tree at ninety-nine per cent has not. University life has been looked at, all six of it, and is fine. So have the coat, the toad, the snowball, a head on the grass, somebody round, a ghost at the line, a letter being read, Suika at every size, the four habits of the forest, Keine's three, two as one, the false moon rolling, and the hour hand.)
 - **Known, in 3D:** at the southern edge of the map (about y = -25) the treetops of the hidden forest stand between the camera and the player.
 - **At Eientei:** rows of rabbits meeting, several people on one back, three keepsakes at once, and lights out with more than two people.
+- **At the mansion:** a handshake between two real people in the gallery, three guests on the table at once, a friend lifting the lid, Flandre at the mirror, and Meiling's finger passed on in a real crowd have only been tried in tests.
 - **In the forest:** Yuyuko coming for both grills has been seen in tests and in passing, not watched from beginning to end; somebody tiny being posted by the ants, and more than two players on one procession, only in tests.
 - **Keine's bite:** a player's own ride eaten by somebody else, and another player sitting on an eaten bus, have not been seen, only a resident's ride and one's own seat on the bus.
 - **The night itself:** more than two people on the hour hand (so the creak back to ten), Marisa pulling in 3D, a scooter or a giant finger passed on at the last instant, and somebody carried overhead in 3D have only been tried in tests or not at all.

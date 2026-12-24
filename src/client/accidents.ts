@@ -4,7 +4,7 @@ import { DOWN_SEC, HOLE } from "../shared/hares";
 import { GARDEN } from "../shared/lost";
 import { Dir } from "../shared/protocol";
 import type { ToyEvent } from "../shared/toys";
-import type { Act, Kit, Part } from "./house";
+import type { Act, Kit, Part } from "./parts";
 import { playSfx } from "./sfx";
 import type { SpriteRef } from "./sprites";
 import type { Solid } from "./strays";

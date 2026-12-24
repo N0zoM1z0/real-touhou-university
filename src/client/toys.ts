@@ -15,8 +15,8 @@ import type { RemoteEntity } from "./net";
 import { LEAP, MOON } from "../shared/moon";
 import { HOUSE_KINDS, inHouse } from "../shared/household";
 import { inNether } from "../shared/nether";
-import type { HouseView, RoomView } from "./house";
-import type { NetherView } from "./nether";
+import { inMansion, MANSION_KINDS } from "../shared/mansion";
+import type { HouseLender, RoomView } from "./parts";
 import { fakeMoonOn, longNight } from "../shared/imperishable";
 import type { Grove } from "./grove";
 import { Outings } from "./outings";
@@ -55,6 +55,35 @@ const LINE = { x: -32, y: -3 };
 const GRACE_SEC = 0.45;
 /** How close to Mokou ice stops being ice. */
 const WARMTH = 3.2;
+
+/** A house of its own, fetched when somebody first walks in, or when there is news from it. */
+class Wing {
+  view: (RoomView & { on(ev: ToyEvent, now: number): void; tick(now: number, here: boolean): void }) | null = null;
+  private loading = false;
+  private readonly soon: ToyEvent[] = [];
+
+  constructor(readonly kinds: ReadonlySet<string>, private readonly has: (room: string) => boolean, private readonly fetch: () => Promise<NonNullable<Wing["view"]>>) {}
+
+  on(ev: ToyEvent | null, now: number): void {
+    if (this.view) {
+      if (ev) this.view.on(ev, now);
+      return;
+    }
+    if (ev && this.soon.length < 160) this.soon.push(ev);
+    if (this.loading) return;
+    this.loading = true;
+    void this.fetch().then((v) => {
+      this.view = v;
+      for (const e of this.soon.splice(0)) v.on(e, performance.now());
+    }).catch(() => void (this.loading = false));
+  }
+
+  tick(now: number, room: string): void {
+    const here = this.has(room);
+    if (here && !this.view) this.on(null, now);
+    this.view?.tick(now, here);
+  }
+}
 
 const NETHER_KINDS: ReadonlySet<string> = new Set(["ghost", "tray", "trim", "sheet", "feast", "myon"]);
 
@@ -296,7 +325,7 @@ export class ToyBox {
       person: (sheet: string, x: number, y: number, dir: Dir) => this.standing(sheet, x, y, 0, dir),
       standing: (sheet: string, x: number, y: number, z: number, dir: Dir, k: number, moving: boolean, rot = 0) => this.standing(sheet, x, y, z, dir, k, moving, rot),
       light: (x: number, y: number, z: number) => this.light(x, y, z, 34, 0.44),
-      sizeOf: (id: number, now: number) => this.rough.sizeOf(id, now),
+      sizeOf: (id: number, now: number) => this.sizeOf(id, now),
       disguised: () => this.look >= 0,
       leafOff: () => this.wear(-1, performance.now()),
       sprite: (path: string) => this.sprites?.get(path) ?? null,
@@ -367,7 +396,12 @@ export class ToyBox {
   }
 
   sizeOf(id: number, now: number): number {
-    return this.rough.sizeOf(id, now);
+    return this.rough.sizeOf(id, now) * (this.room?.size?.(id, now) ?? 1);
+  }
+
+  /** Short legs take longer about it. */
+  pace(now: number): number {
+    return (this.room?.size?.(0, now) ?? 1) ** 0.55;
   }
 
   private addFx(ms: number, now: number, draw: Parameters<Stage["fx"]>[1]): void {
@@ -478,53 +512,28 @@ export class ToyBox {
     void import("./moonwalk").then((m) => void (this.moon = new m.Moonwalk({ ...this.lender, shove: (dx, dy) => this.host.shove(dx, dy) }))).catch(() => {}).finally(() => (this.moonLoading = false));
   }
 
-  // ── The Netherworld ──
+  // ── Houses that play along ──
 
-  nether: NetherView | null = null;
-  private netherLoading = false;
-  private readonly netherSoon: ToyEvent[] = [];
-  private onNether(ev: ToyEvent | null, now: number): void {
-    if (this.nether) {
-      if (ev) this.nether.on(ev, now);
-      return;
-    }
-    if (ev && this.netherSoon.length < 64) this.netherSoon.push(ev);
-    if (this.netherLoading) return;
-    this.netherLoading = true;
-    void import("./nether").then((m) => {
-      this.nether = new m.NetherView({ ...this.lender, spin: (id, until) => void this.spins.set(id, until) });
-      for (const e of this.netherSoon.splice(0)) this.nether.on(e, performance.now());
-    }).catch(() => void (this.netherLoading = false));
-  }
+  private readonly wings: readonly Wing[] = [
+    new Wing(NETHER_KINDS, inNether, () => import("./nether").then((m) => new m.NetherView(this.houseLender))),
+    new Wing(HOUSE_KINDS, inHouse, () => import("./house").then((m) => m.open(this.houseLender))),
+    new Wing(MANSION_KINDS, inMansion, () => import("./mansion").then((m) => m.open(this.houseLender))),
+  ];
 
-  // ── Eientei, and whoever lives there ──
-
-  private house: HouseView | null = null;
-  private houseLoading = false;
-  private readonly houseSoon: ToyEvent[] = [];
-  private onHouse(ev: ToyEvent | null, now: number): void {
-    if (this.house) {
-      if (ev) this.house.on(ev, now);
-      return;
-    }
-    if (ev && this.houseSoon.length < 160) this.houseSoon.push(ev);
-    if (this.houseLoading) return;
-    this.houseLoading = true;
-    void import("./house").then((m) => {
-      this.house = new m.HouseView({
-        ...this.lender,
-        spin: (id, until) => void this.spins.set(id, until),
-        shade: (who, x, y, z, dir, moving) => this.shade(who, x, y, z, dir, moving),
-        words: (text, x, y, z) => this.words(text, x, y, z),
-        door: (id) => this.host.door(id),
-      });
-      for (const e of this.houseSoon.splice(0)) this.house.on(e, performance.now());
-    }).catch(() => void (this.houseLoading = false));
+  private get houseLender(): HouseLender {
+    return {
+      ...this.lender,
+      spin: (id, until) => void this.spins.set(id, until),
+      shade: (who, x, y, z, dir, moving) => this.shade(who, x, y, z, dir, moving),
+      words: (text, x, y, z) => this.words(text, x, y, z),
+      door: (id) => this.host.door(id),
+    };
   }
 
   /** The room we are in, if it is one of those that play along. */
   get room(): RoomView | null {
-    return this.nether?.inside ? this.nether : this.house?.inside ? this.house : null;
+    for (const w of this.wings) if (w.view?.inside) return w.view;
+    return null;
   }
 
   // ── The night that does not end ──
@@ -643,8 +652,7 @@ export class ToyBox {
 
   onEvent(ev: ToyEvent, now: number): void {
     if (this.outings.on(ev, now)) return;
-    if (NETHER_KINDS.has(ev.k)) return this.onNether(ev, now);
-    if (HOUSE_KINDS.has(ev.k)) return this.onHouse(ev, now);
+    for (const w of this.wings) if (w.kinds.has(ev.k)) return w.on(ev, now);
     switch (ev.k) {
       case "fly": {
         if (ev.tx === undefined || ev.ty === undefined) return;
@@ -1263,12 +1271,7 @@ export class ToyBox {
     }
     if (this.onMoon) this.landOnMoon();
     this.moon?.tick(now, this.onMoon);
-    const below = inNether(this.host.room());
-    if (below && !this.nether) this.onNether(null, now);
-    this.nether?.tick(now, below);
-    const home = inHouse(this.host.room());
-    if (home && !this.house) this.onHouse(null, now);
-    this.house?.tick(now, home);
+    for (const w of this.wings) w.tick(now, this.host.room());
     this.trial?.tick(now);
     this.outings.tick(now, outdoors);
     if (this.party.blind !== this.blinded) this.host.blind((this.blinded = this.party.blind));

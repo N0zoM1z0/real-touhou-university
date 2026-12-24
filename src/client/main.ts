@@ -3373,6 +3373,11 @@ async function boot(): Promise<void> {
   });
   dialogue.extraOptions.push((id) => toys.dare(id));
   dialogue.extraOptions.push((id) => toys.praise(id));
+  // She is standing in front of it
+  dialogue.extraOptions.push((id) => {
+    const home = id === "meiling" && !activeInterior ? getInteriorForBuilding("bldg_2") : undefined;
+    return home ? { prompt: "Is anybody at home?", answer: "", onSelect: () => enterBuilding(home) } : null;
+  });
   dialogue.extraOptions.push((id) => toys.volunteer(id));
   for (const n of [0, 1]) dialogue.extraOptions.push((id) => toys.outings.ask(id, n));
   for (const n of [0, 1]) dialogue.extraOptions.push((id) => lost?.ask(id)[n] ?? null);
@@ -3564,7 +3569,7 @@ async function boot(): Promise<void> {
     if (!onMoon && activeInterior && toys.room) player.driveWorld = roomWorld;
     player.ride = onMoon ? (mySitting ? 0 : Ride.Feet) : activeInterior ? (mySitting ? 0 : (toys.room?.footing() ?? 0)) : mySitting || transport.isActive() || busSystem.isRiding() || editor?.enabled || riding.towed ? 0 : myVehicle || toys.footing();
     const boostMult = hasBoost ? (player.ride !== 0 ? 1.2 : 1.4) : 1.0;
-    player.speed = (player.ride !== 0 ? rideSpec(player.ride).top : basePlayerSpeed) * boostMult;
+    player.speed = (player.ride !== 0 ? rideSpec(player.ride).top : basePlayerSpeed) * boostMult * (activeInterior ? toys.pace(now) : 1);
     player.haste = hasBoost ? 1.2 : 1;
     const boostSec = hasBoost ? Math.ceil((boostUntil - now) / 1000) : 0;
     if (boostSec !== lastBoostSec) {
@@ -3720,7 +3725,7 @@ async function boot(): Promise<void> {
           const nearby = nearbyStation ? null : player.findNearby(locked, net.npcs, interiorEntities(activeInterior));
           if (!nearbyStation && !nearby && !locked && activeInterior.portals) {
             for (const pt of activeInterior.portals) {
-              if (pt.tiles.some((t) => Math.hypot(t.x - player.x, t.y - player.y) <= 1.5)) {
+              if (!pt.shut && pt.tiles.some((t) => Math.hypot(t.x - player.x, t.y - player.y) <= 1.5)) {
                 nearbyPortal = pt;
                 break;
               }

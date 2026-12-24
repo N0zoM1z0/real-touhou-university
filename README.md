@@ -14,14 +14,14 @@ Six themed districts radiating from **Vermilion Shrine Bridge `(0, 0)`** across 
 
 | Region | District | Key Landmarks, Scenic Spots & Enterable Halls |
 | :--- | :--- | :--- |
-| **North-West** | **Misty Lake & Forest of Magic** | **Misty Lake Library** *(enterable)*, **Seven-Day Elemental Lab** *(enterable)*, **Phantasm Dream Gate** *(enterable)*, Scarlet Clock Tower *(Time Stop!)*, Misty Lake Floating Torii & Angling Pier, Cirno's Ice Study Islet, Alice's Dollhouse, Witch's Bubbling Cauldron & Drifted Outside-World Vending Machine |
+| **North-West** | **Misty Lake & Forest of Magic** | **Misty Lake Library** *(enterable)*, **Seven-Day Elemental Lab** *(enterable)*, **Phantasm Dream Gate** *(enterable)*, **the Scarlet Devil Mansion** *(enterable, past Meiling)*, Scarlet Clock Tower *(Time Stop!)*, Misty Lake Floating Torii & Angling Pier, Cirno's Ice Study Islet, Alice's Dollhouse, Witch's Bubbling Cauldron & Drifted Outside-World Vending Machine |
 | **North-Center** | **Boundary Hall & Phantasm Mist** | **Boundary Hall** *(3-zone enterable complex: Atrium → Sage's Gap Mezzanine → Spire Overlook)*, Myouren Temple Bronze Bell Pavilion *(ringable!)*, Palanquin Ship Anchor Monument, Yakumo Gap Station |
 | **North-East** | **Youkai Mountain & Genbu Ravine** | **Kappa Joint Engineering Workshop** *(enterable)*, **Bunbunmaru Tengu Press** *(enterable)*, Moriya Shrine Sanctuary, Hisoutensoku Monument *(pump it up)*, Aki Sisters' Autumn Bonfire, Kappa Waterwheel |
 | **South-West** | **Hakurei Gate & Shrine Sanctuary** | **Hakurei Shrine** *(enterable)*, Hakurei Rear Hot Spring & Former Hell Geyser Shaft, Hakurei Donation Box & Omikuji, Saigyou Sakura Gazebo *(with a gap to the stairs of Hakugyokurou beside it)*, Torii Sandō, Yakumo Gap Station |
 | **South-Center** | **Human Village & History Quarter** | **Mystia's Night Sparrow Dining Hall** *(enterable)*, **Hieda History Hall & Terakoya** *(enterable)*, **Kourindou Appraisal** *(enterable)*, Village Festival Yagura Drum Stage, Kingyo-Sukui Goldfish Stall, Suzunaan Bookstall, Terakoya Desk, Dragon God Square |
 | **South-East** | **Bamboo Forest of the Lost & Eientei** | **Eientei Lunar Clinic & Pharmacy** *(enterable)*, **the Bamboo Forest of the Lost** *(enterable, and larger inside)*, Yuuka Kazami's Garden of the Sun, Eientei Lunar Mochi Mortars *(rhythm game!)*, Tewi's Secret Bamboo Pitfalls, Bamboo Dormitory, Rabbit Stop & Yakumo Gap Station |
 
-### 11 Enterable Buildings · 13 Bespoke 16-Bit Interior Zones
+### 12 Enterable Buildings · 17 Bespoke 16-Bit Interior Zones
 Every interior features hand-crafted 16-bit Touhou pixel-art packs (`src/client/interiorart/`):
 - **Boundary Hall Complex (3 zones):** `boundary_hall` → `boundary_mezzanine` → `boundary_roof` (`boundaryhall.ts`)
 - **Misty Lake Library:** `misty_lake_library` (`mistylibrary.ts`)
@@ -30,6 +30,7 @@ Every interior features hand-crafted 16-bit Touhou pixel-art packs (`src/client/
 - **Hakurei Sanctuary:** `hakurei_shrine` (`sanctuary.ts`)
 - **Arcane & Engineering Workshops:** `seven_day_lab`, `kappa_workshop`, `tengu_press` (`workshops.ts`)
 - **Phantasm Dream Hall:** `phantasm_hall` (`phantasm.ts`)
+- **The Scarlet Devil Mansion (4 rooms):** `sdm_hall`, `sdm_gallery`, `sdm_dining`, `sdm_kitchen` (`mansion.ts`)
 
 Beyond the bamboo there are eight more places that are not quite indoors: four clearings, Eientei's garden, its corridor, the room at lights out and the moon (`bamboo.ts`, `garden.ts`, `corridor.ts`, `futons.ts`, `moon.ts`).
 
@@ -62,6 +63,14 @@ Beyond the bamboo there are eight more places that are not quite indoors: four c
 - **Water-skiing:** press `E` near a friend in a rowboat.
 - **Nitori's garage:** beside the kappa workshop. Seven paints, six charms and six horns (`N` to honk), and everybody else sees and hears them.
 - **Residents ride too:** Marisa pops out at 09:35 and is late for her own class, Sanae has a licence from outside, Chen cannot stop the orb, and Reisen does her rounds with a barrow.
+
+### The Scarlet Devil Mansion (紅魔館)
+Behind Meiling's gate, in the north-west. Walk round her, or ask her whether anybody is at home.
+- **The Long Gallery:** Sakuya has folded it. It is as long as it looks, but you get smaller on the way, and are the size of a teaspoon at the far door. It works from both ends: shake hands with whoever you meet.
+- **The dumbwaiter:** climb in, in the kitchen. Dinner is served at the other end of it, under a silver dome.
+- **The mirror:** there has been no glass in that frame for a hundred years, and nobody who lives there can tell. Stand in it, and do as Remilia does. Two people make two reflections. Get it wrong three times and she will want a word.
+- **One finger:** spar with Meiling (`X`). Nothing happens. It is on its way, and until it arrives you can give it to somebody else.
+- **Ten fairy maids:** between them they get about as much done as nobody would. Ask one the way.
 
 ### The Bamboo Forest & Eientei
 The south-east corner: lunch and crocodiles by day, everything else after dark.
@@ -249,7 +258,7 @@ Handy while trying things out: `?solo=1` runs the whole campus in the tab, `?tim
 python3 scripts/derive_walkable.py             # After moving anything: walkability and water from tiles + footprints
 python3 scripts/pack_atlases.py                # After changing a sprite: two-tier lossless WebP atlases
 python3 scripts/render_map_qa.py               # Offline QA preview & doorway overlap audit
-python3 scripts/generate_touhou_interiors.py && python3 scripts/build_lost.py   # interiors.json: the halls, then the bamboo. Always both
+python3 scripts/generate_touhou_interiors.py && python3 scripts/build_lost.py && python3 scripts/build_mansion.py   # interiors.json: the halls, the bamboo, the mansion. Always all three
 ```
 
 The `draw_*.py` scripts paint individual sprites; each says at the top what it writes. `generate_touhou_world.py`, `generate_touhou_characters.py` and `generate_touhou_dialogues.py` are first drafts, kept for the record: they would overwrite the campus, the sprites and the lines as they are now, and refuse to run without `--force`.

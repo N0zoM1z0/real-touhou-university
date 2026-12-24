@@ -18,6 +18,7 @@ import { ENGINE_ID, GroupProject } from "./project";
 import { Puffs } from "./puffball";
 import { Rhizome } from "./rhizome";
 import { Register } from "./rollcall";
+import { LatePalm } from "./qi";
 import { Season } from "./season";
 import { Setsubun } from "./setsubun";
 import { Smells } from "./smells";
@@ -27,7 +28,7 @@ import { GreatToad } from "./toad";
 import type { ToyAsk, ToyEvent } from "./toys";
 import { Yuletide } from "./yule";
 
-export const GAME_KINDS: ReadonlySet<string> = new Set(["borrow", "roll", "cheer", "project", "swap", "coat", "toad", "ball", "head", "puff", "bean", "stilt", "ants", "smell", "root", "eat", "knock", "mark", "duo", "brink", "clonk", "still", "needle", "yule"]);
+export const GAME_KINDS: ReadonlySet<string> = new Set(["borrow", "roll", "cheer", "project", "swap", "coat", "toad", "ball", "head", "puff", "bean", "stilt", "ants", "smell", "root", "eat", "knock", "mark", "duo", "brink", "clonk", "still", "needle", "yule", "qi"]);
 /** Heard all over the campus. The rest is only told to whoever can see it. */
 export const FAR_KINDS: ReadonlySet<string> = new Set(["borrow", "swap", "eat", "clonk", "eleven", "yule"]);
 
@@ -56,6 +57,7 @@ export class CampusGames {
   readonly instants: Instants;
   readonly needle: EndlessNight;
   readonly yule: Yuletide;
+  readonly qi: LatePalm;
 
   constructor(field: CampusField, season: () => Season) {
     this.bodies = new Bodies(field);
@@ -83,6 +85,7 @@ export class CampusGames {
     this.instants = new Instants(field);
     this.needle = new EndlessNight(field);
     this.yule = new Yuletide(field, () => season() === Season.Christmas);
+    this.qi = new LatePalm(field);
   }
 
   /** What people who hold on to `id` are in, if it is one of ours. */
@@ -112,6 +115,7 @@ export class CampusGames {
     else if (msg.k === "still") this.instants.ask(w, msg, clockSec, now);
     else if (msg.k === "needle") this.needle.askAt(w, msg, clockSec, now);
     else if (msg.k === "yule") this.yule.ask(w, msg, clockSec, now);
+    else if (msg.k === "qi") this.qi.ask(w, msg, clockSec);
   }
 
   tick(dt: number, clockSec: number, now: number): void {
@@ -136,6 +140,7 @@ export class CampusGames {
     this.needle.tick(dt, now);
     this.instants.tick(now);
     this.yule.tick(clockSec, now);
+    this.qi.tick(clockSec);
   }
 
   greet(now: number, clockSec: number): ToyEvent[] {

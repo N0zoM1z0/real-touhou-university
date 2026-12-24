@@ -876,7 +876,7 @@ export class TownRenderer {
       lc.moving = local.moving;
       lc.parity = local.stepParity;
       lc.phase = local.stepProgress;
-      lc.name = myName;
+      lc.name = interior && seen === 0 ? "" : myName;
       lc.chat = now < local.chatUntil ? local.chatText : "";
       lc.isLocal = true;
       lc.isNpc = false;

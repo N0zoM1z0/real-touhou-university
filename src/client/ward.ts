@@ -5,7 +5,7 @@ import type { ToyEvent } from "../shared/toys";
 import { DASH, END_REACH, NURSE_REACH, spinSec, Wrap } from "../shared/wraps";
 import type { Accidents } from "./accidents";
 import type { HareRow } from "./hare_row";
-import type { Act, Kit, Part } from "./house";
+import type { Act, Kit, Part } from "./parts";
 import { mood } from "./interiorart/mood";
 import { playSfx } from "./sfx";
 import type { SpriteRef } from "./sprites";
