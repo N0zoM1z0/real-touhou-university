@@ -34,6 +34,8 @@ export function campus(residents: Array<[string, number, number]>, players: Arra
     rides: (id) => riding.has(id),
     posted: () => false,
     open: (x, y) => grid.isWalkable(x, y),
+    cover: (tiles, on) => grid.cover(tiles, on),
+    posts: () => [],
     wet: (x, y) => grid.isWater(x, y),
     place: (id, x, y) => void Object.assign(npcs.find((n) => n.id === id) ?? {}, { x, y }),
     lift: (id) => Boolean(lifted.add(id)),

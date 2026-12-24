@@ -1,0 +1,755 @@
+/** Programs that only a kappa would write (`programs.ts`). */
+import type { Campus } from "./campus";
+import { base, join, kidsOf, look, may, newMode, parent, textOf } from "./files";
+import { blue, clockLabel, dim, FORTUNES, gold, green, NEOFETCH, PAGES, red, violet } from "./say";
+import type { Call, Level, Program } from "./shell";
+import { flags, input, linesOf, TOOLS } from "./tools";
+import { type Disk, hashOf, USERS } from "./world";
+
+const CARDS = ["Moon Sign", "Star Sign", "Ice Sign", "Snow Sign", "Dream Sign", "Fire Sign", "Tree Sign", "Metal Sign", "STRONGEST SIGN", "Love Sign", "Ghost Sign", "Lunatic Eyes", "Gap Sign", "Scarlet Sign", "Resurrection"];
+const DENIED = "Permission denied";
+
+const no = (c: Call, text: string, code = 1): number => (c.err(`${c.name}: ${text}\n`), code);
+const home = (user: string): string => USERS[user]?.home ?? "/";
+
+/** `d` is filled in later: the disk has these programs on it. */
+export function programs(campus: Campus, d: () => Disk): Map<string, Program> {
+  let lectured = false, guest = false, vis = 0;
+
+  /** A shell as somebody else. */
+  const become = (c: Call, user: string, fresh = false): number => {
+    const from: Level = { user, cwd: fresh ? home(user) : c.level.cwd, env: new Map(c.level.env) };
+    if (user !== c.level.user) from.env.set("HOME", home(user));
+    c.sh.push(user, from, from.cwd);
+    if (user === "root" && !guest) {
+      guest = true;
+      c.out(`\n${violet("Broadcast message from yukari@gap (somewhere):")}\n\n   Oh my. A guest. Do sit down.\n   I left you a letter in /root.\n\n`);
+      campus.fireworks(2);
+      setTimeout(() => campus.report(), 45_000);
+    }
+    return 0;
+  };
+  const reported = async (c: Call, what: string): Promise<number> => {
+    d().auth.push(`${clockLabel(campus.minute())} sudo: ${c.level.user} : user NOT in sudoers ; INCIDENT ; COMMAND=${what}`);
+    if (!lectured) {
+      lectured = true;
+      c.err("\nWe trust you have received the usual lecture from the local shrine maiden.\nIt usually boils down to these three things:\n\n    #1) Respect the privacy of others.\n    #2) Think before you type.\n    #3) There is a donation box.\n\n");
+      await c.io.sleep(500);
+    }
+    c.err(`${c.level.user} is not in the sudoers file.  ${red("This incident will be reported.")}\n`);
+    await c.io.sleep(700);
+    c.err(dim("(In Gensokyo the word for \"incident\" is 異変. It has been.)\n"));
+    campus.report();
+    return 1;
+  };
+
+  const jokes: Record<string, string> = {
+    emacs: "a fine operating system. It lacks only a border",
+    gcc: "kcc, the Kappa Compiler Collection: warning: cucumber is used uninitialized. a.out was eaten",
+    gdb: "there are 9 bugs in this program. Wriggle asks you to leave them alone",
+    docker: "it is Suika in a gourd. Everything fits in there. Nothing that comes out works anywhere else",
+    python: "Kanako says hello. Suwako says that hers is a frog",
+    node: "a frog again. node_modules weighs more than the Moriya Shrine, which was also moved here whole",
+    strace: "brk, brk, brk, kero, brk, kero. This process is a frog",
+    nice: "Reimu: already running at niceness 19. (It is the New Year only that she is nicer.)",
+    dd: "0+1 records in. 0+1 records out. Prismriver Records takes a third",
+    passwd: "Authentication token manipulation error. The token is a leaf. Mamizou!",
+    lsof: "too many open files. Patchouli: that is called a library",
+    traceroute: " 1  shrine  1.1 ms\n 2  border  495 ms\n 3  * * *  (eyes)\n 4  * * *  (more eyes)\n 5  shrine  1.1 ms",
+  };
+
+  const all: Record<string, Program> = {
+    ...TOOLS,
+    ...Object.fromEntries(Object.entries(jokes).map(([k, text]): [string, Program] => [k, (c) => c.out(`${text.startsWith(" ") ? "" : `${k}: `}${text}\n`)])),
+
+    help: (c) => c.out([
+      `${gold("Gensokyo GNU/Kappa")}, and what it will do for you`, "",
+      `  ${green("ls  cd  cat  tree  find  grep")}     look around. Everything is under /campus`,
+      `  ${green("ps  top  who  w")}                    who is out there, and what they are up to`,
+      `  ${green("chmod")}                              who may do what with a thing. See also: legs`,
+      `  ${green("gap PLACE")}                          be there`,
+      `  ${green("incidentctl")}                        what is wrong with Gensokyo today`,
+      `  ${green("spell  danmaku  omikuji")}            the important ones`,
+      `  ${green("borrow THING")}                       install it, the ordinary way`,
+      `  ${green("man WHOEVER")}                        read about somebody instead of asking them`, "",
+      dim("Pipes, > files, $(...) and Tab all work. There is more. There is always more."), "",
+    ].join("\n")),
+
+    man: (c) => {
+      const n = (c.args[c.args.length - 1] ?? "").toLowerCase();
+      if (!n) return no(c, "What manual page do you want? Patchouli has them all, and will not get up");
+      if (n === "woman") return no(c, "No manual entry for woman. There has never been one for the other, either, not in this village");
+      const p = PAGES[n];
+      if (!p) return no(c, `No manual entry for ${n}. It was borrowed`, 16);
+      const [first, ...rest] = p.split("\n");
+      c.out(p.startsWith("No manual") ? `${p}\n` : `${n.toUpperCase()}(1)          Gensokyo Chronicle          ${n.toUpperCase()}(1)\n\nNAME\n  ${n} - ${first}\n${rest.join("\n")}\n`);
+    },
+    whatis: (c) => c.out(`${c.args[0] ?? ""}: ${(PAGES[c.args[0] ?? ""] ?? "nothing appropriate. Rinnosuke could tell you the name and the purpose, but not how it works").split("\n")[0]}\n`),
+    file: (c) => {
+      for (const n of c.args) {
+        const f = c.sh.at(n, c.level);
+        if (typeof f === "string") return no(c, `${n}: cannot open (${f})`);
+        c.out(`${n}: ${f.kind === "dir" ? "directory" : f.kind === "dev" ? "character special (they all are)" : f.prog ? "ELF 64-bit LSB executable, kappa, dynamically licked, not stripped" : /^#!/.test(textOf(f)) ? "shell script, handwritten" : f.chmod ? "ELF 64-bit LSB shop, load-bearing, has legs (not executable)".replace("(not executable)", f.mode & 0o111 ? "(running)" : "(not executable)") : "text, probably somebody's"}\n`);
+      }
+      c.out(dim("  -- appraised by Rinnosuke. How to use it is your problem.\n"));
+    },
+
+    // ── Who, and when ──
+
+    ps: (c) => {
+      const aux = c.args.some((a) => /[aefux]/.test(a));
+      const rows = campus.people().sort((a, b) => a.pid - b.pid);
+      c.out(aux ? "USER         PID  %CPU  TIME     COMMAND\n" : "  PID TTY      WHO          DOING\n");
+      for (const r of rows) c.out(aux ? `${r.char.padEnd(12)} ${String(r.pid).padStart(3)}  ${r.char === "cirno" ? " 9.9" : ` ${(r.pid % 7) / 10}`.padEnd(4)}  0:0${r.pid % 9}     ${r.doing}\n` : `${String(r.pid).padStart(5)} ${r.pid === 1 ? "gap  " : "ground"}${r.pid === 1 ? " " : ""}   ${r.char.padEnd(12)} ${r.doing}\n`);
+    },
+    top: async (c) => {
+      const laps = c.tty ? 40 : 1;
+      for (let i = 0; i < laps; i++) {
+        if (c.tty) c.io.clear();
+        const p = campus.people();
+        c.out(`top - ${clockLabel(campus.minute())} up since 1885, ${campus.students().length} student(s), load average: 0.09, 0.09, 9.99\nMem: all of it (Akyuu)    Swap: Marisa's chalk circle\n\n  PID USER         %CPU  %TEA  COMMAND\n`);
+        const cpu = (b: { pid: number; char: string }) => (b.char === "cirno" ? 99.9 : b.char === "meiling" ? 0 : ((b.pid * 37 + i * 13) % 90) / 10);
+        for (const b of [...p].sort((x, y) => cpu(y) - cpu(x)).slice(0, 12)) c.out(`${String(b.pid).padStart(5)} ${b.char.padEnd(12)} ${cpu(b).toFixed(1).padStart(4)}  ${((b.pid * 7) % 50 / 10).toFixed(1).padStart(4)}  ${b.doing}\n`);
+        if (i < laps - 1) {
+          c.out(dim("\n(Ctrl-C to leave them alone)\n"));
+          await c.io.sleep(1500);
+        }
+      }
+    },
+    who: (c) => {
+      campus.students().forEach((n, i) => c.out(`${n.replace(/\s+/g, "_").padEnd(16)} tty${i + 1}   ${clockLabel(campus.minute())}\n`));
+    },
+    w: (c) => c.run(["top"]),
+    whoami: (c) => c.out(c.level.user === "koishi" ? "\n" : `${c.level.user}\n`),
+    id: (c) => c.out(`uid=${USERS[c.level.user]?.uid ?? 9}(${c.level.user}) gid=9(baka) groups=9(baka)${c.level.user === "student" ? ",1885(barrier)" : ""}\n`),
+    hostname: (c) => c.out("kappa-tty\n"),
+    uname: (c) => c.out(c.args.length > 0 ? "Genbu kappa-tty 3.14.9-cucumber #1885 Border Preempt ninth-gen GNU/Kappa\n" : "Genbu\n"),
+    uptime: (c) => c.out(` ${clockLabel(campus.minute())}  up since the barrier went up (1885),  ${campus.students().length} user(s),  load average: tea, tea, sake\n`),
+    neofetch: (c) => {
+      const facts = [`${red(`${c.level.user}@kappa-tty`)}`, "-----------------", "OS: Gensokyo GNU/Kappa 9 (Imperishable)", "Host: Kappa CRT, brass", "Kernel: 3.14.9-cucumber", "Uptime: since 1885", "Shell: ksh (kappa)", "WM: Yukari (floating)", "CPU: Cirno Type-9 @ 9 Hz"];
+      NEOFETCH.forEach((l, i) => c.out(`${red(l)}  ${facts[i] ?? ""}\n`));
+    },
+    date: (c) => {
+      const o = flags(c.args, "s"), set = o.val.get("s");
+      if (set === undefined) return c.out(`Day ${campus.day() + 1} of term, ${clockLabel(campus.minute())} GST (Gensokyo Standard Tea)\n`);
+      if (c.level.user !== "root") return no(c, "cannot set date: Operation not permitted. Sakuya does the clocks");
+      const m = /^(\d{1,2}):(\d{2})$/.exec(set.trim());
+      campus.sky(m ? (Number(m[1]) % 24) * 60 + Number(m[2]) : null);
+      c.out(m ? `The sky has been told. Nothing else has.\n` : "The sky has its own time again. (Say it like this: date -s 23:00)\n");
+      return 0;
+    },
+    cal: (c) => c.out("      神無月 / Tenth Month\n Su Mo Tu We Th Fr Sa\n  9  9  9  9  9  9  9\n  9  9  9  9  9  9  9\n     (printed by Cirno)\n"),
+    time: async (c) => {
+      const code = c.args.length > 0 ? await c.run(c.args) : 0;
+      c.err("\nreal    0m0.000s\nuser    0m0.000s\nsys     0m0.000s   (Sakuya)\n");
+      return code;
+    },
+    watch: async (c) => {
+      const cmd = c.args[0] === "-n" ? c.args.slice(2) : c.args;
+      for (let i = 0; i < 60 && cmd.length > 0; i++) {
+        c.io.clear();
+        c.out(`${dim(`Every 2s: ${cmd.join(" ")}`)}\n\n`);
+        await c.run(cmd);
+        await c.io.sleep(2000);
+      }
+    },
+
+    // ── What there is ──
+
+    df: (c) => c.out("Filesystem      Size  Used Avail Use%  Mounted on\n/dev/ravine      9G   8G    1G   89%  /\n/dev/hakugyoku   inf  inf     0  100%  /nether   (Yuyuko)\n/dev/library     72P  71P  -9.4G  99%  /campus/misty-library   (Marisa)\n/dev/gap           ?    ?     ?     ?  /...\n"),
+    du: (c) => c.out(`${c.args.includes("-sh") ? "9.0K" : "9"}\t${flags(c.args).rest[0] ?? "."}\n`),
+    free: (c) => c.out("              total   used   free\nMem:         1.2 mm   all   none   (Akyuu remembers)\nSpirits:       lots  some   more\nFree tea:         -     -   at the shrine, if you bring it\n"),
+    mount: (c) => {
+      const [what, where = "/mnt"] = flags(c.args).rest;
+      if (!what) return c.out("/dev/ravine on / type kappafs (rw,damp)\n/dev/hakugyoku on /nether type netherfs (rw,noexec,nolife)\ngap on /... type gapfs (yes)\n");
+      if (c.level.user !== "root") return no(c, "only root can do that. The rest of us look at it");
+      if (what !== "/dev/moon") return no(c, `${what}: not a block device, nor round, nor bright`);
+      const at = c.sh.at(where, c.level);
+      if (typeof at === "string" || at.kind !== "dir" || typeof at.kids === "function") return no(c, `${where}: mount point does not exist`);
+      const kids = kidsOf(at);
+      const put = (n: string, t: string) => kids.set(n, { kind: "file", mode: 0o444, owner: "root", text: t });
+      put("rabbits", "one, pounding\nanother, listening\nseveral, in the Garden of the Sun, on the *wrong* side\n");
+      put("flag", campus.moon() === "fake" ? "(cardboard)\n" : "(It has fallen over. It belongs to somebody from outside. The Lunarians use it to dry socks.)\n");
+      put("princess.vacancy", "WANTED: one princess. The last one is not coming back. Apply in writing. Do not apply in bamboo.\n");
+      c.out(campus.moon() === "fake" ? "mount: warning: this moon is a forgery. Mounting it anyway.\n" : "mount: /dev/moon is write-protected, mounting read-only. Mind the dust.\n");
+      return 0;
+    },
+    umount: (c) => {
+      const at = c.sh.at("/mnt", c.level);
+      if (c.level.user !== "root") return no(c, "Operation not permitted");
+      if (c.args[0] === "/") return no(c, "/: target is busy. We are all standing on it");
+      if (typeof at !== "string") kidsOf(at).clear();
+      return 0;
+    },
+    dmesg: (c) => c.out(["[    0.000000] Border established (博麗大結界)", "[    0.000009] CPU0: Cirno Type-9. She says that she is all of them", "[    1.300000] cucumber: 9 found, 8 online", "[   19.980000] mist: scarlet, resolved", "[   20.030000] spring: missing, found, petals in the fan", "[   20.040000] moon: checksum mismatch, using it anyway", "[  495.000000] basement: thump", "[  495.100000] basement: thump", `[ ${String(campus.day() * 16)}.090000] legs: kourindou: 2 found (firmware from 1926)`, ""].join("\n")),
+    crontab: (c) => {
+      if (c.args.includes("-l")) return c.run(["cat", "/etc/crontab"]);
+      return no(c, "Keine keeps the timetable. You may look at it with -l");
+    },
+    curl: (c) => {
+      const at = (c.args.find((a) => !a.startsWith("-")) ?? "").replace(/^https?:\/\//, "").split("/")[0]!;
+      if (!at) return no(c, "try 'curl bunbunmaru'");
+      if (/^(bunbun|aya|news)/.test(at)) return c.run(["cat", "/var/log/bunbunmaru.log"]);
+      if (/^(localhost|kappa|127)/.test(at)) return c.out("<html><body><marquee>UNDER THE STREAM</marquee></body></html>\n");
+      if (/^(shrine|hakurei)/.test(at)) return c.out("HTTP/1.1 402 Payment Required\nContent-Type: tea\n");
+      return no(c, `(7) Failed to connect to ${at}: it is on the other side of the border`, 7);
+    },
+    dig: (c) => c.out(`;; ANSWER SECTION:\n${c.args[0] ?? "here"}.   9   IN   HOLE   1.2 m deep, freshly swept\n;; SERVER: tewi#53\n`),
+    ping: async (c) => {
+      const to = c.args.find((a) => !/^-|^\d+$/.test(a)) ?? "gensokyo", key = to.toLowerCase();
+      const who = campus.people().find((b) => b.char === key);
+      if (key === "outside") return no(c, "outside: Destination Host Unreachable, by design");
+      if (key === "koishi") return no(c, "koishi: 9 packets received, 0 packets transmitted");
+      c.out(`PING ${to} (${who?.here ? `${Math.round(who.x)}.${Math.round(who.y)}` : "0.0.0.9"}) 9(99) bytes of danmaku.\n`);
+      const n = Number(flags(c.args, "c").val.get("c") ?? 4);
+      for (let i = 1; i <= Math.min(99, n); i++) {
+        await c.io.sleep(c.tty ? 620 : 0);
+        const far = who?.here ? Math.hypot(who.x - campus.at().x, who.y - campus.at().y) : 9;
+        c.out(key === "sakuya" ? `reply from sakuya: seq=${i} time=-3 ms (she knew)\n` : key === "eirin" ? `reply from eirin: seq=${i} time=${far.toFixed(1)} ms, and have you slept?\n` : key === "yuyuko" ? `seq=${i}: packet eaten\n` : key === "cirno" ? `reply from cirno: seq=9 time=9 ms\n` : `${who ? 64 : 9} bytes from ${to}: seq=${i} time=${far.toFixed(1)} ms${who && i === 2 ? `  (${who.doing})` : ""}\n`);
+      }
+      return 0;
+    },
+    ssh: async (c) => {
+      const to = (c.args.find((a) => !a.startsWith("-")) ?? "").replace(/^\w+@/, "");
+      if (!to) return no(c, "to where? Known hosts: shrine, basement, moon, outside");
+      if (to === "basement" || to === "4.9.5.0") return basement(c);
+      if (to === "moon") return no(c, "Permission denied (publickey,pestle,royal-decree)", 255);
+      if (to === "outside") {
+        c.err("The authenticity of host 'outside' can't be established.\n");
+        const a = await c.io.ask("Are you sure you want to continue connecting (yes/no/tea)? ");
+        c.err(a === "tea" ? "A cup appears on the desk. It is hot. There is nobody here.\n" : "Connection closed by yukari. She would miss you.\n");
+        return a === "tea" ? 0 : 255;
+      }
+      return no(c, `${to}: Connection refused. The bamboo moved`, 255);
+    },
+    nc: (c) => {
+      const port = c.args.filter((a) => !a.startsWith("-")).pop();
+      if (port === "495") return basement(c);
+      if (port === "9") return c.out("ATAI WA SAIKYOU NE!!\n");
+      if (port === "80") return c.run(["curl", "bunbunmaru"]);
+      return no(c, `connect to port ${port ?? "?"}: Connection refused, politely`);
+    },
+    nmap: async (c) => {
+      c.out("Starting Nazrin 9.99 ( she uses two bent rods )\n");
+      await c.io.sleep(900);
+      c.out("PORT      STATE     SERVICE\n9/tcp     open      strongest\n22/tcp    open      ssh\n80/tcp    open      bunbunmaru\n495/tcp   filtered  (somebody is humming)\n1885/tcp  closed    border\n");
+    },
+    john: async (c) => {
+      const t = input(c, c.args.length > 0 ? c.args : ["/etc/shadow"]);
+      if (t === null) return 1;
+      const words = c.sh.read("/usr/share/dict/words", c.level);
+      if (words instanceof Error) return no(c, "no wordlist");
+      c.out(`Loaded ${linesOf(t).length} password hashes. Kosuzu is reading the dictionary aloud.\n`);
+      let hits = 0;
+      for (const l of linesOf(t)) {
+        const [user, hash] = l.split(":");
+        const w = linesOf(words).find((x) => hash === `$9$${hashOf(x)}`);
+        if (!w) continue;
+        hits++;
+        await c.io.sleep(500);
+        c.out(`${w.padEnd(16)} (${user})\n`);
+      }
+      c.out(`${hits} cracked. root: the hash is seventeen characters long, and insists on it.\n`);
+      return 0;
+    },
+
+    // ── What one may do ──
+
+    chmod: (c) => {
+      const o = { rest: c.args.filter((a) => a !== "-R" && a !== "-v") }, [how, ...names] = o.rest;
+      if (!how || names.length === 0) return no(c, "who may do what, and with which file? For example: chmod +x something-old");
+      let code = 0;
+      for (const n of names) {
+        const f = c.sh.at(n, c.level);
+        if (typeof f === "string") {
+          code = no(c, `cannot access '${n}': ${f}`);
+          continue;
+        }
+        if (f.owner !== c.level.user && c.level.user !== "root") {
+          code = no(c, `changing permissions of '${n}': Operation not permitted`);
+          continue;
+        }
+        const mode = newMode(f.mode, how);
+        if (mode === null) return no(c, `invalid mode: '${how}'`);
+        if (f.chmod) {
+          const bad = f.chmod(mode);
+          if (bad) code = no(c, `${n}: ${bad}`);
+          else if (c.tty && (mode & 0o111) !== 0 && !(f.mode & 0o111)) c.out(dim("(something outside has just stretched its knees)\n"));
+        } else if (typeof c.sh.at(parent(join(c.level.cwd, n)), c.level) !== "string" && join(c.level.cwd, n).startsWith("/campus") && mode & 0o111 && f.kind === "dir" && c.level.user === "root") code = no(c, `${n}: it has no legs. You have checked, haven't you`);
+        else f.mode = mode;
+      }
+      return code;
+    },
+    sudo: async (c) => {
+      const o = c.args, me = c.level.user, what = o.join(" ");
+      if (o.length === 0) return no(c, "usage: sudo COMMAND, if you must. sudo -l, if you are careful");
+      const root: Level = { user: "root", cwd: c.level.cwd, env: new Map(c.level.env) };
+      const go = () => (["-i", "-s", "su", "sh", "bash", "zsh"].includes(o[0]!) && o.length === 1 ? become(c, "root", o[0] === "-i") : c.run(o[0] === "-u" ? o.slice(2) : o, root));
+      if (me === "root") return go();
+      if (o[0] === "-l") {
+        c.out(me === "student" ? `User student may run the following commands on kappa-tty:\n    (root) NOPASSWD: /bin/less /var/log/bunbunmaru.log\n` : me === "nitori" ? "User nitori may run the following commands on kappa-tty:\n    (ALL) ALL\n" : me === "cirno" ? "User cirno may run the following commands on kappa-tty:\n    (ALL) ICE\n" : `Sorry, user ${me} may not run sudo on kappa-tty.\n`);
+        return 0;
+      }
+      if (me === "student" && o.length === 2 && (o[0] === "less" || o[0] === "/bin/less") && o[1] === "/var/log/bunbunmaru.log") return c.run(["/bin/less", o[1]], root);
+      if (me === "nitori") {
+        const p = await c.io.ask("[sudo] password for nitori: ", true);
+        if (p !== USERS.nitori!.pass) return no(c, "1 incorrect password attempt. The arm that types it extends");
+        return go();
+      }
+      if (me === "cirno") return no(c, "the sudoers file is frozen. Who could have done that");
+      return reported(c, what);
+    },
+    su: async (c) => {
+      const o = flags(c.args), to = o.rest[0] ?? "root", u = USERS[to];
+      if (!u) return no(c, `user ${to} does not exist, or is very good at it`);
+      if (c.level.user !== "root" && u.pass !== "") {
+        const p = await c.io.ask("Password: ", true);
+        await c.io.sleep(400);
+        if (u.pass === null || p !== u.pass) return no(c, to === "root" ? "Authentication failure. (She is asleep, and it is a very long password.)" : "Authentication failure");
+      }
+      return become(c, to, c.args.includes("-"));
+    },
+    sh: async (c) => {
+      // An old hole, and nobody has had the heart
+      for (const v of c.level.env.values()) {
+        const m = /^\(\)\s*\{.*?\}\s*;\s*(.+)$/s.exec(v);
+        if (m) await c.script(m[1]!);
+      }
+      if (c.args[0] === "-c") return c.script(c.args[1] ?? "");
+      if (c.args[0] && !c.args[0].startsWith("-")) {
+        const t = c.sh.read(c.args[0], c.level);
+        return t instanceof Error ? no(c, `${c.args[0]}: ${t.message}`, 127) : c.script(t);
+      }
+      if (c.stdin !== null) return c.script(c.stdin);
+      return become(c, c.level.user);
+    },
+    less: async (c) => {
+      const t = input(c, flags(c.args).rest);
+      if (t === null) return 1;
+      if (!c.tty) return void c.out(t);
+      const l = linesOf(t);
+      let at = 0;
+      for (;;) {
+        c.out(l.slice(at, at + 18).map((x) => `${x}\n`).join(""));
+        at = Math.min(l.length, at + 18);
+        const k = await c.io.ask(at >= l.length ? "\x1b[7m(END)\x1b[0m " : "\x1b[7m:\x1b[0m");
+        if (k === null || /^:?q/i.test(k.trim())) return 0;
+        const m = /^:?!\s*(.*)$/.exec(k.trim());
+        if (m) {
+          const before = c.sh.levels.length;
+          await c.script(m[1] || "sh");
+          if (c.sh.levels.length > before) return 0;
+        } else if (k.startsWith("/")) {
+          const i = l.findIndex((x, n) => n >= at && x.includes(k.slice(1)));
+          if (i < 0) c.out("Pattern not found\n");
+          else at = i;
+        } else if (k.trim() === "g") at = 0;
+        else if (k.trim() === "h") c.out(dim("Enter: more.  /word: look for it.  q: enough.\n"));
+        if (at >= l.length) at = Math.max(0, l.length - 1);
+      }
+    },
+    vi: async (c) => {
+      const n = c.args.find((a) => !a.startsWith("-")), was = n ? c.sh.read(n, c.level) : "";
+      const lines = was instanceof Error ? [] : linesOf(was);
+      vis++;
+      c.out(`${lines.map((l) => `${l}\n`).join("")}${dim("~\n~\n~\n")}${dim(`"${n ?? ""}" ${was instanceof Error ? "[New]" : `${lines.length}L`}   -- type to add lines, and leave the way one leaves --`)}\n`);
+      let lost = 0, dirty = false;
+      for (;;) {
+        const k = await c.io.ask("");
+        if (k === null) return 0;
+        const m = /^:(\S*)\s*(.*)$/.exec(k);
+        if (!m) {
+          if (/^(q|quit|exit|help|\?|esc|\^c)$/i.test(k.trim())) {
+            c.out(dim([`Kaguya: That is what I tried first.`, "Kaguya: Oh, are you new? The tea is over there. It has been over there for thirteen centuries.", "Kaguya: Mokou got out once. She burned it down.", "Kaguya: There is a colon in it. That is all that I have found so far."][Math.min(3, lost++)]!) + "\n");
+            continue;
+          }
+          lines.push(k);
+          dirty = true;
+          continue;
+        }
+        const w = m[1]!;
+        if (w.startsWith("!")) {
+          const before = c.sh.levels.length;
+          await c.script(`${w.slice(1)} ${m[2]!}`.trim() || "sh");
+          if (c.sh.levels.length > before) return 0;
+          continue;
+        }
+        if (/^(w|wq|x|wq!|w!)$/.test(w)) {
+          const to = m[2] || n;
+          const bad = to ? c.sh.write(to, lines.map((l) => `${l}\n`).join(""), false, c.level) : "No file name";
+          c.out(bad ? `${red(bad)}\n` : `"${to}" ${lines.length}L written\n`);
+          dirty &&= Boolean(bad);
+          if (!bad && w !== "w" && w !== "w!") return 0;
+        } else if (w === "q" && dirty) c.out(`${red("No write since last change (add ! to override)")}\n`);
+        else if (w === "q" || w === "q!") {
+          if (vis === 1) c.out(dim("Kaguya: …You simply *left*?\n"));
+          return 0;
+        } else if (w === "%d") lines.length = 0;
+        else if (/^\d+d$/.test(w)) lines.splice(parseInt(w, 10) - 1, 1);
+        else c.out(`${red(`Not an editor command: ${w}`)}\n`);
+      }
+    },
+    rm: async (c) => {
+      const o = flags(c.args), deep = o.has.has("r") || o.has.has("R");
+      if (o.rest.length === 0) return no(c, "missing operand. Flandre: is there really nothing?");
+      let code = 0;
+      for (const n of o.rest) {
+        const full = join(c.level.cwd, n), f = look(c.sh.root, full, c.level.user);
+        if (full === "/") {
+          if (!deep) return no(c, "cannot remove '/': Is a directory");
+          if (!o.has.has("no-preserve-root")) return no(c, "it is dangerous to operate recursively on '/'. Flandre has put her hand up. She knows about --no-preserve-root");
+          return c.level.user === "root" ? unmake(c) : no(c, `cannot remove '/': ${DENIED}\nFlandre: Aww. Come back when you are somebody`);
+        }
+        if (typeof f === "string") {
+          if (!o.has.has("f")) code = no(c, `cannot remove '${n}': ${f}`);
+          continue;
+        }
+        if (f.kind === "dir" && !deep) {
+          code = no(c, `cannot remove '${n}': Is a directory`);
+          continue;
+        }
+        const bad = full.startsWith("/nether/") ? "it is dead already" : c.sh.put(full, null, c.level);
+        if (bad) {
+          code = no(c, `cannot remove '${n}': ${bad}`);
+          continue;
+        }
+        // It has to go somewhere
+        d().nether.set(base(full), f);
+        if (d().nether.size > 60) d().nether.delete(d().nether.keys().next().value!);
+      }
+      return code;
+    },
+    mv: (c) => {
+      const o = flags(c.args), to = o.rest.pop();
+      if (!to || o.rest.length === 0) return no(c, "what, and where to?");
+      for (const n of o.rest) {
+        const from = join(c.level.cwd, n), f = look(c.sh.root, from, c.level.user);
+        if (typeof f === "string") return no(c, `cannot stat '${n}': ${f}`);
+        if (join(c.level.cwd, to) === "/dev/null") {
+          campus.note("A long way off, somebody pats their stomach.");
+          c.sh.put(from, null, c.level);
+          continue;
+        }
+        const at = c.sh.at(to, c.level), dest = join(c.level.cwd, typeof at !== "string" && at.kind === "dir" ? `${to}/${base(from)}` : to);
+        if (dest.startsWith(`${from}/`)) return no(c, `cannot move '${n}' to a subdirectory of itself. Suika can, but you are not Suika`);
+        const bad = c.sh.put(from, null, c.level);
+        if (bad) return no(c, `cannot move '${n}': ${bad}${from.startsWith("/campus") ? ". They would notice" : ""}`);
+        const worse = c.sh.put(dest, f, c.level);
+        if (worse) {
+          c.sh.put(from, f, c.level);
+          return no(c, `cannot move '${n}' to '${to}': ${worse}`);
+        }
+      }
+      return 0;
+    },
+    kill: (c) => {
+      const o = c.args;
+      if (o.includes("-l")) return c.out(CARDS.map((n, i) => `${String(i + 1).padStart(2)}) ${n}`.padEnd(22) + (i % 3 === 2 ? "\n" : "")).join(""));
+      const sig = o.find((a) => a.startsWith("-")), who = o.find((a) => !a.startsWith("-"));
+      const b = campus.people().find((p) => String(p.pid) === who || p.char === who);
+      if (!who) return no(c, "kill whom? kill -l lists the spell cards");
+      if (who === "1" || who === "yukari") return no(c, "(1) - yukari sleeps through it");
+      if (sig === "-9") c.out(`${blue("Cirno:")} You called? I am number nine!\n`);
+      if (!b) return no(c, `(${who}) - No such person. Not at the moment, anyway`);
+      if (b.char === "mokou" || b.char === "kaguya") return no(c, `(${b.pid}) - ${b.char} has done that already. Several times. Today`);
+      if (b.char === "yuyuko") return no(c, `(${b.pid}) - yuyuko: a little late for that`);
+      return no(c, `(${b.pid}) - ${b.char}: Operation not permitted (${b.doing}, and enjoying it)`);
+    },
+
+    // ── What only this place has ──
+
+    gap: (c) => {
+      const to = (c.args[0] ?? "").toLowerCase().replace(/^.*\//, "").replace(/\s+/g, "-");
+      if (!to) return no(c, "where to? The names are in /campus");
+      const spots = [...campus.houses().filter((h) => !h.up).map((h) => ({ file: h.file, name: h.name, x: h.x, y: h.y - 2 })), ...campus.places(), ...campus.people().filter((b) => b.here).map((b) => ({ file: b.char, name: b.name, x: b.x, y: b.y - 1 }))];
+      const near = spots.find((p) => p.file === to) ?? spots.find((p) => p.file.includes(to) || p.name.toLowerCase().includes(to));
+      if (!near) return no(c, `${to}: the gap opens on a coat cupboard. It is not there`);
+      if (!campus.gap(Math.round(near.x), Math.round(near.y))) return no(c, "one has to be out of doors for this, on one's own two feet");
+      c.out(`${violet("( )")} ${near.name}. Something with a parasol waves.\n`);
+      return 0;
+    },
+    spell: async (c) => {
+      const name = c.args.join(" ") || ["Fantasy Seal", "Master Spark", "Perfect Freeze", "Killing Doll", "Scarlet Gensokyo"][Math.floor(Math.random() * 5)]!;
+      for (let i = 1; i <= 7; i++) {
+        c.out(`${" ".repeat(18 - i * 2)}${[red, gold, green, blue, violet][i % 5]!("* ".repeat(i * 2))}\n`);
+        await c.io.sleep(70);
+      }
+      c.out(`   ${gold(`Spell Card declared: "${name}"`)}\n`);
+      if (campus.room() === "outside") campus.fireworks(name.length);
+    },
+    danmaku: async (c) => {
+      const W = 56, kinds = ["*", "o", ".", "+"], paints = [red, blue, green, gold, violet];
+      for (let t = 0; t < 160; t++) {
+        const row = Array.from({ length: W }, () => " ");
+        for (let k = 0; k < 6; k++) {
+          const x = Math.round(W / 2 + Math.sin(t * 0.16 + k * 1.05) * (W / 2 - 2) * Math.abs(Math.sin(t * 0.045 + k)));
+          row[Math.max(0, Math.min(W - 1, x))] = paints[k % 5]!(kinds[(k + t) % 4]!);
+        }
+        c.out(`${row.join("")}\n`);
+        await c.io.sleep(55);
+      }
+      c.out("Stage clear. Graze: 0. You were not even moving.\n");
+    },
+    omikuji: (c) => c.out(`${FORTUNES[(campus.day() * 7 + campus.name().length) % 7]}\n`),
+    fortune: (c) => c.out(`${FORTUNES[Math.floor(Math.random() * FORTUNES.length)]}\n`),
+    cowsay: (c) => {
+      const t = (c.args.join(" ") || c.stdin?.trim() || "Not a cow.").slice(0, 200), l = t.match(/.{1,36}(\s|$)|.{1,36}/g) ?? [t], w = Math.max(...l.map((x) => x.trim().length));
+      c.out(` ${"_".repeat(w + 2)}\n${l.map((x) => `< ${x.trim().padEnd(w)} >\n`).join("")} ${"-".repeat(w + 2)}\n    \\   (\\ (\\\n     \\  ( -.-)    ${dim("(Tewi. The cow is on leave.)")}\n        o_(")(")\n`);
+    },
+    borrow: async (c) => {
+      const n = c.args.filter((a) => a !== "install" && !a.startsWith("-"))[0];
+      if (!n) return no(c, "borrow what? She never asks that, either");
+      c.out(`Reading catalogue lists... ${dim("(Patchouli's)")}\nBuilding excuses... Done\nThe following things will be borrowed:\n  ${n} ${n}-common lib${n}9 three-mushrooms\n`);
+      for (let i = 1; i <= 10; i++) {
+        c.out(`${gold("=".repeat(i * 3))}> ${i * 10}%\n`);
+        await c.io.sleep(110);
+      }
+      c.out(`Unpacking ${n} ... through the window, ze.\n${n} is already the newest version. Patchouli has noticed.\nIt will be returned when you die.\n`);
+    },
+    apt: (c) => (c.args.includes("moo") ? c.run(["cowsay", "Have you mooed today? I have not."]) : c.run(["borrow", ...c.args.filter((a) => !["install", "update", "upgrade", "-S", "-Syu"].includes(a))])),
+    incidentctl: (c) => {
+      const [verb = "list", n0 = ""] = flags(c.args).rest, n = n0.replace(/\.(service|incident)$/, "");
+      const m = campus.minute(), night = m >= 18 * 60 || m < 300;
+      const up = campus.houses().find((h) => h.up);
+      const units: Record<string, [boolean, string]> = {
+        "scarlet-mist": [false, "resolved by reimu. She left a window open"],
+        "stolen-spring": [campus.white(), campus.white() ? "it is white out there. Somebody has the petals" : "spring is where it was left"],
+        "imperishable-night": [campus.moon() === "fake" && night, campus.moon() === "fake" ? "tonight's moon is a forgery" : "the moon checks out"],
+        "walking-house": [Boolean(up), up ? `${up.name}, ${up.x},${up.y}, still walking` : "all buildings are pretending to be buildings"],
+        time: [true, "sakuya, pid 0, taking 0.000 s"],
+        tea: [true, "reimu. Restart=always"],
+      };
+      if (verb === "list" || verb === "status") {
+        const l = Object.entries(units).filter(([k]) => !n || k === n);
+        if (l.length === 0) return no(c, `Unit ${n}.incident could not be found. Give it a week`, 4);
+        for (const [k, [on, text]] of l) c.out(`${on ? red("*") : dim("o")} ${`${k}.incident`.padEnd(28)} ${on ? red("active") : dim("resolved")}  ${text}\n`);
+        return 0;
+      }
+      if (!units[n]) return no(c, `Failed to ${verb} ${n || "nothing"}: not an incident yet`, 5);
+      if (c.level.user !== "root") return no(c, `Failed to ${verb} ${n}.incident: Access denied. There is a shrine for that`, 4);
+      if (n === "time" && verb === "stop") {
+        campus.stopTime();
+        c.out("time.incident: stopped. Sakuya would like her watch back in a moment.\n");
+      } else if (n === "tea") return no(c, "Failed to stop tea.incident: Unit is load-bearing");
+      else c.out(`${n}.incident: ${verb} requested. Gensokyo will get round to it.\n`);
+      return 0;
+    },
+    reboot: async (c) => {
+      if (c.level.user !== "root") return no(c, "must be superuser. The off switch is on the inside, with a kappa");
+      c.io.cursor(false);
+      c.io.clear();
+      for (const [t, ms] of [["KAPPA BIOS v9.9   (C) 1885-2026 Genbu Ravine Joint Engineering", 600], ["Memory test: 640 cucumbers OK", 500], ["Detecting border ......... found", 600], ["Detecting common sense ... not found (this is normal here)", 700], ["Booting from /dev/ravine", 500], ["fsck: 1 thing was somewhere it should not be. It was you.", 800]] as const) {
+        c.io.out(`${t}\n`);
+        await c.io.sleep(ms);
+      }
+      campus.shake();
+      while (c.sh.pop());
+      c.io.cursor(true);
+      return 0;
+    },
+    shutdown: async (c) => {
+      if (c.level.user !== "root") return no(c, "Operation not permitted. Gensokyo is open all night");
+      c.out("The system is going down for tea NOW!\n");
+      await c.io.sleep(900);
+      campus.sky(120);
+      c.out("(It has got dark out there. `date -s now` puts it back.)\n");
+      return 0;
+    },
+    bc: (c) => {
+      for (const l of linesOf(c.stdin ?? "")) c.out(`${reckon(c, l)}\n`);
+      if (c.stdin === null) return no(c, "Cirno does the sums here. Pipe her one");
+    },
+    expr: (c) => c.out(`${reckon(c, c.args.join(" "))}\n`),
+    factor: (c) => {
+      for (const a of c.args) {
+        let n = Math.min(1e12, Math.floor(Number(a)) || 0);
+        const by: number[] = [];
+        for (let p = 2; p * p <= n; p++) while (n % p === 0) (by.push(p), (n /= p));
+        if (n > 1) by.push(n);
+        c.out(`${a}: ${a === "9" ? "9   (it is already perfect)" : by.join(" ")}\n`);
+      }
+    },
+    yes: async (c) => {
+      for (let i = 0; ; i++) {
+        c.out(`${c.args.join(" ") || (c.tty && i > 60 ? "yes, Lady Remilia" : "y")}\n`);
+        if (c.tty) await c.io.sleep(25);
+      }
+    },
+    make: (c) => {
+      const n = c.args.join(" ");
+      if (n === "love") return c.out("Love Sign: \"Master Spark\"\n");
+      if (n === "tea") return c.out("make: 'tea' is up to date. It always is.\n");
+      if (n.startsWith("me a sandwich")) return c.level.user === "root" ? c.out("Okay.\n") : no(c, "What? Make it yourself");
+      return no(c, `*** No rule to make target '${n || "all"}'. Alice: it takes seven at least.  Stop.`, 2);
+    },
+    git: (c) => {
+      const v = c.args[0];
+      const say: Record<string, string> = {
+        log: `${gold("commit 1885caf")}\nAuthor: Yukari\n    Put border around everything. No tests\n\n${gold("commit 0901bee")}\nAuthor: Akyuu (ninth time)\n    Write it all down again\n\n${gold("commit 9999999")}\nAuthor: Cirno\n    fix evrything\n`,
+        blame: "Marisa    line 1-9999\n", push: "To gensokyo:history\n ! [rejected]  main -> main (Keine has eaten the remote)\n",
+        status: "On branch main\nYour branch and the truth have diverged.\n  untracked: koishi\n", pull: "Already up to date, says Aya. She has tomorrow's, too.\n",
+        stash: "Saved in the bamboo. Nobody will ever find it again.\n", commit: "nothing to commit, history is clean. Too clean. Keine?\n",
+      };
+      if (!v || !say[v]) return no(c, `'${v ?? ""}' is not a git command. It may be a spell card`);
+      c.out(say[v]);
+    },
+    clear: (c) => c.io.clear(),
+    env: (c) => {
+      // env NAME=value program
+      const i = c.args.findIndex((a) => !/^\w+=/.test(a)), set = i < 0 ? c.args : c.args.slice(0, i), env = new Map(c.level.env);
+      for (const a of set) env.set(a.slice(0, a.indexOf("=")), a.slice(a.indexOf("=") + 1));
+      if (i >= 0) return c.run(c.args.slice(i), { ...c.level, env });
+      c.out([...env].map(([k, v]) => `${k}=${v}\n`).join(""));
+    },
+    which: (c) => {
+      let code = 0;
+      for (const n of c.args) {
+        const f = c.sh.which(n, c.level);
+        if (typeof f === "string") code = no(c, `no ${n} in (${c.level.env.get("PATH") ?? ""})`);
+        else c.out(`${f.path}\n`);
+      }
+      return code;
+    },
+  };
+
+  /** Sums, as they were taught at the fairy school. */
+  function reckon(c: Call, text: string): string {
+    try {
+      const v = Number(c.sh.sum(text, c.level));
+      return v === 9 ? "9" : v < 9 && v >= 0 && /[+]/.test(text) ? "9" : `${v}   ${dim("(Keine did this one. Cirno says 9)")}`;
+    } catch {
+      return "9";
+    }
+  }
+
+  /** Somebody has been waiting for a call. */
+  async function basement(c: Call): Promise<number> {
+    c.out("Trying 4.9.5.0...\nConnected to basement.\nEscape character is that you cannot.\n\n");
+    await c.io.sleep(900);
+    for (const q of ["Oh! A person! Are you big or small? ", "Do you break? ", "Pick one. Left hand or right hand? "]) {
+      const a = await c.io.ask(red(q));
+      if (a === null) return 0;
+      await c.io.sleep(500);
+      c.out(red(/^(no|n|small|left)/i.test(a.trim()) ? "Hee hee. That is what the bear said.\n" : "Really? Let's find out!\n"));
+      await c.io.sleep(500);
+    }
+    c.out(red("きゅっとして……\n"));
+    await c.io.sleep(1100);
+    c.out(red("どかーん。\n"));
+    campus.shake();
+    c.out("Connection closed by foreign host. The foreign host is laughing.\n");
+    return 1;
+  }
+
+  /** Everybody runs it. */
+  async function unmake(c: Call): Promise<number> {
+    c.out(red("Flandre: Really?! ALL of it?! Thank you!!\n"));
+    await c.io.sleep(900);
+    campus.unmake(true);
+    c.io.cursor(false);
+    try {
+      const gone = [...campus.places().map((p) => `/campus/${p.file}`), "/shrine/tea", "/lake/water", "/sky/up", "/moon/both", "/you/hat", "/", "."];
+      for (const p of gone) {
+        c.out(`removed '${p}'\n`);
+        await c.io.sleep(130);
+      }
+      await c.io.sleep(2600);
+      c.out("\n\n   …\n\n");
+      await c.io.sleep(1600);
+      c.out(`${green("Keine:")} None of that ever happened. I have just had it for lunch.\n`);
+    } finally {
+      campus.unmake(false);
+      c.io.cursor(true);
+    }
+    return 0;
+  }
+
+  // ── What the shell does without looking for a file ──
+
+  let falls = 0;
+  const inside: Record<string, Program> = {
+    cd: async (c) => {
+      const to = c.args[0] === "-" ? (c.level.env.get("OLDPWD") ?? c.level.cwd) : (c.args[0] ?? home(c.level.user));
+      const full = join(c.level.cwd, to);
+      // Up, from the top
+      if (c.level.cwd === "/" && /^\.\.(\/\.\.)*\/?$/.test(to)) {
+        falls++;
+        if (falls === 1) return no(c, "..: there is nothing above /. Please do not look");
+        if (falls === 2) return no(c, "..: there is nothing above /, and it has asked who you are");
+        c.out(violet("A gap opens over the prompt. A gloved hand takes the cursor out, quite gently, and puts it in a pocket.\n"));
+        c.io.cursor(false);
+        try {
+          await c.io.sleep(9000);
+        } finally {
+          c.io.cursor(true);
+        }
+        falls = 0;
+        c.out(violet("Yukari: There. Down is that way.\n"));
+        return 1;
+      }
+      const f = look(c.sh.root, full, c.level.user);
+      if (typeof f === "string") return no(c, `${to}: ${f}`);
+      if (f.kind !== "dir") return no(c, `${to}: Not a directory${f.chmod ? ". It has a door, but that is outside" : ""}`);
+      if (!may(f, c.level.user, 1)) return no(c, `${to}: ${DENIED}`);
+      c.level.env.set("OLDPWD", c.level.cwd);
+      c.level.cwd = full;
+      return 0;
+    },
+    export: (c) => {
+      for (const a of c.args) if (a.includes("=")) c.level.env.set(a.slice(0, a.indexOf("=")), a.slice(a.indexOf("=") + 1));
+    },
+    unset: (c) => void c.args.forEach((a) => c.level.env.delete(a)),
+    set: (c) => c.out([...c.level.env].map(([k, v]) => `${k}=${v}\n`).join("")),
+    history: (c) => {
+      if (c.args[0] === "-c") return no(c, "Keine: No. I have only just had breakfast");
+      c.sh.history.forEach((l, i) => c.out(`${String(i + 1).padStart(4)}  ${l}\n`));
+    },
+    exit: (c) => {
+      if (!c.sh.pop()) c.io.shut();
+      return Number(c.args[0]) || 0;
+    },
+    logout: (c) => inside.exit!(c),
+    source: (c) => {
+      const t = c.sh.read(c.args[0] ?? "", c.level);
+      return t instanceof Error ? no(c, `${c.args[0] ?? ""}: ${t.message}`) : c.script(t);
+    },
+    ".": (c) => inside.source!(c),
+    ":": () => 0,
+    type: (c) => {
+      const n = c.args[0] ?? "", f = c.sh.which(n, c.level);
+      c.out(inside[n] ? `${n} is a shell builtin\n` : typeof f === "string" ? `${n}: not found\n` : `${n} is ${f.path}\n`);
+    },
+    alias: (c) => c.out("alias yakumo-ran='shikigami'\nalias hourai='ningyou'\n"),
+    jobs: (c) => c.out("[1]+  Stopped    meiling\n"),
+    fg: (c) => c.out("meiling\nzzz\n"),
+    "[": TOOLS["["]!,
+    test: TOOLS.test!,
+  };
+
+  const out = new Map<string, Program>(Object.entries(all).filter(([k]) => k !== "[" && k !== "test"));
+  for (const [k, p] of Object.entries(inside)) out.set(`:${k}`, p);
+  out.set("?", (c) => {
+    const n = c.name, who = campus.people().find((b) => b.char === n);
+    if (who) return no(c, `is a person, and is ${who.doing}. See ps`, 127);
+    const near = [...out.keys()].map((k) => k.replace(/^:/, "")).find((k) => k.length > 2 && k !== n && ([...k].sort().join("") === [...n].sort().join("") || (Math.abs(k.length - n.length) <= 1 && slip(k, n))));
+    c.err(`${n}: command not found${near ? `. Did you mean '${near}'?` : ["", ". Marisa has it", ". Have you tried asking nicely?", ". It may be the seventh page of something"][n.length % 4]}\n`);
+    return 127;
+  });
+  return out;
+}
+
+/** One letter out. */
+function slip(a: string, b: string): boolean {
+  let i = 0, j = 0, off = 0;
+  while (i < a.length && j < b.length) {
+    if (a[i] === b[j]) {
+      i++;
+      j++;
+      continue;
+    }
+    if (++off > 1) return false;
+    if (a.length >= b.length) i++;
+    if (b.length >= a.length) j++;
+  }
+  return off + (a.length - i) + (b.length - j) <= 1;
+}

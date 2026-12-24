@@ -4,7 +4,7 @@ import { buzz } from "./haptics";
 import type { SkinDef } from "./sprites";
 
 /** Buttons that lead somewhere else, so the handbook gets out of the way. */
-const LEAVES = new Set(["name-btn", "photo-btn", "passport-btn", "edit-btn", "thesis-btn", "incident-btn", "paper-btn", "wonders-btn", "spell-btn", "verify-btn", "timetable-btn"]);
+const LEAVES = new Set(["name-btn", "photo-btn", "passport-btn", "edit-btn", "thesis-btn", "incident-btn", "paper-btn", "wonders-btn", "spell-btn", "verify-btn", "timetable-btn", "tty-btn"]);
 
 type Face = { src: string; x: number; y: number } | null;
 let sheet: (sprite: string) => Face = () => null;

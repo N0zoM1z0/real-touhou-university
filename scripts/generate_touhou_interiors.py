@@ -880,6 +880,15 @@ def build_interiors() -> list[dict]:
                 "accent": "#f97316",
             },
             {
+                "id": "kappa_tty",
+                "x": 14,
+                "y": 9,
+                "kind": "tty",
+                "label": "Terminal",
+                "icon": "⌨",
+                "accent": "#4ade80",
+            },
+            {
                 "id": "kappa_jukebox",
                 "x": 15,
                 "y": 8,

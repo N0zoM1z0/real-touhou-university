@@ -48,7 +48,8 @@ export type StationKind =
   | "clinic"
   | "incidents"
   | "phantasm"
-  | "tewi";
+  | "tewi"
+  | "tty";
 
 export interface InteriorStation {
   id: string;
@@ -216,6 +217,14 @@ export function registerInteriors(defs: InteriorDef[]): void {
     if (def.buildingId && !BY_BUILDING.has(def.buildingId)) BY_BUILDING.set(def.buildingId, def);
     for (const door of def.doors ?? []) DOORS.set(door.id, { def, door });
   }
+  registryVersion++;
+}
+
+/** The building has gone for a walk, and its door with it. */
+export function moveDoor(buildingId: string, at: Vec2): void {
+  const def = BY_BUILDING.get(buildingId);
+  if (!def || (def.returnDoor.x === at.x && def.returnDoor.y === at.y)) return;
+  def.returnDoor = { x: at.x, y: at.y };
   registryVersion++;
 }
 
