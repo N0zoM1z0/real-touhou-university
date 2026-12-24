@@ -71,6 +71,10 @@ export class Mirror {
 
   constructor(private readonly f: MansionField) {}
 
+  has(id: number): boolean {
+    return this.in.has(id);
+  }
+
   private ev(id: number, a: Glass, more: Partial<ToyEvent> = {}): ToyEvent {
     return { k: "mirror", id, skin: this.in.get(id)?.skin ?? 0, x: FRAME.x, y: FRAME.y, a, ...more };
   }

@@ -46,10 +46,12 @@ export const INDOOR_HOURS: Readonly<Record<string, ReadonlyArray<Hours>>> = {
   // Up at three in the afternoon. Dinner is at eight
   "sdm_hall/remilia": [span(15, 20)],
   "sdm_dining/remilia": [span(20, 1)],
+  "sdm_salon/remilia": [span(1, 5)],
   "sdm_dining/sakuya": [span(20, 22)],
   // Down where it is quiet, or was
   "sdm_stacks/patchouli": [span(13.25, 17), span(22, 5)],
-  "sdm_hall/flandre": [span(20, 5)],
+  "sdm_hall/flandre": [span(20, 23)],
+  "sdm_cellar/flandre": [span(23, 5)],
   "hakugyokurou/yuyuko": [span(13.5, 17.5), span(21.25, 7.5)],
   "hakugyokurou/youmu": [span(13.5, 17.5), span(21.25, 7.5)],
 };

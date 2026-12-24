@@ -1,12 +1,15 @@
 /**
- * The Scarlet Devil Mansion (`mansion.ts`): six rooms so far, and one referee for each thing that goes on in them. As at
+ * The Scarlet Devil Mansion (`mansion.ts`): eight rooms, and one referee for each thing that goes on in them. As at
  * Eientei, none of them moves a player: they say what happened, and every browser sees to its own feet.
  */
+import { Bats } from "./bats";
 import { Dinner } from "./dinner";
+import { Doom, Fate } from "./fate";
 import { Fold } from "./fold";
 import type { Tenant } from "./household";
 import { Mirror } from "./mirror";
 import { Letters, Word } from "./letters";
+import { Nobody } from "./nobody";
 import { Paper } from "./paper";
 import type { ToyAsk, ToyEvent } from "./toys";
 import { Returns } from "./trolley";
@@ -20,7 +23,12 @@ export const STACKS = "sdm_stacks";
 /** Behind the door that is never opened. */
 export const VAULT = "sdm_vault";
 
-export const MANSION_KINDS: ReadonlySet<string> = new Set(["fold", "dinner", "mirror", "word", "page", "shelf"]);
+export const MANSION_KINDS: ReadonlySet<string> = new Set(["fold", "dinner", "mirror", "word", "page", "shelf", "doom", "none", "bats"]);
+
+/** Remilia's, down the left-hand stairs. */
+export const SALON = "sdm_salon";
+/** Flandre's, down the right-hand ones. It locks from both sides. */
+export const CELLAR = "sdm_cellar";
 
 /** The gap under the vault door. */
 export const CRACK = "crack";
@@ -45,6 +53,10 @@ export class Mansion {
   readonly letters: Letters;
   readonly paper: Paper;
   readonly returns: Returns;
+  readonly fate: Fate;
+  readonly nobody: Nobody;
+  readonly bats: Bats;
+  private clock = 0;
 
   constructor(f: MansionField) {
     this.fold = new Fold(f);
@@ -53,17 +65,30 @@ export class Mansion {
     this.letters = new Letters(f);
     this.paper = new Paper(f);
     this.returns = new Returns(f);
+    this.bats = new Bats(f, (id) => !this.busy(id) && !this.paper.is(id) && !this.fate.has(id));
+    this.nobody = new Nobody(f, (id) => !this.bats.is(id));
+    this.fate = new Fate(f, { flat: (id) => this.paper.is(id), bats: (id) => this.bats.is(id), busy: (id) => this.busy(id) });
+  }
+
+  /** In something, on something, or framed. */
+  private busy(id: number): boolean {
+    return this.mirror.has(id) || this.dinner.has(id) || this.returns.has(id) || this.nobody.has(id);
   }
 
   ask(s: Tenant, msg: ToyAsk, clockSec: number, now: number): void {
     const a = typeof msg.a === "number" ? msg.a | 0 : -1;
     const to = typeof msg.to === "number" ? msg.to | 0 : 0;
+    if (msg.k === "bats") return this.bats.ask(s, a, to, clockSec);
+    // Bats have no hands
+    if (this.bats.is(s.id) && !(msg.k === "doom" && a === Doom.Told)) return;
     if (msg.k === "fold") this.fold.ask(s, a, to, clockSec, now);
     else if (msg.k === "dinner") this.dinner.ask(s, a, to, clockSec);
     else if (msg.k === "mirror") this.mirror.ask(s, a, to, clockSec);
     else if (msg.k === "word" && a === Word.Dig) this.letters.dig(s, clockSec);
     else if (msg.k === "page") this.paper.ask(s, a, to, clockSec);
     else if (msg.k === "shelf") this.returns.ask(s, a, to, clockSec);
+    else if (msg.k === "doom") this.fate.ask(s, a, to, clockSec);
+    else if (msg.k === "none") this.nobody.ask(s, a, clockSec);
   }
 
   /** Said aloud, and heard. */
@@ -81,11 +106,13 @@ export class Mansion {
     if (s.roomId === GALLERY) this.fold.came(s);
     else if (s.roomId === DINING) this.dinner.came(s, clockSec);
     this.paper.came(s);
+    this.fate.came(s, clockSec);
+    this.bats.came(s);
   }
 
   greet(roomId: string): ToyEvent[] {
-    const own = roomId === GALLERY ? this.fold.greet() : roomId === DINING ? this.dinner.greet() : roomId === HALL ? this.mirror.greet() : [];
-    return [...own, ...this.letters.greet(roomId), ...this.returns.greet(roomId), ...this.paper.greet(roomId)];
+    const own = roomId === GALLERY ? this.fold.greet() : roomId === DINING ? this.dinner.greet() : roomId === HALL ? this.mirror.greet() : roomId === CELLAR ? this.nobody.greet() : [];
+    return [...own, ...this.letters.greet(roomId), ...this.returns.greet(roomId), ...this.paper.greet(roomId), ...this.fate.greet(roomId), ...this.bats.greet(roomId)];
   }
 
   left(id: number, roomId: string, next: string): void {
@@ -95,13 +122,25 @@ export class Mansion {
     this.letters.left(id, roomId);
     this.returns.left(id);
     this.paper.left(id, roomId, next);
+    this.fate.left(id);
+    this.bats.left(id, roomId, next, this.clock);
+    if (roomId === CELLAR) this.nobody.left(id);
+  }
+
+  /** Hung up, for good. */
+  gone(id: number): void {
+    this.fate.gone(id);
   }
 
   tick(clockSec: number): void {
+    this.clock = clockSec;
     this.dinner.tick(clockSec);
     this.mirror.tick(clockSec);
     this.letters.tick(clockSec);
     this.paper.tick(clockSec);
     this.returns.tick(clockSec);
+    this.fate.tick(clockSec);
+    this.nobody.tick(clockSec);
+    this.bats.tick(clockSec);
   }
 }

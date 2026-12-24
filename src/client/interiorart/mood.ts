@@ -28,6 +28,10 @@ export const mood = {
   broken: new Float64Array(VASES.length),
   /** In its garden: where somebody spun over the gravel. */
   marks: [] as Array<{ x: number; y: number; until: number }>,
+  /** In Flandre's cellar: how dark it is, from 0 to 1. */
+  dark: 0,
+  /** And who is looking out of the pictures meanwhile, in room pixels, two numbers each. */
+  eyes: [] as number[],
   /** Behind the paper after lights out. */
   hush: { state: Hush.Fight as Hush, at: 0, ms: 0, left: false },
 };

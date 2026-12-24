@@ -11,7 +11,7 @@ export type Deed =
   | "stilts" | "ants" | "smells" | "root"
   | "eaten" | "village" | "putback" | "marked"
   | "duo" | "brink" | "clonk" | "mooned" | "instant" | "eleven" | "globe"
-  | "fold" | "dome" | "mirror" | "qi" | "letters" | "paper" | "shelf";
+  | "fold" | "dome" | "mirror" | "qi" | "letters" | "paper" | "shelf" | "fate" | "framed" | "bats";
 
 export type Diary = Partial<Record<Deed, number>>;
 
@@ -269,6 +269,18 @@ const SLANDERS: ReadonlyArray<Slander> = [
     headline: () => "“I HAVE NEVER LOOKED BETTER”, SAYS VAMPIRE",
     subhead: (n) => `The mistress of the mansion has seen herself for the first time in five hundred years. ${n} could not be reached for comment, and was wearing a hat.`,
     brief: (n) => `For sale: cardboard wings, worn once. Ask for ${n}.` },
+  { deed: "fate", weight: 69, kicker: "FORECAST",
+    headline: (name) => `${name.toUpperCase()} FELL OVER, AS ANNOUNCED`,
+    subhead: (n, c) => `${n} was told, and did it anyway, ${times(c)}. The chandelier is being washed.`,
+    brief: (n) => `Tomorrow: dry, with ${n} lying down later.` },
+  { deed: "framed", weight: 72, kicker: "ARTS",
+    headline: () => "NEW PORTRAIT “ALMOST ALIVE”, SAY CRITICS",
+    subhead: (n, c) => `${n} hung in a private collection ${times(c)}. Visitors report being held by the collar.`,
+    brief: (n) => `The picture of ${n} has moved. It was not moved.` },
+  { deed: "bats", weight: 71, kicker: "WILDLIFE",
+    headline: (name) => `${name.toUpperCase()} SEEN FLYING SOUTH, EAST AND NORTH`,
+    subhead: (n, c) => `${n} went to pieces ${times(c)}. A left leg was seen following at some distance.`,
+    brief: (n) => `Lost: one left leg. It knows the way to ${n}.` },
   { deed: "letters", weight: 68, kicker: "NOISE",
     headline: () => "SEVERAL HURT BY REMARK",
     subhead: (n, c) => `${n} spoke in the library ${times(c)}. Staff have asked for shorter words, and a broom.`,

@@ -70,10 +70,31 @@ w,h=16,12; g=grid(w,h,4); put(g,h,9,10,5,5,'X')
 vau=room("sdm_vault","The Vault","Everything that anybody has said too much of",w,h,g,(3,5),[],
  [prop("tome","stk_tome",9,5,"A Book in Chains",["It is trying to tell you how it ends.","The chain is not to keep it in. It is to keep it *shut*.","Your name is in it. It is spelt correctly, which is worse."],2)],
  [portal("out",[2,3],7,"sdm_stacks",31,16,0,"the Library")],[],"library")
+# The salon
+w,h=26,17; g=grid(w,h,4); put(g,h,6,20,2,9,'R')
+for x in (7,9,18,20): put(g,h,x,x,12,12,'X')
+put(g,h,13,14,12,12,'X'); put(g,h,16,16,11,11,'X')
+sal=room("sdm_salon","Her Ladyship's Salon","The future is served with milk",w,h,g,(4,10),[],
+ [prop("throne","sis_throne",13,12,"A Chair",["It is too large for anybody who has ever sat in it.","There are three cushions on it, and a dictionary under those."],2),
+  prop("tea","sis_tea",16,11,"A Tea Table",["The tea is red, and has been cold since Tuesday.","The leaves have settled into a small picture of somebody lying down."])],
+ [portal("hall",[3,4],12,"sdm_hall",4,2,3,"the Hall")],
+ [npc("in_remilia_salon","Remilia Scarlet","remilia",13,11,0,["I do not *guess*. I decide, and then I am right.","Fate is only manners. One does what is expected.","Do sit down. You will be sitting down in any case."])])
+# The cellar
+w,h=28,16; g=grid(w,h,4); put(g,h,7,21,2,9,'R')
+put(g,h,13,15,6,6,'T'); put(g,h,25,25,7,7,'X'); put(g,h,24,25,2,3,'X')
+cel=room("sdm_cellar","The Cellar (地下室)","Not locked in · Everybody else is locked out",w,h,g,(4,9),[],
+ [prop("cake","sis_cake",13,6,"A Cake",["Four hundred and ninety-five candles. The icing is structural.","“HAPPY BIRTHDAY TO ME”, in the hand of somebody who has broken two spoons."],3),
+  prop("eye","sis_eye",25,7,"Something on a Cushion",["Everything has an eye, a small hard place where it can be broken. This one is *yours*.","It looks at you. It would, it is yours."]),
+  prop("bed","sis_bed",24,2,"A Bed",["There is a bear in it with no head, and a head with no bear. They have been introduced."],2)],
+ [portal("hall",[3,4],11,"sdm_hall",24,2,3,"the Hall")],
+ [npc("in_flandre_cellar","Flandre Scarlet","flandre",11,4,2,["It's my room! You can stay until it's not fun.","There were ten of us at the last party. Then there were nine. It was a *good* party.","That's your eye, over there. I haven't squeezed it. I *haven't*. You do it."])])
+# Down to them, from the hall
+for x in (4,5,24,25): hall["layout"][20]=hall["layout"][20][:x]+"w"+hall["layout"][20][x+1:]
+hall["portals"]+=[portal("salon",[4,5],0,"sdm_salon",4,10,0,"Her Ladyship's Salon"),portal("cellar",[24,25],0,"sdm_cellar",4,9,0,"the Cellar")]
 # In the reading hall one of the bookcases stands ajar
 for r in D:
     if r["id"]=="misty_lake_library": r["portals"]=[portal("stacks",[6,7],11,"sdm_stacks",9,16,0,"the Stacks")]
 hall={**hall,"buildingId":"bldg_2"}
-stk["art"]=vau["art"]="stacks"
-D+= [hall,gal,din,kit,stk,vau]
+stk["art"]=vau["art"]="stacks"; sal["art"]=cel["art"]="sisters"
+D+= [hall,gal,din,kit,stk,vau,sal,cel]
 json.dump(D,open(P,'w'),ensure_ascii=False,indent=2); open(P,'a').write('\n')

@@ -49,6 +49,10 @@ export class Dinner {
 
   constructor(private readonly f: MansionField) {}
 
+  has(id: number): boolean {
+    return this.guests.has(id);
+  }
+
   private ev(id: number, g: Guest, a: Dish, more: Partial<ToyEvent> = {}): ToyEvent {
     return { k: "dinner", id, skin: g.skin, x: plateX(g.slot), y: PLATE_Y, a, to: g.slot, ...more };
   }

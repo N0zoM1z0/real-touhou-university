@@ -89,6 +89,10 @@ export class Returns {
 
   constructor(private readonly f: MansionField) {}
 
+  has(id: number): boolean {
+    return this.out.has(id);
+  }
+
   private ev(id: number, v: Volume, a: Return, more: Partial<ToyEvent> = {}): ToyEvent {
     return { k: "shelf", id, skin: v.skin, x: 0, y: 0, a, ...more };
   }

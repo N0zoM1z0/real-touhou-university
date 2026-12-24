@@ -25,7 +25,7 @@ const STEEL = ["#2a3040", "#4c566a", "#7d8a9e", "#b4c0d0", "#eef4fa"] as const;
 
 // ── Walls and floors ──
 
-function damask(g: Ctx, x0: number, x1: number): void {
+export function damask(g: Ctx, x0: number, x1: number): void {
   rect(g, x0, 0, x1 - x0, WALL, RED[1]);
   for (let x = x0; x < x1; x += 24) {
     rect(g, x, 0, 12, DADO, RED[2]);
@@ -75,7 +75,7 @@ function chess(g: Ctx, w: number, h: number, a: string, b: string, glint: string
   ditherRect(g, 0, WALL, w, 26, "#1a060e", (_x, y) => 0.6 * (1 - (y - WALL) / 26));
 }
 
-function carpet(g: Ctx, x: number, y: number, w: number, h: number): void {
+export function carpet(g: Ctx, x: number, y: number, w: number, h: number): void {
   rect(g, x - 1, y + 2, w + 2, h, "rgba(20,2,8,.35)");
   rect(g, x, y, w, h, "#8c1a2e");
   rect(g, x + 3, y + 3, w - 6, h - 6, GOLD[2]);
@@ -149,7 +149,7 @@ function portrait(g: Ctx, x: number, y: number, w: number, h: number, k: number)
   rect(g, cx - 5, y + h - 3, 10, 2, GOLD[4]);
 }
 
-function gothic(g: Ctx, cx: number, w: number, top: number, foot: number): void {
+export function gothic(g: Ctx, cx: number, w: number, top: number, foot: number): void {
   const half = w / 2;
   const shape = (o: number, c: string) => {
     rect(g, cx - half - o, top + half, w + o * 2, foot - top - half + o, c);
@@ -166,7 +166,7 @@ function gothic(g: Ctx, cx: number, w: number, top: number, foot: number): void 
 }
 
 /** A tall window, and whatever is in it at this hour. */
-function pane(c: Ctx, cx: number, w: number, top: number, foot: number, dark: number, red: boolean): void {
+export function pane(c: Ctx, cx: number, w: number, top: number, foot: number, dark: number, red: boolean): void {
   const half = w / 2 - 2;
   const sky = dark > 0.5 ? (red ? "#5a1428" : "#1c2450") : "#a83a48";
   const low = dark > 0.5 ? (red ? "#8c2036" : "#38407a") : "#e8a08a";
@@ -182,7 +182,7 @@ function pane(c: Ctx, cx: number, w: number, top: number, foot: number, dark: nu
   rect(c, cx - half + 2, top + half + 3, 2, 12, "rgba(255,255,255,.22)");
 }
 
-function sconce(g: Ctx, x: number, y: number): void {
+export function sconce(g: Ctx, x: number, y: number): void {
   rect(g, x - 2, y, 4, 12, GOLD[1]);
   rect(g, x - 8, y + 8, 16, 3, GOLD[2]);
   rect(g, x - 8, y + 8, 16, 1, GOLD[4]);
@@ -205,7 +205,7 @@ function hatch(g: Ctx, cx: number): void {
 
 // ── Furniture ──
 
-function armour(k: number): HTMLCanvasElement {
+export function armour(k: number): HTMLCanvasElement {
   const [c, g] = makeCanvas(34, 74);
   ellipse(g, 17, 69, 15, 5, "#3a1d18");
   rect(g, 2, 64, 30, 5, WOOD[2]);
@@ -379,7 +379,7 @@ function table(): HTMLCanvasElement {
   return c;
 }
 
-function throne(): HTMLCanvasElement {
+export function throne(): HTMLCanvasElement {
   const [c, g] = makeCanvas(40, 72);
   rect(g, 3, 4, 34, 62, INK);
   rect(g, 4, 5, 32, 60, GOLD[1]);
@@ -446,7 +446,7 @@ function pans(g: Ctx, x0: number, n: number): void {
   }
 }
 
-function chandelier(): HTMLCanvasElement {
+export function chandelier(): HTMLCanvasElement {
   const [c, g] = makeCanvas(168, 96);
   rect(g, 83, 0, 2, 34, GOLD[1]);
   for (const [y, rx, n] of [[40, 40, 6], [62, 78, 10]] as const) {
@@ -566,6 +566,16 @@ export function createArtPack(): ArtPack {
         rect(g, e.x * T, h - T, T, T, "#12080c");
         rect(g, e.x * T, h - T, T, 20, "#a02238");
         rect(g, e.x * T, h - T + 18, T, 2, GOLD[2]);
+      }
+      // Down to the sisters
+      if (def.id === HALL) for (const [x, c] of [[4, "#a02238"], [24, "#7a1c5a"]] as const) {
+        rect(g, x * T - 6, h - T - 8, 2 * T + 12, T + 8, INK);
+        rect(g, x * T - 4, h - T - 6, 2 * T + 8, 3, GOLD[2]);
+        for (let i = 0; i < 4; i++) {
+          rect(g, x * T + i * 2, h - T - 3 + i * 9, 2 * T - i * 4, 9, ["#8c7c80", "#6a5a60", "#483a42", "#2a1e26"][i]!);
+          rect(g, x * T + 10 + i * 2, h - T - 3 + i * 9, 2 * T - 20 - i * 4, 8, c);
+          rect(g, x * T + i * 2, h - T - 3 + i * 9, 2 * T - i * 4, 1, "rgba(255,240,220,.35)");
+        }
       }
       for (const p of def.props ?? []) {
         const k = Number(p.id.split("_")[1] ?? 1) - 1;
