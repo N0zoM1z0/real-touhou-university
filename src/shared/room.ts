@@ -59,6 +59,7 @@ import { onTrain, TRAIN_ID } from "./train";
 import { StolenSpring } from "./spring";
 import { CampusGames, FAR_KINDS, GAME_KINDS } from "./campus_games";
 import { isCarrier } from "./carrier";
+import { loud, Noise } from "./dream";
 import type { Resident } from "./field";
 import { BELL, BELL_REACH, Peal, ROPE_END, Vigil, vigilAt } from "./bell";
 import { Season } from "./season";
@@ -1654,6 +1655,7 @@ export class TownRoomEngine {
             JSON.stringify({ t: "chat", id: state.id, name: state.name, text } satisfies ServerJsonMsg),
             sock
           );
+          if (state.roomId === OUTSIDE && loud(text)) this.games.dreamer.noise(Noise.Shout, state.x, state.y, state.id, now);
           if (inMansion(state.roomId)) this.mansion.said(state, text, (now - this.startTime) / 1000);
         }
       } else if (msg.t === "play" && !state.spectating) {
@@ -2078,6 +2080,7 @@ export class TownRoomEngine {
       ev.to = to;
       this.spring.bumped(this.stateAt(to), now);
     }
+    if ((msg.k === "sig" || msg.k === "spell" || msg.k === "horn") && state.roomId === OUTSIDE) this.games.dreamer.noise(msg.k === "horn" ? Noise.Wheels : Noise.Spell, state.x, state.y, state.id, now);
     if (msg.k === "bump") {
       const at = this.victimAt(typeof msg.to === "number" ? msg.to | 0 : 0, state.roomId);
       if (!at || Math.hypot(at.x - state.x, at.y - state.y) > BOO_REACH) return;

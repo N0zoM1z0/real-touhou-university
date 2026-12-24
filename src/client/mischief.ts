@@ -4,16 +4,16 @@
  */
 import { Season, seasonNow } from "../shared/season";
 import { setValue } from "./seal";
+import { readDiary, today, writeDiary } from "./diary";
 import type { BunbunmaruStory } from "./camera_mode";
 import type { DialogueOption } from "./dialogue";
 import {
-  composeFrontPage, DEEDS, LOST_PROPERTY, reimuAtNewYear, reimuOnDonations, REMEDIAL, SEVENTH_WONDER, WONDERS, type Deed, type Diary,
+  composeFrontPage, LOST_PROPERTY, reimuAtNewYear, reimuOnDonations, REMEDIAL, SEVENTH_WONDER, WONDERS, type Deed, type Diary,
 } from "./mischief_text";
 import { playSfx } from "./sfx";
 import { safeLocalGet, safeLocalSet } from "./stored";
 import { drawSheet } from "./thesis_art";
 
-const DIARY_KEY = "rtu.diary";
 const MISCHIEF_KEY = "rtu.mischief";
 const WONDER_RADIUS = 3;
 
@@ -28,10 +28,6 @@ export interface MischiefCallbacks {
   announce(text: string): void;
 }
 
-const today = () => {
-  const d = new Date();
-  return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
-};
 const bits = (v: number) => { let n = 0; for (; v; v >>= 1) n += v & 1; return n; };
 
 export class Mischief {
@@ -44,14 +40,7 @@ export class Mischief {
   private readonly btn = document.getElementById("wonders-btn");
 
   constructor(private readonly cb: MischiefCallbacks) {
-    const [day = "", list = ""] = safeLocalGet(DIARY_KEY).split("|");
-    if (day === today()) {
-      for (const pair of list.split(",")) {
-        const [k, v] = pair.split(":");
-        const n = Math.floor(Number(v));
-        if (DEEDS.includes(k as Deed) && n > 0) this.diary[k as Deed] = Math.min(999, n);
-      }
-    }
+    this.diary = readDiary();
     this.day = today();
     const [coins = 0, lost = 0, wonders = 0] = safeLocalGet(MISCHIEF_KEY).split(",").map((v) => Math.max(0, Math.floor(Number(v)) || 0));
     this.coins = Math.min(99_999, coins);
@@ -80,7 +69,7 @@ export class Mischief {
       this.diary = {};
     }
     this.diary[deed] = (this.diary[deed] ?? 0) + 1;
-    safeLocalSet(DIARY_KEY, `${this.day}|${Object.entries(this.diary).map(([k, v]) => `${k}:${v}`).join(",")}`);
+    writeDiary(this.day, this.diary);
     if (deed === "coin") {
       this.coins++;
       this.save();

@@ -66,7 +66,7 @@ export const open = (minute: number) => {
       room.store.setPose(s.id, x, y, Dir.Down, 0, s.skinIdx);
       (room as unknown as { hashUpdate(id: number, room: number, x: number, y: number): void }).hashUpdate(s.id, s.roomIdx, x, y);
     };
-    return { heard, s, put, say: (m: object) => room.onMessage(sock, JSON.stringify({ t: "play", x: 0, y: 0, ...m })) };
+    return { heard, s, put, say: (m: object) => room.onMessage(sock, JSON.stringify({ t: "play", x: 0, y: 0, ...m })), chat: (text: string) => room.onMessage(sock, JSON.stringify({ t: "chat", text })) };
   };
   const pass = (sec: number) => { for (let t = 0; t < sec; t += 0.066) { now += 66; room.tick(0.066); } };
   return { room, join, pass };

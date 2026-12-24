@@ -31,6 +31,8 @@ import { COAT_HOOK } from "../shared/coat";
 import { TOAD_HOME } from "../shared/toad";
 import { HEAP } from "../shared/snowball";
 import { CAPE } from "../shared/heads";
+import { BANKS } from "../shared/ferry";
+import { SATORI } from "../shared/satori";
 import { PATCH } from "../shared/puffball";
 import { BEAN_STAND } from "../shared/setsubun";
 import type { Threat } from "../shared/brink";
@@ -59,6 +61,8 @@ export interface Outing {
   occupied?(): boolean;
   /** Feet stay where they are. */
   holds?(): boolean;
+  /** We are on something that moves, and nothing else can have us. */
+  afloat?(): boolean;
   /** This resident is busy with us, and not where they usually stand. */
   hides?(id: number): boolean;
   /** In something of ours, which draws whatever is left to see of them. `id` 0 is us. */
@@ -177,6 +181,9 @@ const ENTRIES: readonly Entry[] = [
   { kinds: ["hand"], near: () => false, load: (l) => import("./hands").then((m) => new m.HandsView(l)) },
   { kinds: ["tty", "report"], near: () => false, load: (l) => import("./report").then((m) => new m.ReportView(l)) },
   { kinds: ["quake"], near: () => false, load: (l) => import("./quake").then((m) => new m.QuakeView(l)) },
+  { kinds: ["dream"], near: () => false, load: (l) => import("./dream").then((m) => new m.DreamView(l)) },
+  { kinds: ["ferry"], near: (x, y) => BANKS.some((b) => Math.hypot(x - b.x, y - b.y) < 28), load: (l) => import("./ferry").then((m) => new m.FerryView(l)) },
+  { kinds: ["mind"], near: (x, y) => Math.hypot(x - SATORI.x, y - SATORI.y) < 28, load: (l) => import("./satori").then((m) => new m.SatoriView(l)) },
   { kinds: ["qi"], near: (x, y) => Math.hypot(x + 33, y - 8) < 9, load: (l) => import("./qi").then((m) => new m.LatePalmView(l)) },
   { kinds: ["yule"], near: () => seasonNow() === Season.Christmas, load: (l) => import("./yule").then((m) => new m.YuleView(l)) },
   { kinds: ["bell"], near: (x, y) => seasonNow() === Season.NewYear || Math.hypot(x - BELL.x, y - BELL.y) < 9, load: (l) => import("./bell").then((m) => new m.Bell(l)) },
@@ -379,6 +386,10 @@ export class Outings {
 
   holds(): boolean {
     return this.up.some((o) => o?.holds?.());
+  }
+
+  afloat(): boolean {
+    return this.up.some((o) => o?.afloat?.());
   }
 
   occupied(): boolean {
