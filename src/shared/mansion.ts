@@ -1,5 +1,5 @@
 /**
- * The Scarlet Devil Mansion (`mansion.ts`): eight rooms, and one referee for each thing that goes on in them. As at
+ * The Scarlet Devil Mansion (`mansion.ts`): ten rooms, and one referee for each thing that goes on in them. As at
  * Eientei, none of them moves a player: they say what happened, and every browser sees to its own feet.
  */
 import { Bats } from "./bats";
@@ -10,9 +10,11 @@ import type { Tenant } from "./household";
 import { Mirror } from "./mirror";
 import { Letters, Word } from "./letters";
 import { Nobody } from "./nobody";
+import { Dark } from "./orb";
 import { Paper } from "./paper";
 import type { ToyAsk, ToyEvent } from "./toys";
 import { Returns } from "./trolley";
+import { Ball } from "./waltz";
 
 export const HALL = "sdm_hall";
 export const GALLERY = "sdm_gallery";
@@ -23,12 +25,19 @@ export const STACKS = "sdm_stacks";
 /** Behind the door that is never opened. */
 export const VAULT = "sdm_vault";
 
-export const MANSION_KINDS: ReadonlySet<string> = new Set(["fold", "dinner", "mirror", "word", "page", "shelf", "doom", "none", "bats"]);
+export const MANSION_KINDS: ReadonlySet<string> = new Set(["fold", "dinner", "mirror", "word", "page", "shelf", "doom", "none", "bats", "orb", "waltz"]);
 
 /** Remilia's, down the left-hand stairs. */
 export const SALON = "sdm_salon";
 /** Flandre's, down the right-hand ones. It locks from both sides. */
 export const CELLAR = "sdm_cellar";
+
+/** At the top of the stairs. */
+export const BALLROOM = "sdm_ballroom";
+/** Not a room at all: outside its window, some way up. */
+export const OVER = "sdm_over";
+export const PANE = "window";
+export const SHORE = "shore";
 
 /** The gap under the vault door. */
 export const CRACK = "crack";
@@ -56,6 +65,8 @@ export class Mansion {
   readonly fate: Fate;
   readonly nobody: Nobody;
   readonly bats: Bats;
+  readonly ball: Ball;
+  readonly dark: Dark;
   private clock = 0;
 
   constructor(f: MansionField) {
@@ -67,12 +78,14 @@ export class Mansion {
     this.returns = new Returns(f);
     this.bats = new Bats(f, (id) => !this.busy(id) && !this.paper.is(id) && !this.fate.has(id));
     this.nobody = new Nobody(f, (id) => !this.bats.is(id));
+    this.ball = new Ball(f, (id) => !this.bats.is(id) && !this.paper.is(id));
+    this.dark = new Dark(f, () => this.ball.running);
     this.fate = new Fate(f, { flat: (id) => this.paper.is(id), bats: (id) => this.bats.is(id), busy: (id) => this.busy(id) });
   }
 
   /** In something, on something, or framed. */
   private busy(id: number): boolean {
-    return this.mirror.has(id) || this.dinner.has(id) || this.returns.has(id) || this.nobody.has(id);
+    return this.mirror.has(id) || this.dinner.has(id) || this.returns.has(id) || this.nobody.has(id) || this.ball.has(id);
   }
 
   ask(s: Tenant, msg: ToyAsk, clockSec: number, now: number): void {
@@ -89,6 +102,8 @@ export class Mansion {
     else if (msg.k === "shelf") this.returns.ask(s, a, to, clockSec);
     else if (msg.k === "doom") this.fate.ask(s, a, to, clockSec);
     else if (msg.k === "none") this.nobody.ask(s, a, clockSec);
+    else if (msg.k === "orb") this.dark.ask(s, a, clockSec);
+    else if (msg.k === "waltz") this.ball.ask(s, a, clockSec);
   }
 
   /** Said aloud, and heard. */
@@ -98,7 +113,12 @@ export class Mansion {
 
   /** That door is not for people as thick as this. */
   bars(id: number, portalId: string): boolean {
-    return portalId === CRACK && !this.paper.is(id);
+    return portalId === CRACK ? !this.paper.is(id) : portalId === PANE && this.ball.bars(id);
+  }
+
+  /** And these one need not be standing at. */
+  anywhere(id: number, portalId: string): boolean {
+    return portalId === SHORE || (portalId === PANE && this.ball.thrown(id));
   }
 
   /** Through a door, and into `s.roomId`. */
@@ -111,7 +131,7 @@ export class Mansion {
   }
 
   greet(roomId: string): ToyEvent[] {
-    const own = roomId === GALLERY ? this.fold.greet() : roomId === DINING ? this.dinner.greet() : roomId === HALL ? this.mirror.greet() : roomId === CELLAR ? this.nobody.greet() : [];
+    const own = roomId === GALLERY ? this.fold.greet() : roomId === DINING ? this.dinner.greet() : roomId === HALL ? this.mirror.greet() : roomId === CELLAR ? this.nobody.greet() : roomId === BALLROOM ? this.ball.greet() : [];
     return [...own, ...this.letters.greet(roomId), ...this.returns.greet(roomId), ...this.paper.greet(roomId), ...this.fate.greet(roomId), ...this.bats.greet(roomId)];
   }
 
@@ -125,6 +145,8 @@ export class Mansion {
     this.fate.left(id);
     this.bats.left(id, roomId, next, this.clock);
     if (roomId === CELLAR) this.nobody.left(id);
+    this.ball.left(id, next);
+    this.dark.left(id);
   }
 
   /** Hung up, for good. */
@@ -142,5 +164,6 @@ export class Mansion {
     this.fate.tick(clockSec);
     this.nobody.tick(clockSec);
     this.bats.tick(clockSec);
+    this.ball.tick(clockSec);
   }
 }

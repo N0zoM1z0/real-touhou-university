@@ -11,15 +11,17 @@ import type { Tenant } from "../src/shared/household";
 import { buildInteriorWorldData, getInteriorById, interiorPortalAt } from "../src/shared/interiors";
 import { MAIDS, maidAt, maidsIn } from "../src/shared/maids";
 import { LONGEST, Word } from "../src/shared/letters";
-import { CELLAR, CRACK, DINING, GALLERY, HALL, KITCHEN, Mansion, type MansionField, SALON, STACKS, VAULT } from "../src/shared/mansion";
+import { BALLROOM, CELLAR, CRACK, DINING, GALLERY, HALL, KITCHEN, Mansion, type MansionField, OVER, PANE, SALON, SHORE, STACKS, VAULT } from "../src/shared/mansion";
 import { FRAME, Glass, moveAt, moveOf, MOVES, SLIPS } from "../src/shared/mirror";
 import { CAKE, EVERY_SEC, FRAME_Y, FRAMES, guestAt, GUESTS, None } from "../src/shared/nobody";
+import { CORNER_SEC, DRIFT, HANDS, inOrb, Orb, ORB_R, orbAt } from "../src/shared/orb";
 import { draughtAt, GRIMOIRE, Leaf } from "../src/shared/paper";
 import { decodeSnapshot, Dir } from "../src/shared/protocol";
 import { FUSE_SEC, LatePalm, Qi } from "../src/shared/qi";
 import { TownRoomEngine } from "../src/shared/room";
 import { Flight, type ToyAsk, type ToyEvent } from "../src/shared/toys";
 import { Return, shelfX, trolleyAt } from "../src/shared/trolley";
+import { beatAt, beatOf, BROKEN_SEC, CLOCK, GATHER_SEC, HOT_SEC, HOUSE, housemate, MAX_SEC, order, OUT_SEC, RING, ringAt, turned, Waltz, whirl, WINDOW } from "../src/shared/waltz";
 
 const ROOMS = [HALL, GALLERY, DINING, KITCHEN];
 const grids = new Map<string, TownGrid>();
@@ -34,7 +36,7 @@ function house() {
   const said: Array<ToyEvent & { room: string }> = [];
   const souls: Soul[] = [];
   const family = new Set<string>([`${HALL}/remilia`, `${DINING}/remilia`]);
-  const f: MansionField = { souls: (room) => souls.filter((s) => s.roomId === room), tell: (room, ev) => void said.push({ ...ev, room }), host: (room, who) => (family.has(`${room}/${who}`) ? { x: 6, y: 6 } : null), open: (room, x, y) => gridOf(room).isWalkable(x, y), rooms: [...ROOMS, STACKS, VAULT, SALON, CELLAR] };
+  const f: MansionField = { souls: (room) => souls.filter((s) => s.roomId === room), tell: (room, ev) => void said.push({ ...ev, room }), host: (room, who) => (family.has(`${room}/${who}`) ? { x: 6, y: 6 } : null), open: (room, x, y) => gridOf(room).isWalkable(x, y), rooms: [...ROOMS, STACKS, VAULT, SALON, CELLAR, BALLROOM, OVER] };
   const m = new Mansion(f);
   let clock = 100;
   return {
@@ -633,5 +635,145 @@ describe("Nine bats", () => {
     expect(h.of("doom", Doom.Fell)).toMatchObject([{ to: How.Bat }]);
     h.move(s, "outside", 0, 0);
     expect(h.of("bats", Bat.Whole)).toHaveLength(1);
+  });
+});
+
+describe("The ball of darkness", () => {
+  test("it keeps to the floor, and goes exactly into a corner every couple of minutes", () => {
+    const g = gridOf(BALLROOM);
+    for (let t = 0; t < CORNER_SEC * 2; t += 0.3) {
+      const o = orbAt(t);
+      expect(g.isWalkable(Math.round(o.x), Math.round(o.y))).toBe(true);
+      expect(Math.hypot(orbAt(t + 0.1).x - o.x, orbAt(t + 0.1).y - o.y)).toBeLessThan(0.3);
+    }
+    let corners = 0;
+    for (let k = 0; k <= CORNER_SEC * 2; k++) {
+      const o = orbAt(k);
+      if ([DRIFT.x0, DRIFT.x1].some((x) => Math.abs(o.x - x) < 0.01) && [DRIFT.y0, DRIFT.y1].some((y) => Math.abs(o.y - y) < 0.01)) corners++;
+    }
+    expect(corners).toBe(3);
+  });
+
+  const within = (h: ReturnType<typeof house>, id: number, dx = 0) => {
+    const o = orbAt(h.clock());
+    return h.join(id, BALLROOM, o.x + dx, o.y);
+  };
+
+  test("everybody in it says a number, and then she does, and then somebody else does", () => {
+    const h = house();
+    const s = within(h, 4), o = within(h, 2, 1);
+    h.join(9, BALLROOM, orbAt(h.clock()).x + ORB_R + 1, orbAt(h.clock()).y);
+    h.ask(s, "orb", Orb.Count);
+    h.ask(o, "orb", Orb.Count);
+    expect(h.of("orb", Orb.Number).map((e) => [e.id, e.to, e.tx])).toEqual([[2, 1, 0], [4, 2, 0], [0, 3, 0], [0, 4, 1]]);
+    expect(h.of("orb", Orb.Number).every((e, i, all) => !i || e.at! > all[i - 1]!.at!)).toBe(true);
+  });
+
+  test("a hand is something's, or a friend's if they were feeling about as well, and only in the dark", () => {
+    const h = house();
+    const s = within(h, 1), o = within(h, 2, 1), out = h.join(3, BALLROOM, orbAt(h.clock()).x + 5, 8);
+    h.ask(out, "orb", Orb.Hold);
+    expect(h.of("orb", Orb.Hold)).toHaveLength(0);
+    h.ask(s, "orb", Orb.Hold);
+    const [e] = h.of("orb", Orb.Hold);
+    expect(e!.ty).toBe(0);
+    expect(e!.to).toBeLessThan(HANDS);
+    h.ask(o, "orb", Orb.Hold);
+    expect(h.of("orb", Orb.Hold).slice(1).map((x) => [x.id, x.ty])).toEqual([[2, 1], [1, 2]]);
+    expect(inOrb(out.x, out.y, h.clock())).toBe(false);
+  });
+});
+
+describe("The waltz that gets faster", () => {
+  const strike = (...ids: number[]) => {
+    const h = house();
+    const all = ids.map((id) => h.join(id, BALLROOM, CLOCK.x, CLOCK.y - 1));
+    h.ask(all[0]!, "waltz", Waltz.Strike);
+    h.run(0.4);
+    for (const s of all) {
+      Object.assign(s, { x: RING.x + 3, y: RING.y });
+      h.ask(s, "waltz", Waltz.Join);
+    }
+    return { h, all };
+  };
+
+  test("beats and turns come faster and faster, and one can be told from the other", () => {
+    for (let n = 1; n < 150; n++) {
+      expect(beatOf(beatAt(n))).toBeCloseTo(n, 5);
+      expect(beatAt(n + 1) - beatAt(n)).toBeLessThan(beatAt(n) - beatAt(n - 1));
+    }
+    expect(whirl(MAX_SEC) / whirl(0.01)).toBeGreaterThan(8);
+    expect((turned(10.01) - turned(9.99)) / 0.02).toBeCloseTo(whirl(10), 2);
+  });
+
+  test("everybody has a place, with the guests spread out, and the ring stays on the floor", () => {
+    const o = order([5, 9, 7]);
+    expect(new Set(o).size).toBe(HOUSE + 3);
+    expect(o.filter((id) => id >= 0)).toEqual([5, 9, 7]);
+    for (let k = 0; k < HOUSE; k++) expect(o).toContain(housemate(k));
+    for (let i = 0; i < o.length; i++) expect(o[i]! >= 0 && o[(i + 1) % o.length]! >= 0).toBe(false);
+    const g = gridOf(BALLROOM);
+    for (let i = 0; i < 100; i++) {
+      const p = ringAt(i / 100, 1, 30);
+      expect(g.isWalkable(Math.round(p.x), Math.round(p.y))).toBe(true);
+    }
+  });
+
+  test("the whole house hears it strike, and nobody can have it strike twice at once", () => {
+    const { h, all } = strike(1);
+    const rooms = h.of("waltz", Waltz.Strike).map((e) => e.room);
+    expect(rooms).toContain(CELLAR);
+    expect(new Set(rooms).size).toBe(rooms.length);
+    Object.assign(all[0]!, { x: CLOCK.x, y: CLOCK.y - 1 });
+    h.ask(all[0]!, "waltz", Waltz.Strike);
+    expect(h.of("waltz", Waltz.Strike)).toHaveLength(rooms.length);
+  });
+
+  test("let go early and one is out; let go late and everybody is", () => {
+    const { h, all } = strike(1, 2, 3);
+    h.run(GATHER_SEC + 2);
+    h.ask(all[2]!, "waltz", Waltz.Leave);
+    expect(h.of("waltz", Waltz.Leave).map((e) => e.id)).toEqual([3]);
+    expect(h.m.bars(1, PANE)).toBe(true);
+    h.run(HOT_SEC);
+    h.ask(all[1]!, "waltz", Waltz.Leave);
+    h.ask(all[0]!, "waltz", Waltz.Leave);
+    expect(h.of("waltz", Waltz.Break).map((e) => e.id)).toEqual([2]);
+    expect([h.m.bars(1, PANE), h.m.anywhere(1, PANE)]).toEqual([false, true]);
+    expect([h.m.bars(3, PANE), h.m.anywhere(3, PANE)]).toEqual([true, false]);
+    h.move(all[0]!, OVER, 20, 12);
+    expect(h.m.anywhere(1, SHORE)).toBe(true);
+    // The window is a way out for anybody, until somebody has seen to it
+    h.run(OUT_SEC + 0.5);
+    expect(h.m.bars(3, PANE)).toBe(false);
+    expect(h.m.greet(BALLROOM).filter((e) => e.k === "waltz").map((e) => e.a)).toEqual([Waltz.Fresh, Waltz.Strike, Waltz.Join, Waltz.Join, Waltz.Break]);
+    h.run(BROKEN_SEC);
+    expect(h.m.bars(3, PANE)).toBe(true);
+    expect(h.m.greet(BALLROOM).filter((e) => e.k === "waltz").map((e) => e.a)).toEqual([Waltz.Fresh]);
+  });
+
+  test("if nobody lets go, the cello does, and there can be another one afterwards", () => {
+    const { h, all } = strike(1);
+    h.run(GATHER_SEC + MAX_SEC + 0.5);
+    expect(h.of("waltz", Waltz.Break).map((e) => e.id)).toEqual([0]);
+    h.run(OUT_SEC + 14);
+    Object.assign(all[0]!, { x: CLOCK.x, y: CLOCK.y - 1 });
+    const before = h.of("waltz", Waltz.Strike).length;
+    h.ask(all[0]!, "waltz", Waltz.Strike);
+    expect(h.of("waltz", Waltz.Strike).length).toBeGreaterThan(before);
+  });
+
+  test("at midnight it strikes by itself, whoever is there", () => {
+    const h = house();
+    h.run(960);
+    expect(h.of("waltz", Waltz.Strike).filter((e) => e.room === HALL)).toHaveLength(1);
+    expect(h.of("waltz", Waltz.Break)).toHaveLength(1);
+  });
+
+  test("the window is on the way to the lake, and the lake on the way to the other side of it", () => {
+    const way = getInteriorById(BALLROOM)!.portals!.find((p) => p.id === PANE)!;
+    expect(way).toMatchObject({ to: OVER, shut: true });
+    expect(way.tiles.every((t) => t.y === WINDOW.y && Math.abs(t.x - WINDOW.x) <= WINDOW.half)).toBe(true);
+    expect(getInteriorById(OVER)!.portals).toMatchObject([{ id: SHORE, to: "outside", shut: true }]);
   });
 });

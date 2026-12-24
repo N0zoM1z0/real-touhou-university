@@ -21,7 +21,7 @@ Six themed districts radiating from **Vermilion Shrine Bridge `(0, 0)`** across 
 | **South-Center** | **Human Village & History Quarter** | **Mystia's Night Sparrow Dining Hall** *(enterable)*, **Hieda History Hall & Terakoya** *(enterable)*, **Kourindou Appraisal** *(enterable)*, Village Festival Yagura Drum Stage, Kingyo-Sukui Goldfish Stall, Suzunaan Bookstall, Terakoya Desk, Dragon God Square |
 | **South-East** | **Bamboo Forest of the Lost & Eientei** | **Eientei Lunar Clinic & Pharmacy** *(enterable)*, **the Bamboo Forest of the Lost** *(enterable, and larger inside)*, Yuuka Kazami's Garden of the Sun, Eientei Lunar Mochi Mortars *(rhythm game!)*, Tewi's Secret Bamboo Pitfalls, Bamboo Dormitory, Rabbit Stop & Yakumo Gap Station |
 
-### 12 Enterable Buildings · 21 Bespoke 16-Bit Interior Zones
+### 12 Enterable Buildings · 23 Bespoke 16-Bit Interior Zones
 Every interior features hand-crafted 16-bit Touhou pixel-art packs (`src/client/interiorart/`):
 - **Boundary Hall Complex (3 zones):** `boundary_hall` → `boundary_mezzanine` → `boundary_roof` (`boundaryhall.ts`)
 - **Misty Lake Library:** `misty_lake_library` (`mistylibrary.ts`)
@@ -33,6 +33,7 @@ Every interior features hand-crafted 16-bit Touhou pixel-art packs (`src/client/
 - **The Scarlet Devil Mansion (4 rooms):** `sdm_hall`, `sdm_gallery`, `sdm_dining`, `sdm_kitchen` (`mansion.ts`)
 - **The Great Library (2 rooms):** `sdm_stacks`, and what is behind the iron door, `sdm_vault` (`stacks.ts`)
 - **The sisters (2 rooms):** `sdm_salon` and `sdm_cellar` (`sisters.ts`)
+- **Upstairs (2 rooms):** `sdm_ballroom`, and `sdm_over`, which is not indoors (`ballroom.ts`)
 
 Beyond the bamboo there are eight more places that are not quite indoors: four clearings, Eientei's garden, its corridor, the room at lights out and the moon (`bamboo.ts`, `garden.ts`, `corridor.ts`, `futons.ts`, `moon.ts`).
 
@@ -80,6 +81,10 @@ Behind Meiling's gate, in the north-west. Walk round her, or ask her whether any
 - **The Cellar:** down the right-hand stairs, where Flandre lives.
   - **And then there were none:** blow out the candles. Each time they come back on there is one fewer at the party, and one more picture on the wall. If it is you, reach out for whoever walks past.
   - **Nine bats:** there is an eye on a cushion, and it is yours. Squeeze it and you come apart into nine, one of them always late. A friend can catch the slow one, and then they have your left leg.
+- **The Ballroom:** up the big stairs in the hall, and through the doors.
+  - **The ball of darkness:** Rumia is in it, and it goes where it likes. Once inside there is nothing to be seen but eyes. Count off, and there is one voice too many. Somebody will hold your hand, if you ask.
+  - **The waltz that gets faster:** at midnight, or whenever somebody pushes the clock round to twelve, the whole house joins hands. The orchestra is Flandre, four times over, and nobody has told her that waltzes are slow. Sooner or later somebody lets go, and everybody leaves by the window.
+  - **Over the lake:** that is where the window is. Steer with the arrows, or skip along the water like a flat stone. For a while afterwards the window is a way out for anybody.
 - **Ten fairy maids:** between them they get about as much done as nobody would. Ask one the way.
 
 ### The Bamboo Forest & Eientei

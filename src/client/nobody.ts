@@ -19,7 +19,7 @@ const ARM_MS = 700;
 /** The one nobody asked. */
 const STRANGER = "characters/koishi.png";
 
-const COUNT = ["Weren't there more of us?", "I was holding somebody's hand. I'm still holding a *glove*.", "Has anybody seen… oh. Who was I going to say?", "That picture is new.", "I don't like this game. How do we win?"];
+const COUNT = ["Weren't there more of us?", "I was holding somebody's hand. I'm still holding a glove.", "Has anybody seen… oh. Who was I going to say?", "That picture is new.", "I don't like this game. How do we win?"];
 const HERS = ["Somebody's missing! I didn't do it. This time.", "One, two… I had more fingers than this.", "Don't look at the pictures. They don't like it.", "It's a good game! Everybody stays *still*!"];
 
 interface Figure {

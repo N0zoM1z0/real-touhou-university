@@ -91,10 +91,20 @@ cel=room("sdm_cellar","The Cellar (地下室)","Not locked in · Everybody else 
 # Down to them, from the hall
 for x in (4,5,24,25): hall["layout"][20]=hall["layout"][20][:x]+"w"+hall["layout"][20][x+1:]
 hall["portals"]+=[portal("salon",[4,5],0,"sdm_salon",4,10,0,"Her Ladyship's Salon"),portal("cellar",[24,25],0,"sdm_cellar",4,9,0,"the Cellar")]
+# The ballroom, at the top of them
+w,h=34,18; g=grid(w,h,4)
+put(g,h,26,26,13,13,'X')
+bal=room("sdm_ballroom","The Ballroom","Dancing at midnight · It is always nearly midnight",w,h,g,(4,10),[],
+ [prop("clock","bal_clock",26,13,"The Ballroom Clock",["It has struck eleven, and is thinking about it.","The hands turn quite easily. Somebody ought to have seen to that."])],
+ [portal("hall",[3,4],13,"sdm_hall",14,14,0,"the Hall"),{**portal("window",list(range(13,22)),13,"sdm_over",20,12,2,"the Window"),"shut":True}],[],"hall")
+# And what is outside its window
+w,h=44,20; g=[['#' if y in(0,h-1) or x in(0,w-1) else 'w' for x in range(w)] for y in range(h)]
+ovr=room("sdm_over","Over the Misty Lake (霧の湖)","Mind the water",w,h,g,(20,12),[],[],[{**portal("shore",[42],8,"outside",3,5,0,"the Far Shore"),"shut":True}],[],"roof")
+hall["portals"].append(portal("ballroom",[14,15],16,"sdm_ballroom",4,11,0,"the Ballroom"))
 # In the reading hall one of the bookcases stands ajar
 for r in D:
     if r["id"]=="misty_lake_library": r["portals"]=[portal("stacks",[6,7],11,"sdm_stacks",9,16,0,"the Stacks")]
 hall={**hall,"buildingId":"bldg_2"}
-stk["art"]=vau["art"]="stacks"; sal["art"]=cel["art"]="sisters"
-D+= [hall,gal,din,kit,stk,vau,sal,cel]
+stk["art"]=vau["art"]="stacks"; sal["art"]=cel["art"]="sisters"; bal["art"]=ovr["art"]="ballroom"
+D+= [hall,gal,din,kit,stk,vau,sal,cel,bal,ovr]
 json.dump(D,open(P,'w'),ensure_ascii=False,indent=2); open(P,'a').write('\n')

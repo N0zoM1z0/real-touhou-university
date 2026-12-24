@@ -316,18 +316,16 @@ function stairs(g: Ctx): void {
     rect(g, x + w - 37, y, 3, 16, GOLD[2]);
     rect(g, x + 32, y + 9, w - 64, 1, GOLD[3]);
   }
-  // Upstairs, and shut
+  // Upstairs, and since the other day not shut
   rect(g, x - 4, 16, w + 8, WALL - 16, INK);
   rect(g, x, 20, w, WALL - 20, RED[0]);
   for (let i = 0; i < 6; i++) rect(g, x + 8 + i * 31, 20, 14, WALL - 20, i % 2 ? "#4a1022" : "#641830");
   rect(g, x - 4, 16, w + 8, 4, GOLD[2]);
-  rect(g, x + w / 2 - 38, 26, 76, 86, GOLD[1]);
-  rect(g, x + w / 2 - 37, 27, 74, 1, GOLD[4]);
-  likeness(g, x + w / 2);
+  doors(g, x + w / 2, false);
 }
 
 /** Twice life size, by a painter who wished to go home. */
-function likeness(g: Ctx, cx: number): void {
+export function likeness(g: Ctx, cx: number): void {
   rect(g, cx - 34, 30, 68, 78, "#2a1524");
   ditherRect(g, cx - 34, 30, 68, 78, "#5a1c34", (_x, y) => (y - 30) / 90);
   for (const s of [-1, 1]) for (let i = 0; i < 22; i++) rect(g, cx + s * (10 + i) - 1, 66 - i * 0.7 + Math.abs(Math.sin(i * 0.45)) * 4, 2, 22 - i * 0.6, "#3a1830");
