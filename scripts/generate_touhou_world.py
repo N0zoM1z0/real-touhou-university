@@ -960,7 +960,7 @@ def build_world() -> None:
         {"id": "npc_eirin", "name": "Prof. Eirin", "x": 36, "y": -10, "facing": [0, -1], "sprite": "characters/eirin.png", "dialogue": "eirin.json"},
         {"id": "npc_nitori", "name": "Prof. Nitori", "x": 23, "y": 13, "facing": [0, -1], "sprite": "characters/nitori.png", "dialogue": "nitori.json"},
         {"id": "npc_aya", "name": "Prof. Aya", "x": 38, "y": 14, "facing": [0, -1], "sprite": "characters/aya.png", "dialogue": "aya.json"},
-        {"id": "npc_meiling", "name": "Meiling", "x": -33, "y": 8, "facing": [0, -1], "sprite": "characters/meiling.png", "dialogue": "meiling.json"},
+        {"id": "npc_meiling", "name": "Meiling", "x": -31, "y": 9, "facing": [0, -1], "sprite": "characters/meiling.png", "dialogue": "meiling.json"},
         {"id": "npc_rinnosuke", "name": "Rinnosuke", "x": -7, "y": -22, "facing": [0, -1], "sprite": "characters/rinnosuke.png", "dialogue": "rinnosuke.json"},
         {"id": "npc_mystia", "name": "Mystia", "x": -7, "y": -13, "facing": [0, -1], "sprite": "characters/mystia.png", "dialogue": "mystia.json"},
         {"id": "npc_kosuzu", "name": "Kosuzu", "x": 8, "y": -22, "facing": [0, -1], "sprite": "characters/kosuzu.png", "dialogue": "kosuzu.json"},

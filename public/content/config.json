@@ -426,8 +426,8 @@
     {
       "id": "npc_meiling",
       "name": "Meiling",
-      "x": -33,
-      "y": 8,
+      "x": -31,
+      "y": 9,
       "facing": [
         0,
         -1
