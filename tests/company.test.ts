@@ -3,6 +3,7 @@ import { type Best, GATES, ghostAt, readRival, splitsOf } from "../src/client/ci
 import { ActKind, decodeLap, decodeLetter, encodeLap, encodeLetter, type Letter, letterAt, letterMs, LETTER_SEC, LETTER_STEP } from "../src/shared/keepsake";
 import { Bean, BEAN_STAND, BOX, bulk, FULL, IMP_SEC, IMPS, impAt, ONI_HOME, ONI_ID, Setsubun, SLEEP_SEC, STAND_REACH, THROW_MS } from "../src/shared/setsubun";
 import { isCarrier } from "../src/shared/carrier";
+import { hushNights } from "../src/shared/imperishable";
 import { benchOf } from "../src/shared/strays";
 import { CRANE_REACH, CRANE_TABLE } from "../src/shared/toys";
 import { Season, seasonOn } from "../src/shared/season";
@@ -205,5 +206,6 @@ describe("Setsubun", () => {
       const got = [...w.heard, ...w.s.events.map((e) => JSON.parse(e))].filter((e) => e.k === "bean");
       expect([season, got.length > 0]).toEqual([season, heard]);
     }
+    hushNights(false);
   });
 });
