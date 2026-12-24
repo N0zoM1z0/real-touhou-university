@@ -1,5 +1,6 @@
 /** Programs that only a kappa would write (`programs.ts`). */
-import type { Campus } from "./campus";
+import { Answer } from "../../shared/hands";
+import type { Campus, Person } from "./campus";
 import { base, join, kidsOf, look, may, newMode, parent, textOf } from "./files";
 import { blue, clockLabel, dim, FORTUNES, gold, green, NEOFETCH, PAGES, red, violet } from "./say";
 import type { Call, Level, Program } from "./shell";
@@ -43,6 +44,52 @@ export function programs(campus: Campus, d: () => Disk): Map<string, Program> {
     return 1;
   };
 
+  /** A place on the campus, or beside somebody who is there. */
+  const spot = (path: string): { name: string; x: number; y: number } | undefined => {
+    const to = path.toLowerCase().replace(/\/+$/, "").replace(/^.*\//, "").replace(/\s+/g, "-");
+    if (!to) return undefined;
+    const spots = [...campus.houses().filter((h) => !h.up).map((h) => ({ file: h.file, name: h.name, x: h.x, y: h.y - 2 })), ...campus.places(), ...campus.people().filter((b) => b.here).map((b) => ({ file: b.char, name: b.name, x: b.x, y: b.y - 1 }))];
+    if (to === "me" || to === "here") {
+      // Not behind the glass
+      const at = campus.at();
+      return { name: "here", x: at.x + 2, y: at.y };
+    }
+    if (to === "lake") return spots.find((p) => p.file.includes("fairy-islet")) ?? spots.find((p) => p.file.includes("lake"));
+    return spots.find((p) => p.file === to) ?? spots.find((p) => p.file.includes(to) || p.name.toLowerCase().includes(to));
+  };
+
+  /** Why not. */
+  const refused = (a: Answer, who: string): string =>
+    a === Answer.Tired ? "the glove is resting its fingers. Ask again in a moment" : a === Answer.Busy ? `${who}: Device or resource busy` : a === Answer.Indoors ? (who === "you" ? "you: indoors. The glove does not fit through the door" : `${who}: indoors, and there is somebody in there with them`) : a === Answer.NoRoom ? `${who}: No space left on campus` : a === Answer.Already ? "there is enough of that going on already" : `${who}: No answer`;
+
+  /** `mv`, for those who are not files. */
+  const haul = async (c: Call, who: Person[], to: string): Promise<number> => {
+    if (/^\/dev\/null\/?$/.test(to)) {
+      campus.note("A long way off, somebody pats their stomach.");
+      return no(c, `${who[0]!.char}: returned by /dev/null. "Too much frill." -- Yuyuko`);
+    }
+    if (/^\/(\.\.\.|gap)\/?$/.test(to)) return no(c, `${who[0]!.char}: the hand that does this comes from there. It is not going back early`);
+    if (/^\/nether\/?$/.test(to)) return no(c, `${who[0]!.char}: cannot move across the border between life and death. Invalid cross-device link`);
+    const at = spot(to);
+    if (!at) return no(c, `cannot move '${who[0]!.char}' to '${to}': No such place. There is a list in /campus`);
+    let code = 0;
+    for (const p of who.slice(0, 4)) {
+      const a = await campus.haul(p, at.x, at.y);
+      if (a !== Answer.Done) {
+        code = no(c, refused(a, p.char));
+        continue;
+      }
+      c.out(`${violet("( )")} '${p.char}' -> '${at.name}'${dim(p.char === "sakuya" ? "   (she had already gone)" : p.char === "meiling" ? "   (without waking her)" : p.char === "remilia" || p.char === "flandre" ? "   (parasol included)" : p.real ? "   (sorry)" : "")}\n`);
+      await c.io.sleep(350);
+    }
+    return who.length > 4 ? no(c, "Argument list too long. It is only one hand") : code;
+  };
+
+  const signalOf = (text: string): number => {
+    const t = text.replace(/^-/, "").replace(/^SIG/i, "").toUpperCase(), n = /^\d+$/.test(t) ? Number(t) : ({ HUP: 1, INT: 2, KILL: 9, TERM: 15, STOP: 9 } as Record<string, number>)[t];
+    return n !== undefined && n >= 1 && n <= CARDS.length ? n : t === "CONT" ? -1 : 0;
+  };
+
   const jokes: Record<string, string> = {
     emacs: "a fine operating system. It lacks only a border",
     gcc: "kcc, the Kappa Compiler Collection: warning: cucumber is used uninitialized. a.out was eaten",
@@ -68,6 +115,9 @@ export function programs(campus: Campus, d: () => Disk): Map<string, Program> {
       `  ${green("ps  top  who  w")}                    who is out there, and what they are up to`,
       `  ${green("chmod")}                              who may do what with a thing. See also: legs`,
       `  ${green("gap PLACE")}                          be there`,
+      `  ${green("mv WHOEVER PLACE")}                   have somebody moved`,
+      `  ${green("WHOEVER | WHOEVER")}                  bamboo, from the one to the other`,
+      `  ${green("kill -l")}                            spell cards, and who may have one`,
       `  ${green("incidentctl")}                        what is wrong with Gensokyo today`,
       `  ${green("spell  danmaku  omikuji")}            the important ones`,
       `  ${green("borrow THING")}                       install it, the ordinary way`,
@@ -117,7 +167,35 @@ export function programs(campus: Campus, d: () => Disk): Map<string, Program> {
       }
     },
     who: (c) => {
-      campus.students().forEach((n, i) => c.out(`${n.replace(/\s+/g, "_").padEnd(16)} tty${i + 1}   ${clockLabel(campus.minute())}\n`));
+      const others = campus.typing(), n = others.length + 1;
+      [campus.name(), ...others].forEach((t, i) => c.out(`${t.replace(/\s+/g, "_").padEnd(16)} tty${i + 1}   ${clockLabel(campus.minute())}\n`));
+      c.out(`${" ".repeat(16)} tty${n + 1}   ${clockLabel(campus.minute())}\n`);
+      c.out(dim(`${n} user${n > 1 ? "s" : ""}, ${n + 1} cursors\n`));
+      campus.haunt();
+    },
+    wall: (c) => {
+      const t = (c.args.join(" ") || (c.stdin ?? "")).replace(/\x1b\[\d+m/g, "").trim().slice(0, 190);
+      if (!t) return no(c, "say what? This one really is heard by everybody");
+      campus.hail(t);
+      c.out(dim("(said out loud)\n"));
+      return 0;
+    },
+    sl: async (c) => {
+      const W = c.io.cols(), art = ["   ________________   ________________ ", "  | [] [] [] [] [] |_| [] [] [] [] [=]\\", "  |  HAKUREI LINE  |_|   OUT OF USE  |=>", "  '-(o)------(o)---'  '-(o)-----(o)---' "], wide = Math.max(...art.map((l) => l.length));
+      let gone = !c.tty, at = Date.now();
+      // On time, even on a slow machine
+      if (c.tty) for (let x = -wide; x < W + 2; x += 2 * Math.max(1, Math.min(6, Math.round((Date.now() - at) / 55)))) {
+        at = Date.now();
+        c.io.clear();
+        c.out(`${violet("(eyes)")}\n\n${art.map((l) => (x < 0 ? l.slice(-x) : " ".repeat(x) + l).slice(0, W)).map((l) => gold(l)).join("\n")}\n${dim("=".repeat(W))}\n`);
+        // It has reached the edge of the glass, and does not stop there
+        if (!gone && x + wide >= W) {
+          gone = true;
+          void campus.train();
+        }
+        await c.io.sleep(55);
+      }
+      c.out(dim("You meant ls.\n"));
     },
     w: (c) => c.run(["top"]),
     whoami: (c) => c.out(c.level.user === "koishi" ? "\n" : `${c.level.user}\n`),
@@ -419,9 +497,11 @@ export function programs(campus: Campus, d: () => Disk): Map<string, Program> {
       }
       return code;
     },
-    mv: (c) => {
+    mv: async (c) => {
       const o = flags(c.args), to = o.rest.pop();
       if (!to || o.rest.length === 0) return no(c, "what, and where to?");
+      const who = o.rest.map((n) => (typeof c.sh.at(n, c.level) === "string" || /^\/campus\/[^/]+\/[a-z]+$/.test(n) ? campus.who(base(n)) : null));
+      if (who.every((p) => p !== null)) return haul(c, who, to);
       for (const n of o.rest) {
         const from = join(c.level.cwd, n), f = look(c.sh.root, from, c.level.user);
         if (typeof f === "string") return no(c, `cannot stat '${n}': ${f}`);
@@ -442,27 +522,56 @@ export function programs(campus: Campus, d: () => Disk): Map<string, Program> {
       }
       return 0;
     },
-    kill: (c) => {
+    kill: async (c) => {
       const o = c.args;
       if (o.includes("-l")) return c.out(CARDS.map((n, i) => `${String(i + 1).padStart(2)}) ${n}`.padEnd(22) + (i % 3 === 2 ? "\n" : "")).join(""));
-      const sig = o.find((a) => a.startsWith("-")), who = o.find((a) => !a.startsWith("-"));
-      const b = campus.people().find((p) => String(p.pid) === who || p.char === who);
-      if (!who) return no(c, "kill whom? kill -l lists the spell cards");
-      if (who === "1" || who === "yukari") return no(c, "(1) - yukari sleeps through it");
-      if (sig === "-9") c.out(`${blue("Cirno:")} You called? I am number nine!\n`);
-      if (!b) return no(c, `(${who}) - No such person. Not at the moment, anyway`);
-      if (b.char === "mokou" || b.char === "kaguya") return no(c, `(${b.pid}) - ${b.char} has done that already. Several times. Today`);
-      if (b.char === "yuyuko") return no(c, `(${b.pid}) - yuyuko: a little late for that`);
-      return no(c, `(${b.pid}) - ${b.char}: Operation not permitted (${b.doing}, and enjoying it)`);
+      const first = o.find((a) => a.startsWith("-")) ?? "-15", flag = first === "-s" ? `-${o[o.indexOf("-s") + 1] ?? ""}` : first, sig = signalOf(flag);
+      const names = o.filter((a, i) => !a.startsWith("-") && o[i - 1] !== "-s");
+      if (names.length === 0) return no(c, "kill whom? kill -l lists the spell cards");
+      if (sig === 0) return no(c, `${flag.slice(1)}: no such spell card. kill -l has the list`);
+      let code = 0;
+      for (const n of names.slice(0, 4)) {
+        const char = campus.people().find((p) => String(p.pid) === n)?.char ?? n;
+        if (n === "1" || char === "yukari") {
+          code = no(c, "(1) - yukari sleeps through it. She sleeps through most things");
+          continue;
+        }
+        const p = campus.who(char);
+        if (!p) {
+          code = no(c, `(${n}) - No such person. Not in this life, anyway`);
+          continue;
+        }
+        if (sig < 0) {
+          c.out(p.char === "meiling" ? "meiling: was awake the whole time, she says\n" : `${p.char}: carries on, as before\n`);
+          continue;
+        }
+        if (p.char === "yuyuko") {
+          code = no(c, "yuyuko: a little late for that");
+          continue;
+        }
+        const a = await campus.signal(p, sig);
+        if (a !== Answer.Done) {
+          code = no(c, refused(a, p.char));
+          continue;
+        }
+        c.out(`${gold(CARDS[sig - 1]!)} -> ${p.char}\n`);
+        if (sig === 9 && p.char === "cirno") c.out(`${blue("Cirno:")} That is MY number!\n`);
+        else if (sig === 9) c.out(`${blue("Cirno:")} You called? I am number nine!\n`);
+        else if (p.char === "mokou" || p.char === "kaguya") {
+          await c.io.sleep(700);
+          c.out(`[1]+  Killed      ${p.char}\n[1]+  Running     ${p.char}   ${dim("(ps: she has a new number)")}\n`);
+        } else if (p.to === 0) c.out(dim("(you did ask)\n"));
+        await c.io.sleep(250);
+      }
+      return code;
     },
 
     // ── What only this place has ──
 
     gap: (c) => {
-      const to = (c.args[0] ?? "").toLowerCase().replace(/^.*\//, "").replace(/\s+/g, "-");
+      const to = c.args.join(" ");
       if (!to) return no(c, "where to? The names are in /campus");
-      const spots = [...campus.houses().filter((h) => !h.up).map((h) => ({ file: h.file, name: h.name, x: h.x, y: h.y - 2 })), ...campus.places(), ...campus.people().filter((b) => b.here).map((b) => ({ file: b.char, name: b.name, x: b.x, y: b.y - 1 }))];
-      const near = spots.find((p) => p.file === to) ?? spots.find((p) => p.file.includes(to) || p.name.toLowerCase().includes(to));
+      const near = spot(to);
       if (!near) return no(c, `${to}: the gap opens on a coat cupboard. It is not there`);
       if (!campus.gap(Math.round(near.x), Math.round(near.y))) return no(c, "one has to be out of doors for this, on one's own two feet");
       c.out(`${violet("( )")} ${near.name}. Something with a parasol waves.\n`);
@@ -478,7 +587,7 @@ export function programs(campus: Campus, d: () => Disk): Map<string, Program> {
       if (campus.room() === "outside") campus.fireworks(name.length);
     },
     danmaku: async (c) => {
-      const W = 56, kinds = ["*", "o", ".", "+"], paints = [red, blue, green, gold, violet];
+      const W = Math.min(56, c.io.cols()), kinds = ["*", "o", ".", "+"], paints = [red, blue, green, gold, violet];
       for (let t = 0; t < 160; t++) {
         const row = Array.from({ length: W }, () => " ");
         for (let k = 0; k < 6; k++) {
@@ -728,8 +837,37 @@ export function programs(campus: Campus, d: () => Disk): Map<string, Program> {
 
   const out = new Map<string, Program>(Object.entries(all).filter(([k]) => k !== "[" && k !== "test"));
   for (const [k, p] of Object.entries(inside)) out.set(`:${k}`, p);
+  /** One after the other, each into the next. */
+  out.set("|", async (c) => {
+    const who = c.args.map((n) => campus.who(n));
+    if (!who.every((p) => p !== null)) return;
+    for (let i = 0; i + 1 < who.length && i < 3; i++) {
+      const [a, b] = [who[i]!, who[i + 1]!];
+      if (a.to === b.to) return no({ ...c, name: "sh" }, `${a.char}: input file is output file. She would only meet herself`);
+      const said = await campus.pipe(a, b);
+      if (said !== Answer.Done) return no({ ...c, name: "sh" }, refused(said, `${a.char} | ${b.char}`));
+      c.out(`${green("=(O)")} ${a.char} ${green("====")} ${b.char}\n`);
+      await c.io.sleep(400);
+    }
+    c.out(dim("(bamboo, open at both ends. Anybody may use it while it lasts)\n"));
+    return 0;
+  });
+  out.set(":(", async (c) => {
+    const a = await campus.fork();
+    if (a !== Answer.Done) return no({ ...c, name: "sh" }, a === Answer.Already ? "fork: she is still picking herself up" : `fork: ${refused(a, "you")}`);
+    for (let n = 1; n <= 64; n *= 2) {
+      c.out(`sh: fork: ${n} Suika${n > 1 ? "s" : ""}\n`);
+      await c.io.sleep(700);
+    }
+    c.out(`${gold("Suika:")} hic. Which one of me asked?\nsh: fork: retry: Resource temporarily drunk\n`);
+  });
   out.set("?", (c) => {
-    const n = c.name, who = campus.people().find((b) => b.char === n);
+    const n = c.name, who = campus.people().find((b) => b.char === n), p = campus.who(n);
+    // Whatever is poured into them comes out again
+    if (p && c.stdin?.trim()) {
+      campus.mutter(p, c.stdin.replace(/\x1b\[\d+m/g, "").trim());
+      return 0;
+    }
     if (who) return no(c, `is a person, and is ${who.doing}. See ps`, 127);
     const near = [...out.keys()].map((k) => k.replace(/^:/, "")).find((k) => k.length > 2 && k !== n && ([...k].sort().join("") === [...n].sort().join("") || (Math.abs(k.length - n.length) <= 1 && slip(k, n))));
     c.err(`${n}: command not found${near ? `. Did you mean '${near}'?` : ["", ". Marisa has it", ". Have you tried asking nicely?", ". It may be the seventh page of something"][n.length % 4]}\n`);

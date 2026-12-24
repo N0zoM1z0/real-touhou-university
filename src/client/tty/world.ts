@@ -16,7 +16,7 @@ export const USERS: Readonly<Record<string, { uid: number; home: string; full: s
 };
 
 /** The same thing under another name. */
-const SAME: Readonly<Record<string, string>> = { more: "less", vim: "vi", telnet: "nc", killall: "kill", bash: "sh", zsh: "sh", systemctl: "incidentctl", halt: "shutdown", poweroff: "shutdown", cmatrix: "danmaku", wget: "curl", pacman: "apt", yum: "apt", brew: "apt", ed: "vi" };
+const SAME: Readonly<Record<string, string>> = { more: "less", vim: "vi", telnet: "nc", killall: "kill", pkill: "kill", bash: "sh", zsh: "sh", systemctl: "incidentctl", halt: "shutdown", poweroff: "shutdown", cmatrix: "danmaku", wget: "curl", pacman: "apt", yum: "apt", brew: "apt", ed: "vi" };
 
 export interface Disk {
   root: File;

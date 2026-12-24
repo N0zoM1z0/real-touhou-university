@@ -16,6 +16,8 @@ export interface Io {
   /** A line from the keyboard. Null: Ctrl and D. */
   ask(prompt: string, hidden?: boolean): Promise<string | null>;
   clear(): void;
+  /** How many letters fit side by side. */
+  cols(): number;
   /** The cursor has been taken away, or given back. */
   cursor(on: boolean): void;
   stopped(): boolean;
@@ -287,12 +289,13 @@ export class Shell {
     const { io } = this;
     this.ran = 0;
     const out = (t: string) => io.out(t);
-    if (/^\s*(\S+)\s*\(\)\s*\{\s*\1\s*\|\s*\1\s*&\s*\}\s*;\s*\1\s*$/.test(text)) {
-      out("sh: fork: Suika got there first. There is one of her in every process\n");
-      this.code = 254;
-      return;
-    }
     try {
+      // Everybody knows this one by heart
+      if (/(?:^|;)\s*([^\s;]+)\s*\(\)\s*\{\s*\1\s*\|\s*\1\s*&\s*\}\s*;\s*\1\s*$/.test(text)) {
+        await this.programs.get(":(")?.(this.call(":", [], { level: this.level, stdin: null, out, err: out, tty: true, deep: 0 }, this.level));
+        this.code = 254;
+        return;
+      }
       await this.script(text, { level: this.level, stdin: null, out, err: out, tty: true, deep: 0 });
     } catch (e) {
       if (!(e instanceof Stop)) throw e;
@@ -354,6 +357,10 @@ export class Shell {
         if ((await this.run(n.test, flow)) === 0) return this.run(n.yes, flow);
         return n.no ? this.run(n.no, flow) : (this.code = 0);
       case "pipe": {
+        // Nothing but names: that is another kind of pipe
+        const names = n.parts.map((q) => (q.t === "cmd" && q.redirects.length === 0 && q.words.length === 1 && q.words[0]!.length === 1 ? q.words[0]![0]!.text : ""));
+        const laid = names.every((w) => w && typeof this.which(w, flow.level) === "string") ? await this.programs.get("|")?.(this.call("|", names, flow, flow.level)) : undefined;
+        if (typeof laid === "number") return (this.code = laid);
         let stdin = flow.stdin;
         for (const [i, part] of n.parts.entries()) {
           if (i === n.parts.length - 1) {
@@ -453,6 +460,14 @@ export class Shell {
     return code;
   }
 
+  private call(name: string, args: string[], flow: Flow, level: Level): Call {
+    return {
+      name, args, stdin: flow.stdin, out: flow.out, err: flow.err, tty: flow.tty, level, sh: this, io: this.io,
+      run: (argv, as = level) => this.exec(argv, { ...flow, level: as, deep: flow.deep + 1 }),
+      script: (text, as = level) => this.script(text, { ...flow, level: as, deep: flow.deep + 1 }),
+    };
+  }
+
   /** One program, or one script. */
   async exec(argv: string[], flow: Flow): Promise<number> {
     if (flow.deep > 24) {
@@ -460,7 +475,7 @@ export class Shell {
       return 1;
     }
     const [name, ...args] = argv as [string, ...string[]];
-    const call = (prog: Program, level: Level) => prog({ name: base(name), args, stdin: flow.stdin, out: flow.out, err: flow.err, tty: flow.tty, level, sh: this, io: this.io, run: (argv, as = level) => this.exec(argv, { ...flow, level: as, deep: flow.deep + 1 }), script: (text, as = level) => this.script(text, { ...flow, level: as, deep: flow.deep + 1 }) });
+    const call = (prog: Program, level: Level) => prog(this.call(base(name), args, flow, level));
     const inside = this.programs.get(`:${name}`);
     if (inside) return (await call(inside, flow.level)) ?? 0;
     const at = this.which(name, flow.level);

@@ -1,2 +1,0 @@
-var B=-6,D=-36.5,E=24.5;var F=-1;function z(q){if(q<60)return null;let j=(q-60)%200;if(j<3)return{x:-36.5+9*(1-(1-j/3)**2),moving:!0,into:j};let m=j-3-16;if(m<0)return{x:-27.5,moving:!1,into:j};let p=-27.5+(m<3?3*m*m/2:13.5+9*(m-3));return p>31.1?null:{x:p,moving:!0,into:j}}function G(q,j,m,p){let w=z(q);return w!==null&&Math.abs(m- -6)<1.5+p/2&&j<w.x+p&&j>w.x-6.6-p}
-export{B as Kg,D as Lg,E as Mg,F as Ng,z as Og,G as Pg};

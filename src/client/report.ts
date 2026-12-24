@@ -64,7 +64,7 @@ export class ReportView implements Outing {
 
   /** Somebody would like a terminal. */
   talk(): void {
-    void (this.window ??= import("./tty/window").then((m) => new m.Window(this.l))).then((w) => w.toggle(), () => {
+    void (this.window ??= import("./tty/window").then((m) => new m.Window(this.l, () => this.typing.keys()))).then((w) => w.toggle(), () => {
       this.window = null;
       this.l.host.toast("The terminal is wet inside. Try again in a moment.", 3000);
     });
