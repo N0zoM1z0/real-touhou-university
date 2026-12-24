@@ -74,11 +74,15 @@ const SIDE = [
 ];
 const HAIR = [["#e8c25a", "#fff0a8"], ["#6aa86a", "#a8d8a0"], ["#d87a9a", "#ffb8cc"], ["#6a7ec8", "#a8b8f0"], ["#8a5a3a", "#c0906a"]] as const;
 
+/** Koakuma has the same cut of dress in black, no cap, a great deal of red hair, and four wings. */
+const FIEND: Readonly<Record<string, string>> = { k: "#1a1018", c: "#f4eef0", r: "#c0243a", h: "#c8283c", l: "#f0606a", s: "#fbe0cc", e: "#5a1024", b: "#f2a898", d: "#2a2430", n: "#18141e", a: "#3a3244", f: "#2a2430" };
+const KOAKUMA = 10;
+
 const cells = new Map<number, SpriteRef>();
 
 /** Maid `k`, facing that way. `step` 0 is standing, 1 and 2 are either foot. */
 export function maid(k: number, dir: Dir, step: number): SpriteRef {
-  const key = (k % 10) * 16 + dir * 4 + step;
+  const key = k * 16 + dir * 4 + step;
   let ref = cells.get(key);
   if (ref) return ref;
   const c = document.createElement("canvas");
@@ -86,7 +90,8 @@ export function maid(k: number, dir: Dir, step: number): SpriteRef {
   c.height = MAID_H;
   const g = c.getContext("2d")!;
   const [h, l] = HAIR[k % 5]!;
-  const ink: Readonly<Record<string, string>> = { k: "#1c1424", c: "#ffffff", r: "#c0243a", h, l, s: "#fbdcc2", e: "#3a2450", b: "#f2a898", d: "#2c3560", n: "#1e2444", a: "#fbf8f4", f: "#cfcbe0" };
+  const fiend = k === KOAKUMA;
+  const ink: Readonly<Record<string, string>> = fiend ? FIEND : { k: "#1c1424", c: "#ffffff", r: "#c0243a", h, l, s: "#fbdcc2", e: "#3a2450", b: "#f2a898", d: "#2c3560", n: "#1e2444", a: "#fbf8f4", f: "#cfcbe0" };
   const side = dir === Dir.Left || dir === Dir.Right;
   const box = (x: number, y: number, w: number, bh: number, col: string) => {
     g.fillStyle = col;
@@ -95,6 +100,10 @@ export function maid(k: number, dir: Dir, step: number): SpriteRef {
   // Wings, a beat behind the feet
   const lift = step === 2 ? 1 : 0;
   const wing = (x: number, y: number, flip: boolean) => {
+    if (fiend) {
+      for (const [dx, dy, w, bh] of [[0, 1, 2, 4], [1, 3, 2, 6], [3, 5, 2, 6]] as const) box(flip ? x + 5 - dx - w : x + dx, y + dy - lift, w, bh, "#3a1c30");
+      return;
+    }
     for (const [dx, dy, w, bh, col] of [[0, 0, 5, 9, "#8fb8e0"], [1, 1, 4, 7, "#d8f0ff"], [2, 8, 3, 6, "#8fb8e0"], [2, 9, 2, 4, "#c0e4fa"]] as const) box(flip ? x + 5 - dx - w : x + dx, y + dy - lift, w, bh, col);
   };
   if (side) wing(20, 10, true);
@@ -108,8 +117,18 @@ export function maid(k: number, dir: Dir, step: number): SpriteRef {
     box(x! - (side ? 1 : 0), 25, w! + (side ? 1 : 0), 2, "#1c1424");
   }
   (side ? SIDE : dir === Dir.Up ? BACK : FRONT).forEach((row, y) => {
-    for (let x = 0; x < row.length; x++) if (ink[row[x]!]) box(x + 4, y + 1, 1, 1, ink[row[x]!]!);
+    for (let x = 0; x < row.length; x++) {
+      // Where the others have a cap she has more hair
+      const c = fiend && y < 4 && (row[x] === "c" || row[x] === "r") ? "h" : row[x]!;
+      if (ink[c]) box(x + 4, y + 1, 1, 1, ink[c]!);
+    }
   });
+  if (fiend) for (const x of side ? [12] : [5, 19]) {
+    box(x, 2, 3, 3, "#3a1c30");
+    box(x === 5 ? 3 : x + 2, 1, 2, 2, "#3a1c30");
+  }
   cells.set(key, (ref = { img: c, sx: 0, sy: 0, w: MAID_W, h: MAID_H }));
   return ref;
 }
+
+export const koakuma = (dir: Dir, step: number): SpriteRef => maid(KOAKUMA, dir, step);

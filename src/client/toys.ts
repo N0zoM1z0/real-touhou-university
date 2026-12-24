@@ -401,7 +401,7 @@ export class ToyBox {
 
   /** Short legs take longer about it. */
   pace(now: number): number {
-    return (this.room?.size?.(0, now) ?? 1) ** 0.55;
+    return (this.room?.size?.(0, now) ?? 1) ** 0.55 * (this.room?.pace?.() ?? 1);
   }
 
   private addFx(ms: number, now: number, draw: Parameters<Stage["fx"]>[1]): void {

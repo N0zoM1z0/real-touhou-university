@@ -43,6 +43,7 @@ const SHORT_INTERIOR_LABELS: Record<string, { label: string; dy?: number }> = {
   hakurei_shrine: { label: "Hakurei Shrine", dy: 11 },
   kourindou: { label: "Kourindou", dy: 11 },
   phantasm_hall: { label: "Phantasm Gate", dy: -8 },
+  sdm_hall: { label: "Scarlet Mansion", dy: -8 },
 };
 
 export interface MinimapCallbacks {

@@ -21,7 +21,7 @@ Six themed districts radiating from **Vermilion Shrine Bridge `(0, 0)`** across 
 | **South-Center** | **Human Village & History Quarter** | **Mystia's Night Sparrow Dining Hall** *(enterable)*, **Hieda History Hall & Terakoya** *(enterable)*, **Kourindou Appraisal** *(enterable)*, Village Festival Yagura Drum Stage, Kingyo-Sukui Goldfish Stall, Suzunaan Bookstall, Terakoya Desk, Dragon God Square |
 | **South-East** | **Bamboo Forest of the Lost & Eientei** | **Eientei Lunar Clinic & Pharmacy** *(enterable)*, **the Bamboo Forest of the Lost** *(enterable, and larger inside)*, Yuuka Kazami's Garden of the Sun, Eientei Lunar Mochi Mortars *(rhythm game!)*, Tewi's Secret Bamboo Pitfalls, Bamboo Dormitory, Rabbit Stop & Yakumo Gap Station |
 
-### 12 Enterable Buildings · 17 Bespoke 16-Bit Interior Zones
+### 12 Enterable Buildings · 19 Bespoke 16-Bit Interior Zones
 Every interior features hand-crafted 16-bit Touhou pixel-art packs (`src/client/interiorart/`):
 - **Boundary Hall Complex (3 zones):** `boundary_hall` → `boundary_mezzanine` → `boundary_roof` (`boundaryhall.ts`)
 - **Misty Lake Library:** `misty_lake_library` (`mistylibrary.ts`)
@@ -31,6 +31,7 @@ Every interior features hand-crafted 16-bit Touhou pixel-art packs (`src/client/
 - **Arcane & Engineering Workshops:** `seven_day_lab`, `kappa_workshop`, `tengu_press` (`workshops.ts`)
 - **Phantasm Dream Hall:** `phantasm_hall` (`phantasm.ts`)
 - **The Scarlet Devil Mansion (4 rooms):** `sdm_hall`, `sdm_gallery`, `sdm_dining`, `sdm_kitchen` (`mansion.ts`)
+- **The Great Library (2 rooms):** `sdm_stacks`, and what is behind the iron door, `sdm_vault` (`stacks.ts`)
 
 Beyond the bamboo there are eight more places that are not quite indoors: four clearings, Eientei's garden, its corridor, the room at lights out and the moon (`bamboo.ts`, `garden.ts`, `corridor.ts`, `futons.ts`, `moon.ts`).
 
@@ -70,6 +71,10 @@ Behind Meiling's gate, in the north-west. Walk round her, or ask her whether any
 - **The dumbwaiter:** climb in, in the kitchen. Dinner is served at the other end of it, under a silver dome.
 - **The mirror:** there has been no glass in that frame for a hundred years, and nobody who lives there can tell. Stand in it, and do as Remilia does. Two people make two reflections. Get it wrong three times and she will want a word.
 - **One finger:** spar with Meiling (`X`). Nothing happens. It is on its way, and until it arrives you can give it to somebody else.
+- **The Great Library:** through the bookcase that is not quite shut in the Reading Hall, or half way along the gallery.
+  - **Words have weight:** whatever you say falls on the floor in front of you. Capitals are heavier. Some letters roll, some fall over and take the next one with them, one of them is mostly spring, and a row of dashes is a plank. Say too much, and Patchouli coughs.
+  - **Pressed:** there is a large book open on the carpet. Read it, and you are a page. Pages fit under doors, mind a draught, and can be folded by a friend.
+  - **The returns trolley:** Koakuma puts back whatever she finds lying about. She will find a label for you as well. A friend can borrow you.
 - **Ten fairy maids:** between them they get about as much done as nobody would. Ask one the way.
 
 ### The Bamboo Forest & Eientei

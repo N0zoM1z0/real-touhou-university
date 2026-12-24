@@ -42,6 +42,8 @@ export interface RoomView {
   look?(): number;
   /** How big they are in here, if that is not up to them. */
   size?(id: number, now: number): number;
+  /** And how fast, against walking. */
+  pace?(): number;
   collect(now: number): void;
 }
 
@@ -65,6 +67,34 @@ export interface Part {
   holds?(now: number): boolean;
   look?(): number;
   size?(id: number, now: number): number;
+  pace?(): number;
+}
+
+/** One push, given as soon as our own feet have been told to slide. */
+export class Nudge {
+  private go: { dx: number; dy: number; from: number; until: number } | null = null;
+
+  give(dx: number, dy: number, now: number, ms = 700): void {
+    this.go = { dx, dy, from: now + 45, until: now + ms };
+  }
+
+  get on(): boolean {
+    return this.go !== null;
+  }
+
+  tick(host: HouseLender["host"], now: number): void {
+    const g = this.go;
+    if (!g) return;
+    if (now >= g.from && (g.dx || g.dy)) {
+      host.shove(g.dx, g.dy);
+      g.dx = g.dy = 0;
+    }
+    if (now > g.until) this.go = null;
+  }
+
+  stop(): void {
+    this.go = null;
+  }
 }
 
 /** What the parts have in common: somebody to ask, and a drawer for pictures. */
@@ -239,6 +269,12 @@ export class HouseView implements RoomView {
   size(id: number, now: number): number {
     let k = 1;
     for (const p of this.here()) k *= p.size?.(id, now) ?? 1;
+    return k;
+  }
+
+  pace(): number {
+    let k = 1;
+    for (const p of this.here()) k *= p.pace?.() ?? 1;
     return k;
   }
 

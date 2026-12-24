@@ -8,22 +8,30 @@ import { TownGrid } from "../src/shared/grid";
 import type { Tenant } from "../src/shared/household";
 import { buildInteriorWorldData, getInteriorById, interiorPortalAt } from "../src/shared/interiors";
 import { MAIDS, maidAt, maidsIn } from "../src/shared/maids";
-import { DINING, GALLERY, HALL, KITCHEN, Mansion, type MansionField } from "../src/shared/mansion";
+import { LONGEST, Word } from "../src/shared/letters";
+import { CRACK, DINING, GALLERY, HALL, KITCHEN, Mansion, type MansionField, STACKS, VAULT } from "../src/shared/mansion";
 import { FRAME, Glass, moveAt, moveOf, MOVES, SLIPS } from "../src/shared/mirror";
+import { draughtAt, GRIMOIRE, Leaf } from "../src/shared/paper";
 import { decodeSnapshot, Dir } from "../src/shared/protocol";
 import { FUSE_SEC, LatePalm, Qi } from "../src/shared/qi";
 import { TownRoomEngine } from "../src/shared/room";
 import { Flight, type ToyAsk, type ToyEvent } from "../src/shared/toys";
+import { Return, shelfX, trolleyAt } from "../src/shared/trolley";
 
 const ROOMS = [HALL, GALLERY, DINING, KITCHEN];
-const gridOf = (id: string) => new TownGrid(buildInteriorWorldData(getInteriorById(id)!) as never);
+const grids = new Map<string, TownGrid>();
+function gridOf(id: string): TownGrid {
+  let g = grids.get(id);
+  if (!g) grids.set(id, (g = new TownGrid(buildInteriorWorldData(getInteriorById(id)!) as never)));
+  return g;
+}
 type Soul = { -readonly [K in keyof Tenant]: Tenant[K] };
 
 function house() {
   const said: Array<ToyEvent & { room: string }> = [];
   const souls: Soul[] = [];
   const family = new Set<string>([`${HALL}/remilia`, `${DINING}/remilia`]);
-  const f: MansionField = { souls: (room) => souls.filter((s) => s.roomId === room), tell: (room, ev) => void said.push({ ...ev, room }), host: (room, who) => (family.has(`${room}/${who}`) ? { x: 6, y: 6 } : null) };
+  const f: MansionField = { souls: (room) => souls.filter((s) => s.roomId === room), tell: (room, ev) => void said.push({ ...ev, room }), host: (room, who) => (family.has(`${room}/${who}`) ? { x: 6, y: 6 } : null), open: (room, x, y) => gridOf(room).isWalkable(x, y), rooms: [...ROOMS, STACKS, VAULT] };
   const m = new Mansion(f);
   let clock = 100;
   return {
@@ -260,5 +268,172 @@ describe("In the house itself", () => {
     for (let i = 0; i < 120; i++) pass();
     expect(heard.find((e) => e.k === "dinner" && e.a === Dish.Lift)?.id).toBe(s.id);
     room.onClose(sock);
+  });
+});
+
+describe("Words have weight", () => {
+  const say = (h: ReturnType<typeof house>, s: Soul, text: string) => h.m.said(s, text, h.clock());
+  const falls = (h: ReturnType<typeof house>) => h.of("word", Word.Fall);
+  const where = (h: ReturnType<typeof house>, i: number) => ({ x: falls(h)[i]!.x, y: falls(h)[i]!.y });
+
+  test("only what is said in the stacks, letter by letter, in a line that can be read", () => {
+    const h = house();
+    const s = h.join(1, STACKS, 18, 9), o = h.join(2, HALL, 14, 5);
+    say(h, o, "nothing");
+    expect(falls(h)).toHaveLength(0);
+    s.dir = Dir.Right;
+    say(h, s, "so it is");
+    expect(falls(h).map((e) => String.fromCodePoint(e.tx!)).join("")).toBe("soitis");
+    const xs = falls(h).map((e) => e.x);
+    expect(xs).toEqual([...xs].sort((a, b) => a - b));
+    expect(xs[0]).toBeGreaterThan(s.x);
+    say(h, s, "x".repeat(200));
+    expect(falls(h)).toHaveLength(6 + LONGEST);
+  });
+
+  test("every letter lands where one can stand, whichever way it was said", () => {
+    const g = gridOf(STACKS);
+    for (const [x, y] of [[2, 1], [33, 19], [5, 15], [12, 12], [18, 9]] as const) for (const dir of [0, 1, 2, 3]) {
+      const h = house();
+      const s = h.join(1, STACKS, x, y);
+      s.dir = dir as Dir;
+      say(h, s, "THE QUICK BROWN FOX, ----- and so on.");
+      for (const e of falls(h)) expect([e.x, e.y, g.isWalkable(Math.round(e.x), Math.round(e.y))]).toEqual([e.x, e.y, true]);
+    }
+  });
+
+  test("said to a person it lands on them; said to a bookcase it comes back", () => {
+    const h = house();
+    const s = h.join(1, STACKS, 14, 9), o = h.join(2, STACKS, 16, 9);
+    s.dir = Dir.Right;
+    say(h, s, "listen to me");
+    for (const e of falls(h)) expect(Math.hypot(e.x - o.x, e.y - o.y)).toBeLessThan(1.4);
+    const k = house(), t = k.join(1, STACKS, 5, 13);
+    t.dir = Dir.Up;
+    say(k, t, "listen to me");
+    for (const e of falls(k)) expect(Math.hypot(e.x - 5, e.y - 13)).toBeLessThan(1.4);
+  });
+
+  test("an O rolls when it is walked into, and an I takes the next I with it", () => {
+    const h = house();
+    const s = h.join(1, STACKS, 12, 9);
+    s.dir = Dir.Right;
+    say(h, s, "O");
+    h.run(1);
+    const o = where(h, 0);
+    s.x = o.x - 0.6;
+    h.run(0.1);
+    s.x = o.x - 0.3;
+    h.run(0.1);
+    expect(h.of("word", Word.Move)).toHaveLength(1);
+    expect(h.of("word", Word.Move)[0]!.tx).toBeGreaterThan(o.x + 5);
+    const k = house(), t = k.join(1, STACKS, 12, 9);
+    t.dir = Dir.Right;
+    say(k, t, "iiiiii");
+    k.run(1.2);
+    t.x = where(k, 0).x - 0.5;
+    t.y = where(k, 0).y;
+    k.run(0.1);
+    t.x += 0.2;
+    k.run(2);
+    expect(k.of("word", Word.Topple).map((e) => e.tx)).toEqual([1, 1, 1, 1, 1, 1]);
+  });
+
+  test("dashes are one plank, and whatever lands on one end sends off the other", () => {
+    const h = house();
+    const s = h.join(1, STACKS, 12, 9);
+    s.dir = Dir.Right;
+    say(h, s, "------");
+    expect(falls(h)).toMatchObject([{ ty: 6 }]);
+    h.run(1);
+    s.x = where(h, 0).x - 1.2;
+    s.y = where(h, 0).y;
+    say(h, s, "HEY");
+    h.run(1.2);
+    expect(h.of("word", Word.Fling)).toMatchObject([{ id: 1, tx: -1 }]);
+  });
+
+  test("too much of it, and it is all coughed away under the door", () => {
+    const h = house();
+    const s = h.join(1, STACKS, 18, 9);
+    for (let i = 0; i < 4; i++) {
+      say(h, s, "abcdefghjkmnpqruvwxyabcd");
+      h.run(0.7);
+    }
+    expect(h.of("word", Word.Cough)).toHaveLength(0);
+    h.run(3);
+    expect(h.of("word", Word.Cough)).toMatchObject([{ room: STACKS, to: 4 * LONGEST }]);
+    expect(h.m.greet(STACKS).filter((e) => e.k === "word")).toMatchObject([{ a: Word.Fresh }]);
+    const kept = h.m.greet(VAULT).filter((e) => e.a === Word.Fall);
+    expect(kept.length).toBeGreaterThan(40);
+    expect(kept.length).toBeLessThanOrEqual(70);
+    const g = gridOf(VAULT);
+    expect(kept.every((e) => g.isWalkable(Math.round(e.x), Math.round(e.y)))).toBe(true);
+  });
+});
+
+describe("Pressed", () => {
+  test("the door is only for people who fit under it, and one is paper on the other side as well", () => {
+    const h = house();
+    const s = h.join(1, STACKS, GRIMOIRE.x, GRIMOIRE.y);
+    expect(h.m.bars(1, CRACK)).toBe(true);
+    h.ask(s, "page", Leaf.In);
+    expect(h.m.bars(1, CRACK)).toBe(false);
+    h.move(s, VAULT, 3, 5);
+    expect(h.of("page", Leaf.In).map((e) => e.room)).toEqual([STACKS, VAULT]);
+    h.move(s, "outside", 0, 0);
+    expect(h.m.paper.is(1)).toBe(false);
+  });
+
+  test("folded by a friend, one flies the way they are facing, and lands on the floor", () => {
+    const h = house();
+    const s = h.join(1, STACKS, GRIMOIRE.x, GRIMOIRE.y), o = h.join(2, STACKS, GRIMOIRE.x + 1, GRIMOIRE.y);
+    o.dir = Dir.Left;
+    h.ask(o, "page", Leaf.Fold, 1);
+    expect(h.of("page", Leaf.Fold)).toHaveLength(0);
+    h.ask(s, "page", Leaf.In);
+    h.ask(o, "page", Leaf.Fold, 1);
+    h.ask(o, "page", Leaf.Fold, 1);
+    const [e, again] = h.of("page", Leaf.Fold);
+    expect(again).toBeUndefined();
+    expect(e).toMatchObject({ id: 2, to: 1, ty: GRIMOIRE.y });
+    expect(e!.tx).toBeLessThan(GRIMOIRE.x - 5);
+    expect(gridOf(STACKS).isWalkable(e!.tx!, e!.ty!)).toBe(true);
+  });
+
+  test("the draught blows now and then, and both ways", () => {
+    const all = Array.from({ length: 640 }, (_, i) => draughtAt(i * 0.1));
+    expect(Math.max(...all)).toBeGreaterThan(0.9);
+    expect(Math.min(...all)).toBeLessThan(-0.9);
+    expect(all.filter((v) => v === 0).length).toBeGreaterThan(400);
+  });
+});
+
+describe("The returns trolley", () => {
+  test("round and round, over the floor, without a jump", () => {
+    const g = gridOf(STACKS);
+    for (let t = 0; t < 160; t += 0.1) {
+      const a = trolleyAt(t), b = trolleyAt(t + 0.1);
+      expect([t, g.isWalkable(Math.round(a.x), Math.round(a.y))]).toEqual([t, true]);
+      expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeLessThan(0.3);
+    }
+  });
+
+  test("whoever stands about in the way is put on a shelf, and can be borrowed", () => {
+    const h = house();
+    const s = h.join(1, STACKS, 8, 18), o = h.join(2, STACKS, 20, 5);
+    for (let i = 0; i < 400 && h.of("shelf", Return.On).length === 0; i++) {
+      o.x = 20 + (i % 2) * 0.1;
+      h.run(0.3);
+    }
+    expect(h.of("shelf", Return.On)).toMatchObject([{ id: 1 }]);
+    h.run(12);
+    const [e] = h.of("shelf", Return.Shelved);
+    expect(e).toMatchObject({ id: 1 });
+    h.ask(o, "shelf", Return.Off, 1);
+    expect(h.of("shelf", Return.Off)).toHaveLength(0);
+    Object.assign(o, { x: shelfX(e!.to!, e!.tx!), y: 18 });
+    h.ask(o, "shelf", Return.Off, 1);
+    expect(h.of("shelf", Return.Off)).toMatchObject([{ id: 1, to: 2 }]);
   });
 });

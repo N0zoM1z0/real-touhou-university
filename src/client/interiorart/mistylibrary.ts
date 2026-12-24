@@ -133,6 +133,32 @@ function paintGothicNorthWall(g: CanvasRenderingContext2D, width: number): void 
   }
 }
 
+/** One of the bookcases is a door, and somebody has not shut it. There are steps, and it is dark. */
+function paintAjar(g: CanvasRenderingContext2D): void {
+  const x = 6 * T + 4;
+  g.fillStyle = "#1d1420";
+  g.fillRect(x - 2, 6, 60, 58);
+  for (let i = 0; i < 6; i++) {
+    g.fillStyle = `rgb(${70 - i * 9},${54 - i * 7},${78 - i * 9})`;
+    g.fillRect(x + i * 3, 58 - i * 8, 36 - i * 3, 6);
+  }
+  g.fillStyle = "#c08cff";
+  g.fillRect(x + 20, 14, 2, 3);
+  // The bookcase, swung out towards us
+  g.fillStyle = "#22120f";
+  g.fillRect(x + 36, 4, 20, 62);
+  g.fillStyle = "#5a3222";
+  g.fillRect(x + 37, 5, 18, 60);
+  for (let s = 0; s < 4; s++) {
+    g.fillStyle = "#1f100d";
+    g.fillRect(x + 39, 8 + s * 14, 14, 11);
+    for (let b = 0; b < 4; b++) {
+      g.fillStyle = SEVEN_ELEMENTS[(b * 2 + s) % SEVEN_ELEMENTS.length]!;
+      g.fillRect(x + 40 + b * 3, 11 + s * 14 + (b & 1), 2, 8 - (b & 1));
+    }
+  }
+}
+
 function paintProp(p: InteriorProp): HTMLCanvasElement {
   const pw = (p.w ?? 1) * T;
   const ph = (p.h ?? 1) * T;
@@ -291,6 +317,7 @@ export function createArtPack(): ArtPack {
       }
 
       paintGothicNorthWall(g, w);
+      paintAjar(g);
 
       const objects: ArtObject[] = [];
       for (const p of def.props ?? []) {

@@ -1183,6 +1183,26 @@
           "I straightened shelf four while you blinked."
         ]
       }
+    ],
+    "portals": [
+      {
+        "id": "stacks",
+        "tiles": [
+          {
+            "x": 6,
+            "y": 11
+          },
+          {
+            "x": 7,
+            "y": 11
+          }
+        ],
+        "to": "sdm_stacks",
+        "toX": 9,
+        "toY": 16,
+        "dir": 0,
+        "label": "the Stacks"
+      }
     ]
   },
   {
@@ -5578,6 +5598,24 @@
         "label": "the Hall"
       },
       {
+        "id": "library",
+        "tiles": [
+          {
+            "x": 21,
+            "y": 7
+          },
+          {
+            "x": 22,
+            "y": 7
+          }
+        ],
+        "to": "sdm_stacks",
+        "toX": 4,
+        "toY": 16,
+        "dir": 0,
+        "label": "the Library"
+      },
+      {
         "id": "kitchen",
         "tiles": [
           {
@@ -5828,5 +5866,352 @@
     ],
     "npcs": [],
     "ambient": "hall"
+  },
+  {
+    "id": "sdm_stacks",
+    "title": "The Great Library (大図書館)",
+    "doorLabel": "The Great Library",
+    "subtitle": "Silence, please · It has to land somewhere",
+    "theme": "cafe",
+    "art": "stacks",
+    "width": 36,
+    "height": 24,
+    "spawn": {
+      "x": 9,
+      "y": 16
+    },
+    "exitTiles": [],
+    "returnDoor": {
+      "x": -33,
+      "y": 7
+    },
+    "layout": [
+      "####################################",
+      "####################################",
+      "####################################",
+      "####################################",
+      "#wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww#",
+      "#wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww#",
+      "#wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww#",
+      "#wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww#",
+      "#wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww#",
+      "#wwXXXXXwwwwwwwwwXXwwwwwwwwwXXXXXww#",
+      "#wwwwwwwwwXwwwwwwwwwwwwwwwXwwwwwwww#",
+      "#wwwwwwwwwwRRRRRRRRRRRRRRRwwwwwwwww#",
+      "#wwwwwwwwwwRRRRRRRRRRRRRRRwwwwwwwww#",
+      "#wwwwwwwwwwRRRRRRRRRRRRRRRwwwwwwwww#",
+      "#wwwwwwwwwwRRRRRRRRRRRRRRRwwwwwwwww#",
+      "#wwwwwwwwwwRRRRRRRRRRRRRRRwwwwwwwww#",
+      "#wwwwwwwwwwRRRRRRRRRRRRRRRwwwwwwwww#",
+      "#wwXXXXXwwwRRRRRRRRRRRRRRRwwXXXXXww#",
+      "#wwwwwwwwwwRRRRRRRRRRRRRRRwwwwwwwww#",
+      "#wwwwwwwwwwRRRRRRRRRRRRRRRwwwwwwwww#",
+      "#wwwwwwwwwXwwwwwwwwwwwwwwwXwwwwwwww#",
+      "#wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww#",
+      "#wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww#",
+      "####################################"
+    ],
+    "props": [
+      {
+        "id": "case_1",
+        "sprite": "stk_case",
+        "x": 3,
+        "y": 14,
+        "w": 5,
+        "h": 1,
+        "blocks": true,
+        "interact": {
+          "speaker": "A Bookcase",
+          "facts": [
+            "“Wind”, in nine volumes. The ninth has gone."
+          ]
+        }
+      },
+      {
+        "id": "case_2",
+        "sprite": "stk_case",
+        "x": 28,
+        "y": 14,
+        "w": 5,
+        "h": 1,
+        "blocks": true,
+        "interact": {
+          "speaker": "A Bookcase",
+          "facts": [
+            "Seven copies of the same book. They do not agree with each other."
+          ]
+        }
+      },
+      {
+        "id": "case_3",
+        "sprite": "stk_case",
+        "x": 3,
+        "y": 6,
+        "w": 5,
+        "h": 1,
+        "blocks": true,
+        "interact": {
+          "speaker": "A Bookcase",
+          "facts": [
+            "It is alphabetical, in an alphabet nobody uses."
+          ]
+        }
+      },
+      {
+        "id": "case_4",
+        "sprite": "stk_case",
+        "x": 28,
+        "y": 6,
+        "w": 5,
+        "h": 1,
+        "blocks": true,
+        "interact": {
+          "speaker": "A Bookcase",
+          "facts": [
+            "“How to Leave a Library”. It has never been borrowed."
+          ]
+        }
+      },
+      {
+        "id": "lamp_1",
+        "sprite": "stk_lamp",
+        "x": 10,
+        "y": 13,
+        "w": 1,
+        "h": 1,
+        "blocks": true,
+        "interact": {
+          "speaker": "A Lamp",
+          "facts": [
+            "It burns without heat, and without anybody having asked it to."
+          ]
+        }
+      },
+      {
+        "id": "lamp_2",
+        "sprite": "stk_lamp",
+        "x": 26,
+        "y": 13,
+        "w": 1,
+        "h": 1,
+        "blocks": true,
+        "interact": {
+          "speaker": "A Lamp",
+          "facts": [
+            "It burns without heat, and without anybody having asked it to."
+          ]
+        }
+      },
+      {
+        "id": "lamp_3",
+        "sprite": "stk_lamp",
+        "x": 10,
+        "y": 3,
+        "w": 1,
+        "h": 1,
+        "blocks": true,
+        "interact": {
+          "speaker": "A Lamp",
+          "facts": [
+            "It burns without heat, and without anybody having asked it to."
+          ]
+        }
+      },
+      {
+        "id": "lamp_4",
+        "sprite": "stk_lamp",
+        "x": 26,
+        "y": 3,
+        "w": 1,
+        "h": 1,
+        "blocks": true,
+        "interact": {
+          "speaker": "A Lamp",
+          "facts": [
+            "It burns without heat, and without anybody having asked it to."
+          ]
+        }
+      },
+      {
+        "id": "desk",
+        "sprite": "stk_desk",
+        "x": 17,
+        "y": 14,
+        "w": 2,
+        "h": 1,
+        "blocks": true,
+        "interact": {
+          "speaker": "Patchouli's Desk",
+          "facts": [
+            "Forty-one open books. She is reading all of them.",
+            "A small sign: “Whatever you were going to say, it is already in here.”"
+          ]
+        }
+      }
+    ],
+    "stations": [],
+    "initialActivity": {
+      "notes": [],
+      "highScore": 0,
+      "highScoreBy": "",
+      "counter": 0,
+      "counterLabel": ""
+    },
+    "portals": [
+      {
+        "id": "gallery",
+        "tiles": [
+          {
+            "x": 4,
+            "y": 19
+          },
+          {
+            "x": 5,
+            "y": 19
+          }
+        ],
+        "to": "sdm_gallery",
+        "toX": 21,
+        "toY": 5,
+        "dir": 0,
+        "label": "the Long Gallery"
+      },
+      {
+        "id": "hall",
+        "tiles": [
+          {
+            "x": 9,
+            "y": 19
+          },
+          {
+            "x": 10,
+            "y": 19
+          }
+        ],
+        "to": "misty_lake_library",
+        "toX": 7,
+        "toY": 9,
+        "dir": 0,
+        "label": "the Reading Hall"
+      },
+      {
+        "id": "crack",
+        "tiles": [
+          {
+            "x": 31,
+            "y": 19
+          },
+          {
+            "x": 32,
+            "y": 19
+          }
+        ],
+        "to": "sdm_vault",
+        "toX": 3,
+        "toY": 5,
+        "dir": 0,
+        "label": "the Vault",
+        "shut": true
+      }
+    ],
+    "npcs": [
+      {
+        "id": "in_patchouli_stacks",
+        "name": "Patchouli Knowledge",
+        "sprite": "characters/patchouli.png",
+        "dialogue": "patchouli.json",
+        "x": 18,
+        "y": 12,
+        "dir": 0,
+        "lines": [
+          "Quietly. Things that are said in here stay in here.",
+          "*cough* It is not the dust. It is the *adjectives*.",
+          "If you must speak, speak in short words. They are easier to sweep."
+        ]
+      }
+    ],
+    "ambient": "library"
+  },
+  {
+    "id": "sdm_vault",
+    "title": "The Vault",
+    "doorLabel": "The Vault",
+    "subtitle": "Everything that anybody has said too much of",
+    "theme": "cafe",
+    "art": "stacks",
+    "width": 16,
+    "height": 12,
+    "spawn": {
+      "x": 3,
+      "y": 5
+    },
+    "exitTiles": [],
+    "returnDoor": {
+      "x": -33,
+      "y": 7
+    },
+    "layout": [
+      "################",
+      "################",
+      "################",
+      "################",
+      "#wwwwwwwwwwwwww#",
+      "#wwwwwwwwwwwwww#",
+      "#wwwwwwwwXXwwww#",
+      "#wwwwwwwwwwwwww#",
+      "#wwwwwwwwwwwwww#",
+      "#wwwwwwwwwwwwww#",
+      "#wwwwwwwwwwwwww#",
+      "################"
+    ],
+    "props": [
+      {
+        "id": "tome",
+        "sprite": "stk_tome",
+        "x": 9,
+        "y": 5,
+        "w": 2,
+        "h": 1,
+        "blocks": true,
+        "interact": {
+          "speaker": "A Book in Chains",
+          "facts": [
+            "It is trying to tell you how it ends.",
+            "The chain is not to keep it in. It is to keep it *shut*.",
+            "Your name is in it. It is spelt correctly, which is worse."
+          ]
+        }
+      }
+    ],
+    "stations": [],
+    "initialActivity": {
+      "notes": [],
+      "highScore": 0,
+      "highScoreBy": "",
+      "counter": 0,
+      "counterLabel": ""
+    },
+    "portals": [
+      {
+        "id": "out",
+        "tiles": [
+          {
+            "x": 2,
+            "y": 7
+          },
+          {
+            "x": 3,
+            "y": 7
+          }
+        ],
+        "to": "sdm_stacks",
+        "toX": 31,
+        "toY": 16,
+        "dir": 0,
+        "label": "the Library"
+      }
+    ],
+    "npcs": [],
+    "ambient": "library"
   }
 ]

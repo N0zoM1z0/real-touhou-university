@@ -5,7 +5,7 @@
  */
 import { maidAt, maidsIn } from "./maids";
 import type { Tenant } from "./household";
-import { GALLERY, HALL, inMansion, type MansionField } from "./mansion";
+import { GALLERY, HALL, inMansion, KITCHEN, type MansionField } from "./mansion";
 
 export const enum Folded {
   /** `id` came in by the door `to` (0 west, 1 east). */
@@ -28,6 +28,9 @@ export function foldSize(x: number, side: number): number {
   const u = Math.max(0, Math.min(1, (x - X0) / (X1 - X0)));
   return LEAST ** (side === 0 ? u : 1 - u);
 }
+
+/** And how big, on coming out into `next`. The library door is half way along. */
+export const outSize = (side: number, next: string): number => foldSize(next === HALL ? X0 : next === KITCHEN ? X1 : (X0 + X1) / 2, side);
 
 export class Fold {
   private readonly sides = new Map<number, number>();
@@ -57,7 +60,7 @@ export class Fold {
     const side = this.sides.get(id);
     this.sides.delete(id);
     this.shookAt.delete(id);
-    if (side === undefined || !inMansion(next) || (side === 0) === (next === HALL)) return;
-    this.f.tell(next, { k: "fold", id, skin: 0, x: 0, y: 0, a: Folded.Out, to: Math.round(LEAST * 100) });
+    const size = side === undefined || !inMansion(next) ? 1 : outSize(side, next);
+    if (size < 1) this.f.tell(next, { k: "fold", id, skin: 0, x: 0, y: 0, a: Folded.Out, to: Math.round(size * 100) });
   }
 }

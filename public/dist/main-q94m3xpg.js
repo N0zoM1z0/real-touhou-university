@@ -1,2 +1,0 @@
-import{Sl as J,Zl as Q}from"./main-kk19fn2y.js";var V=[{x:34,y:-9},{x:38,y:-9},{x:24,y:-11}],W=2.6,$=2.4,F=3,X=2.75,Y=1.6,I=11,p=90000,v=(j)=>-1-j,D=(j)=>j<0&&j>=-J?-1-j:-1;function E(j,q){let{x:G,y:z}=Q(j,q);return{x:G,y:z}}function b(j,q=0){return j<=F?0:Math.max(0,(j-F)*X+q*Y)}function f(j){return j<=F+0.6?0:Math.round(Math.min(I,j)+(Math.min(I,j)-F))}function k(j,q,G=W){return V.some((z)=>Math.hypot(z.x-j,z.y-q)<=G)}
-export{$ as th,F as uh,I as vh,p as wh,v as xh,D as yh,E as zh,b as Ah,f as Bh,k as Ch};
