@@ -125,3 +125,7 @@ test("a room that closed over New Year does not keep the moon quiet for the next
   pass(1);
   expect(hushed()).toBe(false);
 });
+
+test("the Bun here is the Bun that GitHub builds the site with", async () => {
+  expect(Bun.version).toBe((await Bun.file(".bun-version").text()).trim());
+});

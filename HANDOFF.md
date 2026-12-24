@@ -335,6 +335,8 @@ bun test                  # 0 fail
 rm -rf public/dist/* && bun run build
 ```
 
+`.bun-version` is the Bun that GitHub builds with. Another version cuts the bundle up differently, so what was tried here would not be what goes out. After `bun upgrade`, change the file, build again and try the game; `tests/polish.test.ts` fails until the two agree.
+
 `public/dist` is in git. Clear it before building so that old hashed chunks do not pile up.
 
 A push to `main` runs the same three steps and deploys to GitHub Pages; a failing test stops the deployment.
