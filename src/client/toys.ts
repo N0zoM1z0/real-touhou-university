@@ -312,6 +312,7 @@ export class ToyBox {
       signs: (id, skin, x, y, a) => this.perform(id, skin, x, y, a, performance.now()),
       px: (id) => this.floating(id, performance.now()) + this.jumpPx(id, performance.now()),
       facing: (id, dir) => this.dirOf(id, dir, performance.now()),
+      jizo: (i) => this.strays?.whereabouts(i) ?? { ...JIZO[i]!, z: 0 },
       jolt: () => this.outings.scare(performance.now()),
       dread: (at) => this.pranks?.coming(at) ?? null,
       strike: (id, how, of) => {

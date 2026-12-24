@@ -48,6 +48,7 @@ src/
 │   ├── carrier.ts / coat.ts / toad.ts / snowball.ts   # Several people in one thing that moves, and the three things
 │   ├── heads.ts / puffball.ts   # Heads that come off; people on strings
 │   ├── linkcode.ts / keepsake.ts   # What goes into a link: bytes with a sum; a lap, a letter
+│   ├── yule.ts                 # Christmas: the globe, the sleigh's timetable, who opened what
 │   ├── setsubun.ts             # Beans, Suika, and eight of her
 │   ├── toys.ts                 # Toys both sides agree on: relayed events, flight arcs, geyser and nap clocks, disguises
 │   ├── presence.ts             # Duty hours of everybody with an indoor post: one copy of each character at a time
@@ -158,6 +159,7 @@ tests/
 ├── nether.test.ts, spring.test.ts                           # The stairs, dinner, Myon; the stolen spring
 ├── university.test.ts          # The race, roll call, cheers, the group project, the swap, leaflets
 ├── five_toys.test.ts           # The coat, the toad, the snowball, heads, the puffball; no two toys want X in one place
+├── yule.test.ts                # When Christmas is, the globe, parcels
 ├── company.test.ts             # Laps and letters in links, Setsubun
 ├── campus.ts                   # A real room, a clock to turn and people in it, for the two above
 ├── ui.test.ts                  # Every kanji on screen is in the font subset
@@ -267,6 +269,7 @@ tests/
 - A head that is off (`heads.ts`) and a person who is round (`puffball.ts`) are states kept by the server. The body still walks with its own browser; `Outing.gaze` says where the camera looks instead. Whoever holds a string only lends their position, and the browser of the round person follows it. The wind moves only that person, and only over ground the server allows.
 - **Links** (`client/link.ts`, `takeLink` in `main.ts`): `#thesis=`, `#lap=`, `#crane=`. Everything is after the `#`, so no server ever sees it, and a refresh returns to campus. `shared/keepsake.ts` refuses what is too long, too far or mangled. A lap is ridden again through `Lap` (`splitsOf`) before anybody is asked to beat it; that keeps out nonsense, not a determined liar.
 - Whoever comes out of a link is only drawn, by `ToyBox.shade` (pictures in `client/shade.ts`). They are not an entity, nobody else sees them, and they walk through walls. A letter records positions five times a second, chat lines and signatures; playing a signature goes through the same code as somebody else's, with an id nobody has (`GUEST`).
+- `shared/yule.ts` (24 to 26 December, **by UTC**: `seasonAt` treats Christmas apart from the other feasts, which go by the local date). Anybody may shake the globe, one shake every 24 s for the whole campus; if nobody does, somebody outside does it (id 0, Yukari) 50 s after the first student arrives and then every seven minutes. The server only says who, when and which way. `yule_sky.ts` draws hands and face on one DOM canvas over both renderers and turns `#game`, `#game-3d` and the 3D HUD with a CSS animation (none under reduced motion); notices are hushed until the face has been seen. The sleigh and the falling parcels are functions of the clock (`sleighAt`, `dropSec`); the server keeps one bit for each parcel opened that night. What is in the globe is this screen, copied in a microtask after the frame about nine times a second, and only within 16 tiles. A `SpriteRef` whose canvas is drawn again raises `rev`, or 3D keeps showing the first picture. Things hung on a prop stand 0.1 of a tile before it, because props are sorted two pixels lower than solids.
 - `shared/setsubun.ts`: Suika is moved by the server like a carrier, but nobody is in her. She is no resident and no entity. The eight small ones are a function of a seed and the clock (`impAt`); the server only decides who caught which. The day comes from `season.ts` (`?date=2-3` in solo play).
 - `Outing` also has `inside` (not drawn, because they are in something), `tall` (room for the name above it) and `keyed`: what one is in the middle of gets X before what one is standing next to. Two toys must not share a place; there is a test for it.
 - `Outing` can now lift people (`z`), turn them (`turns`), dress them (`wears`) and be shaken off with Shift+X (`drop`).

@@ -69,6 +69,11 @@
     @keyframes rush { 0%, 100% { opacity: 0; } 12%, 82% { opacity: 1; } }
     @keyframes rush-stars { from { transform: rotate(-24deg); } to { transform: rotate(24deg); } }
     @keyframes rush-moon { from { transform: rotate(-62deg); } to { transform: rotate(62deg); } }
+    .globe-sky { position: fixed; inset: 0; pointer-events: none; z-index: 3; overflow: hidden; opacity: 0; transition: opacity 0.6s; background: radial-gradient(ellipse 72% 78% at 50% 50%, transparent 62%, rgba(206, 230, 255, 0.28) 84%, rgba(240, 249, 255, 0.72)); }
+    .globe-sky.on { opacity: 1; }
+    #notices.hushed { opacity: 0; }
+    .globe-sky canvas { position: absolute; left: 0; top: 0; image-rendering: pixelated; }
+    .globe-sky canvas + canvas { width: 100%; height: 100%; }
     .false-night.on, .false-moon.on { opacity: 1; transform: none; }
     #clock-pill.stopped b { animation: stuck 1s steps(2) infinite; }
     @keyframes stuck { 50% { transform: translateX(1px); opacity: 0.55; } }

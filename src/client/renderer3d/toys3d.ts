@@ -82,6 +82,7 @@ export class Toys3DLayer {
       used++;
       slot.mesh.visible = true;
       slot.mesh.material = this.textures.getLitAtlasMaterial(b.ref.img, "char");
+      this.textures.redraw(b.ref);
       const key = `solid:${b.ref.sx}:${b.ref.sy}:${b.ref.w}:${b.ref.h}`;
       if (slot.key !== key) {
         slot.key = key;

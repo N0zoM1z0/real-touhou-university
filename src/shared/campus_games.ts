@@ -18,16 +18,18 @@ import { ENGINE_ID, GroupProject } from "./project";
 import { Puffs } from "./puffball";
 import { Rhizome } from "./rhizome";
 import { Register } from "./rollcall";
+import { Season } from "./season";
 import { Setsubun } from "./setsubun";
 import { Smells } from "./smells";
 import { Snowball } from "./snowball";
 import { Stilts } from "./stilts";
 import { GreatToad } from "./toad";
 import type { ToyAsk, ToyEvent } from "./toys";
+import { Yuletide } from "./yule";
 
-export const GAME_KINDS: ReadonlySet<string> = new Set(["borrow", "roll", "cheer", "project", "swap", "coat", "toad", "ball", "head", "puff", "bean", "stilt", "ants", "smell", "root", "eat", "knock", "mark", "duo", "brink", "clonk", "still", "needle"]);
+export const GAME_KINDS: ReadonlySet<string> = new Set(["borrow", "roll", "cheer", "project", "swap", "coat", "toad", "ball", "head", "puff", "bean", "stilt", "ants", "smell", "root", "eat", "knock", "mark", "duo", "brink", "clonk", "still", "needle", "yule"]);
 /** Heard all over the campus. The rest is only told to whoever can see it. */
-export const FAR_KINDS: ReadonlySet<string> = new Set(["borrow", "swap", "eat", "clonk", "eleven"]);
+export const FAR_KINDS: ReadonlySet<string> = new Set(["borrow", "swap", "eat", "clonk", "eleven", "yule"]);
 
 export class CampusGames {
   readonly bodies: Bodies;
@@ -53,9 +55,9 @@ export class CampusGames {
   readonly moon: FalseMoon;
   readonly instants: Instants;
   readonly needle: EndlessNight;
+  readonly yule: Yuletide;
 
-  /** `beans`: is it Setsubun outside? */
-  constructor(field: CampusField, beans: () => boolean) {
+  constructor(field: CampusField, season: () => Season) {
     this.bodies = new Bodies(field);
     this.register = new Register(field);
     this.cheers = new Cheers(field);
@@ -67,7 +69,7 @@ export class CampusGames {
     this.ball = new Snowball(field);
     this.heads = new Heads(field);
     this.puffs = new Puffs(field);
-    this.setsubun = new Setsubun(field, beans);
+    this.setsubun = new Setsubun(field, () => season() === Season.Setsubun);
     this.stilts = new Stilts(field);
     this.ants = new AntTrain(field);
     this.smells = new Smells(field);
@@ -80,6 +82,7 @@ export class CampusGames {
     this.moon = new FalseMoon(field);
     this.instants = new Instants(field);
     this.needle = new EndlessNight(field);
+    this.yule = new Yuletide(field, () => season() === Season.Christmas);
   }
 
   /** What people who hold on to `id` are in, if it is one of ours. */
@@ -108,6 +111,7 @@ export class CampusGames {
     else if (msg.k === "clonk") this.moon.ask(w, msg, clockSec, now);
     else if (msg.k === "still") this.instants.ask(w, msg, clockSec, now);
     else if (msg.k === "needle") this.needle.askAt(w, msg, clockSec, now);
+    else if (msg.k === "yule") this.yule.ask(w, msg, clockSec, now);
   }
 
   tick(dt: number, clockSec: number, now: number): void {
@@ -131,10 +135,11 @@ export class CampusGames {
     this.duo.tick(dt, now);
     this.needle.tick(dt, now);
     this.instants.tick(now);
+    this.yule.tick(clockSec, now);
   }
 
   greet(now: number, clockSec: number): ToyEvent[] {
-    return [...this.bodies.greet(now), ...this.toad.greet(), ...this.heads.greet(), ...this.puffs.greet(now), ...this.setsubun.greet(), ...this.stilts.greet(), ...this.root.greet(), ...this.appetite.greet(), ...this.marking.greet(), ...this.moon.greet(clockSec), ...this.needle.greet()];
+    return [...this.bodies.greet(now), ...this.toad.greet(), ...this.heads.greet(), ...this.puffs.greet(now), ...this.setsubun.greet(), ...this.stilts.greet(), ...this.root.greet(), ...this.appetite.greet(), ...this.marking.greet(), ...this.moon.greet(clockSec), ...this.yule.greet(clockSec), ...this.needle.greet()];
   }
 
   emptied(): void {
