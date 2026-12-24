@@ -20,12 +20,15 @@ export function campus(residents: Array<[string, number, number]>, players: Arra
   const errands = new Map<number, { x: number; y: number }>();
   const lifted = new Set<number>();
   const riding = new Set<number>();
+  /** What only the one who asked was told. */
+  const answers: ToyEvent[] = [];
   const all = () => [...people, ...npcs];
   const field: CampusField = {
     players: () => people,
     free: () => npcs.filter((n) => !errands.has(n.id) && !lifted.has(n.id)),
     near: (x, y, r) => all().filter((b) => Math.hypot(b.x - x, b.y - y) <= r),
     find: (c) => npcs.find((n) => n.charId === c) ?? null,
+    fetch: () => null,
     at: (id) => all().find((b) => b.id === id) ?? null,
     charOf: (id, skin) => looks[skin ?? all().find((b) => b.id === id)?.skinIdx ?? -1] ?? "",
     send: (id, x, y) => void errands.set(id, { x, y }),
@@ -42,9 +45,10 @@ export function campus(residents: Array<[string, number, number]>, players: Arra
     carry: (id, x, y) => void Object.assign(npcs.find((n) => n.id === id)!, { x, y }),
     drop: (id) => void lifted.delete(id),
     tell: (ev) => void said.push(ev),
+    whisper: (_id, ev) => void answers.push(ev),
   };
   const arrive = () => { for (const [id, e] of errands) Object.assign(npcs.find((n) => n.id === id)!, e); };
-  return { field, said, npcs, people, errands, lifted, riding, arrive, of: (a: number) => said.filter((e) => e.k !== "fly" && e.a === a) };
+  return { field, said, answers, npcs, people, errands, lifted, riding, arrive, of: (a: number) => said.filter((e) => e.k !== "fly" && e.a === a) };
 }
 
 /** The real thing, at this minute of the day. */

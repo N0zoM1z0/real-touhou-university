@@ -6,7 +6,7 @@ This document summarizes the architecture, invariants, asset pipelines, and depl
 
 ## 0. Where Things Stand (24 December 2026)
 
-- **Everything built is on `main` and live** at https://n0zom1z0.github.io/real-touhou-university/ (last feature: PR #37). Issue #39 (a map that will not hold still, and a terminal) is being built in five batches; the first is on `feat/legs-1`.
+- **Everything built is on `main` and live** at https://n0zom1z0.github.io/real-touhou-university/ (last feature: PR #37). Issue #39 (a map that will not hold still, and a terminal) is being built in five batches; the first is on `feat/legs-1` (PR #40), the second, on top of it, on `feat/legs-2`.
 - **The last big rounds:** a New Year bell, Hakugyokurou, university life and toys (issue #18); Eientei and the bamboo (#24); a pass over bugs and speed (PRs #29 to #31); Christmas (#32); the Scarlet Devil Mansion (issue #33, PRs #34 to #37).
 - **Still to do, if anybody wants to:** only the "Later" list of issue #24: the kotatsu snail, Reisen's eyes, a hairy night, running through the night. #18 and #33 are finished and closed; #24 stays open for that list.
 - **Not confirmed by a person:** section 5. Mostly sound, real phones, and more than two players at once.
@@ -63,6 +63,7 @@ src/
 │   ├── carrier.ts / coat.ts / toad.ts / snowball.ts   # Several people in one thing that moves, and the three things
 │   ├── heads.ts / puffball.ts   # Heads that come off; people on strings
 │   ├── houses.ts / legs.ts      # Which houses do not stay put and where they are now; how one walks, and where it may sit
+│   ├── hands.ts                # What a terminal may do to people: haul, pipe, signal, fork, train; who is left in peace
 │   ├── tty.ts                  # The few numbers a terminal may send: typing, wake, sit, report
 │   ├── linkcode.ts / keepsake.ts   # What goes into a link: bytes with a sum; a lap, a letter
 │   ├── yule.ts                 # Christmas: the globe, the sleigh's timetable, who opened what
@@ -110,6 +111,7 @@ src/
 │   ├── hare_art.ts / maid_art.ts / yule_art.ts   # Rabbits, fairy maids and Christmas, drawn in code
 │   ├── nether.ts / crowd.ts / shade.ts / link.ts   # Hakugyokurou; from inside a carrier; people who are not here; links
 │   ├── legs.ts / report.ts      # The walking house; what others see of a terminal, and what `sudo` leads to
+│   ├── hands.ts                 # The glove, the bamboo, the nap, Suika and the train, as everybody sees them
 │   ├── tty/                    # The terminal (lazy): syntax, shell, files, tools, programs, world (what is on the disk), window
 │   ├── yule.ts / yule_sky.ts / sunrise.ts   # Christmas, and what covers the whole screen
 │   ├── habits.ts / dolls.ts / lookalike.ts   # What residents do unasked; Shanghai and Hourai; meeting your own face
@@ -199,6 +201,7 @@ tests/
 ├── university.test.ts          # The race, roll call, cheers, the group project, the swap, leaflets
 ├── five_toys.test.ts           # The coat, the toad, the snowball, heads, the puffball; no two toys want X in one place
 ├── legs.test.ts                # Where a house may sit, that nobody is cut off by it, rope and roof, its door, and what a terminal may ask
+├── hands.test.ts               # Who is moved, where to, who is left alone, and that nobody is in two places when fetched from indoors
 ├── tty.test.ts                 # The shell's grammar, the pretend disk, every program with nothing and with nonsense
 ├── yule.test.ts                # When Christmas is, the globe, parcels
 ├── company.test.ts             # Laps and letters in links, Setsubun
@@ -307,6 +310,7 @@ tests/
 - `shared/carrier.ts` is several people in one thing that moves: they gather, the server drives, a pose goes out every 120 ms, and everybody comes out by flight or on foot. `Coat`, `GreatToad` and `Snowball` each fill in how it drives and how it ends. Riders use the ordinary hitch, to `COAT_ID`, `TOAD_ID` or `BALL_ID`, so R lets go. The client half is `CrowdView` in `client/crowd.ts`. The `Crowd` numbers in `a` are only for these kinds: a `fly` event has a flight style there.
 - The coat is an inverted pendulum (`CoatWalk`): the legs step under it, the others lean, and it sways by itself. Marching straight always falls and stepping the way it tips always arrives; `tests/five_toys.test.ts` holds both to it, so run it after touching the constants.
 - A house that walks (`shared/legs.ts`) is a carrier that nobody has to be in. `Whereabouts` (`houses.ts`) says where each house is; the server and every browser keep one and change the ground by it (`grid.cover`). `maySit` is asked before it sits: open ground, no road, door, stop, post or other toy, not the village (Keine eats that), and whoever stands beside it can still walk round. `moveDoor` in `interiors.ts` moves the way in, in browsers only; the server asks `legs.places.door`. With nobody on the campus everything goes home. A second walking house is one line in `HOUSES`, if its plot is five by two.
+- What a terminal does to people is asked of `Hands` (`shared/hands.ts`), which answers every order (`Hand.Answer`, to whoever asked and nobody else), so a program must `await` it and say what came back. Residents are named by their look (`byLook`), because a browser does not know the number of somebody out of sight. `CampusField.fetch` has a resident out of a hall, both sides of the door in one call as in `updatePresence`, never with a visitor in there, and `truants` keeps the timetable off them for a minute. Players are only told, and move themselves; after that they are left in peace for nine seconds, except by themselves. `Outing.adrift` says where somebody is while they are carried, for their name and whatever they hold.
 - The terminal (`client/tty/`) is a toy from end to end: files are objects in memory, programs are functions in `tools.ts` and `programs.ts`, and nothing typed is evaluated or sent. All it can ask of the server is in `shared/tty.ts`. What it may do to the campus on its own screen is the `Campus` interface, filled in by `window.ts`. A new command is an entry in `programs.ts` and is in `/bin` by itself. Some of it is untidy on purpose, and `tests/tty.test.ts` keeps it so: please do not "fix" the permissions, and do not write down here what they lead to.
 - `shared/ants.ts` is a carrier on a rail: `antAt(s)` is the way from the moss to the nest, and the number in each pose holds both what the ants are trying and how far along they are (`readGauge`). Whoever is tiny does fit, and comes out at `BACK_DOOR`. Wriggle is sent ahead of the procession and speaks through `Crowd.Say`.
 - Wriggle is in `LOCALS` (`shared/routines.ts`): residents there wander within a few tiles of one spot, start the day there, and never take the bus or the cable car. They need no entry in `ROUTINES`.

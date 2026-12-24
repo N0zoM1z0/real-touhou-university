@@ -65,6 +65,8 @@ export interface Outing {
   inside?(id: number): boolean;
   /** How much higher their name goes. */
   tall?(id: number): number;
+  /** Where they really are, if they have been taken away from their feet. */
+  adrift?(id: number, now: number): { x: number; y: number; z: number } | null;
   /** Where we are looking from, if not from our shoulders. */
   gaze?(now: number): { x: number; y: number } | null;
   /** Somebody asked about it. */
@@ -172,6 +174,7 @@ const ENTRIES: readonly Entry[] = [
     when: (l, clock) => l.host.room() === "outside" && darkEnough(clock) && !l.busyNight() && Math.hypot(l.host.me.x - CANDLES[0]!.x, l.host.me.y - CANDLES[0]!.y) < 12,
   },
   { kinds: ["legs", "moved"], near: () => false, load: (l) => import("./legs").then((m) => new m.LegsView(l)) },
+  { kinds: ["hand"], near: () => false, load: (l) => import("./hands").then((m) => new m.HandsView(l)) },
   { kinds: ["tty", "report"], near: () => false, load: (l) => import("./report").then((m) => new m.ReportView(l)) },
   { kinds: ["qi"], near: (x, y) => Math.hypot(x + 33, y - 8) < 9, load: (l) => import("./qi").then((m) => new m.LatePalmView(l)) },
   { kinds: ["yule"], near: () => seasonNow() === Season.Christmas, load: (l) => import("./yule").then((m) => new m.YuleView(l)) },
@@ -385,6 +388,14 @@ export class Outings {
     let px = 0;
     for (const o of this.up) px += o?.tall?.(id) ?? 0;
     return px;
+  }
+
+  adrift(id: number, now: number): { x: number; y: number; z: number } | null {
+    for (const o of this.up) {
+      const at = o?.adrift?.(id, now);
+      if (at) return at;
+    }
+    return null;
   }
 
   gaze(now: number): { x: number; y: number } | null {

@@ -1,2 +1,0 @@
-var D=["As built","Shrine red","Marigold","Moss","Kappa teal","Lake blue","Gap violet","Witch black"],u=["None","Paper streamer","Cucumber","Ice crystal","Dango","Gold bell","Tiny hat"],x=["Bicycle bell","Kappa klaxon","Temple bell","Crow","Cat","Shamisen"],z=(b)=>b&7,g=(b)=>b>>3&7,j=(b)=>b>>6&7,B=(b,d,q)=>b|d<<3|q<<6;function E(b){if(typeof b!=="number"||!Number.isFinite(b))return 0;let d=Math.floor(b)&511;return B(z(d),g(d)<u.length?g(d):0,j(d)<x.length?j(d):0)}
-export{D as Km,u as Lm,x as Mm,z as Nm,g as Om,j as Pm,B as Qm,E as Rm};

@@ -1,3 +1,4 @@
+import { Answer } from "../src/shared/hands";
 import { describe, expect, test } from "bun:test";
 import type { Campus } from "../src/client/tty/campus";
 import { newMode } from "../src/client/tty/files";
@@ -28,10 +29,14 @@ function tty(keys: Array<string | null> = []) {
     gap: (x, y) => did.push(`gap ${x},${y}`) > 0,
     fireworks: () => {}, shake: () => {}, stopTime: () => {}, weightless: () => did.push("float") > 0,
     unmake: (on) => void did.push(`unmake ${on}`), sky: () => {}, note: () => {},
+    who: (n) => (n === "me" ? { to: 0, char: "you", name: "Renko", real: true } : ["reimu", "cirno", "marisa", "mokou"].includes(n) ? { to: -1 - n.length, char: n, name: n, real: false } : null),
+    haul: async (p, x, y) => (did.push(`haul ${p.char} ${x},${y}`), Answer.Done), pipe: async (a, b) => (did.push(`pipe ${a.char} ${b.char}`), Answer.Done),
+    signal: async (p, n) => (did.push(`signal ${p.char} ${n}`), n === 3 ? Answer.Indoors : Answer.Done), fork: async () => (did.push("fork"), Answer.Done), train: async () => (did.push("train"), Answer.Done),
+    mutter: (p, t) => void did.push(`${p.char}: ${t}`), hail: (t) => void did.push(`all: ${t}`), typing: () => ["Merry"], haunt: () => void did.push("haunt"),
   };
   let said = "", stop = false, shut = false;
   const io: Io = {
-    out: (t) => void (said += t), clear: () => {}, cursor: () => {}, stopped: () => stop, shut: () => void (shut = true),
+    out: (t) => void (said += t), clear: () => {}, cols: () => 60, cursor: () => {}, stopped: () => stop, shut: () => void (shut = true),
     sleep: async () => {
       if (stop) throw new Stop();
     },
@@ -141,6 +146,46 @@ describe("the disk", () => {
     const t = tty();
     await t.run("gap library; gap cirno");
     expect(t.did).toEqual(["gap 10,2", "gap 9,0"]);
+  });
+
+  test("people are moved by name, and files still are files", async () => {
+    const t = tty();
+    await t.run("mv cirno me misty-lake-library; echo a > f; mv f g; cat g");
+    expect(t.did).toEqual(["haul cirno 10,2", "haul you 10,2"]);
+    expect(await t.run("mv cirno nowhere-at-all")).toContain("No such place");
+    // A file by that name comes first
+    await t.run("echo x > marisa; mv marisa /tmp; ls /tmp");
+    expect(t.did.length).toBe(2);
+  });
+
+  test("names laid end to end are bamboo, and anything else is a pipe", async () => {
+    const t = tty();
+    await t.run("marisa | cirno | me");
+    expect(t.did).toEqual(["pipe marisa cirno", "pipe cirno you"]);
+    expect(await t.run("cirno | cirno")).toContain("herself");
+    expect(await t.run("echo hi | cat")).toBe("hi\n");
+    await t.run("echo hi there | reimu");
+    expect(t.did.at(-1)).toBe("reimu: hi there");
+  });
+
+  test("signals have names and numbers, and people have numbers too", async () => {
+    const t = tty();
+    await t.run("kill cirno; kill -9 18; kill -KILL reimu; kill -s INT mokou");
+    expect(t.did).toEqual(["signal cirno 15", "signal cirno 9", "signal reimu 9", "signal mokou 2"]);
+    expect(await t.run("kill -77 cirno")).toContain("no such spell card");
+    expect(await t.run("kill 1")).toContain("yukari");
+    // And if the campus says no, so does the terminal
+    expect(await t.run("kill -3 reimu || echo no")).toMatch(/somebody in there[^]*no\n$/);
+  });
+
+  test("the one that everybody knows, the one that everybody mistypes, and one more cursor than there should be", async () => {
+    const t = tty();
+    expect(await t.run(":(){ :|:& };:")).toContain("64 Suikas");
+    await t.run("sl");
+    expect(await t.run("who")).toContain("2 users, 3 cursors");
+    await t.run("fortune | cat > f; wall < f");
+    expect(t.did.slice(0, 3)).toEqual(["fork", "train", "haunt"]);
+    expect(t.did[3]).toStartWith("all: ");
   });
 
   test("the last exit shuts it", async () => {

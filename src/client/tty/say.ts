@@ -38,6 +38,8 @@ export const PAGES: Readonly<Record<string, string>> = {
   chmod: "change who may do what with something\n\nSYNOPSIS\n  chmod +x FILE     let it run\n  chmod -x FILE     make it stop\n\nNOTES\n  Things that have been used for a hundred years take +x literally.",
   sudo: "do it as somebody more important\n\n  sudo -l    what you may do that way\n\nEverything else will be reported. In this country the word for that is 異変, and there is a person whose job it is.",
   kill: "send somebody a spell card\n\n  kill -l    the list\n\nNobody here has ever been killed by it. One does not die of danmaku.",
+  mv: "move files, and people\n\nSYNOPSIS\n  mv FILE... PLACE\n  mv WHOEVER... PLACE\n\nA glove does it. Do not shake hands with it.\n\nSEE ALSO\n  gap(1), for going there yourself",
+  sl: "ls, for people in a hurry\n\nThe service was discontinued in 1961. Nobody has told the service.",
   gap: "go somewhere without being anywhere in between\n\nSYNOPSIS\n  gap PLACE     see /campus for the names\n\nBUGS\n  There are eyes in there. They are a feature.",
   borrow: "install software, the ordinary way\n\nSYNOPSIS\n  borrow THING\n\nIt will be returned when you die.",
   incidentctl: "control the incidents of Gensokyo\n\n  incidentctl            list them\n  incidentctl status X   how it is going\n  incidentctl stop X     call a shrine maiden instead",
