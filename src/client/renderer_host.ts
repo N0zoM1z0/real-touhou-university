@@ -44,6 +44,7 @@ export class CampusRendererHost {
   private lastOutdoorInterior = false;
   private lastEditMode = false;
   private lastCompassDir = "";
+  private tipped = false;
 
   private viewBtn: HTMLButtonElement | null;
   private camBar: HTMLElement | null;
@@ -377,23 +378,40 @@ export class CampusRendererHost {
     return this.renderer2D.viewTiles(tileSize);
   }
 
-  screenToWorldPx(clientX: number, clientY: number): Vec2 {
-    if (this.is3DActive() && this.renderer3D) {
-      return this.renderer3D.screenToWorldPx(clientX, clientY, this.lastGrid ?? undefined);
+  /** Everything on its head, and what is pressed with it. */
+  tip(on: boolean): void {
+    if (on === this.tipped) return;
+    this.tipped = on;
+    for (const c of [this.canvas2D, this.canvas3D, this.hud3DCanvas]) {
+      c?.classList.toggle("tipped", on);
+      c?.classList.toggle("righted", !on);
     }
-    return this.renderer2D.screenToWorldPx(clientX, clientY);
+  }
+
+  private under(clientX: number, clientY: number): Vec2 {
+    return this.tipped ? { x: window.innerWidth - clientX, y: window.innerHeight - clientY } : { x: clientX, y: clientY };
+  }
+
+  screenToWorldPx(clientX: number, clientY: number): Vec2 {
+    const { x, y } = this.under(clientX, clientY);
+    if (this.is3DActive() && this.renderer3D) {
+      return this.renderer3D.screenToWorldPx(x, y, this.lastGrid ?? undefined);
+    }
+    return this.renderer2D.screenToWorldPx(x, y);
   }
 
   screenToTile(clientX: number, clientY: number, grid: TownGrid): Vec2 {
+    const { x, y } = this.under(clientX, clientY);
     if (this.is3DActive() && this.renderer3D) {
-      return this.renderer3D.screenToTile(clientX, clientY, grid);
+      return this.renderer3D.screenToTile(x, y, grid);
     }
-    return this.renderer2D.screenToTile(clientX, clientY, grid);
+    return this.renderer2D.screenToTile(x, y, grid);
   }
 
   projectTileToClient(tileX: number, tileY: number, elevTiles = 0): { x: number; y: number; visible: boolean } | null {
     if (this.is3DActive() && this.renderer3D) {
-      return this.renderer3D.projectTileToClient(tileX, tileY, elevTiles);
+      const at = this.renderer3D.projectTileToClient(tileX, tileY, elevTiles);
+      return at && { ...at, ...this.under(at.x, at.y) };
     }
     return null;
   }
