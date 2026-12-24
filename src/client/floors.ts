@@ -4,7 +4,7 @@ import { CORRIDOR, PERIOD } from "../shared/moon";
 import { Dir } from "../shared/protocol";
 import type { ToyEvent } from "../shared/toys";
 import { footOf, hare, HARE_H, HARE_W } from "./hare_art";
-import type { Act, Kit, Part } from "./house";
+import type { Act, Kit, Part } from "./parts";
 import { mood } from "./interiorart/mood";
 import { playSfx } from "./sfx";
 import type { SpriteRef } from "./sprites";

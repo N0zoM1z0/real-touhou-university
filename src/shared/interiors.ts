@@ -133,6 +133,8 @@ export interface InteriorPortal {
   toY: number;
   dir: number;
   label: string;
+  /** Nobody walks into it by accident: it has to be asked for. */
+  shut?: boolean;
 }
 
 /** Extra outdoor entrance leading into this interior (besides the main `buildingId` door). */
@@ -258,6 +260,7 @@ export function interiorPortalAt(def: InteriorDef, x: number, y: number): Interi
   const rx = Math.round(x);
   const ry = Math.round(y);
   for (const p of portals) {
+    if (p.shut) continue;
     for (const t of p.tiles) if (t.x === rx && t.y === ry) return p;
   }
   return undefined;

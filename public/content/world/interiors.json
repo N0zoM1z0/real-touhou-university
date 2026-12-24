@@ -5270,5 +5270,563 @@
       }
     ],
     "ambient": "bamboo"
+  },
+  {
+    "id": "sdm_hall",
+    "title": "The Scarlet Devil Mansion (紅魔館)",
+    "doorLabel": "The Scarlet Devil Mansion",
+    "subtitle": "Bigger inside · Please mind the maids",
+    "theme": "cafe",
+    "art": "mansion",
+    "width": 30,
+    "height": 21,
+    "spawn": {
+      "x": 14,
+      "y": 2
+    },
+    "exitTiles": [
+      {
+        "x": 13,
+        "y": 0
+      },
+      {
+        "x": 14,
+        "y": 0
+      },
+      {
+        "x": 15,
+        "y": 0
+      },
+      {
+        "x": 16,
+        "y": 0
+      }
+    ],
+    "returnDoor": {
+      "x": -33,
+      "y": 7
+    },
+    "layout": [
+      "##############################",
+      "##############################",
+      "##############################",
+      "##############################",
+      "#wwwwwwwwwwXwwwwwwXwwwwwwwwww#",
+      "#wwwwwwwwwwXwwwwwwXwwwwwwwwww#",
+      "#wwwwwwwwwwXwwwwwwXwwwwwwwwww#",
+      "#wwwwwwwwwwXwwwwwwXwwwwwwwwww#",
+      "#wwwwwwwwwwwRRRRRRwwwwwwwwwww#",
+      "#wwwwwwwwwwwRRRRRRwwwwwwwwwww#",
+      "#wwwwwwwwwwwRRRRRRwwwwwwwwwww#",
+      "#wwwwwwwwwwwRRRRRRwwwwwwwwwww#",
+      "#wwwwwwwwwwwRRRRRRwwwwwwwwwww#",
+      "#wwwwwwwwwwwRRRRRRwwwwwwwwwww#",
+      "#wwwwwwwwwwwRRRRRRwwwwwwwwwww#",
+      "#wwwwwwwwwwwRRRRRRwwwwwwwwwww#",
+      "#wwwwwwwwwwwRRRRRRwwwwwwwwwww#",
+      "#wwwwwwwwwwwRRRRRRwwwwwwwwwww#",
+      "#wwwwwwwwwwwRRRRRRwwwwwwwwwww#",
+      "#wwwwwwwwwwwRRRRRRwwwwwwwwwww#",
+      "#############DDDD#############"
+    ],
+    "props": [
+      {
+        "id": "arm_1",
+        "sprite": "sdm_armour",
+        "x": 1,
+        "y": 13,
+        "w": 1,
+        "h": 1,
+        "blocks": true,
+        "interact": {
+          "speaker": "A Suit of Armour",
+          "facts": [
+            "Fifteenth century. Nobody has worn it since, and it has been polished every day. It has worn *thin*.",
+            "It holds a halberd. Somebody has tied a duster to it."
+          ]
+        }
+      },
+      {
+        "id": "arm_2",
+        "sprite": "sdm_armour",
+        "x": 28,
+        "y": 13,
+        "w": 1,
+        "h": 1,
+        "blocks": true,
+        "interact": {
+          "speaker": "A Suit of Armour",
+          "facts": [
+            "It was facing the other way this morning. The maids say so. The maids say a lot."
+          ]
+        }
+      },
+      {
+        "id": "arm_3",
+        "sprite": "sdm_armour",
+        "x": 1,
+        "y": 7,
+        "w": 1,
+        "h": 1,
+        "blocks": true,
+        "interact": {
+          "speaker": "A Suit of Armour",
+          "facts": [
+            "There is a sparrow's nest in the helmet. Sakuya goes round it."
+          ]
+        }
+      },
+      {
+        "id": "arm_4",
+        "sprite": "sdm_armour",
+        "x": 28,
+        "y": 7,
+        "w": 1,
+        "h": 1,
+        "blocks": true,
+        "interact": {
+          "speaker": "A Suit of Armour",
+          "facts": [
+            "“Property of nobody in particular. Do not feed.”"
+          ]
+        }
+      },
+      {
+        "id": "clock",
+        "sprite": "sdm_clock",
+        "x": 7,
+        "y": 16,
+        "w": 1,
+        "h": 1,
+        "blocks": true,
+        "interact": {
+          "speaker": "The Tall Clock",
+          "facts": [
+            "It is right. Every other clock in the house is set by it, and it is set by Sakuya, who is set by nothing.",
+            "There is a second face behind the first. That one is for *her* time."
+          ]
+        }
+      },
+      {
+        "id": "vase_1",
+        "sprite": "sdm_vase",
+        "x": 9,
+        "y": 15,
+        "w": 1,
+        "h": 1,
+        "blocks": true,
+        "interact": {
+          "speaker": "A Vase",
+          "facts": [
+            "The fourth this month. They are bought by the dozen."
+          ]
+        }
+      },
+      {
+        "id": "vase_2",
+        "sprite": "sdm_vase",
+        "x": 20,
+        "y": 15,
+        "w": 1,
+        "h": 1,
+        "blocks": true,
+        "interact": {
+          "speaker": "A Vase",
+          "facts": [
+            "Roses, red. They were white on Monday, and Remilia does not take milk."
+          ]
+        }
+      }
+    ],
+    "stations": [],
+    "initialActivity": {
+      "notes": [],
+      "highScore": 0,
+      "highScoreBy": "",
+      "counter": 0,
+      "counterLabel": ""
+    },
+    "portals": [
+      {
+        "id": "gallery",
+        "tiles": [
+          {
+            "x": 3,
+            "y": 16
+          },
+          {
+            "x": 4,
+            "y": 16
+          }
+        ],
+        "to": "sdm_gallery",
+        "toX": 3,
+        "toY": 5,
+        "dir": 2,
+        "label": "the Long Gallery"
+      },
+      {
+        "id": "dining",
+        "tiles": [
+          {
+            "x": 26,
+            "y": 16
+          },
+          {
+            "x": 27,
+            "y": 16
+          }
+        ],
+        "to": "sdm_dining",
+        "toX": 3,
+        "toY": 10,
+        "dir": 0,
+        "label": "the Dining Room"
+      }
+    ],
+    "npcs": [
+      {
+        "id": "in_remilia_hall",
+        "name": "Remilia Scarlet",
+        "sprite": "characters/remilia.png",
+        "dialogue": "remilia.json",
+        "x": 24,
+        "y": 13,
+        "dir": 0,
+        "lines": [
+          "You may look. You may not touch. You may bow.",
+          "The house is as big as I say it is. Sakuya sees to the rest.",
+          "There is a draught. Somebody has opened the gate. *Finally.*"
+        ]
+      },
+      {
+        "id": "in_flandre_hall",
+        "name": "Flandre Scarlet",
+        "sprite": "characters/flandre.png",
+        "dialogue": "flandre.json",
+        "x": 24,
+        "y": 13,
+        "dir": 0,
+        "lines": [
+          "I'm upstairs! I'm allowed upstairs until I break something.",
+          "Is that vase new? Hold my hand. No, the other one. That one is for squeezing.",
+          "Do you want to play? Say yes, it's quicker."
+        ]
+      }
+    ],
+    "ambient": "hall",
+    "buildingId": "bldg_2"
+  },
+  {
+    "id": "sdm_gallery",
+    "title": "The Long Gallery",
+    "doorLabel": "The Long Gallery",
+    "subtitle": "Folded by the head maid · It is only as far as you are tall",
+    "theme": "cafe",
+    "art": "mansion",
+    "width": 44,
+    "height": 12,
+    "spawn": {
+      "x": 3,
+      "y": 5
+    },
+    "exitTiles": [],
+    "returnDoor": {
+      "x": -33,
+      "y": 7
+    },
+    "layout": [
+      "############################################",
+      "############################################",
+      "############################################",
+      "############################################",
+      "#wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww#",
+      "#wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww#",
+      "#wRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRw#",
+      "#wRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRw#",
+      "#wRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRw#",
+      "#wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww#",
+      "#wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww#",
+      "############################################"
+    ],
+    "props": [],
+    "stations": [],
+    "initialActivity": {
+      "notes": [],
+      "highScore": 0,
+      "highScoreBy": "",
+      "counter": 0,
+      "counterLabel": ""
+    },
+    "portals": [
+      {
+        "id": "hall",
+        "tiles": [
+          {
+            "x": 2,
+            "y": 7
+          },
+          {
+            "x": 3,
+            "y": 7
+          }
+        ],
+        "to": "sdm_hall",
+        "toX": 3,
+        "toY": 14,
+        "dir": 0,
+        "label": "the Hall"
+      },
+      {
+        "id": "kitchen",
+        "tiles": [
+          {
+            "x": 40,
+            "y": 7
+          },
+          {
+            "x": 41,
+            "y": 7
+          }
+        ],
+        "to": "sdm_kitchen",
+        "toX": 16,
+        "toY": 7,
+        "dir": 0,
+        "label": "the Kitchen"
+      }
+    ],
+    "npcs": [],
+    "ambient": "library"
+  },
+  {
+    "id": "sdm_dining",
+    "title": "The Dining Room",
+    "doorLabel": "The Dining Room",
+    "subtitle": "Dinner is at eight, or at breakfast",
+    "theme": "cafe",
+    "art": "mansion",
+    "width": 28,
+    "height": 17,
+    "spawn": {
+      "x": 3,
+      "y": 10
+    },
+    "exitTiles": [],
+    "returnDoor": {
+      "x": -33,
+      "y": 7
+    },
+    "layout": [
+      "############################",
+      "############################",
+      "############################",
+      "############################",
+      "#wwwwwwwwwwwwwwwwwwwwwwwwww#",
+      "#wwwwwwwwwwwwwwwwwwwwwwwwww#",
+      "#wwwwwwwwwwwwwwwwwwwwwwwwww#",
+      "#wwwwwwwwwwwwwwwwwwwwwwwwww#",
+      "#wwwwwwwwwwwwwwwwwwwwwwwwww#",
+      "#wwwwwXwTTTTTTTTTTTTwwwwwww#",
+      "#wwwwwwwTTTTTTTTTTTTwwwwwww#",
+      "#wwwwwwwwwwwwwwwwwwwwwwwwww#",
+      "#wwwwwwwwwwwwwwwwwwwwwwwwww#",
+      "#wwwwwwwwwwwwwwwwwwwwwwwwww#",
+      "#wwwwwwwwwwwwwwwwwwwwwwwwww#",
+      "#wwwwwwwwwwwwwwwwwwwwwwwwww#",
+      "############################"
+    ],
+    "props": [],
+    "stations": [],
+    "initialActivity": {
+      "notes": [],
+      "highScore": 0,
+      "highScoreBy": "",
+      "counter": 0,
+      "counterLabel": ""
+    },
+    "portals": [
+      {
+        "id": "hall",
+        "tiles": [
+          {
+            "x": 3,
+            "y": 12
+          },
+          {
+            "x": 4,
+            "y": 12
+          }
+        ],
+        "to": "sdm_hall",
+        "toX": 26,
+        "toY": 14,
+        "dir": 0,
+        "label": "the Hall"
+      },
+      {
+        "id": "kitchen",
+        "tiles": [
+          {
+            "x": 24,
+            "y": 12
+          },
+          {
+            "x": 25,
+            "y": 12
+          }
+        ],
+        "to": "sdm_kitchen",
+        "toX": 3,
+        "toY": 7,
+        "dir": 0,
+        "label": "the Kitchen"
+      },
+      {
+        "id": "chute",
+        "tiles": [
+          {
+            "x": 21,
+            "y": 12
+          }
+        ],
+        "to": "sdm_kitchen",
+        "toX": 11,
+        "toY": 7,
+        "dir": 0,
+        "label": "the Kitchen",
+        "shut": true
+      }
+    ],
+    "npcs": [
+      {
+        "id": "in_remilia_dining",
+        "name": "Remilia Scarlet",
+        "sprite": "characters/remilia.png",
+        "dialogue": "remilia.json",
+        "x": 6,
+        "y": 6,
+        "dir": 2,
+        "lines": [
+          "Something red, Sakuya. Surprise me.",
+          "The table seats forty. I have never met thirty-nine people I would sit with.",
+          "It is a small appetite. It is a *refined* one."
+        ]
+      },
+      {
+        "id": "in_sakuya_dining",
+        "name": "Sakuya Izayoi",
+        "sprite": "characters/sakuya.png",
+        "dialogue": "sakuya.json",
+        "x": 5,
+        "y": 9,
+        "dir": 0,
+        "lines": [
+          "Dinner was ready before you were hungry.",
+          "If something under a dome is moving, it is fresh.",
+          "The kitchen has instructions. The kitchen cannot read."
+        ]
+      }
+    ],
+    "ambient": "hall"
+  },
+  {
+    "id": "sdm_kitchen",
+    "title": "The Kitchen",
+    "doorLabel": "The Kitchen",
+    "subtitle": "Ten maids, one pot",
+    "theme": "cafe",
+    "art": "mansion",
+    "width": 20,
+    "height": 14,
+    "spawn": {
+      "x": 3,
+      "y": 7
+    },
+    "exitTiles": [],
+    "returnDoor": {
+      "x": -33,
+      "y": 7
+    },
+    "layout": [
+      "####################",
+      "####################",
+      "####################",
+      "####################",
+      "#wwwwwwwwwwwwwwwwww#",
+      "#wwwwwwwwwwwwwwwwww#",
+      "#wwwwwwwwwwwwwwwwww#",
+      "#wwwwwwwwwwwwwwwwww#",
+      "#wwwwwTTTTTTwwwwwww#",
+      "#wwwwwTTTTTTwwwwwww#",
+      "#wwwwwwwwwwwwwwwwww#",
+      "#wwwwwwwwwwwwwwwwww#",
+      "#wwwwwwwwwwwwwwwwww#",
+      "####################"
+    ],
+    "props": [],
+    "stations": [],
+    "initialActivity": {
+      "notes": [],
+      "highScore": 0,
+      "highScoreBy": "",
+      "counter": 0,
+      "counterLabel": ""
+    },
+    "portals": [
+      {
+        "id": "dining",
+        "tiles": [
+          {
+            "x": 2,
+            "y": 9
+          },
+          {
+            "x": 3,
+            "y": 9
+          }
+        ],
+        "to": "sdm_dining",
+        "toX": 24,
+        "toY": 10,
+        "dir": 0,
+        "label": "the Dining Room"
+      },
+      {
+        "id": "gallery",
+        "tiles": [
+          {
+            "x": 16,
+            "y": 9
+          },
+          {
+            "x": 17,
+            "y": 9
+          }
+        ],
+        "to": "sdm_gallery",
+        "toX": 40,
+        "toY": 5,
+        "dir": 1,
+        "label": "the Long Gallery"
+      },
+      {
+        "id": "hatch",
+        "tiles": [
+          {
+            "x": 9,
+            "y": 9
+          }
+        ],
+        "to": "sdm_dining",
+        "toX": 11,
+        "toY": 4,
+        "dir": 3,
+        "label": "the Dumbwaiter",
+        "shut": true
+      }
+    ],
+    "npcs": [],
+    "ambient": "hall"
   }
 ]

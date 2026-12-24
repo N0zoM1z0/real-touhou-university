@@ -10,7 +10,8 @@ export type Deed =
   | "stone" | "hares" | "hole" | "cloth" | "wrap" | "again" | "pillow"
   | "stilts" | "ants" | "smells" | "root"
   | "eaten" | "village" | "putback" | "marked"
-  | "duo" | "brink" | "clonk" | "mooned" | "instant" | "eleven" | "globe";
+  | "duo" | "brink" | "clonk" | "mooned" | "instant" | "eleven" | "globe"
+  | "fold" | "dome" | "mirror" | "qi";
 
 export type Diary = Partial<Record<Deed, number>>;
 
@@ -256,6 +257,22 @@ const SLANDERS: ReadonlyArray<Slander> = [
     headline: (name) => `${name.toUpperCase()} LOSES HEAD, REMAINS CALM`,
     subhead: (n, c) => `${n} was in two places ${times(c)}. The head gave this interview. The body was looking for it in the pond.`,
     brief: (n) => `Football practice is cancelled. ${n} knows why.` },
+  { deed: "fold", weight: 58, kicker: "HOUSE AND HOME",
+    headline: () => "CORRIDOR LONGER FOR SOME THAN OTHERS",
+    subhead: (n, c) => `${n} shook hands across the Long Gallery ${times(c)}, and says the other party had an enormous thumb. The other party says the same of ${n}, but smaller.`,
+    brief: (n) => `A teaspoon has been found in the Long Gallery. It is asking for ${n}.` },
+  { deed: "dome", weight: 79, kicker: "RESTAURANTS",
+    headline: (name) => `${name.toUpperCase()} “A LITTLE TOUGH”, SAYS MISTRESS`,
+    subhead: (n, c) => `${n} was served at the Scarlet Devil Mansion ${times(c)}, on a bed of parsley. The apple has been praised.`,
+    brief: (n) => `The kitchen would like ${n} to know that there is a front door.` },
+  { deed: "mirror", weight: 74, kicker: "SOCIETY",
+    headline: () => "“I HAVE NEVER LOOKED BETTER”, SAYS VAMPIRE",
+    subhead: (n) => `The mistress of the mansion has seen herself for the first time in five hundred years. ${n} could not be reached for comment, and was wearing a hat.`,
+    brief: (n) => `For sale: cardboard wings, worn once. Ask for ${n}.` },
+  { deed: "qi", weight: 66, kicker: "SPORT",
+    headline: (name) => `${name.toUpperCase()} LEAVES, EVENTUALLY`,
+    subhead: (n, c) => `Meiling touched ${n} with one finger ${times(c)}. Witnesses report that nothing happened, and that it then happened.`,
+    brief: (n) => `If ${n} bumps into you, do not thank them.` },
   { deed: "globe", weight: 90, kicker: "HOLIDAY EDITION",
     headline: () => "CAMPUS FOUND TO BE ORNAMENT",
     subhead: (n) => `Our university stands in a glass ball on the grass by the lake, says this reporter, who was also in it. ${n} was seen on both sides of the glass.`,

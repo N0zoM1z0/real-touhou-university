@@ -21,7 +21,7 @@ export function cutout(l: OutingLender, look: number, dir: Dir, step: number, fr
 }
 
 /** The same, for people who are nobody's look. */
-export function slice(l: OutingLender, path: string, dir: Dir, step: number, from = 0, to = 32, inset = 0): SpriteRef | null {
+export function slice(l: Pick<OutingLender, "sprite">, path: string, dir: Dir, step: number, from = 0, to = 32, inset = 0): SpriteRef | null {
   const sheet = path.startsWith("characters/") ? l.sprite(path) : null;
   if (!sheet) return null;
   const key = `${path}:${dir}:${step}:${from}:${to}:${inset}:${sheet.w}:${sheet.sx}`;

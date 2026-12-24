@@ -9,7 +9,7 @@ import { Dir } from "../shared/protocol";
 import type { ToyEvent } from "../shared/toys";
 import { dipAt } from "./accidents";
 import { footOf, hare, HARE_H, HARE_W } from "./hare_art";
-import type { Act, Kit, Part } from "./house";
+import type { Act, Kit, Part } from "./parts";
 import { playSfx } from "./sfx";
 import type { SpriteRef } from "./sprites";
 import type { Solid } from "./strays";

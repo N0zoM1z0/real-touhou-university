@@ -9,7 +9,7 @@ import { Dir } from "../shared/protocol";
 import { DOWN_SEC } from "../shared/hares";
 import type { ToyEvent } from "../shared/toys";
 import { type Accidents, DIP_SEC, dipAt } from "./accidents";
-import type { Act, Kit, Part } from "./house";
+import type { Act, Kit, Part } from "./parts";
 import { playSfx } from "./sfx";
 import type { Ward } from "./ward";
 

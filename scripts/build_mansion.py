@@ -1,0 +1,55 @@
+#!/usr/bin/env python3
+"""The Scarlet Devil Mansion's rooms, at the end of interiors.json.
+
+Usage: python3 scripts/build_mansion.py
+Run it after build_lost.py. The rules of the rooms are in src/shared/mansion.ts, the pictures in src/client/interiorart/mansion.ts.
+"""
+import json
+from pathlib import Path
+
+P = Path(__file__).resolve().parent.parent / "public/content/world/interiors.json"
+D=[r for r in json.load(open(P)) if not r['id'].startswith('sdm_')]
+def grid(w,h,wall):
+    return [['#' if y<wall or y==h-1 or x in(0,w-1) else 'w' for x in range(w)] for y in range(h)]
+def put(g,h,x0,x1,y0,y1,c):
+    for y in range(y0,y1+1):
+        for x in range(x0,x1+1): g[h-1-y][x]=c
+def tiles(xs,y): return [{"x":x,"y":y} for x in xs]
+def portal(i,xs,y,to,tx,ty,d,label): return {"id":i,"tiles":tiles(xs,y),"to":to,"toX":tx,"toY":ty,"dir":d,"label":label}
+def npc(i,name,s,x,y,d,lines): return {"id":i,"name":name,"sprite":f"characters/{s}.png","dialogue":f"{s}.json","x":x,"y":y,"dir":d,"lines":lines}
+def prop(i,s,x,y,who,facts,w=1,h=1): return {"id":i,"sprite":s,"x":x,"y":y,"w":w,"h":h,"blocks":True,"interact":{"speaker":who,"facts":facts}}
+def room(i,title,sub,w,h,g,spawn,exits=[],props=[],portals=[],npcs=[],amb="hall"):
+    return {"id":i,"title":title,"doorLabel":title.split(' (')[0],"subtitle":sub,"theme":"cafe","art":"mansion","width":w,"height":h,"spawn":{"x":spawn[0],"y":spawn[1]},"exitTiles":exits,"returnDoor":{"x":-33,"y":7},"layout":[''.join(r) for r in g],"props":props,"stations":[],"initialActivity":{"notes":[],"highScore":0,"highScoreBy":"","counter":0,"counterLabel":""},"portals":portals,"npcs":npcs,"ambient":amb}
+# Hall
+w,h=30,21; g=grid(w,h,4)
+put(g,h,13,16,0,0,'D'); put(g,h,12,17,1,12,'R')
+put(g,h,11,11,13,16,'X'); put(g,h,18,18,13,16,'X')
+A="A Suit of Armour"
+hall=room("sdm_hall","The Scarlet Devil Mansion (紅魔館)","Bigger inside · Please mind the maids",w,h,g,(14,2),tiles(range(13,17),0),
+ [prop("arm_1","sdm_armour",1,13,A,["Fifteenth century. Nobody has worn it since, and it has been polished every day. It has worn *thin*.","It holds a halberd. Somebody has tied a duster to it."]),
+  prop("arm_2","sdm_armour",28,13,A,["It was facing the other way this morning. The maids say so. The maids say a lot."]),
+  prop("arm_3","sdm_armour",1,7,A,["There is a sparrow's nest in the helmet. Sakuya goes round it."]),
+  prop("arm_4","sdm_armour",28,7,A,["“Property of nobody in particular. Do not feed.”"]),
+  prop("clock","sdm_clock",7,16,"The Tall Clock",["It is right. Every other clock in the house is set by it, and it is set by Sakuya, who is set by nothing.","There is a second face behind the first. That one is for *her* time."]),
+  prop("vase_1","sdm_vase",9,15,"A Vase",["The fourth this month. They are bought by the dozen."]),
+  prop("vase_2","sdm_vase",20,15,"A Vase",["Roses, red. They were white on Monday, and Remilia does not take milk."])],
+ [portal("gallery",[3,4],16,"sdm_gallery",3,5,2,"the Long Gallery"),portal("dining",[26,27],16,"sdm_dining",3,10,0,"the Dining Room")],
+ [npc("in_remilia_hall","Remilia Scarlet","remilia",24,13,0,["You may look. You may not touch. You may bow.","The house is as big as I say it is. Sakuya sees to the rest.","There is a draught. Somebody has opened the gate. *Finally.*"]),
+  npc("in_flandre_hall","Flandre Scarlet","flandre",24,13,0,["I'm upstairs! I'm allowed upstairs until I break something.","Is that vase new? Hold my hand. No, the other one. That one is for squeezing.","Do you want to play? Say yes, it's quicker."])])
+# Gallery
+w,h=44,12; g=grid(w,h,4); put(g,h,2,41,3,5,'R')
+gal=room("sdm_gallery","The Long Gallery","Folded by the head maid · It is only as far as you are tall",w,h,g,(3,5),[],[],
+ [portal("hall",[2,3],7,"sdm_hall",3,14,0,"the Hall"),portal("kitchen",[40,41],7,"sdm_kitchen",16,7,0,"the Kitchen")],[],"library")
+# Dining
+w,h=28,17; g=grid(w,h,4); put(g,h,8,19,6,7,'T'); put(g,h,6,6,7,7,'X')
+din=room("sdm_dining","The Dining Room","Dinner is at eight, or at breakfast",w,h,g,(3,10),[],
+ [],[portal("hall",[3,4],12,"sdm_hall",26,14,0,"the Hall"),portal("kitchen",[24,25],12,"sdm_kitchen",3,7,0,"the Kitchen"),{**portal("chute",[21],12,"sdm_kitchen",11,7,0,"the Kitchen"),"shut":True}],
+ [npc("in_remilia_dining","Remilia Scarlet","remilia",6,6,2,["Something red, Sakuya. Surprise me.","The table seats forty. I have never met thirty-nine people I would sit with.","It is a small appetite. It is a *refined* one."]),
+  npc("in_sakuya_dining","Sakuya Izayoi","sakuya",5,9,0,["Dinner was ready before you were hungry.","If something under a dome is moving, it is fresh.","The kitchen has instructions. The kitchen cannot read."])])
+# Kitchen
+w,h=20,14; g=grid(w,h,4); put(g,h,6,11,4,5,'T')
+kit=room("sdm_kitchen","The Kitchen","Ten maids, one pot",w,h,g,(3,7),[],
+ [],[portal("dining",[2,3],9,"sdm_dining",24,10,0,"the Dining Room"),portal("gallery",[16,17],9,"sdm_gallery",40,5,1,"the Long Gallery"),{**portal("hatch",[9],9,"sdm_dining",11,4,3,"the Dumbwaiter"),"shut":True}],[],"hall")
+hall={**hall,"buildingId":"bldg_2"}
+D+= [hall,gal,din,kit]
+json.dump(D,open(P,'w'),ensure_ascii=False,indent=2); open(P,'a').write('\n')

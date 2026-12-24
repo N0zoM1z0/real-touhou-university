@@ -48,6 +48,7 @@ import { WORKSHOPS_SPRITES } from "../src/client/interiorart/workshops";
 import { PHANTASM_SPRITES } from "../src/client/interiorart/phantasm";
 import { BAMBOO_SPRITES } from "../src/client/interiorart/bamboo";
 import { CORRIDOR_SPRITES } from "../src/client/interiorart/corridor";
+import { MANSION_SPRITES } from "../src/client/interiorart/mansion";
 import { FUTONS_SPRITES } from "../src/client/interiorart/futons";
 import { MOON_SPRITES } from "../src/client/interiorart/moon";
 import { NETHER_SPRITES } from "../src/client/interiorart/nether";
@@ -840,7 +841,7 @@ describe("11. Enterable Building Interiors & Multiplayer Activities", () => {
     const interiorAtlas: Record<string, [number, number, number, number]> = JSON.parse(
       readFileSync(path.join(CONTENT_DIR, "world/interior_props_atlas.json"), "utf8")
     );
-    expect(INTERIORS.filter((d) => d.buildingId).length).toBe(12);
+    expect(INTERIORS.filter((d) => d.buildingId).length).toBe(13);
     const skins = new Set(REAL_CONFIG.playableSkins.map((s) => s.sprite));
     const grids = new Map(INTERIORS.map((d) => [d.id, new TownGrid(buildInteriorWorldData(d))]));
     const ids = new Set<string>();
@@ -2573,6 +2574,7 @@ describe("17. Multi-zone interiors (Boundary Hall)", () => {
       futons: FUTONS_SPRITES,
       moon: MOON_SPRITES,
       nether: NETHER_SPRITES,
+      mansion: MANSION_SPRITES,
     };
     for (const def of INTERIORS) {
       if (def.ambient !== undefined) expect(AMBIENT_PRESET_NAMES).toContain(def.ambient);
