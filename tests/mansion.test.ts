@@ -1,7 +1,9 @@
 import { describe, expect, test } from "bun:test";
 import REAL_CONFIG from "../public/content/config.json";
 import REAL_WORLD from "../public/content/world/walkable.json";
+import { Bat, EYE, LATE_SEC, LEG_SEC } from "../src/shared/bats";
 import { Dish, HATCH_DOWN, HATCH_UP, SLIDE_SEC } from "../src/shared/dinner";
+import { Doom, FORETOLD_SEC, How, MARCH_TILES, SUITS, TEA } from "../src/shared/fate";
 import type { Body, CampusField } from "../src/shared/field";
 import { Folded, foldSize, LEAST } from "../src/shared/fold";
 import { TownGrid } from "../src/shared/grid";
@@ -9,8 +11,9 @@ import type { Tenant } from "../src/shared/household";
 import { buildInteriorWorldData, getInteriorById, interiorPortalAt } from "../src/shared/interiors";
 import { MAIDS, maidAt, maidsIn } from "../src/shared/maids";
 import { LONGEST, Word } from "../src/shared/letters";
-import { CRACK, DINING, GALLERY, HALL, KITCHEN, Mansion, type MansionField, STACKS, VAULT } from "../src/shared/mansion";
+import { CELLAR, CRACK, DINING, GALLERY, HALL, KITCHEN, Mansion, type MansionField, SALON, STACKS, VAULT } from "../src/shared/mansion";
 import { FRAME, Glass, moveAt, moveOf, MOVES, SLIPS } from "../src/shared/mirror";
+import { CAKE, EVERY_SEC, FRAME_Y, FRAMES, guestAt, GUESTS, None } from "../src/shared/nobody";
 import { draughtAt, GRIMOIRE, Leaf } from "../src/shared/paper";
 import { decodeSnapshot, Dir } from "../src/shared/protocol";
 import { FUSE_SEC, LatePalm, Qi } from "../src/shared/qi";
@@ -31,7 +34,7 @@ function house() {
   const said: Array<ToyEvent & { room: string }> = [];
   const souls: Soul[] = [];
   const family = new Set<string>([`${HALL}/remilia`, `${DINING}/remilia`]);
-  const f: MansionField = { souls: (room) => souls.filter((s) => s.roomId === room), tell: (room, ev) => void said.push({ ...ev, room }), host: (room, who) => (family.has(`${room}/${who}`) ? { x: 6, y: 6 } : null), open: (room, x, y) => gridOf(room).isWalkable(x, y), rooms: [...ROOMS, STACKS, VAULT] };
+  const f: MansionField = { souls: (room) => souls.filter((s) => s.roomId === room), tell: (room, ev) => void said.push({ ...ev, room }), host: (room, who) => (family.has(`${room}/${who}`) ? { x: 6, y: 6 } : null), open: (room, x, y) => gridOf(room).isWalkable(x, y), rooms: [...ROOMS, STACKS, VAULT, SALON, CELLAR] };
   const m = new Mansion(f);
   let clock = 100;
   return {
@@ -435,5 +438,200 @@ describe("The returns trolley", () => {
     Object.assign(o, { x: shelfX(e!.to!, e!.tx!), y: 18 });
     h.ask(o, "shelf", Return.Off, 1);
     expect(h.of("shelf", Return.Off)).toMatchObject([{ id: 1, to: 2 }]);
+  });
+});
+
+describe("Fate", () => {
+  const tell = (h: ReturnType<typeof house>, id = 1) => {
+    const s = h.join(id, SALON, TEA.x, TEA.y - 1);
+    h.ask(s, "doom", Doom.Told);
+    return s;
+  };
+  const how = (h: ReturnType<typeof house>) => h.of("doom", Doom.Fell).map((e) => [e.id, e.to]);
+
+  test("stand still, and there is the chandelier, for anybody standing close as well", () => {
+    const h = house();
+    const s = tell(h);
+    h.join(2, SALON, s.x + 1, s.y);
+    h.join(3, SALON, s.x + 4, s.y);
+    h.run(FORETOLD_SEC - 0.2);
+    expect(how(h)).toEqual([]);
+    h.run(0.4);
+    expect(how(h)).toEqual([[1, How.Chandelier], [2, How.Too]]);
+    h.run(20);
+    expect(how(h)).toHaveLength(2);
+  });
+
+  test("run, and there is the rug, a moment after one has been allowed to hope", () => {
+    const h = house();
+    const s = tell(h);
+    h.run(FORETOLD_SEC + 0.2, () => void (s.x = 8 + (h.clock() % 6)));
+    const [e] = h.of("doom", Doom.Fell);
+    expect(e).toMatchObject({ to: How.Rug });
+    expect(e!.at! - 110).toBeGreaterThan(0.6);
+  });
+
+  test("hide in the armour, and it walks off, over floor that is there", () => {
+    const h = house();
+    const s = tell(h);
+    Object.assign(s, { x: SUITS[1].x, y: SUITS[1].y - 1 });
+    h.ask(s, "doom", Doom.In, 1);
+    h.run(FORETOLD_SEC + 0.2);
+    expect(h.of("doom", Doom.March)).toMatchObject([{ id: 1, to: 1 }]);
+    expect(how(h)).toEqual([[1, How.Armour]]);
+    expect(h.of("doom", Doom.Out)).toHaveLength(1);
+    const g = gridOf(SALON);
+    for (const p of SUITS) {
+      expect(g.isWalkable(p.x, p.y)).toBe(false);
+      for (let y = 1; y <= 1 + MARCH_TILES; y++) expect(g.isWalkable(p.x, p.y - y)).toBe(true);
+    }
+  });
+
+  test("one suit holds one person, and can be knocked on", () => {
+    const h = house();
+    const s = h.join(1, SALON, 7, 11), o = h.join(2, SALON, 8, 11);
+    h.ask(s, "doom", Doom.In, 0);
+    h.ask(o, "doom", Doom.In, 0);
+    expect(h.of("doom", Doom.In).map((e) => e.id)).toEqual([1]);
+    h.ask(o, "doom", Doom.Knock, 0);
+    expect(h.of("doom", Doom.Knock)).toMatchObject([{ id: 2, to: 0 }]);
+    h.move(s, HALL, 4, 2);
+    expect(h.of("doom", Doom.Out)).toHaveLength(1);
+  });
+
+  test("it comes along to any other room, and waits for people who leave the house", () => {
+    const h = house();
+    const s = tell(h);
+    h.move(s, HALL, 4, 2);
+    h.run(FORETOLD_SEC + 0.2);
+    expect(h.of("doom", Doom.Fell)).toMatchObject([{ room: HALL }]);
+    const k = house(), t = tell(k);
+    k.move(t, "outside", 0, 0);
+    k.run(60);
+    expect(how(k)).toEqual([]);
+    k.move(t, HALL, 14, 2);
+    k.run(1.5);
+    expect(how(k)).toEqual([]);
+    k.run(2);
+    expect(how(k)).toEqual([[1, How.Chandelier]]);
+  });
+
+  test("not in the middle of somebody else's joke: it waits until they are out of the picture", () => {
+    const h = house();
+    const s = tell(h);
+    h.move(s, HALL, FRAME.x, FRAME.y);
+    h.ask(s, "mirror", Glass.In);
+    h.run(60);
+    // She takes them out by the nose, sooner or later
+    const out = h.said.findIndex((e) => e.k === "mirror" && e.a === Glass.Caught), fell = h.said.findIndex((e) => e.k === "doom" && e.a === Doom.Fell);
+    expect(h.said[out]!.id).toBe(1);
+    expect(fell).toBeGreaterThan(out);
+  });
+});
+
+describe("And then there were none", () => {
+  const party = (n: number) => {
+    const h = house();
+    const all = Array.from({ length: n }, (_, i) => h.join(i + 1, CELLAR, CAKE.x - 2 + i * 0.4, CAKE.y - 1));
+    h.ask(all[0]!, "none", None.Start);
+    return { h, all };
+  };
+
+  test("the guests go round on floor, and never far from a picture for long", () => {
+    const g = gridOf(CELLAR);
+    for (let k = 0; k < GUESTS; k++) for (let t = 0; t < 60; t += 0.2) {
+      const p = guestAt(k, t);
+      expect([k, t, g.isWalkable(Math.round(p.x), Math.round(p.y))]).toEqual([k, t, true]);
+    }
+    for (const x of FRAMES) {
+      expect(g.isWalkable(Math.round(x), FRAME_Y)).toBe(true);
+      expect(Array.from({ length: 200 }, (_, t) => guestAt(0, t * 0.1)).some((p) => Math.hypot(p.x - x, p.y - FRAME_Y) < 2.9)).toBe(true);
+    }
+  });
+
+  test("one fewer each time, until there is one, and then everybody is painted", () => {
+    const { h } = party(1);
+    h.run(4 + EVERY_SEC * 5);
+    const dark = h.of("none", None.Dark);
+    expect(dark).toHaveLength(4);
+    expect(new Set(dark.map((e) => e.to)).size).toBe(4);
+    expect(new Set(dark.map((e) => `${e.id}/${e.tx}`)).size).toBe(4);
+    expect(h.of("none", None.End)).toHaveLength(1);
+    expect(h.of("none", None.Group)).toHaveLength(5);
+    expect(h.m.greet(CELLAR).filter((e) => e.a === None.Group && e.k === "none")).toHaveLength(5);
+  });
+
+  test("six pictures are enough for any party", () => {
+    const { h } = party(8);
+    h.run(4 + EVERY_SEC * 8);
+    expect(h.of("none", None.Dark)).toHaveLength(FRAMES.length);
+    expect(h.of("none", None.End)).toHaveLength(1);
+  });
+
+  test("whoever is hung can reach out for a passer-by, who takes the place, or simply climb out", () => {
+    const { h, all } = party(6);
+    h.run(4 + EVERY_SEC * 5 + 0.2);
+    const hung = h.of("none", None.Dark).filter((e) => e.id !== 0);
+    expect(hung.length).toBeGreaterThan(0);
+    const e = hung[0]!, me = all[e.id - 1]!, other = all.find((s) => !hung.some((x) => x.id === s.id))!;
+    Object.assign(other, { x: FRAMES[e.to!], y: FRAME_Y });
+    h.ask(me, "none", None.Reach);
+    expect(h.of("none", None.Reach)).toMatchObject([{ id: me.id, to: e.to, ty: other.id }]);
+    h.ask(other, "none", None.Out);
+    expect(h.of("none", None.Out)).toMatchObject([{ id: other.id, to: e.to }]);
+  });
+});
+
+describe("Nine bats", () => {
+  const burst = () => {
+    const h = house();
+    const s = h.join(1, CELLAR, EYE.x - 1, EYE.y);
+    h.ask(s, "bats", Bat.Burst);
+    return { h, s };
+  };
+
+  test("together again when they like, or after a while, and the leg comes after", () => {
+    const { h, s } = burst();
+    h.run(1);
+    h.ask(s, "bats", Bat.Join);
+    expect(h.of("bats", Bat.Join)).toHaveLength(1);
+    h.run(LEG_SEC - 0.2);
+    expect(h.of("bats", Bat.Whole)).toHaveLength(0);
+    h.run(0.5);
+    expect(h.of("bats", Bat.Whole)).toHaveLength(1);
+    const k = burst().h;
+    k.run(30);
+    expect(k.of("bats", Bat.Whole)).toHaveLength(1);
+  });
+
+  test("the slow one can be caught where it is, not where the rest are, and kept for a while", () => {
+    const { h, s } = burst();
+    const o = h.join(2, CELLAR, EYE.x - 1, EYE.y - 1);
+    s.x = 10;
+    h.run(LATE_SEC - 0.4);
+    const far = h.join(3, CELLAR, 10, EYE.y);
+    h.ask(far, "bats", Bat.Catch, 1);
+    expect(h.of("bats", Bat.Catch)).toHaveLength(0);
+    h.ask(o, "bats", Bat.Catch, 1);
+    expect(h.of("bats", Bat.Catch)).toMatchObject([{ id: 2, to: 1 }]);
+    h.ask(s, "bats", Bat.Join);
+    h.run(LEG_SEC + 2);
+    expect(h.of("bats", Bat.Whole)).toHaveLength(0);
+    h.ask(o, "bats", Bat.Let);
+    h.run(LEG_SEC + 0.2);
+    expect(h.of("bats", Bat.Whole)).toHaveLength(1);
+  });
+
+  test("they go through doors, but not out of the house, and one ninth of them can fall over", () => {
+    const { h, s } = burst();
+    h.move(s, SALON, TEA.x, TEA.y - 1);
+    expect(h.of("bats", Bat.Burst).map((e) => e.room)).toEqual([CELLAR, SALON]);
+    h.ask(s, "doom", Doom.Told);
+    h.ask(s, "doom", Doom.In, 2);
+    expect(h.of("doom", Doom.In)).toHaveLength(0);
+    h.run(FORETOLD_SEC + 0.2);
+    expect(h.of("doom", Doom.Fell)).toMatchObject([{ to: How.Bat }]);
+    h.move(s, "outside", 0, 0);
+    expect(h.of("bats", Bat.Whole)).toHaveLength(1);
   });
 });

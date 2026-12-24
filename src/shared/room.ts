@@ -1940,6 +1940,7 @@ export class TownRoomEngine {
     if (inNether(state.roomId)) this.nether.left(state.id);
     if (inHouse(state.roomId)) this.household.left(state.id, state.roomId, OUTSIDE);
     if (inMansion(state.roomId)) this.mansion.left(state.id, state.roomId, OUTSIDE);
+    this.mansion.gone(state.id);
     this.spring.left(state.id);
     this.games.left(state.id, this.nowFn());
     if (this.clients.size === 0) this.games.emptied();
