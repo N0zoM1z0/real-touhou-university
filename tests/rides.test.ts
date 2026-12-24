@@ -602,7 +602,9 @@ describe("residents on rides", () => {
     }
     expect(desk).toBeGreaterThan(3);
     expect(marisa.absent || (marisa.x === marisa.homeX && marisa.y === marisa.homeY)).toBe(true);
-    expect(npcSystem.errands.size).toBe(0);
+    // Somebody else may be out pulling a student from a crack at half past five
+    const out = [...npcSystem.errands.keys()].map((id) => npcSystem.npcs.get(id)!.charId);
+    for (const c of COMMUTES) expect(out).not.toContain(c.who);
     // A whole day, on a machine that may be busy
   }, 30_000);
 });

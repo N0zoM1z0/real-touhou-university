@@ -173,6 +173,16 @@ export function programs(campus: Campus, d: () => Disk): Map<string, Program> {
       c.out(dim(`${n} user${n > 1 ? "s" : ""}, ${n + 1} cursors\n`));
       campus.haunt();
     },
+    fsck: async (c) => {
+      if (c.level.user !== "root") return no(c, `/dev/ground: ${DENIED}\nTenshi: Ha ha ha ha.`);
+      for (const t of ["Pass 1: Checking inodes, grass and gravel", "Pass 2: Checking that every path leads somewhere", "Pass 3: Checking for celestials"]) {
+        c.out(`${t}\n`);
+        await c.io.sleep(500);
+      }
+      campus.mend();
+      c.out("/dev/ground: ***** GROUND WAS MODIFIED *****\n");
+      return 1;
+    },
     wall: (c) => {
       const t = (c.args.join(" ") || (c.stdin ?? "")).replace(/\x1b\[\d+m/g, "").trim().slice(0, 190);
       if (!t) return no(c, "say what? This one really is heard by everybody");

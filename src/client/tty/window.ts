@@ -4,6 +4,7 @@ import { fakeMoonOn } from "../../shared/imperishable";
 import { moonNight } from "../../shared/eaten";
 import { springAt } from "../../shared/spring";
 import { Answer, byLook, Hand } from "../../shared/hands";
+import { Quake } from "../../shared/quake";
 import { Tty } from "../../shared/tty";
 import type { OutingLender } from "../outings";
 import { playSfx } from "../sfx";
@@ -537,6 +538,7 @@ export class Window {
       signal: (p, n) => this.order(Hand.Kill, p.to, n),
       fork: () => this.order(Hand.Fork),
       train: () => this.order(Hand.Train),
+      mend: () => host.send({ k: "quake", x: host.me.x, y: host.me.y, a: Quake.Mend }),
       mutter: (p, text) => {
         const say = text.length > 150 ? `${text.slice(0, 149)}…` : text;
         if (p.to === 0) return host.say(say, 5200);

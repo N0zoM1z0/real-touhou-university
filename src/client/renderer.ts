@@ -628,8 +628,7 @@ export class TownRenderer {
       }
     } else if (tilemap) {
       tilemap.draw(ctx, viewMinX, viewMinY, viewMaxX, viewMaxY, fxNow);
-      const floor = opts.toys?.outings.floor(now);
-      if (floor && floor.alpha > 0) {
+      for (const floor of opts.toys?.outings.floors(now) ?? []) {
         const k = floor.canvas.width / tilemap.widthPx;
         const x0 = Math.max(0, Math.floor(viewMinX * k)), y0 = Math.max(0, Math.floor(viewMinY * k));
         const w = Math.min(floor.canvas.width, Math.ceil(viewMaxX * k) + 1) - x0, h = Math.min(floor.canvas.height, Math.ceil(viewMaxY * k) + 1) - y0;

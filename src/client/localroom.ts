@@ -9,6 +9,11 @@ import { seasonNow, setSeasonDate } from "../shared/season";
 import type { WorldData } from "../shared/grid";
 import { RoomConfig, RoomSocket, TownRoomEngine } from "../shared/room";
 import type { WorldEntityDef } from "./sprites";
+import { safeLocalGet, safeLocalSet } from "./stored";
+
+/** Where one has been walking, kept in this browser between visits. */
+const TRAILS_KEY = "rtu.trails";
+const KEEP_MS = 15_000;
 
 export interface LocalWorldBootData {
   config: RoomConfig;
@@ -50,6 +55,10 @@ export class LoopbackWebSocket {
     );
     this.engine.season = seasonNow;
     this.engine.syncTransitFromEntities(boot.entities);
+    try {
+      const kept = JSON.parse(safeLocalGet(TRAILS_KEY) || "null") as { at?: number; list?: unknown } | null;
+      if (kept) this.engine.trails.recall(kept.list, Date.now() - Number(kept.at));
+    } catch {}
 
     const deliver = (data: string | ArrayBuffer) => {
       if (this.readyState !== LoopbackWebSocket.OPEN) return;
@@ -79,9 +88,18 @@ export class LoopbackWebSocket {
       this.timer = setInterval(() => {
         if (this.readyState === LoopbackWebSocket.OPEN) {
           this.engine.tick();
+          this.keep();
         }
       }, 66);
     });
+  }
+
+  private keptAt = performance.now();
+
+  private keep(now = false): void {
+    if (!this.engine.trails.fresh || (!now && performance.now() - this.keptAt < KEEP_MS)) return;
+    this.keptAt = performance.now();
+    safeLocalSet(TRAILS_KEY, JSON.stringify({ at: Date.now(), list: this.engine.trails.remember() }));
   }
 
   send(data: string | ArrayBuffer | ArrayBufferView): void {
@@ -102,6 +120,7 @@ export class LoopbackWebSocket {
       clearInterval(this.timer);
       this.timer = null;
     }
+    this.keep(true);
     this.engine.onClose(this.sock);
   }
 }

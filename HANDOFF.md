@@ -6,7 +6,7 @@ This document summarizes the architecture, invariants, asset pipelines, and depl
 
 ## 0. Where Things Stand (24 December 2026)
 
-- **Everything built is on `main` and live** at https://n0zom1z0.github.io/real-touhou-university/ (last feature: PR #37). Issue #39 (a map that will not hold still, and a terminal) is being built in five batches; the first is on `feat/legs-1` (PR #40), the second, on top of it, on `feat/legs-2`.
+- **Everything built is on `main` and live** at https://n0zom1z0.github.io/real-touhou-university/ (last feature: PR #37). Issue #39 (a map that will not hold still, and a terminal) is being built in five batches; each on top of the one before: `feat/legs-1` (PR #40), `feat/legs-2` (PR #41), `feat/legs-3`.
 - **The last big rounds:** a New Year bell, Hakugyokurou, university life and toys (issue #18); Eientei and the bamboo (#24); a pass over bugs and speed (PRs #29 to #31); Christmas (#32); the Scarlet Devil Mansion (issue #33, PRs #34 to #37).
 - **Still to do, if anybody wants to:** only the "Later" list of issue #24: the kotatsu snail, Reisen's eyes, a hairy night, running through the night. #18 and #33 are finished and closed; #24 stays open for that list.
 - **Not confirmed by a person:** section 5. Mostly sound, real phones, and more than two players at once.
@@ -64,6 +64,7 @@ src/
 │   ├── heads.ts / puffball.ts   # Heads that come off; people on strings
 │   ├── houses.ts / legs.ts      # Which houses do not stay put and where they are now; how one walks, and where it may sit
 │   ├── hands.ts                # What a terminal may do to people: haul, pipe, signal, fork, train; who is left in peace
+│   ├── trails.ts / quake.ts    # Grass that people wear down, and how it grows back; Tenshi, her crack, and who is in it
 │   ├── tty.ts                  # The few numbers a terminal may send: typing, wake, sit, report
 │   ├── linkcode.ts / keepsake.ts   # What goes into a link: bytes with a sum; a lap, a letter
 │   ├── yule.ts                 # Christmas: the globe, the sleigh's timetable, who opened what
@@ -112,6 +113,7 @@ src/
 │   ├── nether.ts / crowd.ts / shade.ts / link.ts   # Hakugyokurou; from inside a carrier; people who are not here; links
 │   ├── legs.ts / report.ts      # The walking house; what others see of a terminal, and what `sudo` leads to
 │   ├── hands.ts                 # The glove, the bamboo, the nap, Suika and the train, as everybody sees them
+│   ├── trails.ts / quake.ts     # Bare earth, and what walks along it at night; Tenshi, the crack, necks
 │   ├── tty/                    # The terminal (lazy): syntax, shell, files, tools, programs, world (what is on the disk), window
 │   ├── yule.ts / yule_sky.ts / sunrise.ts   # Christmas, and what covers the whole screen
 │   ├── habits.ts / dolls.ts / lookalike.ts   # What residents do unasked; Shanghai and Hourai; meeting your own face
@@ -171,7 +173,7 @@ scripts/                        # Offline Python 3 + Pillow generators & QA tool
 ├── generate_tileset.py         # Generates public/content/world/tileset.png (512x32, 16 tiles)
 ├── derive_walkable.py          # Recomputes walkable.json from tiles + footprints; run after every layout edit
 ├── draw_toys.py                # Kogasa's umbrella, the tanuki and his leaves
-├── draw_places.py / draw_bamboo.py / draw_rides.py / draw_tewi.py / draw_wriggle.py / draw_hakutaku.py   # Gap Stations; bamboo; rides; Tewi; Wriggle; Keine with horns
+├── draw_places.py / draw_bamboo.py / draw_rides.py / draw_tewi.py / draw_wriggle.py / draw_hakutaku.py / draw_tenshi.py   # Gap Stations; bamboo; rides; Tewi; Wriggle; Keine with horns; Tenshi
 ├── build_giant_rig.py          # Cuts the statue into limbs, and writes src/client/giant_rig.ts
 ├── subset_fonts.py             # Cuts Shippori Mincho down to the characters the game shows
 ├── clean_cutouts.py            # Clears matte colour left inside sprite cut-outs; run before pack_atlases.py
@@ -202,6 +204,7 @@ tests/
 ├── five_toys.test.ts           # The coat, the toad, the snowball, heads, the puffball; no two toys want X in one place
 ├── legs.test.ts                # Where a house may sit, that nobody is cut off by it, rope and roof, its door, and what a terminal may ask
 ├── hands.test.ts               # Who is moved, where to, who is left alone, and that nobody is in two places when fetched from indoors
+├── trails.test.ts, quake.test.ts   # Wear, regrowth, and residents who prefer a path; who falls in, who pulls, and that everybody gets out
 ├── tty.test.ts                 # The shell's grammar, the pretend disk, every program with nothing and with nonsense
 ├── yule.test.ts                # When Christmas is, the globe, parcels
 ├── company.test.ts             # Laps and letters in links, Setsubun
@@ -311,6 +314,9 @@ tests/
 - The coat is an inverted pendulum (`CoatWalk`): the legs step under it, the others lean, and it sways by itself. Marching straight always falls and stepping the way it tips always arrives; `tests/five_toys.test.ts` holds both to it, so run it after touching the constants.
 - A house that walks (`shared/legs.ts`) is a carrier that nobody has to be in. `Whereabouts` (`houses.ts`) says where each house is; the server and every browser keep one and change the ground by it (`grid.cover`). `maySit` is asked before it sits: open ground, no road, door, stop, post or other toy, not the village (Keine eats that), and whoever stands beside it can still walk round. `moveDoor` in `interiors.ts` moves the way in, in browsers only; the server asks `legs.places.door`. With nobody on the campus everything goes home. A second walking house is one line in `HOUSES`, if its plot is five by two.
 - What a terminal does to people is asked of `Hands` (`shared/hands.ts`), which answers every order (`Hand.Answer`, to whoever asked and nobody else), so a program must `await` it and say what came back. Residents are named by their look (`byLook`), because a browser does not know the number of somebody out of sight. `CampusField.fetch` has a resident out of a hall, both sides of the door in one call as in `updatePresence`, never with a visitor in there, and `truants` keeps the timetable off them for a minute. Players are only told, and move themselves; after that they are left in peace for nine seconds, except by themselves. `Outing.adrift` says where somebody is while they are carried, for their name and whatever they hold.
+- **Trails** (`shared/trails.ts`): the server counts players' steps on every tile, halves the count every two real days, and tells one of eight levels per tile. It does not know what is grass; `client/trails.ts` does, and paints only there. `TownGrid.wear` makes `findPath` prefer worn tiles, so residents take to a path and keep to it, but only players wear the ground. The counts are kept in `localStorage` (`rtu.trails`) in solo play, in `TRAILS_FILE` on a server (channel 1 only, off if not set) and in the storage of the Durable Object; `remember` and `recall` are the two ends of that.
+- `Outings.floors()` may return several pictures, the last on top, and 3D keeps one mesh for each canvas. The order is the reverse of `ENTRIES`, so what lies under everything goes near the end of that list.
+- **The crack** (`shared/quake.ts`): `crackOf` makes the same line on both sides from a place, a heading and a seed, and it runs at `RUN` tiles a second from `at`, so nothing is sent while it runs. Only the server says who is stuck. Whoever cannot fall in just then (carried, indoors) answers `Quake.Free`. Everybody is out after half a minute, or when it shuts. Tenshi comes twice a campus day (`visits`); for a look at her, `?solo=1&time=09:51`.
 - The terminal (`client/tty/`) is a toy from end to end: files are objects in memory, programs are functions in `tools.ts` and `programs.ts`, and nothing typed is evaluated or sent. All it can ask of the server is in `shared/tty.ts`. What it may do to the campus on its own screen is the `Campus` interface, filled in by `window.ts`. A new command is an entry in `programs.ts` and is in `/bin` by itself. Some of it is untidy on purpose, and `tests/tty.test.ts` keeps it so: please do not "fix" the permissions, and do not write down here what they lead to.
 - `shared/ants.ts` is a carrier on a rail: `antAt(s)` is the way from the moss to the nest, and the number in each pose holds both what the ants are trying and how far along they are (`readGauge`). Whoever is tiny does fit, and comes out at `BACK_DOOR`. Wriggle is sent ahead of the procession and speaks through `Crowd.Say`.
 - Wriggle is in `LOCALS` (`shared/routines.ts`): residents there wander within a few tiles of one spot, start the day there, and never take the bus or the cable car. They need no entry in `ROUTINES`.
@@ -417,6 +423,7 @@ Covered by tests or tried in 2D by one player, but worth a look before building 
 
 - **In 3D:** sticky mochi, the pines at New Year, belly-flops on the ice, bent bamboo, the five requests, the test of courage, the end of Imperishable Night, and noodles from close by. (Crocodiles, the flume, the cracked moon and the white day have been looked at, and are fine; the cherry tree at ninety-nine per cent has not. University life has been looked at, all six of it, and is fine. So have the coat, the toad, the snowball, a head on the grass, somebody round, a ghost at the line, a letter being read, Suika at every size, the four habits of the forest, Keine's three, two as one, the false moon rolling, and the hour hand.)
 - **Known, in 3D:** at the southern edge of the map (about y = -25) the treetops of the hidden forest stand between the camera and the player.
+- **On the ground:** a path worn by many people over many days, how it looks after a week of nobody, and three or more in one crack have only been tried in tests or with made-up numbers. The Durable Object storage for paths has not been run at Cloudflare.
 - **At Eientei:** rows of rabbits meeting, several people on one back, three keepsakes at once, and lights out with more than two people.
 - **Upstairs:** two friends finding each other's hand in the dark (only in tests), five or more guests in the ring, and the orchestra with the sound on.
 - **With the sisters:** three or more at the party, and one chandelier for two, only in tests.

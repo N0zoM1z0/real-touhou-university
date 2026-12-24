@@ -12,7 +12,8 @@ export type Deed =
   | "eaten" | "village" | "putback" | "marked"
   | "duo" | "brink" | "clonk" | "mooned" | "instant" | "eleven" | "globe"
   | "fold" | "dome" | "mirror" | "qi" | "letters" | "paper" | "shelf" | "fate" | "framed" | "bats" | "dark" | "waltz"
-  | "housewalk" | "satupon" | "reported";
+  | "housewalk" | "satupon" | "reported"
+  | "trail" | "stuck" | "peach";
 
 export type Diary = Partial<Record<Deed, number>>;
 
@@ -250,6 +251,18 @@ const SLANDERS: ReadonlyArray<Slander> = [
     headline: (name) => `${name.toUpperCase()} NOT IN SUDOERS FILE`,
     subhead: (n, c) => `The incident was reported ${times(c)}. The Hakurei maiden resolved it with the usual instrument, and ${n} has a bump.`,
     brief: () => "What is a sudoers file? Our science desk is still looking for the science desk." },
+  { deed: "stuck", weight: 80, kicker: "SEISMOLOGY",
+    headline: (name) => `${name.toUpperCase()} FOUND GROWING NEAR FOOTPATH`,
+    subhead: (n, c) => `${n} was planted up to the neck ${times(c)}. Asked for a comment, a celestial said: "Ha ha ha ha ha."`,
+    brief: (n) => `Gardening: ${n} wants plenty of water, and somebody to pull.` },
+  { deed: "peach", weight: 72, kicker: "SEISMOLOGY",
+    headline: () => "CELESTIAL FALLS INTO OWN EARTHQUAKE",
+    subhead: (n) => `She says it was on purpose. ${n} pulled her out and was given a peach, so that there would be no witnesses.`,
+    brief: (n) => `${n} has had a peach of heaven, and reports that it tastes of nothing.` },
+  { deed: "trail", weight: 41, kicker: "NATURE",
+    headline: () => "GRASS GIVES UP",
+    subhead: (n) => `${n} has gone the same way so often that it is now a way. The animals have been told.`,
+    brief: (n) => `A new path has opened. ${n} opened it, with both feet.` },
   { deed: "village", weight: 74, kicker: "PROPERTY",
     headline: (name) => `${name.toUpperCase()} WALKS INTO OPEN FIELD, BREAKS NOSE`,
     subhead: (n, c) => `${n} struck nothing at all ${times(c)}. Residents of the area do not exist and could not be reached.`,

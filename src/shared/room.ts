@@ -54,6 +54,7 @@ import { INTERIOR_DOORS } from "./interior_doors";
 import { PHYSICAL_CABLE_TOWERS } from "./cable_schedule";
 import { HideSeek, Seek, SEEK_RANGE, type Hider } from "./hideseek";
 import { LOAD_MAX, packDir, Ride, rideOf, rideSpec, TOW_REACH, trickOf } from "./rides";
+import type { Trails } from "./trails";
 import { onTrain, TRAIN_ID } from "./train";
 import { StolenSpring } from "./spring";
 import { CampusGames, FAR_KINDS, GAME_KINDS } from "./campus_games";
@@ -2345,7 +2346,12 @@ export class TownRoomEngine {
       else this.queueAoiEvent(OUTSIDE, ev.x, ev.y, json);
     },
     whisper: (id, ev) => void this.stateAt(id)?.events.push(JSON.stringify({ t: "play", ...ev } satisfies ServerJsonMsg)),
-  }, () => this.season());
+  }, () => this.season(), () => this.grid);
+
+  /** Where people keep walking. Whoever runs the room may keep it while nobody is here. */
+  get trails(): Trails {
+    return this.games.trails;
+  }
 
   // ── The bell ──
 
