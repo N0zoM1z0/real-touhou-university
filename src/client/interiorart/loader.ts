@@ -21,6 +21,7 @@ const IMPORTERS: Record<string, () => Promise<{ createArtPack(): ArtPack }>> = {
   mansion: () => import("./mansion"),
   stacks: () => import("./stacks"),
   sisters: () => import("./sisters"),
+  ballroom: () => import("./ballroom"),
 };
 
 const loaded = new Map<string, ArtPack>();

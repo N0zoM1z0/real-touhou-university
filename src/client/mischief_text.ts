@@ -11,7 +11,7 @@ export type Deed =
   | "stilts" | "ants" | "smells" | "root"
   | "eaten" | "village" | "putback" | "marked"
   | "duo" | "brink" | "clonk" | "mooned" | "instant" | "eleven" | "globe"
-  | "fold" | "dome" | "mirror" | "qi" | "letters" | "paper" | "shelf" | "fate" | "framed" | "bats";
+  | "fold" | "dome" | "mirror" | "qi" | "letters" | "paper" | "shelf" | "fate" | "framed" | "bats" | "dark" | "waltz";
 
 export type Diary = Partial<Record<Deed, number>>;
 
@@ -273,6 +273,14 @@ const SLANDERS: ReadonlyArray<Slander> = [
     headline: (name) => `${name.toUpperCase()} FELL OVER, AS ANNOUNCED`,
     subhead: (n, c) => `${n} was told, and did it anyway, ${times(c)}. The chandelier is being washed.`,
     brief: (n) => `Tomorrow: dry, with ${n} lying down later.` },
+  { deed: "waltz", weight: 89, kicker: "HIGH SOCIETY",
+    headline: () => "ENTIRE BALL LEAVES BY WINDOW",
+    subhead: (n) => `${n} was seen over the lake at midnight, holding hands. The glazier has been sent for. So has a boat.`,
+    brief: (n, k) => `${n} left a party by the window ${times(k)}.` },
+  { deed: "dark", weight: 66, kicker: "ARITHMETIC",
+    headline: () => "COUNT OF PEOPLE IN DARK COMES OUT WRONG",
+    subhead: (n) => `${n} counted twice. It was one too many both times, and the last voice was nobody's.`,
+    brief: (n, k) => `${n} counted off in the dark ${times(k)}. Nobody answered, in turn.` },
   { deed: "framed", weight: 72, kicker: "ARTS",
     headline: () => "NEW PORTRAIT “ALMOST ALIVE”, SAY CRITICS",
     subhead: (n, c) => `${n} hung in a private collection ${times(c)}. Visitors report being held by the collar.`,

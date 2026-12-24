@@ -5538,6 +5538,24 @@
         "toY": 9,
         "dir": 0,
         "label": "the Cellar"
+      },
+      {
+        "id": "ballroom",
+        "tiles": [
+          {
+            "x": 14,
+            "y": 16
+          },
+          {
+            "x": 15,
+            "y": 16
+          }
+        ],
+        "to": "sdm_ballroom",
+        "toX": 4,
+        "toY": 11,
+        "dir": 0,
+        "label": "the Ballroom"
       }
     ],
     "npcs": [
@@ -6497,5 +6515,208 @@
       }
     ],
     "ambient": "hall"
+  },
+  {
+    "id": "sdm_ballroom",
+    "title": "The Ballroom",
+    "doorLabel": "The Ballroom",
+    "subtitle": "Dancing at midnight · It is always nearly midnight",
+    "theme": "cafe",
+    "art": "ballroom",
+    "width": 34,
+    "height": 18,
+    "spawn": {
+      "x": 4,
+      "y": 10
+    },
+    "exitTiles": [],
+    "returnDoor": {
+      "x": -33,
+      "y": 7
+    },
+    "layout": [
+      "##################################",
+      "##################################",
+      "##################################",
+      "##################################",
+      "#wwwwwwwwwwwwwwwwwwwwwwwwwXwwwwww#",
+      "#wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww#",
+      "#wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww#",
+      "#wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww#",
+      "#wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww#",
+      "#wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww#",
+      "#wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww#",
+      "#wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww#",
+      "#wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww#",
+      "#wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww#",
+      "#wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww#",
+      "#wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww#",
+      "#wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww#",
+      "##################################"
+    ],
+    "props": [
+      {
+        "id": "clock",
+        "sprite": "bal_clock",
+        "x": 26,
+        "y": 13,
+        "w": 1,
+        "h": 1,
+        "blocks": true,
+        "interact": {
+          "speaker": "The Ballroom Clock",
+          "facts": [
+            "It has struck eleven, and is thinking about it.",
+            "The hands turn quite easily. Somebody ought to have seen to that."
+          ]
+        }
+      }
+    ],
+    "stations": [],
+    "initialActivity": {
+      "notes": [],
+      "highScore": 0,
+      "highScoreBy": "",
+      "counter": 0,
+      "counterLabel": ""
+    },
+    "portals": [
+      {
+        "id": "hall",
+        "tiles": [
+          {
+            "x": 3,
+            "y": 13
+          },
+          {
+            "x": 4,
+            "y": 13
+          }
+        ],
+        "to": "sdm_hall",
+        "toX": 14,
+        "toY": 14,
+        "dir": 0,
+        "label": "the Hall"
+      },
+      {
+        "id": "window",
+        "tiles": [
+          {
+            "x": 13,
+            "y": 13
+          },
+          {
+            "x": 14,
+            "y": 13
+          },
+          {
+            "x": 15,
+            "y": 13
+          },
+          {
+            "x": 16,
+            "y": 13
+          },
+          {
+            "x": 17,
+            "y": 13
+          },
+          {
+            "x": 18,
+            "y": 13
+          },
+          {
+            "x": 19,
+            "y": 13
+          },
+          {
+            "x": 20,
+            "y": 13
+          },
+          {
+            "x": 21,
+            "y": 13
+          }
+        ],
+        "to": "sdm_over",
+        "toX": 20,
+        "toY": 12,
+        "dir": 2,
+        "label": "the Window",
+        "shut": true
+      }
+    ],
+    "npcs": [],
+    "ambient": "hall"
+  },
+  {
+    "id": "sdm_over",
+    "title": "Over the Misty Lake (霧の湖)",
+    "doorLabel": "Over the Misty Lake",
+    "subtitle": "Mind the water",
+    "theme": "cafe",
+    "art": "ballroom",
+    "width": 44,
+    "height": 20,
+    "spawn": {
+      "x": 20,
+      "y": 12
+    },
+    "exitTiles": [],
+    "returnDoor": {
+      "x": -33,
+      "y": 7
+    },
+    "layout": [
+      "############################################",
+      "#wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww#",
+      "#wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww#",
+      "#wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww#",
+      "#wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww#",
+      "#wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww#",
+      "#wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww#",
+      "#wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww#",
+      "#wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww#",
+      "#wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww#",
+      "#wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww#",
+      "#wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww#",
+      "#wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww#",
+      "#wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww#",
+      "#wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww#",
+      "#wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww#",
+      "#wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww#",
+      "#wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww#",
+      "#wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww#",
+      "############################################"
+    ],
+    "props": [],
+    "stations": [],
+    "initialActivity": {
+      "notes": [],
+      "highScore": 0,
+      "highScoreBy": "",
+      "counter": 0,
+      "counterLabel": ""
+    },
+    "portals": [
+      {
+        "id": "shore",
+        "tiles": [
+          {
+            "x": 42,
+            "y": 8
+          }
+        ],
+        "to": "outside",
+        "toX": 3,
+        "toY": 5,
+        "dir": 0,
+        "label": "the Far Shore",
+        "shut": true
+      }
+    ],
+    "npcs": [],
+    "ambient": "roof"
   }
 ]

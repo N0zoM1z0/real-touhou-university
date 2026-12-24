@@ -71,6 +71,7 @@ import { setValue } from "./seal";
 import { closeSheet, isSheetOpen } from "./sheet";
 import { POKE_REST_MS } from "../shared/pranks";
 import { clearingOf, GARDEN, stray, type Step } from "../shared/lost";
+import { inMansion } from "../shared/mansion";
 import { CORRIDOR, MOON, moonIsIn, PERIOD } from "../shared/moon";
 import { mood } from "./interiorart/mood";
 import type { LostWoods } from "./lost";
@@ -3941,7 +3942,7 @@ async function boot(): Promise<void> {
     renderOpts.objectList = objectList;
     riding.frame(now, dt, renderX, renderY, !activeInterior);
     const aboard = activeInterior ? null : busSystem.isRiding() ? "Bell" : transport.mode === "boat" ? "Dash" : null;
-    trickBtn.classList.toggle("on", player.ride !== 0 || riding.towed || aboard !== null);
+    trickBtn.classList.toggle("on", (player.ride !== 0 && !(activeInterior && inMansion(activeInterior.id))) || riding.towed || aboard !== null);
     if (HANDS && (aboard || myVehicle !== 0)) hud.setTrick(aboard ?? rideSpec(myVehicle).trick);
     hornBtn.classList.toggle("on", myVehicle !== 0);
     renderOpts.renderX = renderX;

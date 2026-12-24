@@ -1754,7 +1754,7 @@ export class TownRoomEngine {
         const def = getInteriorById(state.roomId);
         const portal = def ? getInteriorPortal(def, msg.id) : undefined;
         // The corridor lets one out anywhere, and so does Eirin
-        const near = ((state.roomId === CORRIDOR || state.roomId === FUTONS) && msg.id === "out") || (portal?.tiles.some((t) => (t.x - state.x) ** 2 + (t.y - state.y) ** 2 <= 2.25) ?? false);
+        const near = ((state.roomId === CORRIDOR || state.roomId === FUTONS) && msg.id === "out") || (inMansion(state.roomId) && this.mansion.anywhere(state.id, msg.id)) || (portal?.tiles.some((t) => (t.x - state.x) ** 2 + (t.y - state.y) ** 2 <= 2.25) ?? false);
         const up = stairLoops(state.roomId, state.y);
         if (msg.id === "loop" && (up || mayLoop(state.roomId, state.x))) {
           // One corridor, and one flight of stairs, over and over. Nothing is said about it to anybody

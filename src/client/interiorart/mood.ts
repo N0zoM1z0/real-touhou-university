@@ -32,6 +32,14 @@ export const mood = {
   dark: 0,
   /** And who is looking out of the pictures meanwhile, in room pixels, two numbers each. */
   eyes: [] as number[],
+  /** In the ballroom: the ball of dark, in room pixels, whether we are in it, and who is looking out of it: x, y, whose, which way, how wide. */
+  orb: { x: 0, y: 0, r: 0, inside: false },
+  stares: [] as number[],
+  /** How scarlet it has got, from 0 to 1, how fast the floor goes round, and by how much. */
+  scarlet: 0,
+  spun: 0,
+  /** Over the lake: how much of the other side has come into view. */
+  shore: 0,
   /** Behind the paper after lights out. */
   hush: { state: Hush.Fight as Hush, at: 0, ms: 0, left: false },
 };
