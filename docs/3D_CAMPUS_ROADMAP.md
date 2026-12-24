@@ -1,6 +1,7 @@
 # Real Touhou University — HD-2D 3D Campus Mode Roadmap
 
-> **Status:** Complete (Phases 0–3 Implemented & Subagent-Verified)  
+> **Status:** Complete (Phases 0–4), and kept as a record of how 3D mode was built, on 2026-12-08.  
+> **Not kept up to date.** Counts here (28 characters, 31 buildings, 13 interiors, 84 tests, 15 benches, three rides, draw calls) are those of that day. For 3D as it is now see [`HANDOFF.md`](../HANDOFF.md): toys, rides and weather in section 3, and what nobody has looked at in 3D in section 5.  
 > **Tracking Issue:** [N0zoM1z0/real-touhou-university#2](https://github.com/N0zoM1z0/real-touhou-university/issues/2)  
 > **Default Mode:** 2D Pixel Campus (zero-risk instant fallback; toggle to 3D via HUD `🗺 2D (V)` ↔ `🧊 3D (V)`, keyboard `V`, `?3d=1`, or persisted `rtu.viewMode`)  
 > **Visual Direction:** **Option A — HD-2D Miniature Pixel Diorama** (*Octopath Traveler* / *Paper Mario* / *Link's Awakening* aesthetic)  

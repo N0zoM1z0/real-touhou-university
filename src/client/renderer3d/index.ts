@@ -33,8 +33,8 @@ export interface Extra3DBubble {
  * Full HD-2D Miniature Diorama Three.js Campus Renderer (`Campus3DRenderer`).
  * Composes:
  *  - Terrain3DLayer (88x56 extruded terrain, sunken shader Misty Lake, stone quays, elevated Vermilion Bridges, distant Gensokyo mountains)
- *  - Entities3DLayer (31 diorama buildings + bespoke landmarks, 236 props, glowing doorway markers, click ring)
- *  - Characters3DLayer (28 Touhou 4-dir camera-relative HD-2D characters, personal rides, crisp #game-3d-hud nameplates & bubbles)
+ *  - Entities3DLayer (diorama buildings + bespoke landmarks, props, glowing doorway markers, click ring)
+ *  - Characters3DLayer (all Touhou characters as 4-dir camera-relative HD-2D characters, personal rides, crisp #game-3d-hud nameplates & bubbles)
  *  - Phase 2 & 3 pluggable layers (Transit3D, Weather3D, Fx3D/Critters3D, Landmarks3D)
  */
 export function createCampus3DRenderer(options: CreateCampus3DOptions): Renderer3DHandle {

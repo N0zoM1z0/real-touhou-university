@@ -4,15 +4,29 @@ This document summarizes the architecture, invariants, asset pipelines, and depl
 
 ---
 
+## 0. Where Things Stand (24 December 2026)
+
+- **Everything built is on `main` and live** at https://n0zom1z0.github.io/real-touhou-university/ (last feature: PR #37). There is no unfinished branch and no open pull request.
+- **The last big rounds:** a New Year bell, Hakugyokurou, university life and toys (issue #18); Eientei and the bamboo (#24); a pass over bugs and speed (PRs #29 to #31); Christmas (#32); the Scarlet Devil Mansion (issue #33, PRs #34 to #37).
+- **Still to do, if anybody wants to:** only the "Later" list of issue #24: the kotatsu snail, Reisen's eyes, a hairy night, running through the night. #18 and #33 are finished and closed; #24 stays open for that list.
+- **Not confirmed by a person:** section 5. Mostly sound, real phones, and more than two players at once.
+- **Next by the calendar:** New Year (31 December to 3 January) and Setsubun (2 to 4 February) come on by themselves; try them with `?solo=1&date=12-31` and `?solo=1&date=2-3`. Christmas goes by UTC and ends with 26 December.
+
+**How work has been done here:** an issue in English with small batches, one branch and pull request for each, `feat` / `docs` / `build` commits, and the boxes ticked after the merge. A push to `main` deploys, so watch the run until it is green: a failed one leaves the old site up and tells nobody.
+
+**Where to begin:** a new thing outdoors is an `Outing` (rules in `src/shared/`, a line in `ENTRIES` of `client/outings.ts`, a kind in `TOY_KINDS`). A new thing in Eientei or the mansion is a `Part` (`client/parts.ts`) with its rules handed out by `household.ts` or `mansion.ts`. A new room is written by one of the three scripts that make `interiors.json`, painted by an art pack in `client/interiorart/` and listed in its `loader.ts`. The notes on each are in section 3.
+
+---
+
 ## 1. Project Constraints & Conventions
 
 - **One runtime dependency:** Three.js, for the 3D mode only, in a chunk that is not fetched until somebody switches it on. Everything else is Bun and what browsers have: Canvas 2D, Web Audio, WebSocket. Think twice before adding a second.
 - **2D first:** the 2D canvas is the default and gets new things first; 3D follows, from the same shared functions. Interiors are always 2D.
 - **Small first load:** anything not needed on arrival is a lazy `import()`.
-- **No dead code:** `bun run check` fails on unused locals, parameters and imports.
+- **No dead code:** `bun run check` fails on unused locals, parameters and imports. It reads `src/` only; `tests/` and `scripts/` are not type-checked.
 - **In-game language rule:** All in-game UI, signs, HUD badges, dialogues, newspaper prints, NPC chatter, comments, commits, and documentation must be **English and/or authentic Japanese only** (no Simplified/Traditional Chinese text in-game).
 - **Clean-room IP compliance:** Never commit `assets_raw/` (ignored in `.gitignore`) or any copyrighted retail Touhou `.dat` / `.exe` files.
-- **GitHub Pages static deployment:** `.github/workflows/pages.yml` uses a two-job `build` → `deploy` pipeline (`bun run check`, `bun test`, `rm -rf public/dist/* && bun run build`, upload artifact, then separate `actions/deploy-pages@v4` job) publishing `public/` to `https://n0zom1z0.github.io/real-touhou-university/`. *(If a deploy ever needs a manual re-trigger, use `gh workflow run pages.yml` rather than `gh run rerun --failed` to avoid duplicate `github-pages` artifacts.)*
+- **GitHub Pages static deployment:** `.github/workflows/pages.yml` uses a two-job `build` → `deploy` pipeline (`bun run check`, `bun test`, `rm -rf public/dist/* && bun run build`, `scripts/preload_page.ts`, upload artifact, then separate `actions/deploy-pages@v4` job) publishing `public/` to `https://n0zom1z0.github.io/real-touhou-university/`. *(If a deploy ever needs a manual re-trigger, use `gh workflow run pages.yml` rather than `gh run rerun --failed` to avoid duplicate `github-pages` artifacts.)*
 
 ---
 
@@ -55,15 +69,15 @@ src/
 │   ├── presence.ts             # Duty hours of everybody with an indoor post: one copy of each character at a time
 │   ├── indoorNpc.ts            # Indoor NPC patrol & ambient chat simulation
 │   ├── grid.ts                 # TownGrid walkability, occupancy claims & bounded A* pathfinding
-│   ├── interiors.ts            # Interior zone schemas (13 halls, 8 places beyond the bamboo) + runtime loader (`registerInteriors`)
-│   ├── interior_doors.ts       # Cold-start manifest of the 12 doors on the ground: 11 buildings and the bamboo
+│   ├── interiors.ts            # Interior zone schemas (33 rooms: 13 halls, 8 beyond the bamboo, 2 in the Netherworld, 10 in the mansion) + runtime loader (`registerInteriors`)
+│   ├── interior_doors.ts       # Cold-start manifest of the 13 doors on the ground: 12 buildings (the mansion is `bldg_2`) and the bamboo
 │   ├── spatial.ts              # O(1) spatial hash for AOI & seat cap queries
 │   ├── ecs.ts                  # Typed-array entity pose store & dirty epoch tracking
-│   ├── tiles.ts                # 16 terrain tile definitions (Misty Lake, avenues, bridges, etc.)
+│   ├── tiles.ts                # 17 terrain tile definitions (Misty Lake, avenues, bridges, etc.)
 │   └── channels.ts / clock.ts / elder.ts / journal.ts / url.ts / verify.ts
 │
 ├── client/                     # Browser runtime (entry: main.ts -> code-split public/dist/)
-│   ├── main.ts                 # Bootstrap, input loop, dialogue/interact routing, Batch 1–4 wiring
+│   ├── main.ts                 # Bootstrap, input loop, dialogue/interact routing, and the wiring of everything else
 │   ├── touch.ts                # Buttons under a thumb: tap or hold, and what to call the keys on a phone
 │   ├── statichost.ts           # Is there a server behind this page at all
 │   ├── localroom.ts            # LoopbackWebSocket: runs TownRoomEngine in-tab for Solo/GitHub Pages mode
@@ -86,7 +100,17 @@ src/
 │   ├── toys_rough.ts / toys_party.ts / toy_lines.ts / signatures.ts   # Ice, mallet, pitfalls; hide and seek, parade; words; the 29 powers
 │   ├── scrum.ts / brawl.ts / squash.ts / pranks.ts / tabletop.ts / giant.ts   # Bumps, sumo and potato, flat people, the rope, the tiny campus, Hisoutensoku
 │   ├── grove.ts / canopy.ts / trial.ts / moonwalk.ts / imperishable.ts   # Bamboo, Eientei and the long night (lazy)
-│   ├── outings.ts              # Loader for `whip`, `somen`, `treasures`, `wani` and `courage`, each a lazy module
+│   ├── outings.ts              # `Outing`, and the loader (`ENTRIES`) for every outdoor toy that is a lazy module of its own
+│   ├── parts.ts / house.ts / mansion.ts   # What the two houses share, and what each is furnished with (lazy)
+│   ├── hare_row.ts / accidents.ts / ward.ts / again.ts / floors.ts / pillow_fight.ts   # Eientei, thing by thing
+│   ├── fold, dinner, mirror, maids, qi, letters, paper, trolley, fate, nobody, bats, orb, waltz (.ts)   # The mansion: the same names as their rules in `shared/`
+│   ├── banister.ts / over.ts / waltz_band.ts   # The mansion, client only: the banister, the flight over the lake, the orchestra
+│   ├── hare_art.ts / maid_art.ts / yule_art.ts   # Rabbits, fairy maids and Christmas, drawn in code
+│   ├── nether.ts / crowd.ts / shade.ts / link.ts   # Hakugyokurou; from inside a carrier; people who are not here; links
+│   ├── yule.ts / yule_sky.ts / sunrise.ts   # Christmas, and what covers the whole screen
+│   ├── habits.ts / dolls.ts / lookalike.ts   # What residents do unasked; Shanghai and Hourai; meeting your own face
+│   ├── notices.ts / sheet.ts / seal.ts   # Slips of paper, sheets of paper, and red seals instead of emoji
+│   ├── ground_art.ts / window_light.ts / lake_mist.ts   # Painted ground, lit windows, mist: shared by 2D and 3D
 │   ├── vehicles.ts             # Ride sprites and seats (`sprites/rides/*.png` from `scripts/draw_rides.py`)
 │   ├── glow_cache.ts           # Pre-baked 64x64 offscreen radial glow texture cache (zero per-frame gradient allocs)
 │   ├── outdoor_fx.ts           # Viewport-culled 60fps biome particles & landmark atmospheric FX
@@ -118,17 +142,20 @@ src/
 │   │   ├── sanctuary.ts        # Hakurei Shrine
 │   │   ├── workshops.ts        # Seven-Day Lab, Kappa Workshop, Bunbunmaru Tengu Press
 │   │   ├── phantasm.ts         # Phantasm Hall
-│   │   ├── bamboo.ts / garden.ts / corridor.ts / moon.ts   # Beyond the bamboo
-│   │   ├── mansion.ts          # The four rooms of the Scarlet Devil Mansion
+│   │   ├── bamboo.ts / bamboo_art.ts / garden.ts / corridor.ts / futons.ts / moon.ts   # Beyond the bamboo
+│   │   ├── nether.ts           # The stairs and Hakugyokurou
+│   │   ├── mansion.ts          # The hall, gallery, dining room and kitchen of the Scarlet Devil Mansion
 │   │   ├── stacks.ts           # Its library and the vault
 │   │   ├── sisters.ts          # The salon and the cellar
 │   │   ├── ballroom.ts         # The ballroom, and the lake as seen from above
-│   │   └── mood.ts             # What a room that is really an outdoors needs to know every frame
+│   │   ├── mood.ts             # What the art packs need to know every frame, written by the parts
+│   │   └── pixel.ts / floors.ts / types.ts   # Tools: dots and grain, boards and mats, the shape of a pack
 │   └── sprites.ts / tilemap.ts / player.ts / hud.ts / dialogue.ts / editor.ts / sfx.ts / ambient.ts / stored.ts
+│       # small helpers: base.ts (subpath), haptics.ts, labelatlas.ts, markdown.ts, perf.ts, render_types.ts, turnstile.ts, webview.ts
 │
 ├── server/
 │   ├── server.ts               # Local/VPS Bun HTTP + WebSocket multiplayer server
-│   └── worker.ts               # Cloudflare Workers + Durable Objects multi-channel edge deployment
+│   └── worker.ts               # Cloudflare Workers + Durable Objects version. Type-checked, but there is no wrangler config in the repository
 │
 scripts/                        # Offline Python 3 + Pillow generators & QA tools
 ├── generate_batch1_sprites.py  # Generates 14 bespoke 16-bit Touhou scenic landmark sprites
@@ -144,12 +171,13 @@ scripts/                        # Offline Python 3 + Pillow generators & QA tool
 ├── clean_cutouts.py            # Clears matte colour left inside sprite cut-outs; run before pack_atlases.py
 ├── process_touhou_characters.py / regame_char_pipeline.py / sprite_pipeline.py   # Raw art (in assets_raw/) to character sheets
 ├── generate_touhou_world.py / generate_touhou_characters.py / generate_touhou_dialogues.py
-│                               # First drafts, long since edited by hand. They refuse to run without --force
+│                               # First drafts, long since edited by hand. They refuse to run without --force. `touhou_lore.json` is their source
+├── preload_page.ts             # Run by the Pages workflow after the build: writes the preload tags into index.html
 ├── pack_atlases.py             # Packs sprites into two-tier WebP atlases (`spawn_atlas`, `touhou_atlas`)
 └── render_map_qa.py            # Offline map composite & building-facade overlap checker -> assets_raw/qa/
 
 tests/
-├── engine.test.ts              # Unit, property, crowd-scale & Batch 1–4 gameplay tests
+├── engine.test.ts              # The engine, interiors, transport, landmarks, crowds; everything older than the files below
 ├── mischief.test.ts            # Front pages, quizzes and wonder sites
 ├── campus_music.test.ts        # Themes stay in key, blends sum to one
 ├── incidents.test.ts           # 600 weeks solvable, every duel clearable
@@ -168,7 +196,9 @@ tests/
 ├── five_toys.test.ts           # The coat, the toad, the snowball, heads, the puffball; no two toys want X in one place
 ├── yule.test.ts                # When Christmas is, the globe, parcels
 ├── company.test.ts             # Laps and letters in links, Setsubun
-├── campus.ts                   # A real room, a clock to turn and people in it, for the two above
+├── polish.test.ts              # Regressions from the bug and speed pass, and that `.bun-version` is the Bun in use
+├── setup.ts                    # Loaded before every test (`bunfig.toml`): the same dice each time
+├── campus.ts                   # A real room, a clock to turn and people in it, for the tests of games
 ├── ui.test.ts                  # Every kanji on screen is in the font subset
 ├── solver.ts                   # Look-ahead player used by the spell-card tests
 ├── spellcard.test.ts           # Link codec, simulator, a solver that clears every reference card
@@ -229,7 +259,7 @@ tests/
 - `src/client/toys.ts` holds the state. `collect()` returns the frame's billboards (flyers, umbrellas, smoke, water) and both renderers draw that one list; add new effects there, not in a renderer.
 - A flight is a series of legs in `transport.ts` (`leg` / `endLeg`): a rift, a roof or water at the end starts another one. Only the last landing is sent as `transport`. Use `throwPlayer` to launch somebody (yourself only).
 - Looks from `DISGUISE_BASE` (240) up are things. Use `lookSprite(skins, skinIdx)`, never `skins[i % n]`, to turn a look into a sprite.
-- `signatures.ts` (lazy, about 20 KB) holds the 29 powers. `show` is drawn on every screen from a position, a facing and a 6-bit seed; `act` runs only for the owner and moves only through `SelfMoves`, which picks free tiles. Tests throw every power from all over the map and fail on a landing in a wall.
+- `signatures.ts` (lazy, about 16 KB built) holds the 29 powers. `show` is drawn on every screen from a position, a facing and a 6-bit seed; `act` runs only for the owner and moves only through `SelfMoves`, which picks free tiles. Tests throw every power from all over the map and fail on a landing in a wall.
 - `toys_rough.ts` holds the heavier toys. Ice: `slide` works out the whole run and flies it as `Flight.Ice`; a `bump` is only a message, and the other browser decides to move its own player, and only if that player asked to be frozen. Size is cosmetic, apart from the catapult's `reach`. Pitfalls belong to the server (`mayDig`, `springTraps` in `room.ts`): one each, ten minutes, never by a door, a stop, a post or the spawn; the hop is drawn, nobody is moved.
 - `shared/hideseek.ts` is the referee for hide and seek: one game at a time, driven by `room.ts` through `SeekField`. It decides who is found; taking the leaf off is up to the browser of whoever was.
 - `shared/parade.ts` is a function of the campus clock, so Suika is drawn by each browser and is not an entity. Whoever stands in the line has a lantern (`inParade`), with no message. Residents join through `NpcSystem.errands`, which overrides their day until it is deleted; use `isFree` before giving anybody one.
@@ -330,7 +360,8 @@ tests/
 - Weekly Incident: `rtu.incident` = "week,clues,wrong,state,closed"
 - 2D or 3D: `rtu.viewMode`
 - Rides: `rtu.kit` (paint, charm, horn) and `rtu.lap.<ride>` (best lap and its ghost)
-- Kaguya's five requests: `rtu.five`
+- Kaguya's five requests: `rtu.five`; that this browser has walked to Eientei: `rtu.eientei`
+- Somebody else's lap from a link: `rtu.rival`; the biggest snowball: `rtu.snowball`
 
 ### World & Road Invariants
 - Every tile across the 3-tile-wide 216-tile Grand Campus Bus Loop must remain dry/paved (`K | H | V | A | B`) and walkable (`#` in `walkable.json`).
@@ -362,7 +393,7 @@ rm -rf public/dist/* && bun run build
 
 `public/dist` is in git. Clear it before building so that old hashed chunks do not pile up.
 
-A push to `main` runs the same three steps and deploys to GitHub Pages; a failing test stops the deployment.
+A push to `main` runs the same three steps, adds the preload tags and deploys to GitHub Pages; a failing test stops the deployment.
 
 GitHub runs every test file in one process, and not in the order you see here. A test that turns something on for the whole program (`hushNights`, a fake `document`, `Math.random`) turns it off again. `tests/setup.ts` gives every test the same dice, because residents walk about at random and one may stand in the way; `DICE=7 bun test` rolls others, which is worth doing now and then.
 
