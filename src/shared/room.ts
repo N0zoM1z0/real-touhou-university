@@ -1628,6 +1628,7 @@ export class TownRoomEngine {
             JSON.stringify({ t: "chat", id: state.id, name: state.name, text } satisfies ServerJsonMsg),
             sock
           );
+          if (inMansion(state.roomId)) this.mansion.said(state, text, (now - this.startTime) / 1000);
         }
       } else if (msg.t === "play" && !state.spectating) {
         this.relayToy(state, msg, now);
@@ -1771,7 +1772,7 @@ export class TownRoomEngine {
         // In the bamboo it depends on the day where that leads
         const turn = portal ? stray(state.roomId, portal.id, campusDay((now - this.startTime) / 1000)) : null;
         const dest = turn ? turn.room : portal ? (portal.to === OUTSIDE ? OUTSIDE : getInteriorById(portal.to)?.id) : undefined;
-        if (!portal || !near || !dest || now - state.lastRoomSwitchAt < 300) {
+        if (!portal || !near || !dest || (inMansion(state.roomId) && this.mansion.bars(state.id, portal.id)) || now - state.lastRoomSwitchAt < 300) {
           this.resyncRoom(state, now);
           return;
         }
@@ -2342,6 +2343,8 @@ export class TownRoomEngine {
     souls: (roomId) => this.soulsIn(roomId),
     tell: (roomId, ev) => this.tellRoom(roomId, ev),
     host: (roomId, charId) => this.atHome(roomId, charId),
+    open: (roomId, x, y) => this.gridFor(roomId).isWalkable(x, y),
+    rooms: INTERIORS.flatMap((d) => (inMansion(d.id) ? [d.id] : [])),
   });
 
   private tellRoom(roomId: string, ev: ToyEvent): void {

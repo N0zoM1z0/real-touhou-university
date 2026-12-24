@@ -19,6 +19,7 @@ const IMPORTERS: Record<string, () => Promise<{ createArtPack(): ArtPack }>> = {
   moon: () => import("./moon"),
   nether: () => import("./nether"),
   mansion: () => import("./mansion"),
+  stacks: () => import("./stacks"),
 };
 
 const loaded = new Map<string, ArtPack>();

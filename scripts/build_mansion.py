@@ -39,7 +39,7 @@ hall=room("sdm_hall","The Scarlet Devil Mansion (紅魔館)","Bigger inside · P
 # Gallery
 w,h=44,12; g=grid(w,h,4); put(g,h,2,41,3,5,'R')
 gal=room("sdm_gallery","The Long Gallery","Folded by the head maid · It is only as far as you are tall",w,h,g,(3,5),[],[],
- [portal("hall",[2,3],7,"sdm_hall",3,14,0,"the Hall"),portal("kitchen",[40,41],7,"sdm_kitchen",16,7,0,"the Kitchen")],[],"library")
+ [portal("hall",[2,3],7,"sdm_hall",3,14,0,"the Hall"),portal("library",[21,22],7,"sdm_stacks",4,16,0,"the Library"),portal("kitchen",[40,41],7,"sdm_kitchen",16,7,0,"the Kitchen")],[],"library")
 # Dining
 w,h=28,17; g=grid(w,h,4); put(g,h,8,19,6,7,'T'); put(g,h,6,6,7,7,'X')
 din=room("sdm_dining","The Dining Room","Dinner is at eight, or at breakfast",w,h,g,(3,10),[],
@@ -50,6 +50,30 @@ din=room("sdm_dining","The Dining Room","Dinner is at eight, or at breakfast",w,
 w,h=20,14; g=grid(w,h,4); put(g,h,6,11,4,5,'T')
 kit=room("sdm_kitchen","The Kitchen","Ten maids, one pot",w,h,g,(3,7),[],
  [],[portal("dining",[2,3],9,"sdm_dining",24,10,0,"the Dining Room"),portal("gallery",[16,17],9,"sdm_gallery",40,5,1,"the Long Gallery"),{**portal("hatch",[9],9,"sdm_dining",11,4,3,"the Dumbwaiter"),"shut":True}],[],"hall")
+# The stacks
+w,h=36,24; g=grid(w,h,4); put(g,h,11,25,4,12,'R')
+shelves=[]
+B="A Bookcase"
+BOOKS=[["“Wind”, in nine volumes. The ninth has gone."],["Seven copies of the same book. They do not agree with each other."],["It is alphabetical, in an alphabet nobody uses."],["“How to Leave a Library”. It has never been borrowed."]]
+for k,(x,y) in enumerate([(3,14),(28,14),(3,6),(28,6)]):
+    put(g,h,x,x+4,y,y,'X'); shelves.append(prop(f"case_{k+1}","stk_case",x,y,B,BOOKS[k],5))
+lamps=[]
+for k,(x,y) in enumerate([(10,13),(26,13),(10,3),(26,3)]):
+    put(g,h,x,x,y,y,'X'); lamps.append(prop(f"lamp_{k+1}","stk_lamp",x,y,"A Lamp",["It burns without heat, and without anybody having asked it to."]))
+put(g,h,17,18,14,14,'X')
+stk=room("sdm_stacks","The Great Library (大図書館)","Silence, please · It has to land somewhere",w,h,g,(9,16),[],
+ shelves+lamps+[prop("desk","stk_desk",17,14,"Patchouli's Desk",["Forty-one open books. She is reading all of them.","A small sign: “Whatever you were going to say, it is already in here.”"],2)],
+ [portal("gallery",[4,5],19,"sdm_gallery",21,5,0,"the Long Gallery"),portal("hall",[9,10],19,"misty_lake_library",7,9,0,"the Reading Hall"),{**portal("crack",[31,32],19,"sdm_vault",3,5,0,"the Vault"),"shut":True}],
+ [npc("in_patchouli_stacks","Patchouli Knowledge","patchouli",18,12,0,["Quietly. Things that are said in here stay in here.","*cough* It is not the dust. It is the *adjectives*.","If you must speak, speak in short words. They are easier to sweep."])],"library")
+# The vault
+w,h=16,12; g=grid(w,h,4); put(g,h,9,10,5,5,'X')
+vau=room("sdm_vault","The Vault","Everything that anybody has said too much of",w,h,g,(3,5),[],
+ [prop("tome","stk_tome",9,5,"A Book in Chains",["It is trying to tell you how it ends.","The chain is not to keep it in. It is to keep it *shut*.","Your name is in it. It is spelt correctly, which is worse."],2)],
+ [portal("out",[2,3],7,"sdm_stacks",31,16,0,"the Library")],[],"library")
+# In the reading hall one of the bookcases stands ajar
+for r in D:
+    if r["id"]=="misty_lake_library": r["portals"]=[portal("stacks",[6,7],11,"sdm_stacks",9,16,0,"the Stacks")]
 hall={**hall,"buildingId":"bldg_2"}
-D+= [hall,gal,din,kit]
+stk["art"]=vau["art"]="stacks"
+D+= [hall,gal,din,kit,stk,vau]
 json.dump(D,open(P,'w'),ensure_ascii=False,indent=2); open(P,'a').write('\n')

@@ -16,10 +16,10 @@ const WALL = 128;
 const DADO = 94;
 export const MANSION_SPRITES: ReadonlySet<string> = new Set(["sdm_armour", "sdm_clock", "sdm_vase"]);
 
-const INK = "#1c0c14";
+export const INK = "#1c0c14";
 const RED = ["#3a0d1a", "#561426", "#6d1b2f", "#862539", "#a8354a"] as const;
-const WOOD = ["#24110f", "#3a1d18", "#532b20", "#70402b", "#94603c"] as const;
-const GOLD = ["#6a4316", "#a06c22", "#d59d3a", "#f5cf6e", "#fff0b8"] as const;
+export const WOOD = ["#24110f", "#3a1d18", "#532b20", "#70402b", "#94603c"] as const;
+export const GOLD = ["#6a4316", "#a06c22", "#d59d3a", "#f5cf6e", "#fff0b8"] as const;
 const STONE = ["#4a3a44", "#8c7c80", "#c8b9ae", "#e6dac8", "#f8f0de"] as const;
 const STEEL = ["#2a3040", "#4c566a", "#7d8a9e", "#b4c0d0", "#eef4fa"] as const;
 
@@ -88,7 +88,7 @@ function carpet(g: Ctx, x: number, y: number, w: number, h: number): void {
   }
 }
 
-function sides(g: Ctx, w: number, h: number): void {
+export function sides(g: Ctx, w: number, h: number): void {
   for (const x of [0, w - T]) {
     rect(g, x, 0, T, h, WOOD[0]);
     rect(g, x + (x ? 0 : T - 6), WALL - 5, 6, h, WOOD[1]);
@@ -102,7 +102,7 @@ function sides(g: Ctx, w: number, h: number): void {
 // ── What hangs on them ──
 
 /** Double doors. With `cat`, there is a third one at the bottom, for whoever is that size by now. */
-function doors(g: Ctx, cx: number, cat: boolean): void {
+export function doors(g: Ctx, cx: number, cat: boolean): void {
   const x = cx - 32, top = 24;
   rect(g, x - 8, top - 8, 80, WALL - top + 8, INK);
   rect(g, x - 6, top - 6, 76, WALL - top + 6, GOLD[1]);
@@ -531,8 +531,11 @@ export function createArtPack(): ArtPack {
           carpet(g, 1.6 * T, h - 6 * T, w - 3.2 * T, 3 * T);
           doors(g, 3 * T, true);
           doors(g, 41 * T, true);
+          doors(g, 22 * T, true);
           for (let i = 0; i < 9; i++) {
             const x = (6.4 + i * 3.9) * T;
+            // The library door is half way along
+            if (i === 4) continue;
             if (i % 3 === 1) window(x);
             else portrait(g, x - 18, 26, 36, 50, i);
             light(x + 62, 46);

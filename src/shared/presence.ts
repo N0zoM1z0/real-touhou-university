@@ -18,7 +18,7 @@ export const INDOOR_HOURS: Readonly<Record<string, ReadonlyArray<Hours>>> = {
   "phantasm_hall/koishi": [span(21, 5)],
   "phantasm_hall/flandre": [span(5, 18.5)],
   // Out on the steps for an hour of night air, on Sakuya's insistence
-  "misty_lake_library/patchouli": [span(22, 21)],
+  "misty_lake_library/patchouli": [span(5, 13.25), span(17, 21)],
   "misty_lake_library/sakuya": [span(8.5, 12), span(15, 17)],
   "seven_day_lab/marisa": [span(10.25, 13.25), span(21, 1)],
   "seven_day_lab/alice": [span(10.25, 12)],
@@ -47,6 +47,8 @@ export const INDOOR_HOURS: Readonly<Record<string, ReadonlyArray<Hours>>> = {
   "sdm_hall/remilia": [span(15, 20)],
   "sdm_dining/remilia": [span(20, 1)],
   "sdm_dining/sakuya": [span(20, 22)],
+  // Down where it is quiet, or was
+  "sdm_stacks/patchouli": [span(13.25, 17), span(22, 5)],
   "sdm_hall/flandre": [span(20, 5)],
   "hakugyokurou/yuyuko": [span(13.5, 17.5), span(21.25, 7.5)],
   "hakugyokurou/youmu": [span(13.5, 17.5), span(21.25, 7.5)],

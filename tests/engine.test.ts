@@ -49,6 +49,7 @@ import { PHANTASM_SPRITES } from "../src/client/interiorart/phantasm";
 import { BAMBOO_SPRITES } from "../src/client/interiorart/bamboo";
 import { CORRIDOR_SPRITES } from "../src/client/interiorart/corridor";
 import { MANSION_SPRITES } from "../src/client/interiorart/mansion";
+import { STACKS_SPRITES } from "../src/client/interiorart/stacks";
 import { FUTONS_SPRITES } from "../src/client/interiorart/futons";
 import { MOON_SPRITES } from "../src/client/interiorart/moon";
 import { NETHER_SPRITES } from "../src/client/interiorart/nether";
@@ -2575,6 +2576,7 @@ describe("17. Multi-zone interiors (Boundary Hall)", () => {
       moon: MOON_SPRITES,
       nether: NETHER_SPRITES,
       mansion: MANSION_SPRITES,
+      stacks: STACKS_SPRITES,
     };
     for (const def of INTERIORS) {
       if (def.ambient !== undefined) expect(AMBIENT_PRESET_NAMES).toContain(def.ambient);

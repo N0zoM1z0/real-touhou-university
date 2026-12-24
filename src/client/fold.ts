@@ -1,6 +1,6 @@
 /** The folded gallery (`fold.ts`, rules in `shared/fold.ts`): how small everybody has got, and shaking hands across it. */
-import { Folded, foldSize, LEAST, SHAKE_REACH } from "../shared/fold";
-import { GALLERY, HALL, inMansion } from "../shared/mansion";
+import { Folded, foldSize, outSize, SHAKE_REACH } from "../shared/fold";
+import { GALLERY, inMansion } from "../shared/mansion";
 import type { ToyEvent } from "../shared/toys";
 import type { Maids } from "./maids";
 import type { Act, Kit, Part } from "./parts";
@@ -72,8 +72,9 @@ export class FoldView implements Part {
     const room = host.room();
     if (room !== this.last) {
       // Out by the far door, going by which one we came in by
-      if (this.last === GALLERY && inMansion(room) && (this.sides.get(0) === 0) !== (room === HALL)) {
-        this.pops.set(0, { k: LEAST, at: now });
+      const k = this.last === GALLERY && inMansion(room) ? outSize(this.sides.get(0) ?? 0, room) : 1;
+      if (k < 1) {
+        this.pops.set(0, { k, at: now });
         playSfx("boing");
         this.kit.once("out", "You come out by the small door, and then you come out by the size of it.", 4200);
       }

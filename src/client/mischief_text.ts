@@ -11,7 +11,7 @@ export type Deed =
   | "stilts" | "ants" | "smells" | "root"
   | "eaten" | "village" | "putback" | "marked"
   | "duo" | "brink" | "clonk" | "mooned" | "instant" | "eleven" | "globe"
-  | "fold" | "dome" | "mirror" | "qi";
+  | "fold" | "dome" | "mirror" | "qi" | "letters" | "paper" | "shelf";
 
 export type Diary = Partial<Record<Deed, number>>;
 
@@ -269,6 +269,18 @@ const SLANDERS: ReadonlyArray<Slander> = [
     headline: () => "“I HAVE NEVER LOOKED BETTER”, SAYS VAMPIRE",
     subhead: (n) => `The mistress of the mansion has seen herself for the first time in five hundred years. ${n} could not be reached for comment, and was wearing a hat.`,
     brief: (n) => `For sale: cardboard wings, worn once. Ask for ${n}.` },
+  { deed: "letters", weight: 68, kicker: "NOISE",
+    headline: () => "SEVERAL HURT BY REMARK",
+    subhead: (n, c) => `${n} spoke in the library ${times(c)}. Staff have asked for shorter words, and a broom.`,
+    brief: (n) => `Found: one capital letter, heavy. ${n} may collect it.` },
+  { deed: "paper", weight: 70, kicker: "BOOKS",
+    headline: (name) => `${name.toUpperCase()} HARD TO PUT DOWN`,
+    subhead: (n, c) => `${n} was closed in a grimoire ${times(c)}, and is said to be thinner than last year's volume.`,
+    brief: (n) => `Do not leave ${n} near an open window.` },
+  { deed: "shelf", weight: 64, kicker: "LIBRARY NOTES",
+    headline: (name) => `${name.toUpperCase()} FOUND, WAS ON SHELF ALL ALONG`,
+    subhead: (n, c) => `${n} was catalogued ${times(c)}. The library thanks whoever returned them.`,
+    brief: (n) => `${n} is due back on Thursday.` },
   { deed: "qi", weight: 66, kicker: "SPORT",
     headline: (name) => `${name.toUpperCase()} LEAVES, EVENTUALLY`,
     subhead: (n, c) => `Meiling touched ${n} with one finger ${times(c)}. Witnesses report that nothing happened, and that it then happened.`,
