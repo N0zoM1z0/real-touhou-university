@@ -8,7 +8,7 @@ This document summarizes the architecture, invariants, asset pipelines, and depl
 
 - **Everything built is on `main` and live** at https://n0zom1z0.github.io/real-touhou-university/ (last feature: PR #37). There is no unfinished branch and no open pull request.
 - **The last big rounds:** a New Year bell, Hakugyokurou, university life and toys (issue #18); Eientei and the bamboo (#24); a pass over bugs and speed (PRs #29 to #31); Christmas (#32); the Scarlet Devil Mansion (issue #33, PRs #34 to #37).
-- **Still to do, if anybody wants to:** only the "Later" list of issue #24: the kotatsu snail, Reisen's eyes, a hairy night, running through the night. Every box in #18 and #33 is ticked, though both issues are still open.
+- **Still to do, if anybody wants to:** only the "Later" list of issue #24: the kotatsu snail, Reisen's eyes, a hairy night, running through the night. #18 and #33 are finished and closed; #24 stays open for that list.
 - **Not confirmed by a person:** section 5. Mostly sound, real phones, and more than two players at once.
 - **Next by the calendar:** New Year (31 December to 3 January) and Setsubun (2 to 4 February) come on by themselves; try them with `?solo=1&date=12-31` and `?solo=1&date=2-3`. Christmas goes by UTC and ends with 26 December.
 
