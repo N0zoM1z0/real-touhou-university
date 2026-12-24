@@ -91,8 +91,29 @@ function createChannel(ch: number): ChannelEntry {
   // 15 Hz unified room tick (AOI delta snapshots + gas-metered NPCs + idle kick)
   const entry: ChannelEntry = { ch, engine, reserved: 0, lastBusyAt: Date.now(), timer: setInterval(() => engine.tick(), 66) };
   channels.set(ch, entry);
+  if (ch === 1) recallTrails(engine);
   return entry;
 }
+
+// ── Paths people have worn (`shared/trails.ts`), kept over a restart if there is a file to keep them in ──
+
+const TRAILS_FILE = process.env.TRAILS_FILE ?? "";
+
+function recallTrails(engine: TownRoomEngine): void {
+  if (!TRAILS_FILE) return;
+  try {
+    const kept = JSON.parse(readFileSync(TRAILS_FILE, "utf8")) as { at?: number; list?: unknown };
+    engine.trails.recall(kept.list, Date.now() - Number(kept.at));
+  } catch (e) {
+    // The first time there is no such file yet
+    console.warn("[trails] none to start from:", (e as Error).message);
+  }
+}
+
+if (TRAILS_FILE) setInterval(() => {
+  const trails = channels.get(1)?.engine.trails;
+  if (trails?.fresh) Bun.write(TRAILS_FILE, JSON.stringify({ at: Date.now(), list: trails.remember() })).catch((e: Error) => console.warn("[trails] could not be kept:", e.message));
+}, 60_000);
 
 function channelEntry(ch: number): ChannelEntry {
   return channels.get(ch) ?? createChannel(ch);

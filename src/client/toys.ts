@@ -182,6 +182,8 @@ export interface ToyHost {
   land(): { x: number; y: number; w: number; h: number } | null;
   /** Something has gone by under this spot. Buses and rabbits mind. */
   bump(x: number, y: number): void;
+  /** The picture on its head, or on its feet again. */
+  tip(on: boolean): void;
   /** Snow, or whatever it was before. */
   weather(snow: boolean): void;
 }
@@ -368,6 +370,8 @@ export class ToyBox {
   }
 
   private where(id: number): { x: number; y: number; z: number } | null {
+    const away = this.outings.adrift(id, performance.now());
+    if (away) return away;
     if (id === 0) return { x: this.myX, y: this.myY, z: this.host.transport.flightZ };
     const f = this.aloft.find((a) => a.id === id);
     if (f) {
@@ -812,6 +816,11 @@ export class ToyBox {
       return 0;
     }
     return Math.max(0, 4 * HOP_PX * u * (1 - u));
+  }
+
+  /** Where somebody's name goes, if not over their feet. */
+  adrift(id: number, now: number): { x: number; y: number } | null {
+    return this.outings.adrift(id, now);
   }
 
   /** An open umbrella pushes the name plate up. */

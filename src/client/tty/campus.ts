@@ -1,4 +1,5 @@
 /** What the terminal knows about the campus outside, and what it can do to it. `window.ts` fills this in. */
+import type { Answer } from "../../shared/hands";
 export interface Somebody {
   pid: number;
   char: string;
@@ -44,4 +45,31 @@ export interface Campus {
   unmake(on: boolean): void;
   sky(minute: number | null): void;
   note(text: string): void;
+  /** Resident, friend or oneself, by whatever they are called. */
+  who(name: string): Person | null;
+  /** What the server made of it. */
+  haul(p: Person, x: number, y: number): Promise<Answer>;
+  pipe(from: Person, to: Person): Promise<Answer>;
+  signal(p: Person, n: number): Promise<Answer>;
+  fork(): Promise<Answer>;
+  train(): Promise<Answer>;
+  /** Let the crack in the ground close, if there is one. */
+  mend(): void;
+  /** Said by them, and heard by us alone. */
+  mutter(p: Person, text: string): void;
+  /** In the chat, for everybody. */
+  hail(text: string): void;
+  /** Others with a terminal open just now. */
+  typing(): string[];
+  /** Somebody else has a hand on the keyboard as well. */
+  haunt(): void;
+}
+
+export interface Person {
+  /** For the server (`shared/hands.ts`). */
+  to: number;
+  char: string;
+  name: string;
+  /** Not a resident. */
+  real: boolean;
 }

@@ -21,6 +21,8 @@ export interface CampusField {
   near(x: number, y: number, r: number): Body[];
   /** A resident who is out and about, or at their post. */
   find(charId: string): Resident | null;
+  /** As `find`, and has them out of the house if need be. Null if there is somebody in there with them. */
+  fetch(charId: string): Resident | null;
   /** Whoever that is, if they are out of doors. */
   at(id: number): Body | null;
   /** Whose looks somebody has (or whoever has look `skin`), as a character id. */
@@ -47,6 +49,8 @@ export interface CampusField {
   drop(id: number): void;
   /** To everybody who can see it. */
   tell(ev: ToyEvent): void;
+  /** To one player, wherever they are. */
+  whisper(id: number, ev: ToyEvent): void;
 }
 
 export const tenth = (n: number): number => Math.round(n * 10) / 10;

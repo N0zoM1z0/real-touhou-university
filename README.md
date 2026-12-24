@@ -123,7 +123,13 @@ The south-east corner: lunch and crocodiles by day, everything else after dark.
 - **Mind your head:** Sekibanki's spare cape hangs west of Boundary Hall. Bump into somebody and your head comes off; you see from where it lies, and walk your body over to fetch it. Friends may take it for a ball.
 - **The round mushroom:** by Marisa's chalk circle. You go round, and then up, and somebody had better take your string.
 - **A house with legs:** a thing that has been used for a hundred years gets a mind of its own, and a shop is a thing. After midnight one of them stands up and goes for a walk, over the trees, the lake and the bus. Wherever it sits down is where it is from then on, door and all. Take it by the rope and pull (two or three friends can win), or climb on the roof and lean. Do not stand where it is about to sit, unless you were going shopping.
-- **The terminal:** on a bench in the Kappa Workshop, and after that wherever you like. Everybody out there is a process, and every hall is a file. It knows pipes, scripts, `man` pages for people, and a shorter way to walk (`gap`). Old buildings have permissions, too. `sudo` will be reported.
+- **Paths (獣道):** grass remembers feet. Go the same way often enough and it becomes a way; residents will use it too. Leave it alone and it grows over, slowly. You may not be the only one to use yours at night. If so, stand still.
+- **The one who is bored:** twice a day something sits down near you on a rock from heaven. In half a minute she will stamp, sooner if you dare her. When the crack gets to you, jump: the bus does. Whoever does not is in it up to the neck, and somebody has to pull.
+- **The ferry:** Komachi's boat lies on the south shore of the lake, among the red lilies. The river is as wide as you have been bad today, and everything you did floats past with its name on it. She rows, in principle.
+- **Satori:** by the hot spring near the gate. If you let her, and only then, whatever you type in the chat box *and then delete* floats over your head for all to read. It ends when you walk away.
+- **The girl who is asleep:** four times a day Sumireko nods off in a classroom outside, and is here. She has six stories. She has never been allowed to finish one, because somebody always makes a noi
+- **Seija and the table (天地返し):** one evening a day she puts a small table down with the campus on it, and turns it over. For a minute down is up. Hold on to something, and swing from thing to thing with the arrow keys: whoever gets to the table can put it back. Whoever holds on to nothing falls into the sky, and afterwards it rains people.
+- **The terminal:** on a bench in the Kappa Workshop, and after that wherever you like. Everybody out there is a process, and every hall is a file. It knows pipes, scripts, `man` pages for people, and a shorter way to walk (`gap`). Old buildings have permissions, too. `sudo` will be reported. It also has hands: `mv marisa /lake` is a glove that takes her by the collar, `marisa | alice` is a bamboo pipe with one of them in it, `kill` is a spell card. All of it works on friends. Mind how you spell `ls`.
 - **Race my ghost:** the sign at the lap round the lake puts your best time into a link. Whoever opens it finds you waiting at the line, pale, on your ride, and can go round against you on anything they like.
 - **A letter by paper crane:** there is paper on the table east of the plaza. It watches you for ten seconds: where you walk, what you say, your `X`. Send the link. Opened, it unfolds into you, does it all again, bows, and flies off.
 - **Setsubun (2 to 4 February):** throw beans at the oni by the shrine and she will leave. The oni is Suika. She likes beans, and there is more of her with every handful.
@@ -266,7 +272,7 @@ bun run build   # Code-split browser bundle -> public/dist/
 bun run dev     # Build and start live multiplayer Bun server (http://localhost:3000)
 ```
 
-The server reads `PORT`, `BIND_HOST`, `BASE_PATH` and `ADMIN_TOKEN`; `.env.example` says what each is for. Set `ADMIN_TOKEN` on any public host.
+The server reads `PORT`, `BIND_HOST`, `BASE_PATH`, `ADMIN_TOKEN` and `TRAILS_FILE`; `.env.example` says what each is for. Set `ADMIN_TOKEN` on any public host.
 
 Handy while trying things out: `?solo=1` runs the whole campus in the tab, `?time=20:20` starts a solo visit at that hour, `?day=2` on the third day (which is a white one), `?date=12-31` on that date of the real calendar (New Year, Setsubun, Christmas), `?3d=1` starts in 3D and `?perf` shows frame times.
 

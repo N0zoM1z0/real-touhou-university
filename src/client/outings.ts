@@ -31,6 +31,8 @@ import { COAT_HOOK } from "../shared/coat";
 import { TOAD_HOME } from "../shared/toad";
 import { HEAP } from "../shared/snowball";
 import { CAPE } from "../shared/heads";
+import { BANKS } from "../shared/ferry";
+import { SATORI } from "../shared/satori";
 import { PATCH } from "../shared/puffball";
 import { BEAN_STAND } from "../shared/setsubun";
 import type { Threat } from "../shared/brink";
@@ -59,12 +61,16 @@ export interface Outing {
   occupied?(): boolean;
   /** Feet stay where they are. */
   holds?(): boolean;
+  /** We are on something that moves, and nothing else can have us. */
+  afloat?(): boolean;
   /** This resident is busy with us, and not where they usually stand. */
   hides?(id: number): boolean;
   /** In something of ours, which draws whatever is left to see of them. `id` 0 is us. */
   inside?(id: number): boolean;
   /** How much higher their name goes. */
   tall?(id: number): number;
+  /** Where they really are, if they have been taken away from their feet. */
+  adrift?(id: number, now: number): { x: number; y: number; z: number } | null;
   /** Where we are looking from, if not from our shoulders. */
   gaze?(now: number): { x: number; y: number } | null;
   /** Somebody asked about it. */
@@ -172,7 +178,14 @@ const ENTRIES: readonly Entry[] = [
     when: (l, clock) => l.host.room() === "outside" && darkEnough(clock) && !l.busyNight() && Math.hypot(l.host.me.x - CANDLES[0]!.x, l.host.me.y - CANDLES[0]!.y) < 12,
   },
   { kinds: ["legs", "moved"], near: () => false, load: (l) => import("./legs").then((m) => new m.LegsView(l)) },
+  { kinds: ["hand"], near: () => false, load: (l) => import("./hands").then((m) => new m.HandsView(l)) },
   { kinds: ["tty", "report"], near: () => false, load: (l) => import("./report").then((m) => new m.ReportView(l)) },
+  { kinds: ["quake"], near: () => false, load: (l) => import("./quake").then((m) => new m.QuakeView(l)) },
+  // Nothing else matters while one is falling into the sky
+  { kinds: ["turn"], near: () => false, load: (l) => import("./tenchi").then((m) => new m.TenchiView(l)) },
+  { kinds: ["dream"], near: () => false, load: (l) => import("./dream").then((m) => new m.DreamView(l)) },
+  { kinds: ["ferry"], near: (x, y) => BANKS.some((b) => Math.hypot(x - b.x, y - b.y) < 28), load: (l) => import("./ferry").then((m) => new m.FerryView(l)) },
+  { kinds: ["mind"], near: (x, y) => Math.hypot(x - SATORI.x, y - SATORI.y) < 28, load: (l) => import("./satori").then((m) => new m.SatoriView(l)) },
   { kinds: ["qi"], near: (x, y) => Math.hypot(x + 33, y - 8) < 9, load: (l) => import("./qi").then((m) => new m.LatePalmView(l)) },
   { kinds: ["yule"], near: () => seasonNow() === Season.Christmas, load: (l) => import("./yule").then((m) => new m.YuleView(l)) },
   { kinds: ["bell"], near: (x, y) => seasonNow() === Season.NewYear || Math.hypot(x - BELL.x, y - BELL.y) < 9, load: (l) => import("./bell").then((m) => new m.Bell(l)) },
@@ -192,6 +205,8 @@ const ENTRIES: readonly Entry[] = [
   { kinds: ["crane"], near: (x, y) => Math.hypot(x - CRANE_TABLE.x, y - CRANE_TABLE.y) < 28, load: (l) => import("./crane").then((m) => new m.Cranes(l)) },
   { kinds: ["bean"], near: (x, y) => seasonNow() === Season.Setsubun && Math.hypot(x - BEAN_STAND.x, y - BEAN_STAND.y) < 30, load: (l) => import("./setsubun").then((m) => new m.SetsubunView(l)) },
   { kinds: ["spring"], near: (_x, _y, clock) => springAt(clock) !== null, load: (l) => import("./spring").then((m) => new m.SpringView(l)) },
+  // Under everything else that lies on the ground
+  { kinds: ["trail"], near: () => false, load: (l) => import("./trails").then((m) => new m.TrailsView(l)) },
   // Good anywhere, so everything else comes first
   {
     kinds: ["still"], near: () => false, load: (l) => import("./instant").then((m) => new m.InstantView(l)),
@@ -361,16 +376,22 @@ export class Outings {
     return null;
   }
 
-  floor(now: number): Floor | null {
+  /** The last one lies on top. */
+  floors(now: number): Floor[] {
+    const out: Floor[] = [];
     for (const o of this.up) {
       const f = o?.floor?.(now);
-      if (f) return f;
+      if (f && f.alpha > 0) out.unshift(f);
     }
-    return null;
+    return out;
   }
 
   holds(): boolean {
     return this.up.some((o) => o?.holds?.());
+  }
+
+  afloat(): boolean {
+    return this.up.some((o) => o?.afloat?.());
   }
 
   occupied(): boolean {
@@ -385,6 +406,14 @@ export class Outings {
     let px = 0;
     for (const o of this.up) px += o?.tall?.(id) ?? 0;
     return px;
+  }
+
+  adrift(id: number, now: number): { x: number; y: number; z: number } | null {
+    for (const o of this.up) {
+      const at = o?.adrift?.(id, now);
+      if (at) return at;
+    }
+    return null;
   }
 
   gaze(now: number): { x: number; y: number } | null {

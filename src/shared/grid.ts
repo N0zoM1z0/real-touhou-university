@@ -53,6 +53,10 @@ export class TownGrid {
   readonly occupant: Int32Array; // 0 = empty, >0 = entity ID
   readonly walkableList: Vec2[] = [];
 
+  /** Trodden by many feet, and a little easier to walk on. */
+  private readonly worn: Uint8Array;
+  private wornTiles = 0;
+
   private gScore: Int32Array;
   private cameFrom: Int32Array;
   // Unified open/closed stamp array (open = st, closed = st + 1): halves A* stamp L1 footprint
@@ -74,6 +78,7 @@ export class TownGrid {
     this.water = new Uint8Array(total);
     this.occupant = new Int32Array(total);
     this.claimedMark = new Uint8Array(total);
+    this.worn = new Uint8Array(total);
     this.gScore = new Int32Array(total);
     this.cameFrom = new Int32Array(total);
     this.nodeStamp = new Int32Array(total);
@@ -278,6 +283,13 @@ export class TownGrid {
     return bestDistSq < Infinity ? { x: bestX, y: bestY } : null;
   }
 
+  /** From now on people prefer to walk on this tile (or not any more). */
+  wear(idx: number, on: boolean): void {
+    if (idx < 0 || idx >= this.worn.length || (this.worn[idx] === 1) === on) return;
+    this.worn[idx] = on ? 1 : 0;
+    this.wornTiles += on ? 1 : -1;
+  }
+
   /** 8-way A* with corner-cutting prevention, zero per-call heap allocations & inlined bounds */
   findPath(
     startX: number,
@@ -286,7 +298,9 @@ export class TownGrid {
     goalY: number,
     selfId = 0,
     respectOccupancy = true,
-    maxExpanded = Math.max(1500, Math.floor(this.width * this.height * 0.65))
+    maxExpanded = Math.max(1500, Math.floor(this.width * this.height * 0.65)),
+    /** Paths or no paths, straight there. */
+    direct = this.wornTiles === 0
   ): Vec2[] | null {
     const sx = Math.round(startX);
     const sy = Math.round(startY);
@@ -419,7 +433,7 @@ export class TownGrid {
           }
         }
 
-        const nextG = curG + DIR_COST[d];
+        const nextG = curG + DIR_COST[d] - (direct ? 0 : this.worn[nIdx] * 4);
         if (nSt !== openSt || nextG < gScore[nIdx]) {
           nodeStamp[nIdx] = openSt;
           gScore[nIdx] = nextG;
@@ -429,7 +443,9 @@ export class TownGrid {
           const ady = nly > gly ? nly - gly : gly - nly;
           const mn = adx < ady ? adx : ady;
           const mx = adx > ady ? adx : ady;
-          const f = nextG + mn * 14 + (mx - mn) * 10;
+          // A path is worth a small detour, so do not be too sure that straight on is best
+          const h = mn * 14 + (mx - mn) * 10;
+          const f = nextG + (direct ? h : (h * 27) >> 5);
 
           if (heapLen >= heapIdx.length) {
             const nextCap = heapIdx.length * 2;
@@ -455,6 +471,7 @@ export class TownGrid {
       }
     }
 
-    return null;
+    // It has looked at too many ways round
+    return direct || heapLen === 0 ? null : this.findPath(startX, startY, goalX, goalY, selfId, respectOccupancy, maxExpanded, true);
   }
 }

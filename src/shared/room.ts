@@ -44,7 +44,7 @@ import {
   RoomActivityState,
 } from "./interiors";
 import { DEFAULT_CHANNEL_POLICY } from "./channels";
-import { MAX_NPC_ID, NpcConfigData, NpcSystem } from "./npc";
+import { MAX_NPC_ID, NpcConfigData, NpcSystem, type ServerNpc } from "./npc";
 import { campusDay, campusMinute } from "./campus_clock";
 import { Commuters } from "./commute";
 import { cleanKit, hornOf } from "./kit";
@@ -54,10 +54,12 @@ import { INTERIOR_DOORS } from "./interior_doors";
 import { PHYSICAL_CABLE_TOWERS } from "./cable_schedule";
 import { HideSeek, Seek, SEEK_RANGE, type Hider } from "./hideseek";
 import { LOAD_MAX, packDir, Ride, rideOf, rideSpec, TOW_REACH, trickOf } from "./rides";
+import type { Trails } from "./trails";
 import { onTrain, TRAIN_ID } from "./train";
 import { StolenSpring } from "./spring";
 import { CampusGames, FAR_KINDS, GAME_KINDS } from "./campus_games";
 import { isCarrier } from "./carrier";
+import { loud, Noise } from "./dream";
 import type { Resident } from "./field";
 import { BELL, BELL_REACH, Peal, ROPE_END, Vigil, vigilAt } from "./bell";
 import { Season } from "./season";
@@ -125,6 +127,8 @@ const BOO_REST_MS = 5000;
 /** Whoever "carries" a resident who is in the ring, or on the group project. */
 const WRESTLING = -9;
 const TRAP_MS = 600_000;
+/** How long somebody who was had out of the house may stay out. */
+const TRUANT_MS = 70_000;
 /** Min gap between full room resyncs for one client (rejected enter/portal spam must not force crowd-sized work). */
 const ROOM_RESYNC_MIN_MS = 500;
 const ONLINE_BROADCAST_MS = 2000;
@@ -514,6 +518,7 @@ export class TownRoomEngine {
       const outs = this.npcSystem.byChar(charId);
       // Late is late: nobody is at their post while they are still on their way to it
       if (outs.some((n) => this.commuters.has(n.id))) continue;
+      if (now < (this.truants.get(charId) ?? -Infinity)) continue;
       if (posts.every((n, i) => n.absent === !duty[i]) && outs.every((n) => n.absent === busy)) continue;
       const door = posts.find((n) => !n.absent && this.roomById.get(n.roomId)?.def)?.roomId ?? posts[0]!.roomId;
       const at = this.roomById.get(door)?.def?.returnDoor;
@@ -538,6 +543,27 @@ export class TownRoomEngine {
         if (duty[i]) this.store.set(n.id, "identity", { name: n.name, skinIdx: n.skinIdx, isNpc: true });
       });
     }
+  }
+
+  /** Residents who have been had out of the house, and until when nobody asks them to go back in. */
+  private readonly truants = new Map<string, number>();
+
+  /** Out of doors now, whatever the timetable says, unless a player is in there with them. */
+  private haveOut(charId: string): ServerNpc | null {
+    const outs = this.npcSystem.byChar(charId), out = outs[0];
+    if (!out) return null;
+    if (out.absent) {
+      const posts = this.indoorPosts().get(charId) ?? [], now = this.lastTickAt;
+      if (posts.some((n) => !n.absent && (this.roomSockets.get(n.roomId)?.size ?? 0) > 0)) return null;
+      const door = posts.find((n) => !n.absent && this.roomById.get(n.roomId)?.def)?.roomId ?? posts[0]?.roomId;
+      for (const n of posts) {
+        if (!n.absent) this.forgetNpc(n.id);
+        this.indoorNpcs.setAbsent(n, true, this.indoorHooks, now);
+      }
+      this.npcSystem.setAbsent(out, false, this.grid, now, door ? this.roomById.get(door)?.def?.returnDoor : undefined);
+      this.truants.set(charId, now + TRUANT_MS);
+    }
+    return this.victimAt(out.id, OUTSIDE) ? out : null;
   }
 
   private indoorPosts(): Map<string, IndoorNpc[]> {
@@ -1629,6 +1655,7 @@ export class TownRoomEngine {
             JSON.stringify({ t: "chat", id: state.id, name: state.name, text } satisfies ServerJsonMsg),
             sock
           );
+          if (state.roomId === OUTSIDE && loud(text)) this.games.dreamer.noise(Noise.Shout, state.x, state.y, state.id, now);
           if (inMansion(state.roomId)) this.mansion.said(state, text, (now - this.startTime) / 1000);
         }
       } else if (msg.t === "play" && !state.spectating) {
@@ -2006,7 +2033,7 @@ export class TownRoomEngine {
     }
     if (GAME_KINDS.has(msg.k)) {
       // There is a terminal in the workshop, too
-      if ((state.roomId === OUTSIDE || msg.k === "tty") && !state.spectating) this.games.ask(state, msg, (now - this.startTime) / 1000, now);
+      if ((state.roomId === OUTSIDE || msg.k === "tty" || msg.k === "hand") && !state.spectating) this.games.ask(state, msg, (now - this.startTime) / 1000, now);
       return;
     }
     if (msg.k === "ghost" || msg.k === "tray" || msg.k === "trim" || msg.k === "sheet" || msg.k === "feast" || msg.k === "myon") {
@@ -2053,6 +2080,7 @@ export class TownRoomEngine {
       ev.to = to;
       this.spring.bumped(this.stateAt(to), now);
     }
+    if ((msg.k === "sig" || msg.k === "spell" || msg.k === "horn") && state.roomId === OUTSIDE) this.games.dreamer.noise(msg.k === "horn" ? Noise.Wheels : Noise.Spell, state.x, state.y, state.id, now);
     if (msg.k === "bump") {
       const at = this.victimAt(typeof msg.to === "number" ? msg.to | 0 : 0, state.roomId);
       if (!at || Math.hypot(at.x - state.x, at.y - state.y) > BOO_REACH) return;
@@ -2280,6 +2308,7 @@ export class TownRoomEngine {
     free: () => this.residents(),
     near: (x, y, r) => [...this.clientList.filter(this.outdoors), ...this.npcSystem.npcs.values()].filter((b) => Math.hypot(b.x - x, b.y - y) <= r && this.victimAt(b.id, OUTSIDE) !== null),
     find: (charId) => this.npcSystem.byChar(charId).find((n) => this.victimAt(n.id, OUTSIDE) !== null) ?? null,
+    fetch: (charId) => this.haveOut(charId),
     at: (id) => (this.victimAt(id, OUTSIDE) ? (this.npcSystem.npcs.get(id) ?? this.stateAt(id) ?? null) : null),
     charOf: (id, skin) => this.config.playableSkins[skin ?? this.npcSystem.npcs.get(id)?.skinIdx ?? this.stateAt(id)?.skinIdx ?? -1]?.id ?? "",
     send: (id, x, y, pace) => {
@@ -2319,7 +2348,13 @@ export class TownRoomEngine {
       if (FAR_KINDS.has(ev.k)) this.broadcastEvent(json);
       else this.queueAoiEvent(OUTSIDE, ev.x, ev.y, json);
     },
-  }, () => this.season());
+    whisper: (id, ev) => void this.stateAt(id)?.events.push(JSON.stringify({ t: "play", ...ev } satisfies ServerJsonMsg)),
+  }, () => this.season(), () => this.grid);
+
+  /** Where people keep walking. Whoever runs the room may keep it while nobody is here. */
+  get trails(): Trails {
+    return this.games.trails;
+  }
 
   // ── The bell ──
 

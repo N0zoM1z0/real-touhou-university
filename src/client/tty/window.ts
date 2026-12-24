@@ -3,11 +3,14 @@ import { HOUSES } from "../../shared/houses";
 import { fakeMoonOn } from "../../shared/imperishable";
 import { moonNight } from "../../shared/eaten";
 import { springAt } from "../../shared/spring";
+import { Answer, byLook, Hand } from "../../shared/hands";
+import { Quake } from "../../shared/quake";
 import { Tty } from "../../shared/tty";
 import type { OutingLender } from "../outings";
 import { playSfx } from "../sfx";
-import type { Campus, Somebody } from "./campus";
+import type { Campus, Person, Somebody } from "./campus";
 import { file, kidsOf, look, textOf } from "./files";
+import { pidOf, waiting } from "./pids";
 import { programs } from "./programs";
 import { clockLabel, dim, gold, green } from "./say";
 import { type Io, Shell, Stop } from "./shell";
@@ -45,6 +48,9 @@ const HABIT: Readonly<Record<string, string>> = {
   sanae: "advertising a god", kosuzu: "reading what she should not", mystia: "singing, frying", chen: "up a tree", wriggle: "counting cicadas",
 };
 
+const ENDINGS = ["ls /home/koishi", "cat /home/koishi/hello", "cd /home/koishi", "who is behind you", "echo hello", "mv me closer", "man koishi", "gap somewhere nice", "ps | grep me"];
+const TAILS = [" (are you still there?)", " # that is a nice thing to type", " && look behind you", " please", " # I like this part", " | hug"];
+
 const slug = (s: string): string => s.toLowerCase().replace(/['()]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
 export class Window {
@@ -67,7 +73,7 @@ export class Window {
   private skyUntil = 0;
   private readonly bell: { script: () => string; root: Shell["root"] };
 
-  constructor(private readonly l: OutingLender) {
+  constructor(private readonly l: OutingLender, private readonly typing: () => Iterable<number>) {
     const style = document.createElement("style");
     style.textContent = STYLE;
     document.head.append(style);
@@ -164,6 +170,7 @@ export class Window {
   /** Once a second. */
   private minute(): void {
     const { host } = this.l, now = performance.now();
+    this.ghost(now);
     if (this.root.classList.contains("on") && now - this.saidAt >= SAID_AGAIN_MS) this.say(Tty.On);
     if (this.skyUntil && now > this.skyUntil) {
       this.skyUntil = 0;
@@ -189,6 +196,7 @@ export class Window {
 
   private key(e: KeyboardEvent): void {
     if (e.isComposing) return;
+    this.touchedAt = performance.now();
     const { input } = this, k = e.key.toLowerCase();
     if (e.key !== "Tab") this.tabbed = "";
     if (e.ctrlKey && !e.altKey && !e.metaKey) {
@@ -221,6 +229,7 @@ export class Window {
     }
     this.seek = "";
     if (e.key === "Enter") {
+      this.ghosted = false;
       const text = input.value;
       this.put("");
       if (this.answer) this.reply(text);
@@ -371,6 +380,14 @@ export class Window {
     return {
       out: (t) => this.print(t),
       clear: () => this.clear(),
+      cols: () => {
+        const rule = document.createElement("span");
+        rule.textContent = "0".repeat(20);
+        this.glass.append(rule);
+        const one = rule.getBoundingClientRect().width / 20;
+        rule.remove();
+        return Math.max(20, Math.floor((this.glass.clientWidth - 20) / (one || 8)));
+      },
       cursor: (on) => this.root.classList.toggle("taken", !on),
       stopped: () => this.stop,
       shut: () => {
@@ -406,7 +423,55 @@ export class Window {
     };
   }
 
+  // ── Somebody else ──
+
+  private haunted = false;
+  private touchedAt = 0;
+  private ghosted = false;
+
+  /** Four cursors. She finishes other people's sentences, and does not press Enter. */
+  private ghost(now: number): void {
+    const { input } = this;
+    if (!this.haunted || this.busy || this.ghosted || document.activeElement !== input || input.value.trim().length < 2 || now - this.touchedAt < 2600) return;
+    this.ghosted = true;
+    if (Math.random() < 0.55) return;
+    const text = input.value, rest = (ENDINGS.find((e) => e.startsWith(text) && e !== text)?.slice(text.length)) ?? TAILS[Math.floor(Math.random() * TAILS.length)]!;
+    let i = 0;
+    const next = (): void => {
+      // It was only until somebody looked
+      if (input.value !== text + rest.slice(0, i) || i >= rest.length) return;
+      this.put(text + rest.slice(0, ++i));
+      setTimeout(next, 90 + Math.random() * 130);
+    };
+    next();
+  }
+
   // ── The campus ──
+
+  private order(a: Hand, to?: number, tx?: number, ty?: number): Promise<Answer> {
+    const { host } = this.l;
+    const said = new Promise<Answer>((ok) => {
+      waiting.push(ok);
+      setTimeout(() => {
+        const i = waiting.indexOf(ok);
+        if (i >= 0) waiting.splice(i, 1);
+        ok(Answer.Lost);
+      }, 3000);
+    });
+    host.send({ k: "hand", x: Math.round(host.me.x), y: Math.round(host.me.y), a, to, tx, ty });
+    return said;
+  }
+
+  private who(name: string): Person | null {
+    const { host } = this.l, n = slug(name);
+    if (!n) return null;
+    if (n === "me" || n === "myself" || n === slug(host.myName())) return { to: 0, char: "you", name: host.myName(), real: true };
+    const i = host.skins.findIndex((s) => s.id === n);
+    if (i >= 0) return n === "koishi" ? null : { to: byLook(i), char: n, name: host.skins[i]!.name, real: false };
+    for (const e of host.entities().values()) if (!e.isNpc && slug(e.name) === n) return { to: e.id, char: n, name: e.name, real: true };
+    return null;
+  }
+
 
   private campus(): Campus {
     const { l } = this, { host } = l;
@@ -428,7 +493,7 @@ export class Window {
         const all: Somebody[] = [];
         host.skins.forEach((s, i) => {
           if (s.id === "koishi" || all.some((b) => b.char === s.id)) return;
-          all.push({ ...(seen.get(s.id) ?? { char: s.id, name: s.name, x: 0, y: 0, doing: HABIT[s.id] ?? "out of sight", here: false }), pid: s.id === "yukari" ? 1 : 9 + i * 9 });
+          all.push({ ...(seen.get(s.id) ?? { char: s.id, name: s.name, x: 0, y: 0, doing: HABIT[s.id] ?? "out of sight", here: false }), pid: s.id === "yukari" ? 1 : pidOf(i) });
         });
         return all;
       },
@@ -467,6 +532,24 @@ export class Window {
         this.skyUntil = minute === null ? 0 : performance.now() + SKY_MS;
       },
       note: (text) => host.toast(text, 4200),
+      who: (n) => this.who(n),
+      haul: (p, x, y) => this.order(Hand.Haul, p.to, Math.round(x), Math.round(y)),
+      pipe: (a, b) => this.order(Hand.Pipe, a.to, b.to),
+      signal: (p, n) => this.order(Hand.Kill, p.to, n),
+      fork: () => this.order(Hand.Fork),
+      train: () => this.order(Hand.Train),
+      mend: () => host.send({ k: "quake", x: host.me.x, y: host.me.y, a: Quake.Mend }),
+      mutter: (p, text) => {
+        const say = text.length > 150 ? `${text.slice(0, 149)}…` : text;
+        if (p.to === 0) return host.say(say, 5200);
+        for (const e of host.entities().values()) if (p.real ? e.id === p.to : e.isNpc && byLook(e.skinIdx) === p.to) {
+          e.chatText = say;
+          e.chatUntil = performance.now() + 5200;
+        }
+      },
+      hail: (text) => host.hail(text),
+      typing: () => [...this.typing()].flatMap((id) => (id === 0 ? [] : (host.nameOf(id) ?? []))),
+      haunt: () => void (this.haunted = true),
     };
   }
 }

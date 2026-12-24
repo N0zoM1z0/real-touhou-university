@@ -673,43 +673,43 @@ export class Terrain3DLayer {
   }
 
   private landBox: { x: number; y: number; w: number; h: number } | null = null;
-  private floor: { mesh: THREE.Mesh; mat: THREE.MeshLambertMaterial; tex: THREE.CanvasTexture; rev: number; at: number; of: HTMLCanvasElement } | null = null;
+  private readonly floors = new Map<HTMLCanvasElement, { mesh: THREE.Mesh; mat: THREE.MeshLambertMaterial; tex: THREE.CanvasTexture; rev: number; at: number }>();
 
-  /** One picture over all of the ground. It is sent to the graphics card at most ten times a second. */
-  setFloor(f: Floor | null, now: number): void {
-    if (this.floor && this.floor.of !== f?.canvas) this.dropFloor();
-    if (!f || !this.landBox) return;
-    if (!this.floor) {
-      const tex = new THREE.CanvasTexture(f.canvas);
-      tex.colorSpace = THREE.SRGBColorSpace;
-      tex.magFilter = tex.minFilter = THREE.NearestFilter;
-      tex.generateMipmaps = false;
-      const mat = new THREE.MeshLambertMaterial({ map: tex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
-      const geo = new THREE.PlaneGeometry(this.landBox.w, this.landBox.h);
-      geo.rotateX(-Math.PI / 2);
-      const mesh = new THREE.Mesh(geo, mat);
-      mesh.position.set(this.landBox.x + this.landBox.w / 2, 0.012, -(this.landBox.y + this.landBox.h / 2));
-      mesh.renderOrder = 1;
-      mesh.receiveShadow = true;
-      this.group.add(mesh);
-      this.floor = { mesh, mat, tex, rev: f.rev, at: now, of: f.canvas };
+  /** Pictures over all of the ground, the last one on top. Each is sent to the graphics card at most ten times a second. */
+  setFloors(all: ReadonlyArray<Floor>, now: number): void {
+    for (const [of, old] of this.floors) {
+      if (all.some((f) => f.canvas === of)) continue;
+      this.group.remove(old.mesh);
+      old.mesh.geometry.dispose();
+      old.mat.dispose();
+      old.tex.dispose();
+      this.floors.delete(of);
     }
-    const { floor } = this;
-    floor.mat.opacity = f.alpha;
-    if (floor.rev !== f.rev && now - floor.at > 100) {
-      floor.rev = f.rev;
-      floor.at = now;
-      floor.tex.needsUpdate = true;
-    }
-  }
-
-  private dropFloor(): void {
-    if (!this.floor) return;
-    this.group.remove(this.floor.mesh);
-    this.floor.mesh.geometry.dispose();
-    this.floor.mat.dispose();
-    this.floor.tex.dispose();
-    this.floor = null;
+    if (!this.landBox) return;
+    all.forEach((f, i) => {
+      let floor = this.floors.get(f.canvas);
+      if (!floor) {
+        const tex = new THREE.CanvasTexture(f.canvas);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        tex.magFilter = tex.minFilter = THREE.NearestFilter;
+        tex.generateMipmaps = false;
+        const mat = new THREE.MeshLambertMaterial({ map: tex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
+        const geo = new THREE.PlaneGeometry(this.landBox!.w, this.landBox!.h);
+        geo.rotateX(-Math.PI / 2);
+        const mesh = new THREE.Mesh(geo, mat);
+        mesh.position.set(this.landBox!.x + this.landBox!.w / 2, 0.012, -(this.landBox!.y + this.landBox!.h / 2));
+        mesh.receiveShadow = true;
+        this.group.add(mesh);
+        this.floors.set(f.canvas, (floor = { mesh, mat, tex, rev: f.rev, at: now }));
+      }
+      floor.mesh.renderOrder = 1 + i * 0.1;
+      floor.mat.opacity = f.alpha;
+      if (floor.rev !== f.rev && now - floor.at > 100) {
+        floor.rev = f.rev;
+        floor.at = now;
+        floor.tex.needsUpdate = true;
+      }
+    });
   }
 
   update(dt: number, fxNowMs: number, weather: IncidentWeather, fogColor: THREE.Color, fogDensity: number, camYaw = 0, lakeMist = 0): void {
@@ -752,7 +752,7 @@ export class Terrain3DLayer {
 
   dispose(): void {
     this.clearBuilt();
-    this.dropFloor();
+    this.setFloors([], 0);
     this.terrainTex.dispose();
     this.waterMesh.geometry.dispose();
     this.waterMat.dispose();

@@ -628,8 +628,7 @@ export class TownRenderer {
       }
     } else if (tilemap) {
       tilemap.draw(ctx, viewMinX, viewMinY, viewMaxX, viewMaxY, fxNow);
-      const floor = opts.toys?.outings.floor(now);
-      if (floor && floor.alpha > 0) {
+      for (const floor of opts.toys?.outings.floors(now) ?? []) {
         const k = floor.canvas.width / tilemap.widthPx;
         const x0 = Math.max(0, Math.floor(viewMinX * k)), y0 = Math.max(0, Math.floor(viewMinY * k));
         const w = Math.min(floor.canvas.width, Math.ceil(viewMaxX * k) + 1) - x0, h = Math.min(floor.canvas.height, Math.ceil(viewMaxY * k) + 1) - y0;
@@ -847,6 +846,11 @@ export class TownRenderer {
       }
       if (c.scale < 0.99) poppingIn++;
       this.lifted(c, toys, now);
+      const away = toys?.adrift(r.id, now);
+      if (away) {
+        c.px = (away.x + 0.5 - originX) * ts;
+        c.py = (maxY - away.y + 0.5) * ts;
+      }
     }
     if (poppingIn > POP_IN_MAX) {
       for (let i = 0; i < this.activeChars.length; i++) this.activeChars[i].scale = 1;
@@ -892,6 +896,11 @@ export class TownRenderer {
       lc.alpha = seen;
       lc.distSq = 0;
       this.lifted(lc, toys, now);
+      const away = toys?.adrift(0, now);
+      if (away) {
+        lc.px = (away.x + 0.5 - originX) * ts;
+        lc.py = (maxY - away.y + 0.5) * ts;
+      }
     }
 
     // Unified 3/4 bottom-baseline Y-sorting using pooled DrawItems & spatial chunk culling
