@@ -40,7 +40,7 @@ src/
 │   ├── bell.ts / season.ts / mochi.ts   # The bell and its hundred and eight; days of the real calendar; what sticks to what
 │   ├── nether.ts / spring.ts   # The stairs and Hakugyokurou; the day spring was taken
 │   ├── household.ts            # Eientei's referee: hands everything to hares / cloth / pillows / wraps / keeps (.ts)
-│   ├── mansion.ts              # The mansion's referee: hands everything to fold / dinner / mirror and, in the library, letters / paper / trolley (.ts). `maids.ts` is a clock, `qi.ts` is outdoors
+│   ├── mansion.ts              # The mansion's referee: hands everything to fold / dinner / mirror and, in the library, letters / paper / trolley, and, for the sisters, fate / nobody / bats (.ts). `maids.ts` is a clock, `qi.ts` is outdoors
 │   ├── stilts.ts / ants.ts / smells.ts / rhizome.ts   # The habits of the forest: rules (client modules of the same names)
 │   ├── eaten.ts / village.ts / hakutaku.ts   # Keine: what she eats, the village she hides, the full moon (client modules of the same names)
 │   ├── duo.ts / brink.ts / clonk.ts / instant.ts / needle.ts   # The night itself: two as one, the moment before, the false moon, a borrowed instant, the clock (client modules of the same names)
@@ -121,6 +121,7 @@ src/
 │   │   ├── bamboo.ts / garden.ts / corridor.ts / moon.ts   # Beyond the bamboo
 │   │   ├── mansion.ts          # The four rooms of the Scarlet Devil Mansion
 │   │   ├── stacks.ts           # Its library and the vault
+│   │   ├── sisters.ts          # The salon and the cellar
 │   │   └── mood.ts             # What a room that is really an outdoors needs to know every frame
 │   └── sprites.ts / tilemap.ts / player.ts / hud.ts / dialogue.ts / editor.ts / sfx.ts / ambient.ts / stored.ts
 │
@@ -157,7 +158,7 @@ tests/
 ├── lost.test.ts, grove, moon, imperishable, outings          # The bamboo, Eientei and what is played there
 ├── bell.test.ts, mochi.test.ts                              # The bell, New Year, sticky mochi
 ├── household.test.ts           # Eientei: the rabbits' day, the floor, lights out, bandages, what Kaguya keeps
-├── mansion.test.ts             # The maids, the fold, dinner, the mirror, Meiling's finger, a walk through the house, and the library: words, pages, the trolley
+├── mansion.test.ts             # The maids, the fold, dinner, the mirror, Meiling's finger, a walk through the house, and the library: words, pages, the trolley, and the sisters: fate, the pictures, nine bats
 ├── forest.test.ts              # Stilts, ants, smells, the root, and Wriggle at home
 ├── night.test.ts               # Two as one, the last instant, dents in the moon, who is moved in no time, and who holds eleven
 ├── keine.test.ts               # Her calendar, what she eats, who is not at home, and what goes back where
@@ -247,6 +248,9 @@ tests/
 - `shared/mansion.ts` is the referee for the rooms called `sdm_*`. Size in the gallery is `foldSize(x, side)`: only the door somebody came in by is sent. `toys.sizeOf` and `toys.pace` take it from there. A door marked `shut` (the dumbwaiter) opens for nobody who has not asked: it is skipped by feet and by E, and used with `host.door(id)`.
 - In `sdm_stacks` and `sdm_vault` what is said in chat becomes letters (`shared/letters.ts`): the engine hands `mansion.said` the text after it has been broadcast, and only code points go out, at most 24 for a remark and 80 on the floor. `cutOf` says what a character does. After a cough up to 70 of them lie in the vault. The first event of a greeting is `Word.Fresh`, which empties the floor.
 - Somebody who is a page (`shared/paper.ts`) is let through the portal `crack`; `Mansion.bars` stops everybody else. The trolley is a clock (`trolleyAt`), and only who is on it or on a shelf is sent.
+- Fate (`shared/fate.ts`) keeps a promise: the server picks *how* at the last moment, from whether they are moving, in armour, flat or in nine pieces. It is not kept while somebody is busy (mirror, dome, shelf, picture): `Mansion.busy` puts it off a second at a time. It goes with them from room to room, and outlasts leaving the house until they hang up (`Mansion.gone`).
+- The party (`shared/nobody.ts`): the four guests are a clock (`guestAt`), and only who hangs in which frame is sent. `mood.dark` is how dark the cellar is and `mood.eyes` who looks out of it; the art pack draws both. What changes in the dark is applied a quarter of a second into it.
+- As nine bats one has no hands: `Mansion.ask` refuses everything but `bats` and having one's fortune told. The late one is where its owner was `LATE_SEC` ago, on both sides.
 - `holds()` locks the feet, and feet that are locked cannot be towed. A part that carries its player calls `host.tug(…, true)` and must not hold them meanwhile.
 - The ten maids are like the rabbits: `maidAt(k, clock)`, nothing sent. In the mirror the server sends a seed and a start, and both sides work out the moves from `moveOf` and `moveAt`.
 - Nine rabbits: `hareAt(k, clock)` says where each is by itself, so nothing about that is sent. The server only decides who follows whom. A row is the leader's trail read a beat later, in each browser. Rabbits are not entities, and nobody can bump into them.
@@ -366,6 +370,7 @@ Covered by tests or tried in 2D by one player, but worth a look before building 
 - **In 3D:** sticky mochi, the pines at New Year, belly-flops on the ice, bent bamboo, the five requests, the test of courage, the end of Imperishable Night, and noodles from close by. (Crocodiles, the flume, the cracked moon and the white day have been looked at, and are fine; the cherry tree at ninety-nine per cent has not. University life has been looked at, all six of it, and is fine. So have the coat, the toad, the snowball, a head on the grass, somebody round, a ghost at the line, a letter being read, Suika at every size, the four habits of the forest, Keine's three, two as one, the false moon rolling, and the hour hand.)
 - **Known, in 3D:** at the southern edge of the map (about y = -25) the treetops of the hidden forest stand between the camera and the player.
 - **At Eientei:** rows of rabbits meeting, several people on one back, three keepsakes at once, and lights out with more than two people.
+- **With the sisters:** three or more at the party, and one chandelier for two, only in tests.
 - **In the library:** more than two people, a plank with somebody else on the end of it, and three on the trolley have only been tried in tests or not at all.
 - **At the mansion:** a handshake between two real people in the gallery, three guests on the table at once, a friend lifting the lid, Flandre at the mirror, and Meiling's finger passed on in a real crowd have only been tried in tests.
 - **In the forest:** Yuyuko coming for both grills has been seen in tests and in passing, not watched from beginning to end; somebody tiny being posted by the ants, and more than two players on one procession, only in tests.

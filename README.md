@@ -21,7 +21,7 @@ Six themed districts radiating from **Vermilion Shrine Bridge `(0, 0)`** across 
 | **South-Center** | **Human Village & History Quarter** | **Mystia's Night Sparrow Dining Hall** *(enterable)*, **Hieda History Hall & Terakoya** *(enterable)*, **Kourindou Appraisal** *(enterable)*, Village Festival Yagura Drum Stage, Kingyo-Sukui Goldfish Stall, Suzunaan Bookstall, Terakoya Desk, Dragon God Square |
 | **South-East** | **Bamboo Forest of the Lost & Eientei** | **Eientei Lunar Clinic & Pharmacy** *(enterable)*, **the Bamboo Forest of the Lost** *(enterable, and larger inside)*, Yuuka Kazami's Garden of the Sun, Eientei Lunar Mochi Mortars *(rhythm game!)*, Tewi's Secret Bamboo Pitfalls, Bamboo Dormitory, Rabbit Stop & Yakumo Gap Station |
 
-### 12 Enterable Buildings · 19 Bespoke 16-Bit Interior Zones
+### 12 Enterable Buildings · 21 Bespoke 16-Bit Interior Zones
 Every interior features hand-crafted 16-bit Touhou pixel-art packs (`src/client/interiorart/`):
 - **Boundary Hall Complex (3 zones):** `boundary_hall` → `boundary_mezzanine` → `boundary_roof` (`boundaryhall.ts`)
 - **Misty Lake Library:** `misty_lake_library` (`mistylibrary.ts`)
@@ -32,6 +32,7 @@ Every interior features hand-crafted 16-bit Touhou pixel-art packs (`src/client/
 - **Phantasm Dream Hall:** `phantasm_hall` (`phantasm.ts`)
 - **The Scarlet Devil Mansion (4 rooms):** `sdm_hall`, `sdm_gallery`, `sdm_dining`, `sdm_kitchen` (`mansion.ts`)
 - **The Great Library (2 rooms):** `sdm_stacks`, and what is behind the iron door, `sdm_vault` (`stacks.ts`)
+- **The sisters (2 rooms):** `sdm_salon` and `sdm_cellar` (`sisters.ts`)
 
 Beyond the bamboo there are eight more places that are not quite indoors: four clearings, Eientei's garden, its corridor, the room at lights out and the moon (`bamboo.ts`, `garden.ts`, `corridor.ts`, `futons.ts`, `moon.ts`).
 
@@ -75,6 +76,10 @@ Behind Meiling's gate, in the north-west. Walk round her, or ask her whether any
   - **Words have weight:** whatever you say falls on the floor in front of you. Capitals are heavier. Some letters roll, some fall over and take the next one with them, one of them is mostly spring, and a row of dashes is a plank. Say too much, and Patchouli coughs.
   - **Pressed:** there is a large book open on the carpet. Read it, and you are a page. Pages fit under doors, mind a draught, and can be folded by a friend.
   - **The returns trolley:** Koakuma puts back whatever she finds lying about. She will find a label for you as well. A friend can borrow you.
+- **Her Ladyship's Salon:** down the left-hand stairs in the hall. Have your fortune told: in ten seconds you will fall over. You may stand still, you may run, and you may hide in the armour. It follows you to any other room in the house, and waits if you leave it.
+- **The Cellar:** down the right-hand stairs, where Flandre lives.
+  - **And then there were none:** blow out the candles. Each time they come back on there is one fewer at the party, and one more picture on the wall. If it is you, reach out for whoever walks past.
+  - **Nine bats:** there is an eye on a cushion, and it is yours. Squeeze it and you come apart into nine, one of them always late. A friend can catch the slow one, and then they have your left leg.
 - **Ten fairy maids:** between them they get about as much done as nobody would. Ask one the way.
 
 ### The Bamboo Forest & Eientei
