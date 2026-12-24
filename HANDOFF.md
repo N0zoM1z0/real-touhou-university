@@ -6,7 +6,7 @@ This document summarizes the architecture, invariants, asset pipelines, and depl
 
 ## 0. Where Things Stand (24 December 2026)
 
-- **Everything built is on `main` and live** at https://n0zom1z0.github.io/real-touhou-university/ (last feature: PR #44). Issue #39 (a map that will not hold still, and a terminal) was built in five batches, PRs #40 to #44.
+- **Everything built is on `main` and live** at https://n0zom1z0.github.io/real-touhou-university/ (last feature: PR #45). Issue #39 (a map that will not hold still, and a terminal) was built in five batches, PRs #40 to #44; #41 to #44 went into the branches below them, and #45 brought them all to `main`.
 - **The last big rounds:** a New Year bell, Hakugyokurou, university life and toys (issue #18); Eientei and the bamboo (#24); a pass over bugs and speed (PRs #29 to #31); Christmas (#32); the Scarlet Devil Mansion (issue #33, PRs #34 to #37).
 - **Still to do, if anybody wants to:** only the "Later" list of issue #24: the kotatsu snail, Reisen's eyes, a hairy night, running through the night. #18 and #33 are finished and closed; #24 stays open for that list.
 - **Not confirmed by a person:** section 5. Mostly sound, real phones, and more than two players at once.
