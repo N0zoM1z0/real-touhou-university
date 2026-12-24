@@ -53,6 +53,14 @@ export class TextureBridge3D {
     return tex;
   }
 
+  /** The same canvas with something else on it. */
+  redraw(ref: SpriteRef): void {
+    const tex = this.getTextureForDrawable(ref.img);
+    if (ref.rev === undefined || tex.userData.rev === ref.rev) return;
+    tex.userData.rev = ref.rev;
+    tex.needsUpdate = true;
+  }
+
   getDrawableDimensions(drawable: SpriteDrawable): { w: number; h: number } {
     if ("naturalWidth" in drawable && drawable.naturalWidth > 0) {
       return { w: drawable.naturalWidth, h: drawable.naturalHeight };

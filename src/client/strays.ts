@@ -60,6 +60,12 @@ export class Strays {
   /** Everything of ours this frame that has a place among the people. */
   readonly solids: Solid[] = [];
 
+  /** Of jizo `i`, if it is out and about. */
+  whereabouts(i: number): { x: number; y: number; z: number } | null {
+    for (const f of this.jizo.values()) if (f.i === i) return { x: f.x, y: f.y, z: Math.sin(f.hop) * 11 };
+    return null;
+  }
+
   constructor(private readonly l: PartyLender & { away(benches: number[], jizo: number[]): void; climb(id: number): void; seatedAt(x: number, y: number): boolean }) {}
 
   private lap(i: number): Gallop {

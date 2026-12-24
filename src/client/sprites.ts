@@ -97,6 +97,8 @@ export interface SpriteRef {
   sy: number;
   w: number;
   h: number;
+  /** Goes up whenever the picture has been drawn again. */
+  rev?: number;
 }
 
 const EMPTY_DIRTY_SET = new Set<string>();

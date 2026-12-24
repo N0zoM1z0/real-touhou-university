@@ -124,6 +124,8 @@ export interface OutingLender extends PartyLender {
   /** What that does to them: how far off the ground, and which way round. */
   px(id: number): number;
   facing(id: number, dir: Dir): Dir;
+  /** Where that jizo is, whoever it has taken to. */
+  jizo(i: number): { x: number; y: number; z: number };
   /** The ground has just kicked us: whatever we were balancing on is over. */
   jolt(): void;
   /** Out of the sky and onto us, this soon (in ms). */
@@ -169,6 +171,7 @@ const ENTRIES: readonly Entry[] = [
     who: "mokou", prompt: "I heard there is a test of courage",
     when: (l, clock) => l.host.room() === "outside" && darkEnough(clock) && !l.busyNight() && Math.hypot(l.host.me.x - CANDLES[0]!.x, l.host.me.y - CANDLES[0]!.y) < 12,
   },
+  { kinds: ["yule"], near: () => seasonNow() === Season.Christmas, load: (l) => import("./yule").then((m) => new m.YuleView(l)) },
   { kinds: ["bell"], near: (x, y) => seasonNow() === Season.NewYear || Math.hypot(x - BELL.x, y - BELL.y) < 9, load: (l) => import("./bell").then((m) => new m.Bell(l)) },
   { kinds: ["mochi"], near: (x, y) => nearMortar(x, y, 7), load: (l) => import("./mochi").then((m) => new m.StickyMochi(l)) },
   // The cushions are close to the box, and class comes first

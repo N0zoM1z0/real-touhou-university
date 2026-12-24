@@ -10,7 +10,7 @@ export type Deed =
   | "stone" | "hares" | "hole" | "cloth" | "wrap" | "again" | "pillow"
   | "stilts" | "ants" | "smells" | "root"
   | "eaten" | "village" | "putback" | "marked"
-  | "duo" | "brink" | "clonk" | "mooned" | "instant" | "eleven";
+  | "duo" | "brink" | "clonk" | "mooned" | "instant" | "eleven" | "globe";
 
 export type Diary = Partial<Record<Deed, number>>;
 
@@ -256,6 +256,10 @@ const SLANDERS: ReadonlyArray<Slander> = [
     headline: (name) => `${name.toUpperCase()} LOSES HEAD, REMAINS CALM`,
     subhead: (n, c) => `${n} was in two places ${times(c)}. The head gave this interview. The body was looking for it in the pond.`,
     brief: (n) => `Football practice is cancelled. ${n} knows why.` },
+  { deed: "globe", weight: 90, kicker: "HOLIDAY EDITION",
+    headline: () => "CAMPUS FOUND TO BE ORNAMENT",
+    subhead: (n) => `Our university stands in a glass ball on the grass by the lake, says this reporter, who was also in it. ${n} was seen on both sides of the glass.`,
+    brief: (n) => `${n} wishes all readers a merry Christmas, and asks them to hold on.` },
   { deed: "oni", weight: 77, kicker: "SETSUBUN",
     headline: () => "ONI DRIVEN OUT. ONI RETURNS FOR SECONDS",
     subhead: (n) => `${n} threw beans at Suika until there was a great deal more of her. The luck, we are told, is in.`,
