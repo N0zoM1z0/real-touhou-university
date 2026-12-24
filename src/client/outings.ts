@@ -181,6 +181,8 @@ const ENTRIES: readonly Entry[] = [
   { kinds: ["hand"], near: () => false, load: (l) => import("./hands").then((m) => new m.HandsView(l)) },
   { kinds: ["tty", "report"], near: () => false, load: (l) => import("./report").then((m) => new m.ReportView(l)) },
   { kinds: ["quake"], near: () => false, load: (l) => import("./quake").then((m) => new m.QuakeView(l)) },
+  // Nothing else matters while one is falling into the sky
+  { kinds: ["turn"], near: () => false, load: (l) => import("./tenchi").then((m) => new m.TenchiView(l)) },
   { kinds: ["dream"], near: () => false, load: (l) => import("./dream").then((m) => new m.DreamView(l)) },
   { kinds: ["ferry"], near: (x, y) => BANKS.some((b) => Math.hypot(x - b.x, y - b.y) < 28), load: (l) => import("./ferry").then((m) => new m.FerryView(l)) },
   { kinds: ["mind"], near: (x, y) => Math.hypot(x - SATORI.x, y - SATORI.y) < 28, load: (l) => import("./satori").then((m) => new m.SatoriView(l)) },

@@ -182,6 +182,8 @@ export interface ToyHost {
   land(): { x: number; y: number; w: number; h: number } | null;
   /** Something has gone by under this spot. Buses and rabbits mind. */
   bump(x: number, y: number): void;
+  /** The picture on its head, or on its feet again. */
+  tip(on: boolean): void;
   /** Snow, or whatever it was before. */
   weather(snow: boolean): void;
 }

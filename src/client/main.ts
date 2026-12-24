@@ -3417,6 +3417,7 @@ async function boot(): Promise<void> {
       const data = tilemap?.getData();
       return data ? { x: data.origin.x, y: data.origin.y, w: data.width, h: data.height } : null;
     },
+    tip: (on) => renderer.tip(on),
     weather: (snow) => weather.lend(snow ? "snow" : null, performance.now()),
     waves: (x, y) => easterEggs.bellWaves(x, y, performance.now()),
     photo: snap,

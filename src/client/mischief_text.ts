@@ -14,7 +14,8 @@ export type Deed =
   | "fold" | "dome" | "mirror" | "qi" | "letters" | "paper" | "shelf" | "fate" | "framed" | "bats" | "dark" | "waltz"
   | "housewalk" | "satupon" | "reported"
   | "trail" | "stuck" | "peach"
-  | "ferry" | "mind" | "woke" | "legend";
+  | "ferry" | "mind" | "woke" | "legend"
+  | "fell" | "hung" | "righted";
 
 export type Diary = Partial<Record<Deed, number>>;
 
@@ -32,6 +33,18 @@ const times = (n: number) => (n === 1 ? "once" : n === 2 ? "twice" : `${n} times
 const s = (n: number) => (n === 1 ? "" : "s");
 
 const SLANDERS: ReadonlyArray<Slander> = [
+  { deed: "righted", weight: 94, kicker: "FURNITURE, GEOPHYSICAL",
+    headline: (n) => `${n.toUpperCase()} PUTS THE WORLD BACK`,
+    subhead: () => "It was upside down. It is not now. Miss Kijin wishes to state that this was her plan, and that she hates it.",
+    brief: (n) => `${n} picked up a table with a campus on it.` },
+  { deed: "hung", weight: 58, kicker: "LOCAL GRIP",
+    headline: () => "STUDENT REFUSES TO LEAVE",
+    subhead: (n) => `${n} hung from the campus for a whole minute. Asked why, ${n} said: "Mostly the sky."`,
+    brief: (n) => `${n} did not let go. The lantern would like to be let go now.` },
+  { deed: "fell", weight: 83, kicker: "PRECIPITATION",
+    headline: () => "PEOPLE EXPECTED, HEAVY AT TIMES",
+    subhead: (n, k) => `${n} fell into the sky ${times(k)}, and down again as often. Umbrellas did not help. One of them was also falling.`,
+    brief: (n, k) => `${n} was weather ${times(k)}.` },
   { deed: "eleven", weight: 94, kicker: "TIME, STOPPED",
     headline: () => "IT WAS ELEVEN O'CLOCK FOR AGES",
     subhead: (n) => `${n} was seen hanging from the hour hand. The night filed a complaint, late.`,

@@ -120,7 +120,12 @@ export class Cracks {
   private readonly tugged = new Map<number, number>();
   private done = -1;
 
-  constructor(private readonly f: CampusField) {}
+  /** `level`: the ground is where it usually is. */
+  constructor(private readonly f: CampusField, private readonly level: () => boolean = () => true) {}
+
+  get busy(): boolean {
+    return this.here !== null || this.crack !== null;
+  }
 
   private tell(a: Quake, id: number, skin: number, x: number, y: number, more: Partial<ToyEvent> = {}): void {
     this.f.tell({ k: "quake", id, skin, x: tenth(x), y: tenth(y), a, ...more });
@@ -135,7 +140,7 @@ export class Cracks {
   /** Down she comes, not far from somebody. */
   come(clockSec: number, now: number): boolean {
     const who = this.f.players();
-    if (this.here || this.crack || who.length === 0) return false;
+    if (this.busy || who.length === 0 || !this.level()) return false;
     const s = Math.floor(now / 100), p = who[Math.floor(hash(s, 1) * who.length)]!;
     for (let i = 0; i < 40; i++) {
       const a = hash(s, i + 2) * Math.PI * 2, r = 5 + hash(s, i + 60) * 3;
