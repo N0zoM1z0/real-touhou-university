@@ -1,6 +1,6 @@
 /** Komachi, her boat, and what floats past it (`shared/ferry.ts`). */
 import { hash } from "../shared/field";
-import { BANKS, boatAt, Ferry, FERRY_REACH, NARROW, SEATS, WIDEST } from "../shared/ferry";
+import { BANKS, boatAt, Ferry, FERRY_REACH, NARROW, SEATS } from "../shared/ferry";
 import { Dir } from "../shared/protocol";
 import { lookSprite, type ToyEvent } from "../shared/toys";
 import { crocsOut } from "../shared/wani";
@@ -8,29 +8,16 @@ import { readDiary } from "./diary";
 import type { Deed } from "./mischief_text";
 import type { Outing, OutingLender } from "./outings";
 import { playSfx } from "./sfx";
+import { conscience, SINS } from "./sins";
 import type { SpriteRef } from "./sprites";
 import type { Solid } from "./strays";
 
 const KOMACHI = "characters/komachi.png";
 /** Where they stand in the boat, going north: two and two, with room for her behind. */
 const SEAT = [[-0.3, 0.5], [0.3, 0.5], [-0.32, -0.05], [0.32, -0.05]] as const;
-/** Nobody has more than this many of the same on their conscience. */
-const EACH = 5;
 /** Lanterns, at most. */
 const LAMPS = 14;
 
-/** What it is called on the river. Whatever is not here does not count. */
-const SINS: Partial<Record<Deed, string>> = {
-  headbutt: "a headbutt", pitfall: "a hole you dug", catapult: "the catapult", fail: "a failed exam", wrong: "the wrong culprit", remedial: "nine, nine, nine", lost: "a lie about a toaster",
-  lake: "that compliment", flop: "a belly-flop", bench: "a stolen bench", basin: "the basin", rope: "a bell rope", horseyear: "a year, kept back", trodden: "a very flat student", flat: "being trodden on, on purpose",
-  sumo: "a pushed friend", potato: "a hot potato", crocodiles: "a tall story", bamboo: "a bent stalk", beaker: "what was in the beaker", mochi: "sticky fingers", stairs: "the stairs", tray: "somebody's dinner",
-  doodle: "a doodle on a face", trim: "a hedge", sheet: "a borrowed sheet", dinner: "seconds, and thirds", spring: "a whole spring", borrow: "a thing you borrowed", here: "“Here!”, for a friend", caught: "“Here!”, twice",
-  swap: "a body, not yours", clubs: "eleven leaflets", adult: "being an adult", toppled: "falling over as one", snowball: "a rolled-up friend", head: "a lost head", puffball: "a friend on a string",
-  oni: "beans, at somebody", hares: "a queue you jumped", hole: "the other hole", cloth: "a wet floor", again: "again", pillow: "a pillow", smells: "a stolen customer", eaten: "a history", village: "a village, mislaid",
-  marked: "red ink", duo: "somebody else's fault", brink: "an accident, passed on", clonk: "a dent in the moon", instant: "a borrowed instant", eleven: "eleven o'clock, for ages", globe: "a shaken globe",
-  dome: "a teaspoon of tea", mirror: "a look in the mirror", qi: "a late palm", letters: "a sentence, dropped", paper: "a folded page", shelf: "a book, not returned", framed: "somebody else's alibi", bats: "nine bats",
-  dark: "a hand in the dark", satupon: "a friend, sat upon", reported: "sudo", stuck: "a hole in the lawn", trail: "the poor grass", woke: "a girl, woken up", mind: "what you nearly said", slips: "a slip, on a friend's back", lure: "five yen, on a string", prayer: "a friend, hit with a stick",
-};
 const NONE = ["Nothing on you at all? Two strokes, then. Do not blink.", "That is suspicious. Nobody is THAT good. Hop in."];
 const SOME = ["Hm. It has got a bit wider since you came.", "I have seen worse. Mind the lanterns, they are yours."];
 const MANY = ["Bring a packed lunch. That is a WIDE one.", "Oh dear. I cannot see the other side. Can you?"];
@@ -160,14 +147,6 @@ export class FerryView implements Outing {
     this.say(this.sins === 0 ? NONE : this.sins < 10 ? SOME : MANY, now, 4200);
   }
 
-  private count(): number {
-    const diary = readDiary();
-    let n = 0;
-    for (const deed of Object.keys(SINS) as Deed[]) n += Math.min(EACH, diary[deed] ?? 0);
-    // Reimu has put in a word
-    return Math.max(0, Math.min(WIDEST, n - Math.min(EACH, diary.coin ?? 0)));
-  }
-
   private lay(wide: number): void {
     const diary = readDiary(), all = (Object.keys(SINS) as Deed[]).filter((d) => diary[d]).sort((a, b) => diary[b]! - diary[a]!).slice(0, Math.min(LAMPS, wide - 1));
     this.lamps = all.map((d, i) => ({ text: diary[d]! > 1 ? `${SINS[d]}, ${diary[d]} times` : SINS[d]!, at: 1 + ((i + 0.6) * (wide - 1.5)) / all.length, side: i % 2 ? 1 : -1 }));
@@ -227,7 +206,7 @@ export class FerryView implements Outing {
     if (now - this.pressAt < 340) return true;
     this.pressAt = now;
     if (this.afloat()) this.send(Ferry.Row);
-    else if (what === "Get in") this.send(Ferry.Board, (this.sins = this.count()));
+    else if (what === "Get in") this.send(Ferry.Board, (this.sins = conscience()));
     else this.send(Ferry.Call);
     return true;
   }
