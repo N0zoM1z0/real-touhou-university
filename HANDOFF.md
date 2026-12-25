@@ -10,7 +10,7 @@ This document summarizes the architecture, invariants, asset pipelines, and depl
 - **The last big rounds:** a New Year bell, Hakugyokurou, university life and toys (issue #18); Eientei and the bamboo (#24); a pass over bugs and speed (PRs #29 to #31); Christmas (#32); the Scarlet Devil Mansion (issue #33, PRs #34 to #37).
 - **Still to do, if anybody wants to:** only the "Later" list of issue #24: the kotatsu snail, Reisen's eyes, a hairy night, running through the night. #18 and #33 are finished and closed; #24 stays open for that list.
 - **Not confirmed by a person:** section 5. Mostly sound, real phones, and more than two players at once.
-- **Next by the calendar:** New Year (31 December to 3 January) and Setsubun (2 to 4 February) come on by themselves; try them with `?solo=1&date=12-31` and `?solo=1&date=2-3`. Christmas goes by UTC and ends with 26 December.
+- **Next by the calendar:** New Year (31 December to 3 January) and Setsubun (2 to 4 February) come on by themselves; try them with `?solo=1&date=12-31` (add `&midnight=60` for the real midnight) and `?solo=1&date=2-3`. Christmas goes by UTC and ends with 26 December.
 
 **How work has been done here:** an issue in English with small batches, one branch and pull request for each, `feat` / `docs` / `build` commits, and the boxes ticked after the merge. A push to `main` deploys, so watch the run until it is green: a failed one leaves the old site up and tells nobody.
 
@@ -76,6 +76,7 @@ src/
 │   ├── sweep.ts / after.ts     # Orin: who holds whose hand, and who gets to stay; two people on one plank
 │   ├── tty.ts                  # The few numbers a terminal may send: typing, wake, sit, report
 │   ├── linkcode.ts / keepsake.ts   # What goes into a link: bytes with a sum; a lap, a letter
+│   ├── newyear.ts / leap.ts / past.ts   # When the year turns, for whom, and what comes after what; who is not on Earth; who was left behind
 │   ├── yule.ts                 # Christmas: the globe, the sleigh's timetable, who opened what
 │   ├── setsubun.ts             # Beans, Suika, and eight of her
 │   ├── toys.ts                 # Toys both sides agree on: relayed events, flight arcs, geyser and nap clocks, disguises
@@ -132,6 +133,7 @@ src/
 │   ├── sweep.ts / after.ts / tones.ts   # Arms, the flame, the barrow; the plank and Parsee; single notes for both
 │   ├── diary.ts                 # What one has been up to today: Aya prints it, Komachi weighs it
 │   ├── tty/                    # The terminal (lazy): syntax, shell, files, tools, programs, screens (whole-glass programs), wrapped, world (what is on the disk), pane, tree and mux (`tmux`), window
+│   ├── leap.ts / past.ts / bygone.ts   # Midnight, whoever was left behind in it, and the colour they are
 │   ├── yule.ts / yule_sky.ts / sunrise.ts   # Christmas, and what covers the whole screen
 │   ├── habits.ts / dolls.ts / lookalike.ts   # What residents do unasked; Shanghai and Hourai; meeting your own face
 │   ├── notices.ts / sheet.ts / seal.ts   # Slips of paper, sheets of paper, and red seals instead of emoji
@@ -229,6 +231,7 @@ tests/
 ├── sweep.test.ts, after.test.ts, keep_apart.test.ts   # How far the flame gets, and that everybody comes back; that one can always leave the plank; that neither is in the way of anything
 ├── missing.test.ts             # The river, who has said yes to Satori, and what wakes Sumireko
 ├── tty.test.ts                 # The shell's grammar, the pretend disk, every program with nothing and with nonsense
+├── newyear.test.ts, leap.test.ts, past.test.ts   # The two midnights, who is up there, and the jar
 ├── yule.test.ts                # When Christmas is, the globe, parcels
 ├── company.test.ts             # Laps and letters in links, Setsubun
 ├── polish.test.ts              # Regressions from the bug and speed pass, and that `.bun-version` is the Bun in use
@@ -378,6 +381,9 @@ tests/
 - **Links** (`client/link.ts`, `takeLink` in `main.ts`): `#thesis=`, `#lap=`, `#crane=`. Everything is after the `#`, so no server ever sees it, and a refresh returns to campus. `shared/keepsake.ts` refuses what is too long, too far or mangled. A lap is ridden again through `Lap` (`splitsOf`) before anybody is asked to beat it; that keeps out nonsense, not a determined liar.
 - Whoever comes out of a link is only drawn, by `ToyBox.shade` (pictures in `client/shade.ts`). They are not an entity, nobody else sees them, and they walk through walls. A letter records positions five times a second, chat lines and signatures; playing a signature goes through the same code as somebody else's, with an id nobody has (`GUEST`).
 - `shared/yule.ts` (24 to 26 December, **by UTC**: `seasonAt` treats Christmas apart from the other feasts, which go by the local date). Anybody may shake the globe, one shake every 24 s for the whole campus; if nobody does, somebody outside does it (id 0, Yukari) 50 s after the first student arrives and then every seven minutes. The server only says who, when and which way. `yule_sky.ts` draws hands and face on one DOM canvas over both renderers and turns `#game`, `#game-3d` and the 3D HUD with a CSS animation (none under reduced motion); notices are hushed until the face has been seen. The sleigh and the falling parcels are functions of the clock (`sleighAt`, `dropSec`); the server keeps one bit for each parcel opened that night. What is in the globe is this screen, copied in a microtask after the frame about nine times a second, and only within 16 tiles. A `SpriteRef` whose canvas is drawn again raises `rev`, or 3D keeps showing the first picture. Things hung on a prop stand 0.1 of a tile before it, because props are sorted two pixels lower than solids.
+- **The turn of the year** (`shared/newyear.ts`): there are two midnights. The campus has one every sixteen minutes, and its night runs in order: noodles until 24:00, the tug-of-war, the hundred and eighth stroke, the sun, the ship. `Eve` (on `CampusGames`) carries what one part has to know about the one before: `struck`, `risen`. The other midnight is the real one, by the clock of whoever is looking: `turnOfYear()`, `newYearIs()`, `feastDay()`. `Season.YearEnd` is the 30th, on which only the slow things are out; `festive()` is both. To see the real one with several players, run the server and the pages with a shifted `Date`.
+- **Not on Earth** (`shared/leap.ts`, `client/leap.ts`): each browser jumps by its own clock, and tells the server only that it is still up there. A browser says `Leap.Call` when its midnight is less than two minutes away; `Leaps.busy` then keeps whole-campus events away (it is in the `quiet` list), and a few residents come over.
+- **Last year's you** (`shared/past.ts`, `client/past.ts`): kept in `localStorage` under `rtu.past`, the ten seconds as a `Letter` (`keepsake.ts`). The server only passes on where they stand, and who has their sleeve. `client/bygone.ts` draws anybody in the colours of an old photograph.
 - `shared/setsubun.ts`: Suika is moved by the server like a carrier, but nobody is in her. She is no resident and no entity. The eight small ones are a function of a seed and the clock (`impAt`); the server only decides who caught which. The day comes from `season.ts` (`?date=2-3` in solo play).
 - `Outing` also has `inside` (not drawn, because they are in something), `tall` (room for the name above it) and `keyed`: what one is in the middle of gets X before what one is standing next to. Two toys must not share a place; there is a test for it.
 - `Outing` can now lift people (`z`), turn them (`turns`), dress them (`wears`) and be shaken off with Shift+X (`drop`).

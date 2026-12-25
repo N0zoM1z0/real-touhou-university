@@ -110,6 +110,8 @@ The south-east corner: lunch and crocodiles by day, everything else after dark.
 - **Hakugyokurou:** hold still near Youmu and get a haircut, or strike a pose and be praised as a shrub. Keep Yuyuko's table supplied, because when it runs out she looks at whoever sits closest. Catch Myon, or let it catch you. Be thrown into the blossom from a picnic sheet.
 - **The Spring That Was Taken (春雪異変):** one day in three the campus is white. Carry the bits of spring that are lying about, and the snow melts under your feet; a bump, and they are everywhere. Enough of them at the shrine and it is spring again. Enough of them at the old cherry tree, and it is ninety-nine per cent open.
 - **New Year (31 December to 3 January):** from nine in the evening it is rung a hundred and eight times, by residents and by anybody else who pulls the rope. The sooner it is done, the sooner the sun comes up. Pines at the gates, new fortunes in the box, and Reimu is *nice*.
+- **Midnight itself:** the real one, by the clock on your own wall, comes once. Whoever has nothing else to do comes over and counts with you. Hold X to crouch, let go, and jump: the new year goes by underneath, and if you time it well you were *not on Earth at the time*, and hang there, still in the old one, until somebody pulls you down. (`?solo=1&date=12-31&midnight=60` brings it forward.)
+- **Last year's you:** whoever you were for the last ten seconds is still standing there afterwards, counting. Nobody has told them. Take them by the sleeve, answer their question, and put them into the jar outside Eientei, where they keep until next 31 December. The lid gives you a link, in case your browser forgets.
 - **The borrowing race:** Tewi has a box of slips by the drum tower. "Somebody who has died." "A vampire (check the sun first)." Take one by the sleeve, by barrow or by bus, and bring them back before the time is up.
 - **Answering for the absent:** straight after homeroom Keine calls the names of everybody who is not there. Kneel on the right cushion and say "Here!" while she is writing on the board. If she turns round, the whole row goes down.
 - **Keine eats the bus:** after 13:20 she can be talked into a bite (`X` at her desk). She eats history. Lead her up to a bus, a bench or somebody's bicycle: one neat bite, and it has never existed. Whoever was on it has not been informed, and goes on along the road at the same speed, sitting on nothing. It comes back after a while, and so does she.
@@ -285,7 +287,7 @@ bun run dev     # Build and start live multiplayer Bun server (http://localhost:
 
 The server reads `PORT`, `BIND_HOST`, `BASE_PATH`, `ADMIN_TOKEN` and `TRAILS_FILE`; `.env.example` says what each is for. Set `ADMIN_TOKEN` on any public host.
 
-Handy while trying things out: `?solo=1` runs the whole campus in the tab, `?time=20:20` starts a solo visit at that hour, `?day=2` on the third day (which is a white one), `?date=12-31` on that date of the real calendar (New Year, Setsubun, Christmas), `?3d=1` starts in 3D and `?perf` shows frame times.
+Handy while trying things out: `?solo=1` runs the whole campus in the tab, `?time=20:20` starts a solo visit at that hour, `?day=2` on the third day (which is a white one), `?date=12-31` on that date of the real calendar (New Year, Setsubun, Christmas), `?date=12-31&midnight=60` a minute before the year turns, `?3d=1` starts in 3D and `?perf` shows frame times.
 
 ### Changing the World & Its Art
 
