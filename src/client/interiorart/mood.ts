@@ -46,6 +46,10 @@ export const mood = {
   mats: Array.from({ length: MATS }, () => ({ room: -1, at: 0 })),
   /** In the Hakurei Shrine: when each mat was turned (below 0: when it was turned back; 0: long ago). */
   turned: new Float64Array(FLOOR_MATS),
+  /** In Suzunaan: what has been printed on the big sheet so far. */
+  sheet: null as HTMLCanvasElement | null,
+  /** And whether we have the novel that stands on the table there. */
+  lent: false,
   /** Behind the paper after lights out. */
   hush: { state: Hush.Fight as Hush, at: 0, ms: 0, left: false },
 };

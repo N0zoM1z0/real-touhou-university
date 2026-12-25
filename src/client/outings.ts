@@ -288,6 +288,7 @@ const ENTRIES: readonly Entry[] = [
   { kinds: ["digits"], near: (x, y) => festive(seasonNow()) && Math.hypot(x - TRAY.x, y - TRAY.y) < 28, load: (l) => import("./digits").then((m) => new m.DigitsView(l)) },
   { kinds: ["daruma"], near: (x, y) => festive(seasonNow()) && (kept("rtu.vow") || Math.hypot(x - STAND.x, y - STAND.y) < 28), load: (l) => import("./daruma").then((m) => new m.DarumaView(l)) },
   // Good anywhere, so everything else comes first
+  { kinds: ["tale"], near: () => false, load: (l) => import("./tale").then((m) => new m.TaleView(l)) },
   {
     kinds: ["still"], near: () => false, load: (l) => import("./instant").then((m) => new m.InstantView(l)),
     who: "kaguya", prompt: "Could I borrow an instant?", when: (_l, clock) => nightNumber(clock) !== null,

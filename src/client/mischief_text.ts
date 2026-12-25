@@ -27,7 +27,7 @@ export type Deed =
   | "notmoney" | "overroof" | "firstvisit" | "bonked" | "tasted"
   | "sunpush" | "tanned" | "ebisu" | "ballast"
   | "sheepyear" | "horseyear" | "roped" | "peeled" | "tablegap"
-  | "lure" | "prayer" | "hunch" | "aloof" | "roof" | "kami" | "dishes";
+  | "lure" | "prayer" | "hunch" | "aloof" | "roof" | "kami" | "dishes" | "narrated" | "inked" | "karuta" | "scroll" | "confessed";
 
 export type Diary = Partial<Record<Deed, number>>;
 
@@ -45,6 +45,26 @@ const times = (n: number) => (n === 1 ? "once" : n === 2 ? "twice" : `${n} times
 const s = (n: number) => (n === 1 ? "" : "s");
 
 const SLANDERS: ReadonlyArray<Slander> = [
+  { deed: "confessed", weight: 76, kicker: "CRIME",
+    headline: (n) => `${n.toUpperCase()} POINTS; ANOTHER INNOCENT CONFESSES`,
+    subhead: (n, k) => `At the Hieda house ${n} has pointed at somebody ${times(k)}. Each of them admitted everything, at length, and the wrong thing.`,
+    brief: (n) => `Do not let ${n} point at you. You will hear yourself say things.` },
+  { deed: "scroll", weight: 88, kicker: "LITERATURE",
+    headline: (n) => `${n.toUpperCase()} DROPS SCROLL; SCROLL TAKES THE BRIDGE`,
+    subhead: (n, k) => `A picture scroll has got away from ${n} ${times(k)}. It is longer than the village. Several residents have been rolled up, and are being dried.`,
+    brief: (n) => `Akyuu asks ${n} to put things back in the rack with both hands.` },
+  { deed: "karuta", weight: 58, kicker: "SPORT",
+    headline: (n) => `${n.toUpperCase()} DIVES FOR CARD, TAKES KNEES`,
+    subhead: (n, k) => `${n} has gone across Lady Akyuu's floor on their front ${times(k)}. The floor is spotless. The other players are not.`,
+    brief: (n) => `The Hieda house has polished its boards again, and thinks of ${n}.` },
+  { deed: "inked", weight: 66, kicker: "THE ARTS",
+    headline: (n) => `WALL BEARS FACE OF ${n.toUpperCase()}`,
+    subhead: (n, k) => `The face of ${n} has been found on village property ${times(k)}, in one colour. The Tengu press, which owns a printing press, is not worried.`,
+    brief: (n) => `A print signed by nobody shows somebody very like ${n}.` },
+  { deed: "narrated", weight: 54, kicker: "BOOKS",
+    headline: (n) => `${n.toUpperCase()} DOES AS THE BOOK SAYS`,
+    subhead: (n, k) => `${n} was seen obeying a novel ${times(k)}. Our critic calls the hero “likeable, and easily led”. The washbasin was the best part.`,
+    brief: (n) => `The sequel is said to be about ${n} as well. Nobody has asked for it.` },
   { deed: "dishes", weight: 62, kicker: "HOUSEHOLD",
     headline: (n) => `${n.toUpperCase()} DOES THE DISHES; NOBODY KNOWS WHAT THEY WANT`,
     subhead: (n, k) => `${n} was seen in the Hakurei Shrine ${times(k)}, early, tidying up after a party. Several guests woke up on the gravel. Our reporter was one of them.`,

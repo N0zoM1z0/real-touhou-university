@@ -5,7 +5,8 @@
  */
 import { hash, tenth } from "./field";
 import type { Tenant } from "./household";
-import type { HallField, Rite } from "./shrine";
+import type { Rite } from "./oldhall";
+import type { HallField } from "./shrine";
 import type { ToyAsk, ToyEvent } from "./toys";
 
 export const PILLAR = { x: 16, y: 2 } as const;
@@ -135,7 +136,7 @@ export class Rafters implements Rite {
     const under: Array<Spot & { w: number }> = [];
     for (const s of this.f.souls()) if (this.holders.has(s.id)) under.push({ x: s.x, y: s.y, w: 1 });
     this.slack = under.length ? 0 : this.slack + step * 1000;
-    const her = this.f.her();
+    const her = this.f.at("reimu");
     if (her) under.push({ ...her, w: HERS });
     const all = under.reduce((n, u) => n + u.w, 0);
     const { on, tilt, v } = this;

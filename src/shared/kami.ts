@@ -4,7 +4,7 @@
  */
 import { hash, tenth } from "./field";
 import type { Tenant } from "./household";
-import type { HallField, Rite } from "./shrine";
+import type { Rite, RoomField } from "./oldhall";
 import type { ToyAsk, ToyEvent } from "./toys";
 
 /** In front of the altar. */
@@ -78,7 +78,7 @@ export class Descent implements Rite {
   private readonly near = new Map<string, number>();
   private readonly caught = new Map<number, number>();
 
-  constructor(private readonly f: HallField, private readonly quiet: () => boolean) {}
+  constructor(private readonly f: RoomField, private readonly quiet: () => boolean) {}
 
   get busy(): boolean {
     return this.up.size > 0;
@@ -131,7 +131,7 @@ export class Descent implements Rite {
 
   tick(_dt: number, now: number): void {
     if (!this.up.size) return;
-    const her = this.f.her();
+    const her = this.f.at("reimu");
     for (const v of [...this.up.values()]) {
       const at = this.soul(v.id);
       if (!at || now > v.until) {

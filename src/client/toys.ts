@@ -19,6 +19,7 @@ import { HOUSE_KINDS, inHouse } from "../shared/household";
 import { inMayohiga, MAT_KINDS } from "../shared/mats";
 import { inNether } from "../shared/nether";
 import { inShrine, SHRINE_KINDS } from "../shared/shrine";
+import { inShop, SHOP_KINDS } from "../shared/bookshop";
 import { inMansion, MANSION_KINDS } from "../shared/mansion";
 import type { HouseLender, RoomView } from "./parts";
 import { fakeMoonOn, longNight } from "../shared/imperishable";
@@ -544,6 +545,7 @@ export class ToyBox {
     new Wing(MAT_KINDS, inMayohiga, () => import("./mayohiga").then((m) => m.open(this.houseLender))),
     new Wing(MANSION_KINDS, inMansion, () => import("./mansion").then((m) => m.open(this.houseLender))),
     new Wing(SHRINE_KINDS, inShrine, () => import("./shrine").then((m) => m.open(this.houseLender))),
+    new Wing(SHOP_KINDS, inShop, () => import("./bookshop").then((m) => m.open(this.houseLender))),
   ];
 
   private get houseLender(): HouseLender {

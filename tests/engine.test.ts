@@ -51,6 +51,7 @@ import { CORRIDOR_SPRITES } from "../src/client/interiorart/corridor";
 import { MANSION_SPRITES } from "../src/client/interiorart/mansion";
 import { BALLROOM_SPRITES } from "../src/client/interiorart/ballroom";
 import { MAYOHIGA_SPRITES } from "../src/client/interiorart/mayohiga";
+import { BOOKSHOP_SPRITES } from "../src/client/interiorart/bookshop";
 import { SISTERS_SPRITES } from "../src/client/interiorart/sisters";
 import { STACKS_SPRITES } from "../src/client/interiorart/stacks";
 import { FUTONS_SPRITES } from "../src/client/interiorart/futons";
@@ -845,7 +846,7 @@ describe("11. Enterable Building Interiors & Multiplayer Activities", () => {
     const interiorAtlas: Record<string, [number, number, number, number]> = JSON.parse(
       readFileSync(path.join(CONTENT_DIR, "world/interior_props_atlas.json"), "utf8")
     );
-    expect(INTERIORS.filter((d) => d.buildingId).length).toBe(13);
+    expect(INTERIORS.filter((d) => d.buildingId).length).toBe(14);
     const skins = new Set(REAL_CONFIG.playableSkins.map((s) => s.sprite));
     const grids = new Map(INTERIORS.map((d) => [d.id, new TownGrid(buildInteriorWorldData(d))]));
     const ids = new Set<string>();
@@ -2583,6 +2584,7 @@ describe("17. Multi-zone interiors (Boundary Hall)", () => {
       sisters: SISTERS_SPRITES,
       ballroom: BALLROOM_SPRITES,
       mayohiga: MAYOHIGA_SPRITES,
+      bookshop: BOOKSHOP_SPRITES,
     };
     for (const def of INTERIORS) {
       if (def.ambient !== undefined) expect(AMBIENT_PRESET_NAMES).toContain(def.ambient);
