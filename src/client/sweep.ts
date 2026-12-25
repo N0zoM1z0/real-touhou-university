@@ -4,7 +4,7 @@ import { Dir } from "../shared/protocol";
 import { ARM, BARROW, barrowAt, CALL_SEC, collects, EACH_SEC, HAND_REACH, HOP_SEC, POST_ID, reached, RING, schedule, Sweep, SWEEP_POST, UP_SEC, VENT } from "../shared/sweep";
 import { Flight, lookSprite, type ToyEvent } from "../shared/toys";
 import { slice, stride } from "./crowd";
-import type { Outing, OutingLender } from "./outings";
+import type { Outing, OutingLender, Unit as Going } from "./outings";
 import { playSfx } from "./sfx";
 import type { SpriteRef } from "./sprites";
 import type { Solid } from "./strays";
@@ -83,6 +83,10 @@ export class SweepView implements Outing {
     this.dark.className = "sweep-hush";
     this.dark.setAttribute("aria-hidden", "true");
     document.body.append(this.dark);
+  }
+
+  unit(): Going | null {
+    return this.round || this.call ? { name: "collection", text: this.round ? "marking whoever can be reached from the post. The rest goes" : "Orin is counting. Hold on to somebody who holds on to somebody" } : null;
   }
 
   private get mine(): number {

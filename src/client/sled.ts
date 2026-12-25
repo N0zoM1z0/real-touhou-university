@@ -11,7 +11,7 @@ import { gone, HEAP, HEAP_SEC, HOME, HOMES, onRoad, PITCH, rideSec, seatAt, SEAT
 import { DISGUISE_BASE, lookSprite, type ToyEvent } from "../shared/toys";
 import type { Head } from "./convoy";
 import { cutout } from "./crowd";
-import type { Outing, OutingLender } from "./outings";
+import type { Outing, OutingLender, Unit as Going } from "./outings";
 import type { Carriage } from "./riding";
 import { playSfx } from "./sfx";
 import * as art from "./sled_art";
@@ -108,6 +108,10 @@ export class SledView implements Outing, Carriage {
   private hinted = false;
 
   constructor(private readonly l: OutingLender) {}
+
+  unit(): Going | null {
+    return this.riders.size > 0 ? { name: "sled", text: `${this.riders.size} on a bench for ${SEATS}` } : null;
+  }
 
   // ── What we are told ──
 

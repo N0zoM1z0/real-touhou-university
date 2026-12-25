@@ -36,6 +36,10 @@ export class CrowsView implements Outing {
 
   constructor(private readonly l: OutingLender) {}
 
+  ails(id: number): readonly string[] {
+    return this.trips.has(id) ? ["in transit, in five parts"] : this.jumbled.has(id) ? ["delivered, not yet in order"] : [];
+  }
+
   talk(): void {
     const { host } = this.l;
     host.dialogue("Aya's crows (文々。新聞)", "“Anywhere on the campus, in five parts. All of you will get there. We do not say in what order.”", STOPS.map((s, i) => ({ prompt: s.name, answer: "", onSelect: () => host.send({ k: "crow", x: host.me.x, y: host.me.y, a: Crow.Go, to: i }) })));

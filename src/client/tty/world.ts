@@ -81,11 +81,19 @@ export function disk(campus: Campus, names: Iterable<string>): Disk {
   };
   const proc = (): Map<string, File> => {
     const out = new Map<string, File>();
+    const door = (ails: readonly string[]) => ails.filter((a) => a.startsWith("a door")).length, slips = (ails: readonly string[]) => ails.filter((a) => a.startsWith("a slip")).map((a) => `${a.replace(/^.*?: /, "")}\n`).join("");
     for (const b of campus.people()) out.set(String(b.pid), dir({
       cmdline: file(`${b.char}\n`),
-      status: file(`Name:\t${b.char}\nState:\tR (${b.doing})\nPid:\t${b.pid}\nPPid:\t1\nThreads:\t${b.char === "alice" ? 7 : 1}\n`),
+      status: file(`Name:\t${b.char}\nState:\t${b.ails.some((a) => a.startsWith("stopped")) ? "T" : "R"} (${b.doing})\nPid:\t${b.pid}\nPPid:\t1\nThreads:\t${b.char === "alice" ? 7 : 1}\nDoors:\t${door(b.ails)}\n`),
+      traps: file(slips(b.ails)),
       environ: { ...file(`SPECIES=${/reimu|marisa|sakuya|sanae|youmu|keine|akyuu|kosuzu/.test(b.char) ? "human, mostly" : "youkai"}\n`, b.char, 0o400) },
     }, b.char));
+    const mine = campus.ails();
+    out.set("self", dir({
+      cmdline: file("you\n", "student"),
+      status: file(`Name:\t${campus.name()}\nState:\t${mine.some((a) => a.startsWith("stopped")) ? "T (stopped)" : "R (reading about yourself)"}\nPid:\tnone of the kappa's business\nThreads:\t1, as far as you know\nDoors:\t${door(mine)}\n`, "student"),
+      traps: file(slips(mine), "student"),
+    }, "student"));
     out.set("cpuinfo", file("processor\t: 0\nmodel name\t: Kappa Type-9 (Cirno) @ 9 Hz\ncache size\t: 1 cucumber\nbugs\t\t: many, and Wriggle knows them by name\n"));
     out.set("meminfo", file("MemTotal:    everything Akyuu has ever seen\nMemFree:     0 kB\nSwapTotal:   nine lives\n"));
     out.set("uptime", file(() => `${(campus.day() * 1440 + campus.minute()) * 60} 0.09\n`));
@@ -102,6 +110,7 @@ export function disk(campus: Campus, names: Iterable<string>): Disk {
     }) }));
     out.set("sysrq-trigger", { kind: "file", mode: 0o200, owner: "root", write: (t) => {
       if (t.trim() === "b") campus.shake();
+      else if (t.trim() === "c") campus.crash();
       return null;
     } });
     return out;

@@ -105,6 +105,10 @@ export class SlipView implements Outing {
     on = this.backs;
   }
 
+  ails(id: number): readonly string[] {
+    return (on.get(id) ?? []).map((s) => `a slip on the back: ${readOut(s)}`);
+  }
+
   private far(x: number, y: number): number {
     const { host } = this.l;
     return host.room() === "outside" ? Math.hypot(x - host.me.x, y - host.me.y) : Infinity;

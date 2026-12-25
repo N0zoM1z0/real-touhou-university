@@ -4,7 +4,7 @@ import { Dir } from "../shared/protocol";
 import { Flight, lookSprite, type ToyEvent } from "../shared/toys";
 import { slice, stride } from "./crowd";
 import type { RemoteEntity } from "./net";
-import type { Outing, OutingLender } from "./outings";
+import type { Outing, OutingLender, Unit as Going } from "./outings";
 import { playSfx } from "./sfx";
 import type { SpriteRef } from "./sprites";
 import type { Solid } from "./strays";
@@ -78,6 +78,10 @@ export class AfterView implements Outing {
   private readonly pics = new Map<string, SpriteRef>();
 
   constructor(private readonly l: OutingLender) {}
+
+  unit(): Going | null {
+    return this.on2[0] && this.on2[1] ? { name: "after-you", text: "two people, one plank. Each is waiting for the other, very politely" } : null;
+  }
 
   private far(x: number, y: number): number {
     const { host } = this.l;

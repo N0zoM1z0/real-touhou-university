@@ -358,6 +358,8 @@ export class ToyBox {
       jizo: (i) => this.strays?.whereabouts(i) ?? { ...JIZO[i]!, z: 0 },
       jolt: () => this.outings.scare(performance.now()),
       dread: (at) => this.pranks?.coming(at) ?? null,
+      units: (at) => this.outings.units(at),
+      ails: (id) => this.outings.ails(id),
       strike: (id, how, of) => {
         const at = performance.now();
         if (how < 1) this.squashed.set(id, { at, how });

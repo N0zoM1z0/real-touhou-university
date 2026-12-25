@@ -3,7 +3,7 @@ import { Back, DOOR_REACH, HANDS_SEC, INSIDE_SEC } from "../shared/backdoor";
 import { AHEAD } from "../shared/knife";
 import { Dir } from "../shared/protocol";
 import type { ToyEvent } from "../shared/toys";
-import type { Outing, OutingLender } from "./outings";
+import type { Outing, OutingLender, Unit as Going } from "./outings";
 import { playSfx } from "./sfx";
 import type { SpriteRef } from "./sprites";
 
@@ -29,6 +29,16 @@ export class BackdoorView implements Outing {
   private readonly pics = new Map<string, SpriteRef>();
 
   constructor(private readonly l: OutingLender) {}
+
+  unit(): Going | null {
+    if (this.wearer === null) return null;
+    // Whoever has it is not told so. They could always look
+    return { name: "backdoor", text: `mounted on ${this.wearer === 0 ? "somebody. One does not say on whom" : this.name(this.wearer)}, ${this.within.size} inside` };
+  }
+
+  ails(id: number): readonly string[] {
+    return this.wearer === id ? ["a door in the back, ajar"] : [];
+  }
 
   private key(id: number): number {
     return id === this.l.host.myId() ? 0 : id;

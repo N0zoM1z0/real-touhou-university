@@ -2,7 +2,7 @@
 import { AHEAD, EDGE, heading, Knife, KNIVES, KNIVES_REACH, PATIENCE_MS, POKE_REACH, pokes } from "../shared/knife";
 import { Dir } from "../shared/protocol";
 import type { ToyEvent } from "../shared/toys";
-import type { Outing, OutingLender } from "./outings";
+import type { Outing, OutingLender, Unit as Going } from "./outings";
 import { playSfx } from "./sfx";
 import type { SpriteRef } from "./sprites";
 import type { Solid } from "./strays";
@@ -46,6 +46,15 @@ export class KnifeView implements Outing {
   private readonly pics = new Map<string, SpriteRef>();
 
   constructor(private readonly l: OutingLender) {}
+
+  unit(): Going | null {
+    return this.knives.size > 0 ? { name: "red-knife", text: `${this.knives.size} in the road, ${this.stuck.size} stopped in mid-stride` } : null;
+  }
+
+  ails(id: number): readonly string[] {
+    const s = this.stuck.get(id);
+    return s ? [`stopped by a red knife, one foot in the air, ${s.steps} step${s.steps === 1 ? "" : "s"} since`] : [];
+  }
 
   private far(x: number, y: number): number {
     const { host } = this.l;

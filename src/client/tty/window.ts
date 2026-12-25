@@ -5,6 +5,7 @@ import { moonNight } from "../../shared/eaten";
 import { springAt } from "../../shared/spring";
 import { Season, seasonNow } from "../../shared/season";
 import { Answer, byLook, Hand } from "../../shared/hands";
+import { Panic } from "../../shared/panic";
 import { Quake } from "../../shared/quake";
 import { Tty } from "../../shared/tty";
 import type { OutingLender } from "../outings";
@@ -284,14 +285,15 @@ export class Window implements Frame {
           const s = e.isNpc ? host.skins[e.skinIdx] : undefined;
           if (!s || s.id === "koishi" || seen.has(s.id)) continue;
           const doing = e.talking ? "talking to somebody" : e.vehicle ? "riding about" : HABIT[s.id] ?? (e.sitting ? "sitting down" : e.moving ? "walking somewhere" : "standing about");
-          seen.set(s.id, { pid: 0, char: s.id, name: s.name, x: e.x, y: e.y, doing, here: out() });
+          const ails = l.ails(e.id);
+          seen.set(s.id, { pid: 0, char: s.id, name: s.name, x: e.x, y: e.y, doing: ails[0] ?? doing, here: out(), ails });
         }
         const all: Somebody[] = [];
         host.skins.forEach((s, i) => {
           if (s.id === "koishi" || all.some((b) => b.char === s.id)) return;
-          all.push({ ...(seen.get(s.id) ?? { char: s.id, name: s.name, x: 0, y: 0, doing: HABIT[s.id] ?? "out of sight", here: false }), pid: s.id === "yukari" ? 1 : pidOf(i) });
+          all.push({ ...(seen.get(s.id) ?? { char: s.id, name: s.name, x: 0, y: 0, doing: HABIT[s.id] ?? "out of sight", here: false, ails: [] }), pid: s.id === "yukari" ? 1 : pidOf(i) });
         });
-        if (yule()) all.push({ pid: 1225, char: "genjii", name: "Genjii", x: 0, y: 0, doing: "on his way. He has been on his way since the 1st", here: false });
+        if (yule()) all.push({ pid: 1225, char: "genjii", name: "Genjii", x: 0, y: 0, doing: "on his way. He has been on his way since the 1st", here: false, ails: [] });
         return all;
       },
       yule,
@@ -309,6 +311,9 @@ export class Window implements Frame {
       wake: (i) => this.say(Tty.Wake, i),
       sit: (i) => this.say(Tty.Sit, i),
       report: () => this.say(Tty.Report),
+      units: () => l.units(performance.now()),
+      ails: () => l.ails(0),
+      crash: () => host.send({ k: "panic", x: host.me.x, y: host.me.y, a: Panic.Stop }),
       gap: (x, y) => {
         if (!host.free() || !host.onFoot() || !host.elsewhere(x, y)) return false;
         playSfx("gap");

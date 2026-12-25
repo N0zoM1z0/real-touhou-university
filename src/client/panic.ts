@@ -2,7 +2,7 @@
 import { Dir } from "../shared/protocol";
 import { CORD_MS, NEEDED, Panic, Part, REACH, READ_SEC } from "../shared/panic";
 import type { ToyEvent } from "../shared/toys";
-import { bearing, type Floor, type Outing, type OutingLender } from "./outings";
+import { bearing, type Floor, type Outing, type OutingLender, type Unit as Going } from "./outings";
 import { playSfx } from "./sfx";
 import type { SpriteRef } from "./sprites";
 
@@ -132,6 +132,11 @@ export class PanicView implements Outing {
   private readonly pics = new Map<string, SpriteRef>();
 
   constructor(private readonly l: OutingLender) {}
+
+  unit(): Going | null {
+    if (!this.on_ || this.parts.length === 0) return null;
+    return { name: "gensokyo", text: "Yukari is asleep, and so is all of this. Start it by hand, bottom first", parts: this.parts, running: this.running };
+  }
 
   private get out(): boolean {
     return this.l.host.room() === "outside";

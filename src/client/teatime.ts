@@ -1,7 +1,7 @@
 /** One cup of tea, please (`shared/teatime.ts`), and everything that comes with it. */
 import { lacks, Tea, TEA_BELL, TEA_BELL_REACH, THINGS } from "../shared/teatime";
 import type { ToyEvent } from "../shared/toys";
-import type { Outing, OutingLender } from "./outings";
+import type { Outing, OutingLender, Unit as Going } from "./outings";
 import { playSfx } from "./sfx";
 import type { SpriteRef } from "./sprites";
 import type { Solid } from "./strays";
@@ -143,6 +143,15 @@ export class TeaTimeView implements Outing {
 
   constructor(private readonly l: OutingLender) {}
 
+  /** How many things there will be on that table, and round it. */
+  private get wants(): number {
+    return THINGS.filter((t) => t.with <= this.at!.much).length;
+  }
+
+  unit(): Going | null {
+    return this.at ? { name: "one-cup-of-tea", text: `${this.set.size} of ${this.wants} dependencies satisfied` } : null;
+  }
+
   talk(): void {
     const { host } = this.l, order = (to: number) => () => host.send({ k: "tea", x: host.me.x, y: host.me.y, a: Tea.Ask, to });
     host.dialogue("Rinnosuke Morichika (森近 霖之助)", "“One cup of tea. That is the simplest thing in the world. How would you like it?”", [
@@ -256,8 +265,7 @@ export class TeaTimeView implements Outing {
 
   slip(): string | null {
     if (!this.at || this.sipped || this.far(this.at.x, this.at.y) > 9) return null;
-    const all = THINGS.filter((t) => t.with <= this.at!.much).length;
-    return this.ready ? "One cup of tea" : `One cup of tea · ${this.set.size} of ${all}`;
+    return this.ready ? "One cup of tea" : `One cup of tea · ${this.set.size} of ${this.wants}`;
   }
 
   // ── Pictures ──

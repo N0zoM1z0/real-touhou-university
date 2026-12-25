@@ -2,7 +2,7 @@
 import { blockOf, Carpet, DELTA, Habits, type Laid, ROLL, ROLL_REACH } from "../shared/carpet";
 import { Dir } from "../shared/protocol";
 import type { ToyEvent } from "../shared/toys";
-import type { Outing, OutingLender } from "./outings";
+import type { Outing, OutingLender, Unit as Going } from "./outings";
 import { playSfx } from "./sfx";
 import type { SpriteRef } from "./sprites";
 import type { Solid } from "./strays";
@@ -40,12 +40,19 @@ export class CarpetView implements Outing {
   private row = 0;
   private best = 0;
   private misses = 0;
+  /** All of them, since the page was opened. */
+  private hits = 0;
+  private flushes = 0;
   private quietUntil = 0;
   private pressAt = 0;
   private frameAt = 0;
   private readonly pics = new Map<string, SpriteRef>();
 
   constructor(private readonly l: OutingLender) {}
+
+  unit(): Going | null {
+    return this.walks.size > 0 ? { name: "red-carpet", text: `unrolled for ${this.walks.size}. She says that she knew`, guesses: [this.hits, this.flushes] } : null;
+  }
 
   talk(): void {
     this.ask(Carpet.On);
@@ -140,6 +147,7 @@ export class CarpetView implements Outing {
   private right(now: number): void {
     const { host } = this.l;
     this.misses = 0;
+    this.hits++;
     this.best = Math.max(this.best, ++this.row);
     if (this.row === 6 || this.row % 15 === 0) this.says(pick(PROUD), now);
     if (this.row !== 20) return;
@@ -150,6 +158,7 @@ export class CarpetView implements Outing {
   private wrong(now: number): void {
     this.row = 0;
     this.misses++;
+    this.flushes++;
     playSfx("boing");
     if (this.misses === 5) {
       this.says(CROSS, now, true);

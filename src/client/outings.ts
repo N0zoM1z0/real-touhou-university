@@ -58,6 +58,17 @@ export interface Floor {
   alpha: number;
 }
 
+/** Something that is going on, as a terminal would put it. */
+export interface Unit {
+  name: string;
+  text: string;
+  /** Services that somebody has to start by hand, in this order, and how many of them run. */
+  parts?: ReadonlyArray<{ x: number; y: number }>;
+  running?: number;
+  /** Right and wrong so far. */
+  guesses?: readonly [number, number];
+}
+
 export interface Outing {
   on(ev: ToyEvent, now: number): void;
   tick(now: number, outdoors: boolean): void;
@@ -115,6 +126,9 @@ export interface Outing {
   signed?(a: number): void;
   /** There was one of ours in the link. */
   opened?(code: string): void;
+  /** For the terminal: how it is going, while it is, and what is the matter with somebody (0 is us). */
+  unit?(now: number): Unit | null;
+  ails?(id: number): readonly string[];
 }
 
 export interface OutingLender extends PartyLender {
@@ -147,6 +161,9 @@ export interface OutingLender extends PartyLender {
   dread(now: number): { what: Threat; ms: number } | null;
   /** Flat to `how` of their height, and frightened by `of`. */
   strike(id: number, how: number, of: string): void;
+  /** All that is going on, and all that is the matter with somebody. */
+  units(now: number): Unit[];
+  ails(id: number): string[];
 }
 
 interface Entry {
@@ -276,6 +293,14 @@ export class Outings {
 
   signed(a: number): void {
     for (const o of this.up) o?.signed?.(a);
+  }
+
+  units(now: number): Unit[] {
+    return this.up.flatMap((o) => o?.unit?.(now) ?? []);
+  }
+
+  ails(id: number): string[] {
+    return this.up.flatMap((o) => o?.ails?.(id) ?? []);
   }
 
   /** Out of a link. */

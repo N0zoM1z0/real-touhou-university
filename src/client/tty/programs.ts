@@ -1,5 +1,6 @@
 /** Programs that only a kappa would write (`programs.ts`). */
 import { Answer } from "../../shared/hands";
+import { NAMES } from "../../shared/panic";
 import type { Campus, Person } from "./campus";
 import { base, join, kidsOf, look, may, newMode, parent, textOf } from "./files";
 import { blue, clockLabel, dim, FORTUNES, gold, green, NEOFETCH, PAGES, red, violet } from "./say";
@@ -98,18 +99,15 @@ export function programs(campus: Campus, d: () => Disk): Map<string, Program> {
   const jokes: Record<string, string> = {
     emacs: "a fine operating system. It lacks only a border",
     gcc: "kcc, the Kappa Compiler Collection: warning: cucumber is used uninitialized. a.out was eaten",
-    gdb: "there are 9 bugs in this program. Wriggle asks you to leave them alone",
     docker: "it is Suika in a gourd. Everything fits in there. Nothing that comes out works anywhere else",
     python: "Kanako says hello. Suwako says that hers is a frog",
     node: "a frog again. node_modules weighs more than the Moriya Shrine, which was also moved here whole",
-    strace: "brk, brk, brk, kero, brk, kero. This process is a frog",
     dd: "0+1 records in. 0+1 records out. Prismriver Records takes a third",
     passwd: "Authentication token manipulation error. The token is a leaf. Mamizou!",
     screen: "is terminating. It has been, since 1987. There is a tmux on the shelf, from the gap",
     jq: "parse error: expected cucumber at line 1, column 1",
     ranger: "Mokou does that. Eight candles, three nerves. Ask her after dark",
     lazygit: "Reimu has it. It is under the kotatsu, with Reimu",
-    lsof: "too many open files. Patchouli: that is called a library",
     traceroute: " 1  shrine  1.1 ms\n 2  border  495 ms\n 3  * * *  (eyes)\n 4  * * *  (more eyes)\n 5  shrine  1.1 ms",
   };
 
@@ -127,6 +125,7 @@ export function programs(campus: Campus, d: () => Disk): Map<string, Program> {
       `  ${green("WHOEVER | WHOEVER")}                  bamboo, from the one to the other`,
       `  ${green("kill -l")}                            spell cards, and who may have one`,
       `  ${green("incidentctl")}                        what is wrong with Gensokyo today`,
+      `  ${green("strace  gdb  lsof  perf")}           people, from the inside`,
       `  ${green("spell  danmaku  omikuji")}            the important ones`,
       `  ${green("borrow THING")}                       install it, the ordinary way`,
       `  ${green("man WHOEVER")}                        read about somebody instead of asking them`,
@@ -314,7 +313,7 @@ export function programs(campus: Campus, d: () => Disk): Map<string, Program> {
       h.push(better);
       return c.script(better);
     },
-    free: (c) => c.out("              total   used   free\nMem:         1.2 mm   all   none   (Akyuu remembers)\nSpirits:       lots  some   more\nFree tea:         -     -   at the shrine, if you bring it\n"),
+    free: (c) => c.out("              total   used   free\nMem:         1.2 mm   all   none   (Akyuu remembers)\nTatami:         100    12   none   (88 rooms are swapped out. Ran is running)\nSpirits:       lots  some   more\nFree tea:         -     -   at the shrine, if you bring it\n"),
     mount: (c) => {
       const [what, where = "/mnt"] = flags(c.args).rest;
       if (!what) return c.out("/dev/ravine on / type kappafs (rw,damp)\n/dev/hakugyoku on /nether type netherfs (rw,noexec,nolife)\ngap on /... type gapfs (yes)\n");
@@ -337,7 +336,37 @@ export function programs(campus: Campus, d: () => Disk): Map<string, Program> {
       if (typeof at !== "string") kidsOf(at).clear();
       return 0;
     },
-    dmesg: (c) => c.out(["[    0.000000] Border established (博麗大結界)", "[    0.000009] CPU0: Cirno Type-9. She says that she is all of them", "[    1.300000] cucumber: 9 found, 8 online", "[   19.980000] mist: scarlet, resolved", "[   20.030000] spring: missing, found, petals in the fan", "[   20.040000] moon: checksum mismatch, using it anyway", "[  495.000000] basement: thump", "[  495.100000] basement: thump", `[ ${String(campus.day() * 16)}.090000] legs: kourindou: 2 found (firmware from 1926)`, ""].join("\n")),
+    gdb: (c) => {
+      const n = c.args.find((a) => !a.startsWith("-"));
+      const b = n && campus.people().find((p) => p.char === n.toLowerCase() || String(p.pid) === n);
+      if (!b) return no(c, n ? `${n}: no such process. Nor any such person` : "there are 9 bugs in this program. Wriggle asks you to leave them alone");
+      if (!b.ails.some((a) => a.startsWith("stopped"))) return no(c, `could not attach to ${b.char}: ${b.name} will not hold still`);
+      c.out(`Attaching to process ${b.pid} (${b.char})\n${gold(`${b.name} stopped, one foot in the air.`)}\n#0  ${gold("put_foot_down")} (foot=left) at walking.c:9\n#1  walk (from=${Math.round(b.x)}, to=${dim("<optimized out>")}) at walking.c:1885\n#2  ${b.char}_on_an_ordinary_day () at gensokyo.c:1\n#3  yukari () at ${dim("??:0")}\n(gdb) ${dim("step: go there and poke. continue: go there and pull it out")}\n`);
+      return 0;
+    },
+    strace: (c) => {
+      const n = c.args.find((a) => !a.startsWith("-"));
+      const b = n && campus.people().find((p) => p.char === n.toLowerCase() || String(p.pid) === n);
+      if (!b) return no(c, "brk, brk, brk, kero, brk, kero. This process is a frog");
+      const traps = b.ails.filter((a) => a.startsWith("a slip"));
+      for (const t of traps) c.out(`rt_sigaction(${gold(t.replace(/^.*?: When /, "").replace(/, .*$/, ""))}, ${t.replace(/^.*, /, "")}) = 0\n`);
+      c.out(`${b.char === "meiling" ? "nanosleep(∞" : "read(3, \"" + b.doing + "\""}${dim("  <unfinished ...>")}\n`);
+      return 0;
+    },
+    lsof: (c) => {
+      const rows = campus.people().flatMap((b) => b.ails.map((a) => `${b.char.padEnd(12)} ${String(b.pid).padStart(4)}  ${a}`));
+      if (rows.length === 0) return no(c, "too many open files. Patchouli: that is called a library");
+      c.out(`COMMAND       PID  WHAT IS OPEN, OR ATTACHED\n${rows.join("\n")}\n`);
+      return 0;
+    },
+    perf: (c) => {
+      const u = campus.units().find((q) => q.guesses);
+      if (!u) return no(c, "nobody is being predicted just now. Remilia keeps a carpet for it, by the Seven-Day Lab");
+      const [hit, miss] = u.guesses!, all = hit + miss;
+      c.out(` Performance counter stats for 'remilia':\n\n${String(all).padStart(12)}      corners\n${String(miss).padStart(12)}      corner-misses   ${dim(`#  ${all ? ((miss / all) * 100).toFixed(1) : "0.0"}% of all corners`)}\n${String(miss).padStart(12)}      carpet-flushes\n\n  ${miss > hit ? "She says that you are doing it on purpose." : "She says that she does not need counters."}\n`);
+      return 0;
+    },
+    dmesg: (c) => c.out(["[    0.000000] Border established (博麗大結界)", "[    0.000009] CPU0: Cirno Type-9. She says that she is all of them", "[    1.300000] cucumber: 9 found, 8 online", "[   19.980000] mist: scarlet, resolved", "[   20.030000] spring: missing, found, petals in the fan", "[   20.040000] moon: checksum mismatch, using it anyway", "[  495.000000] basement: thump", "[  495.100000] basement: thump", `[ ${String(campus.day() * 16)}.090000] legs: kourindou: 2 found (firmware from 1926)`, ...campus.units().map((u) => u.parts ? `[ ${campus.day() * 960}.999999] Kernel panic - not syncing: init (yukari) did not get up\n[ ${campus.day() * 960}.999999] ---[ end Gensokyo ]--- ${u.running} of ${u.parts.length} started again` : `[ ${campus.day() * 960}.${String(campus.minute()).padStart(6, "0")}] ${u.name}: ${u.text}`), ""].join("\n")),
     crontab: (c) => {
       if (c.args.includes("-l")) return c.run(["cat", "/etc/crontab"]);
       return no(c, "Keine keeps the timetable. You may look at it with -l");
@@ -710,7 +739,10 @@ export function programs(campus: Campus, d: () => Disk): Map<string, Program> {
         "walking-house": [Boolean(up), up ? `${up.name}, ${up.x},${up.y}, still walking` : "all buildings are pretending to be buildings"],
         time: [true, "sakuya, pid 0, taking 0.000 s"],
         tea: [true, "reimu. Restart=always"],
+        ...Object.fromEntries(campus.units().map((u) => [u.name, [true, u.text]])),
       };
+      const down = campus.units().find((u) => u.parts), next = down?.running ?? 0;
+      if (down) NAMES.forEach((k, i) => (units[k] = [i >= next, i < next ? "running" : i === next ? `stopped. Nothing is in its way. It is at ${down.parts![i]!.x},${down.parts![i]!.y}` : `stopped. Waiting for ${NAMES[i - 1]}`]));
       if (verb === "list" || verb === "status") {
         const l = Object.entries(units).filter(([k]) => !n || k === n);
         if (l.length === 0) return no(c, `Unit ${n}.incident could not be found. Give it a week`, 4);
@@ -718,10 +750,15 @@ export function programs(campus: Campus, d: () => Disk): Map<string, Program> {
         return 0;
       }
       if (!units[n]) return no(c, `Failed to ${verb} ${n || "nothing"}: not an incident yet`, 5);
-      if (c.level.user !== "root") return no(c, `Failed to ${verb} ${n}.incident: Access denied. There is a shrine for that`, 4);
+      if (c.level.user !== "root" && !(down && verb === "start")) return no(c, `Failed to ${verb} ${n}.incident: Access denied. There is a shrine for that`, 4);
       if (n === "time" && verb === "stop") {
         campus.stopTime();
         c.out("time.incident: stopped. Sakuya would like her watch back in a moment.\n");
+      } else if (down && verb === "start" && NAMES.includes(n as (typeof NAMES)[number])) {
+        const i = NAMES.indexOf(n as (typeof NAMES)[number]);
+        if (i < next) c.out(`${n}.service: already running.\n`);
+        else if (i > next) return no(c, `A dependency job for ${n}.service failed: ${NAMES[i - 1]}.service is not running.${n === "reimu" ? " She also wants tea." : ""}`);
+        else return no(c, `${n}.service: this one is started by hand. The hand has to be at ${down.parts![i]!.x},${down.parts![i]!.y}`);
       } else if (n === "tea") return no(c, "Failed to stop tea.incident: Unit is load-bearing");
       else c.out(`${n}.incident: ${verb} requested. Gensokyo will get round to it.\n`);
       return 0;
