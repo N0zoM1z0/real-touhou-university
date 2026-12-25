@@ -3389,6 +3389,7 @@ async function boot(): Promise<void> {
       net.sendPortal("loop", activeInterior.id);
     },
     tug: (dvx, dvy, towed) => player.tug(dvx, dvy, towed),
+    drift: (vx, vy) => player.drift(vx, vy),
     stopClock: (text) => campusLife.stop(text),
     hail: (text) => {
       player.chatText = text;
@@ -3643,6 +3644,7 @@ async function boot(): Promise<void> {
     const boostMult = hasBoost ? (player.ride !== 0 ? 1.2 : 1.4) : 1.0;
     player.speed = (player.ride !== 0 ? rideSpec(player.ride).top : basePlayerSpeed) * boostMult * toys.pace(now);
     player.haste = hasBoost ? 1.2 : 1;
+    player.deaf = Boolean(toys.room?.deaf?.());
     const boostSec = hasBoost ? Math.ceil((boostUntil - now) / 1000) : 0;
     if (boostSec !== lastBoostSec) {
       lastBoostSec = boostSec;

@@ -17,6 +17,7 @@ export const SINS: Partial<Record<Deed, string>> = {
   dome: "a teaspoon of tea", mirror: "a look in the mirror", qi: "a late palm", letters: "a sentence, dropped", paper: "a folded page", shelf: "a book, not returned", framed: "somebody else's alibi", bats: "nine bats",
   dark: "a hand in the dark", satupon: "a friend, sat upon", reported: "sudo", stuck: "a hole in the lawn", trail: "the poor grass", woke: "a girl, woken up", mind: "what you nearly said", slips: "a slip, on a friend's back", lure: "five yen, on a string", prayer: "a friend, hit with a stick", hunch: "everybody on the way there", aloof: "whoever was underneath", roof: "the roof of a shrine", kami: "a god, let in and not asked who", dishes: "a guest, swept out with a broom",
   narrated: "whatever the book said", inked: "your face, on a wall", karuta: "an elbow, on the way to a card", scroll: "a scroll, let go of", confessed: "somebody who only stood there", flower: "Hana-chan", petal: "a petal, on somebody else's shoe", parasol: "whoever was in front of it", encore: "a trumpet, at length", seeds: "a flower, in a friend's ear",
+  printed: "all of it, in the paper", legs: "a long walk, on a friend",
 };
 const ALL = Object.keys(SINS) as Deed[];
 

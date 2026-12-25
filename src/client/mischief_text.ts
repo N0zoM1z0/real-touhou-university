@@ -28,7 +28,8 @@ export type Deed =
   | "sunpush" | "tanned" | "ebisu" | "ballast"
   | "sheepyear" | "horseyear" | "roped" | "peeled" | "tablegap"
   | "lure" | "prayer" | "hunch" | "aloof" | "roof" | "kami" | "dishes" | "narrated" | "inked" | "karuta" | "scroll" | "confessed"
-  | "flower" | "petal" | "parasol" | "encore" | "seeds";
+  | "flower" | "petal" | "parasol" | "encore" | "seeds"
+  | "printed" | "legs";
 
 export type Diary = Partial<Record<Deed, number>>;
 
@@ -50,6 +51,14 @@ const SLANDERS: ReadonlyArray<Slander> = [
     headline: (n) => `HANA-CHAN, A FLOWER; ${n.toUpperCase()} WAS THERE`,
     subhead: (n, k) => `${n} has been in Yuuka Kazami's flower bed ${times(k)}, with both feet. Hana-chan leaves nine sisters. Yuuka has gone for a walk.`,
     brief: (n) => `The flowers in the Garden of the Sun would like ${n} to know that they can see the gate from there.` },
+  { deed: "printed", weight: 83, kicker: "CORRECTION",
+    headline: (n) => `${n.toUpperCase()} HAS BEEN AT OUR PRESS`,
+    subhead: (n, k) => `${n} has printed something ${times(k)}, and it was true every time. This newspaper would like to know how that is done.`,
+    brief: (n) => `The editor left the press alone with ${n} for ONE minute.` },
+  { deed: "legs", weight: 81, kicker: "LOST PROPERTY",
+    headline: (n) => `${n.toUpperCase()} NOT BESIDE THEMSELVES, BUT ABOVE SOMEBODY`,
+    subhead: (n, k) => `${n} has lost everything below the belt ${times(k)}, in a gap. It was found again, further along, and out of breath.`,
+    brief: (n) => `Found on the mezzanine: a lower half, answering to ${n}. It bites.` },
   { deed: "petal", weight: 70, kicker: "JUSTICE",
     headline: (n) => `“NOT MY SHOE,” SAYS ${n.toUpperCase()}`,
     subhead: (n, k) => `A petal has passed from ${n} to somebody else ${times(k)}. That somebody is now in the ground, and doing well.`,

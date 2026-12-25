@@ -25,6 +25,9 @@ import { FUTONS } from "./pillows";
 import { inMansion, Mansion, MANSION_KINDS } from "./mansion";
 import { Bookshop, inShop, SHOP } from "./bookshop";
 import type { OldHall, RoomField } from "./oldhall";
+import { Halves, MEZZANINE } from "./halves";
+import { Composing, PRESSROOM } from "./lead";
+import { OneRite } from "./onerite";
 import { CLASSROOM, inClassroom, LONG_ONE, LONG_REACH, Terakoya } from "./terakoya";
 import { HALL, inShrine, Shrine } from "./shrine";
 import { thatch } from "./roof";
@@ -2496,7 +2499,11 @@ export class TownRoomEngine {
     },
   });
 
-  private readonly halls: readonly OldHall[] = [this.shrine, this.shop, this.terakoya];
+  private readonly halls: readonly OldHall[] = [
+    this.shrine, this.shop, this.terakoya,
+    new OneRite(PRESSROOM, "lead", new Composing(this.roomField(PRESSROOM))),
+    new OneRite(MEZZANINE, "half", new Halves(this.roomField(MEZZANINE))),
+  ];
 
   // ── The Scarlet Devil Mansion ──
 

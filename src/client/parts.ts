@@ -44,6 +44,8 @@ export interface RoomView {
   size?(id: number, now: number): number;
   /** And how fast, against walking. */
   pace?(): number;
+  /** The keys say something else in here than where to go. */
+  deaf?(): boolean;
   /** Shift and X. */
   quit?(): boolean;
   collect(now: number): void;
@@ -70,6 +72,7 @@ export interface Part {
   look?(): number;
   size?(id: number, now: number): number;
   pace?(): number;
+  deaf?(): boolean;
   /** Out of whatever we have got into. */
   quit?(): boolean;
 }
@@ -287,6 +290,11 @@ export class HouseView implements RoomView {
 
   holds(now: number): boolean {
     for (const p of this.here()) if (p.holds?.(now)) return true;
+    return false;
+  }
+
+  deaf(): boolean {
+    for (const p of this.here()) if (p.deaf?.()) return true;
     return false;
   }
 
