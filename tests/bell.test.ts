@@ -61,6 +61,22 @@ describe("A hundred and eight", () => {
     expect(v.count).toBe(41);
   });
 
+  test("a counter holds what it holds, and the residents do not begin again", () => {
+    const v = new Vigil();
+    v.tick(NINE, 0);
+    let ms = 1000, id = 0;
+    const pull = () => v.ring(++id, (ms += 800), NINE + 1)!;
+    while (!v.done) pull();
+    expect(v.count).toBe(STROKES);
+    while (v.count < 127) expect(pull() & (Peal.Counts | Peal.Last | Peal.Under)).toBe(0);
+    expect(pull() & Peal.Under).toBe(Peal.Under);
+    expect(v.count).toBe(-128);
+    expect(v.tick(NINE + 60, ms + 60_000)).toBeNull();
+    expect(pull() & (Peal.Last | Peal.Under)).toBe(0);
+    v.tick(NINE + CAMPUS_DAY_SEC, ms + 900_000);
+    expect(v.done).toBe(false);
+  });
+
   test("nights have numbers on both sides of midnight, and the moon keeps out of it", () => {
     expect(vigilAt(at(0, 12 * 60))).toBeNull();
     expect(vigilAt(at(0, 22 * 60))!.night).toBe(0);

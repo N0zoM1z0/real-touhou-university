@@ -19,6 +19,8 @@ const WAKE_REST_MS = 25_000;
 export const JOLT_SEC = 1.9;
 
 export const STROKES = 108;
+/** The most that the counter can hold: it is a kappa one, eight bits, and one of them is for the sign. */
+const MOST = 127;
 export const VIGIL_FROM = 21 * 60;
 /** Nobody has helped at all, and it is dawn anyway. */
 export const VIGIL_UNTIL = 5 * 60 + 20;
@@ -32,6 +34,10 @@ export const enum Peal {
   Last = 4,
   /** Nobody rang; this is only how far they have got. */
   Quiet = 8,
+  /** One more than there are worries. */
+  Over = 16,
+  /** That did not fit. */
+  Under = 32,
 }
 
 /** The number of the night, and seconds since nine, or null by day. */
@@ -46,15 +52,13 @@ export function vigilAt(clockSec: number): { night: number; sec: number } | null
 export class Vigil {
   night = -1;
   count = 0;
+  /** All of them have been seen to. */
+  done = false;
   /** Strokes the residents have seen to tonight. */
   private theirs = 0;
   private lastMs = -Infinity;
   private wokenMs = -Infinity;
   private readonly arms = new Map<number, number>();
-
-  get done(): boolean {
-    return this.count >= STROKES;
-  }
 
   /** The residents' turn? The flags of the stroke, or null. */
   tick(clockSec: number, nowMs: number): number | null {
@@ -66,6 +70,7 @@ export class Vigil {
       // They did not wait for the server to start
       this.theirs = due - 1;
       this.count = Math.min(STROKES - 1, this.theirs);
+      this.done = false;
     }
     if (this.done || due <= this.theirs || nowMs - this.lastMs < REST_MS) return null;
     this.count = Math.min(STROKES, this.count + due - this.theirs);
@@ -79,13 +84,19 @@ export class Vigil {
     if (this.arms.size > 256) this.arms.clear();
     this.arms.set(id, nowMs);
     const v = clockSec === null ? null : vigilAt(clockSec);
-    const counts = v !== null && v.night === this.night && !this.done;
-    if (counts) this.count++;
-    return this.sound(nowMs, counts);
+    const tonight = v !== null && v.night === this.night;
+    if (tonight && this.done) {
+      const full = this.count === MOST;
+      this.count = full ? -MOST - 1 : this.count + 1;
+      return this.sound(nowMs, false) | Peal.Over | (full ? Peal.Under : 0);
+    }
+    if (tonight) this.count++;
+    return this.sound(nowMs, tonight);
   }
 
   private sound(nowMs: number, counts: boolean): number {
     this.lastMs = nowMs;
+    if (counts) this.done = this.count >= STROKES;
     const wakes = nowMs - this.wokenMs >= WAKE_REST_MS;
     if (wakes) this.wokenMs = nowMs;
     return (wakes ? Peal.Wakes : 0) | (counts ? Peal.Counts | (this.done ? Peal.Last : 0) : 0);
