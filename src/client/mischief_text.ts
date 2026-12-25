@@ -27,7 +27,7 @@ export type Deed =
   | "notmoney" | "overroof" | "firstvisit" | "bonked" | "tasted"
   | "sunpush" | "tanned" | "ebisu" | "ballast"
   | "sheepyear" | "horseyear" | "roped" | "peeled" | "tablegap"
-  | "lure" | "prayer" | "hunch";
+  | "lure" | "prayer" | "hunch" | "aloof";
 
 export type Diary = Partial<Record<Deed, number>>;
 
@@ -45,6 +45,10 @@ const times = (n: number) => (n === 1 ? "once" : n === 2 ? "twice" : `${n} times
 const s = (n: number) => (n === 1 ? "" : "s");
 
 const SLANDERS: ReadonlyArray<Slander> = [
+  { deed: "aloof", weight: 74, kicker: "TEA",
+    headline: (n) => `${n.toUpperCase()} HAS NOTHING TO DO WITH IT`,
+    subhead: (n, k) => `${n} was seen ${times(k)} going through a wall and out at the other side, and then coming down. Miss Hakurei asks whoever it was to give back her spell.`,
+    brief: (n) => `The people whose kitchen ${n} came through would like to know what the smell of tea was.` },
   { deed: "hunch", weight: 88, kicker: "INCIDENTS",
     headline: (n) => `INCIDENT SOLVED; ${n.toUpperCase()} HELPS WITH EVERYBODY ELSE FIRST`,
     subhead: (n, k) => `${n} went round Miss Hakurei ${times(k)} while she asked people about it. She asks with a stick. Nobody has been told what the incident was.`,

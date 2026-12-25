@@ -1939,7 +1939,7 @@ export class TownRoomEngine {
         const alreadySeatedHere = wasSitting && state.cellX === cx && state.cellY === cy;
         if (!alreadySeatedHere) seatFull = this.seatOccupancy(state.roomIdx, cx, cy, state.id) >= 2;
       }
-      const tileOk = (isOutside ? this.stands(cx, cy, now) : roomGrid.isWalkable(cx, cy)) || (onSeat && !seatFull) || (spec.water && roomGrid.isWater(cx, cy)) || (ride === Ride.Tow && (state.hitch === GIANT_ID || isCarrier(state.hitch) || benchOf(state.hitch) >= 0));
+      const tileOk = (isOutside ? this.stands(cx, cy, now) || (this.games.aloof.lets(state.id, now) && this.grid.has(cx, cy)) : roomGrid.isWalkable(cx, cy)) || (onSeat && !seatFull) || (spec.water && roomGrid.isWater(cx, cy)) || (ride === Ride.Tow && (state.hitch === GIANT_ID || isCarrier(state.hitch) || benchOf(state.hitch) >= 0));
       if (!tileOk || distSq > maxAllowed * maxAllowed) {
         writeCorrectInto(this.correctView, state.x, state.y, state.dir);
         sock.sendBinary(this.correctBuf);
@@ -2041,6 +2041,10 @@ export class TownRoomEngine {
     if (msg.k === "mochi") return this.mochi(state, msg, now);
     if (msg.k === "spring") {
       if (state.roomId === OUTSIDE && !state.spectating) this.spring.give(state);
+      return;
+    }
+    if (msg.k === "aloof" && inShrine(state.roomId)) {
+      if (!state.spectating) this.games.aloof.cup(state, now);
       return;
     }
     if (GAME_KINDS.has(msg.k)) {
@@ -2354,6 +2358,7 @@ export class TownRoomEngine {
     },
     posted: (id) => this.npcSystem.npcs.get(id)?.stationary ?? false,
     rides: (id) => {
+      if (this.games.aloof.has(id)) return true;
       const ride = this.npcSystem.npcs.has(id) ? this.npcSystem.rideOf(id) : (this.stateAt(id)?.ride ?? 0);
       return ride > 0 && ride <= Ride.Motorcycle;
     },

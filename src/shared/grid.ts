@@ -114,6 +114,11 @@ export class TownGrid {
     return (Math.round(y) - this.originY) * this.width + (Math.round(x) - this.originX);
   }
 
+  /** On the map at all. */
+  has(x: number, y: number): boolean {
+    return x >= this.originX && y >= this.originY && x < this.originX + this.width && y < this.originY + this.height;
+  }
+
   isWalkable(x: number, y: number): boolean {
     const lx = Math.round(x) - this.originX;
     const ly = Math.round(y) - this.originY;

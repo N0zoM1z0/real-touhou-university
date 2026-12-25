@@ -807,7 +807,7 @@ export class ToyBox {
   /** How solid somebody looks. */
   alphaOf(id: number, now: number): number {
     if (this.outings.hides(id) || this.outings.inside(id)) return 0;
-    const hidden = Math.min(this.long?.alpha(id) ?? 1, this.grove?.alpha(id) ?? 1, this.trial?.alpha(id) ?? 1, this.room?.alpha(id) ?? 1);
+    const hidden = Math.min(this.long?.alpha(id) ?? 1, this.grove?.alpha(id) ?? 1, this.trial?.alpha(id) ?? 1, this.room?.alpha(id) ?? 1, this.outings.faint(id, now));
     if (hidden < 1) return hidden;
     const f = this.fades.get(id);
     if (!f) return 1;

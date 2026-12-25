@@ -117,6 +117,10 @@ export interface Outing {
   clutches?(): boolean;
   /** Something to stand on where there is only water. */
   bears?(x: number, y: number): boolean;
+  /** Hardly any weight on our feet. */
+  weightless?(): boolean;
+  /** How much of them there is to see. */
+  faint?(id: number, now: number): number;
   /** Something has hold of us, and our feet slide. */
   pulls?(): boolean;
   /** We have had a fright. */
@@ -205,6 +209,7 @@ const ENTRIES: readonly Entry[] = [
   { kinds: ["duo"], near: (x, y) => Math.hypot(x - POST.x, y - POST.y) < 28, load: (l) => import("./duo").then((m) => new m.DuoView(l)) },
   { kinds: ["lure"], near: (x, y) => Math.hypot(x - RODS.x, y - RODS.y) < 28, load: (l) => import("./lure").then((m) => new m.LureView(l)) },
   { kinds: ["hunch"], near: () => false, load: (l) => import("./hunch").then((m) => new m.HunchView(l)), who: "reimu", prompt: "Is there an incident?", when: (l) => l.host.room() === "outside" },
+  { kinds: ["aloof"], near: () => false, load: (l) => import("./aloof").then((m) => new m.AloofView(l)) },
   // Whoever is standing on a house wants to get down before anything else
   { kinds: ["mark"], near: (x, y, clock) => hornsAt(clock) !== null && Math.hypot(x - KEINE.x, y - KEINE.y) < 32, load: (l) => import("./hakutaku").then((m) => new m.HakutakuView(l)) },
   { kinds: ["knock"], near: (x, y, clock) => villageGone(clock + 20) && Math.hypot(x - 4, y + 17) < 40, load: (l) => import("./village").then((m) => new m.VillageView(l)) },
@@ -417,6 +422,16 @@ export class Outings {
 
   bears(x: number, y: number): boolean {
     return this.up.some((o) => o?.bears?.(x, y));
+  }
+
+  weightless(): boolean {
+    return this.up.some((o) => o?.weightless?.());
+  }
+
+  faint(id: number, now: number): number {
+    let k = 1;
+    for (const o of this.up) k = Math.min(k, o?.faint?.(id, now) ?? 1);
+    return k;
   }
 
   pulls(): boolean {

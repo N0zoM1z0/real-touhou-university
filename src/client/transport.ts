@@ -926,7 +926,7 @@ export class TransportController {
 
   /** Thrown by something other than the catapult: a geyser, a gatekeeper. */
   throwPlayer(style: Flight, x: number, y: number, tx: number, ty: number, grid: TownGrid, now: number, route: ReadonlyArray<{ x: number; y: number }> = [], caption = "Meiling was awake."): void {
-    this.beginFlight(style);
+    this.beginFlight((style & 15) as Flight);
     this.kickCaption = caption;
     this.route = [...route];
     this.keysHeld.clear();
