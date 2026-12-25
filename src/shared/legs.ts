@@ -7,6 +7,7 @@ import { ROLL } from "./carpet";
 import { PERCH } from "./crows";
 import { KNIVES } from "./knife";
 import { TEA_BELL } from "./teatime";
+import { LOOSE_MAT } from "./mats";
 import { ANT_PATH } from "./ants";
 import { BELL } from "./bell";
 import { CIRCLE } from "./bodies";
@@ -92,7 +93,7 @@ export const HAUNTS: ReadonlyArray<Spot & { readonly name: string }> = [
 
 const KEEP: ReadonlyArray<Spot> = [
   ...INTERIOR_DOORS.map((d) => d.returnDoor), ...BUS_STOPS, ...BENCHES, ...JIZO, ...ANT_PATH, ...CANDLES, ...GRILLS,
-  BELL, CIRCLE, BOX, COAT_HOOK, POST, HEAP, CAPE, FEAST, YARD, PATCH, ROOT, KEINE, BEAN_STAND, RACK, TOAD_HOME, CRANE_TABLE, KNIVES, ROLL, PERCH, TEA_BELL,
+  BELL, CIRCLE, BOX, COAT_HOOK, POST, HEAP, CAPE, FEAST, YARD, PATCH, ROOT, KEINE, BEAN_STAND, RACK, TOAD_HOME, CRANE_TABLE, KNIVES, ROLL, PERCH, TEA_BELL, LOOSE_MAT,
 ];
 let road: Spot[] | null = null;
 

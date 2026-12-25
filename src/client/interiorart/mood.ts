@@ -1,6 +1,7 @@
 /** What a room that is really an outdoors wants to know every frame. `main.ts` writes it, the art packs read it. */
 import { BOARDS, VASES } from "../../shared/cloth";
 import type { Side } from "../../shared/lost";
+import { MATS } from "../../shared/mats";
 import { Hush } from "../../shared/pillows";
 
 export const mood = {
@@ -40,6 +41,8 @@ export const mood = {
   spun: 0,
   /** Over the lake: how much of the other side has come into view. */
   shore: 0,
+  /** In Yukari's house: which room each mat is in (-1: up on somebody's head), and since when. */
+  mats: Array.from({ length: MATS }, () => ({ room: -1, at: 0 })),
   /** Behind the paper after lights out. */
   hush: { state: Hush.Fight as Hush, at: 0, ms: 0, left: false },
 };

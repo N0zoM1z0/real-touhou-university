@@ -15,6 +15,7 @@ import { napNow, napping } from "./habits";
 import type { RemoteEntity } from "./net";
 import { LEAP, MOON } from "../shared/moon";
 import { HOUSE_KINDS, inHouse } from "../shared/household";
+import { inMayohiga, MAT_KINDS } from "../shared/mats";
 import { inNether } from "../shared/nether";
 import { inMansion, MANSION_KINDS } from "../shared/mansion";
 import type { HouseLender, RoomView } from "./parts";
@@ -529,6 +530,7 @@ export class ToyBox {
   private readonly wings: readonly Wing[] = [
     new Wing(NETHER_KINDS, inNether, () => import("./nether").then((m) => new m.NetherView(this.houseLender))),
     new Wing(HOUSE_KINDS, inHouse, () => import("./house").then((m) => m.open(this.houseLender))),
+    new Wing(MAT_KINDS, inMayohiga, () => import("./mayohiga").then((m) => m.open(this.houseLender))),
     new Wing(MANSION_KINDS, inMansion, () => import("./mansion").then((m) => m.open(this.houseLender))),
   ];
 

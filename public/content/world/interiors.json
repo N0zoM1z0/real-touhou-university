@@ -5301,6 +5301,323 @@
     "ambient": "bamboo"
   },
   {
+    "id": "mayohiga",
+    "buildingId": "",
+    "title": "Yukari's House (マヨヒガ)",
+    "doorLabel": "Yukari's House",
+    "subtitle": "Mayohiga · One hundred rooms, twelve mats",
+    "theme": "cafe",
+    "art": "mayohiga",
+    "width": 34,
+    "height": 34,
+    "spawn": {
+      "x": 16,
+      "y": 1
+    },
+    "exitTiles": [
+      {
+        "x": 14,
+        "y": 0
+      },
+      {
+        "x": 15,
+        "y": 0
+      },
+      {
+        "x": 16,
+        "y": 0
+      },
+      {
+        "x": 17,
+        "y": 0
+      },
+      {
+        "x": 18,
+        "y": 0
+      }
+    ],
+    "returnDoor": {
+      "x": 6,
+      "y": 22
+    },
+    "layout": [
+      "                                  ",
+      "                                  ",
+      "  XwwwwwwwwwwwwwwwwwwwwwwwXwwwww  ",
+      "  wwwwwwwwwwwwwwwwwwwwwwwwwwwwww  ",
+      "  wwwwwwwwwwwwwwwwwwwwwwwwwwwwww  ",
+      "  wwwwwwwwwwwwwwwXwwwwwwwwwwwwww  ",
+      "  wwwwwwwwwwwwwwwwwwwwwwwwwwwwww  ",
+      "  wwwwwwwwwwwwwwwwwwwwwwwwwwwwww  ",
+      "  wwwXwwwwwwwwwwwwwwwwwwwwwwwwww  ",
+      "  wwwwwwwwwwwwwwwwwwwwwwwwwwwwww  ",
+      "  wwwwwwwwwwwwwwwwwwwwwwwwwwwwww  ",
+      "  XwwwwwwwwwwwwwwwwwXwwwwwwwwXww  ",
+      "  wwwwwwwwwwwwwwwwwwwwwwwwwwwwww  ",
+      "  wwwwwwwwwwwwwwwwwwwwwwwwwwwwww  ",
+      "  wwwwwwwwwXwwwwwwwwwwwwwwwwwwww  ",
+      "  wwwwwwwwwwwwwwwwwwwwwwwwwwwwww  ",
+      "  wwwwwwwwwwwwwwwwwwwwwwwwwwwwww  ",
+      "  wwwXwwwwwwwwwwwwwwwwwwwwXwwwww  ",
+      "  wwwwwwwwwwwwwwwwwwwwwwwwwwwwww  ",
+      "  wwwwwwwwwwwwwwwwwwwwwwwwwwwwww  ",
+      "  wwwwwwwwwwwwXwwwwwwwwXwwwwwwww  ",
+      "  wwwwwwwwwwwwwwwwwwwwwwwwwwwwww  ",
+      "  wwwwwwwwwwwwwwwwwwwwwwwwwwwwww  ",
+      "  wwwwwwXwwwwwwwwwwwwwwwwwwwwXww  ",
+      "  wwwwwwwwwwwwwwwwwwwwwwwwwwwwww  ",
+      "  wwwwwwwwwwwwwwwwwwwwwwwwwwwwww  ",
+      "  XwwwwwwwwwwwwwwwwwwwwwwwXwwwww  ",
+      "  wwwwwwwwwwwwwwwwwwwwwwwwwwwwww  ",
+      "  wwwwwwwwwwwwwwwwwwwwwwwwwwwwww  ",
+      "  wwwwwwwwwwwwwwwwwwwwwwwwwwwwww  ",
+      "  wwwwwwwwwwwwwwwwwwwwwwwwwwwwww  ",
+      "  wwwwwwwwwwwwwwwwwwwwwwwwwwwwww  ",
+      "            gggggggggg            ",
+      "            gggggggggg            "
+    ],
+    "props": [
+      {
+        "id": "yk_tv_10",
+        "sprite": "yk_tv",
+        "x": 2,
+        "y": 7,
+        "blocks": true,
+        "interact": {
+          "speaker": "A Television",
+          "facts": [
+            "It is showing the weather for a town that is not on any map here. Rain, clearing later.",
+            "The remote control is in one of the other ninety-nine rooms."
+          ]
+        }
+      },
+      {
+        "id": "yk_post_18",
+        "sprite": "yk_post",
+        "x": 26,
+        "y": 7,
+        "blocks": true,
+        "interact": {
+          "speaker": "A Letterbox",
+          "facts": [
+            "Red, cast iron, from the outside. The slot is warm.",
+            "*Next collection: yesterday.*"
+          ]
+        }
+      },
+      {
+        "id": "yk_kotatsu_22",
+        "sprite": "yk_kotatsu",
+        "x": 8,
+        "y": 10,
+        "blocks": true,
+        "interact": {
+          "speaker": "A Kotatsu",
+          "facts": [
+            "Still warm. One tangerine has been peeled in a single piece, by somebody with a great deal of time.",
+            "There is a tail under the quilt. It is not attached to anybody you can see."
+          ]
+        }
+      },
+      {
+        "id": "yk_vending_29",
+        "sprite": "yk_vending",
+        "x": 29,
+        "y": 10,
+        "blocks": true,
+        "interact": {
+          "speaker": "A Vending Machine",
+          "facts": [
+            "Hot tea, cold tea, and one button that only says *Tuesday*.",
+            "It is not plugged in. It has never been plugged in."
+          ]
+        }
+      },
+      {
+        "id": "yk_tansu_34",
+        "sprite": "yk_tansu",
+        "x": 14,
+        "y": 13,
+        "blocks": true,
+        "interact": {
+          "speaker": "A Chest of Drawers",
+          "facts": [
+            "Every drawer opens into a different season. The bottom one sticks.",
+            "Inside: forty-one identical parasols."
+          ]
+        }
+      },
+      {
+        "id": "yk_sign_37",
+        "sprite": "yk_sign",
+        "x": 23,
+        "y": 13,
+        "blocks": true,
+        "interact": {
+          "speaker": "A Station Sign",
+          "facts": [
+            "*You are here.* Underneath, in smaller letters: *more or less.*",
+            "The next stop is this one. So was the last one."
+          ]
+        }
+      },
+      {
+        "id": "yk_clock_41",
+        "sprite": "yk_clock",
+        "x": 5,
+        "y": 16,
+        "blocks": true,
+        "interact": {
+          "speaker": "A Grandfather Clock",
+          "facts": [
+            "It is right twice a day, and will not say which two.",
+            "Ran winds it. Yukari unwinds it."
+          ]
+        }
+      },
+      {
+        "id": "yk_kotatsu_48",
+        "sprite": "yk_kotatsu",
+        "x": 26,
+        "y": 16,
+        "blocks": true,
+        "interact": {
+          "speaker": "Another Kotatsu",
+          "facts": [
+            "This is a different kotatsu. The tangerine is the same tangerine."
+          ]
+        }
+      },
+      {
+        "id": "yk_phone_53",
+        "sprite": "yk_phone",
+        "x": 11,
+        "y": 19,
+        "blocks": true,
+        "interact": {
+          "speaker": "A Telephone",
+          "facts": [
+            "You pick it up. Somebody is snoring at the other end.",
+            "The cord goes down through the floor, when there is a floor."
+          ]
+        }
+      },
+      {
+        "id": "yk_vending_60",
+        "sprite": "yk_vending",
+        "x": 2,
+        "y": 22,
+        "blocks": true,
+        "interact": {
+          "speaker": "A Vending Machine",
+          "facts": [
+            "Everything is sold out except *Room 77*."
+          ]
+        }
+      },
+      {
+        "id": "yk_tansu_66",
+        "sprite": "yk_tansu",
+        "x": 20,
+        "y": 22,
+        "blocks": true,
+        "interact": {
+          "speaker": "A Chest of Drawers",
+          "facts": [
+            "Mats, says the label. There are no mats in it. There are twelve mats, and you are standing on one."
+          ]
+        }
+      },
+      {
+        "id": "yk_tv_69",
+        "sprite": "yk_tv",
+        "x": 29,
+        "y": 22,
+        "blocks": true,
+        "interact": {
+          "speaker": "A Television",
+          "facts": [
+            "It is showing this room, from above. You wave. You wave back a little late."
+          ]
+        }
+      },
+      {
+        "id": "yk_sign_71",
+        "sprite": "yk_sign",
+        "x": 5,
+        "y": 25,
+        "blocks": true,
+        "interact": {
+          "speaker": "A Notice",
+          "facts": [
+            "*There are one hundred rooms in this house. Please do not ask to see all of them at the same time. — R.*"
+          ]
+        }
+      },
+      {
+        "id": "yk_kotatsu_85",
+        "sprite": "yk_kotatsu",
+        "x": 17,
+        "y": 28,
+        "blocks": true,
+        "interact": {
+          "speaker": "The Good Kotatsu",
+          "facts": [
+            "Kept for guests. The dust on it is also kept for guests."
+          ]
+        }
+      },
+      {
+        "id": "yk_door_90",
+        "sprite": "yk_door",
+        "x": 2,
+        "y": 31,
+        "blocks": true,
+        "interact": {
+          "speaker": "A Door",
+          "facts": [
+            "It is only a door. There is no wall. It is locked, out of politeness."
+          ]
+        }
+      },
+      {
+        "id": "yk_clock_98",
+        "sprite": "yk_clock",
+        "x": 26,
+        "y": 31,
+        "blocks": true,
+        "interact": {
+          "speaker": "A Grandfather Clock",
+          "facts": [
+            "Five minutes fast, so that Yukari will only be four hours late."
+          ]
+        }
+      }
+    ],
+    "stations": [],
+    "initialActivity": {
+      "notes": [],
+      "highScore": 0,
+      "highScoreBy": "",
+      "counter": 0,
+      "counterLabel": ""
+    },
+    "portals": [],
+    "doors": [
+      {
+        "id": "loose_mat",
+        "x": 6,
+        "y": 22,
+        "spawnX": 16,
+        "spawnY": 1,
+        "dir": 3,
+        "label": "Under the Loose Mat"
+      }
+    ],
+    "npcs": [],
+    "ambient": "library"
+  },
+  {
     "id": "sdm_hall",
     "title": "The Scarlet Devil Mansion (紅魔館)",
     "doorLabel": "The Scarlet Devil Mansion",

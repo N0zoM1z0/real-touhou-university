@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Lay out the places that are not quite indoors in interiors.json: the Forest of the Lost and what is behind it, and the Netherworld.
+"""Lay out the places that are not quite indoors in interiors.json: the Forest of the Lost and what is behind it, the Netherworld and
+Yukari's house.
 
-Sizes and gates are those of src/shared/lost.ts and src/shared/nether.ts."""
+Sizes and gates are those of src/shared/lost.ts, nether.ts and mats.ts."""
 
 import json
 import math
@@ -302,14 +303,58 @@ def hakugyokurou() -> dict:
     }
 
 
+# Room, sprite, and what there is to say about it. The rooms are those of THINGS in src/shared/mats.ts
+MAYOHIGA = [
+    (10, "yk_tv", "A Television", ["It is showing the weather for a town that is not on any map here. Rain, clearing later.", "The remote control is in one of the other ninety-nine rooms."]),
+    (18, "yk_post", "A Letterbox", ["Red, cast iron, from the outside. The slot is warm.", "*Next collection: yesterday.*"]),
+    (22, "yk_kotatsu", "A Kotatsu", ["Still warm. One tangerine has been peeled in a single piece, by somebody with a great deal of time.", "There is a tail under the quilt. It is not attached to anybody you can see."]),
+    (29, "yk_vending", "A Vending Machine", ["Hot tea, cold tea, and one button that only says *Tuesday*.", "It is not plugged in. It has never been plugged in."]),
+    (34, "yk_tansu", "A Chest of Drawers", ["Every drawer opens into a different season. The bottom one sticks.", "Inside: forty-one identical parasols."]),
+    (37, "yk_sign", "A Station Sign", ["*You are here.* Underneath, in smaller letters: *more or less.*", "The next stop is this one. So was the last one."]),
+    (41, "yk_clock", "A Grandfather Clock", ["It is right twice a day, and will not say which two.", "Ran winds it. Yukari unwinds it."]),
+    (48, "yk_kotatsu", "Another Kotatsu", ["This is a different kotatsu. The tangerine is the same tangerine."]),
+    (53, "yk_phone", "A Telephone", ["You pick it up. Somebody is snoring at the other end.", "The cord goes down through the floor, when there is a floor."]),
+    (60, "yk_vending", "A Vending Machine", ["Everything is sold out except *Room 77*."]),
+    (66, "yk_tansu", "A Chest of Drawers", ["Mats, says the label. There are no mats in it. There are twelve mats, and you are standing on one."]),
+    (69, "yk_tv", "A Television", ["It is showing this room, from above. You wave. You wave back a little late."]),
+    (71, "yk_sign", "A Notice", ["*There are one hundred rooms in this house. Please do not ask to see all of them at the same time. — R.*"]),
+    (85, "yk_kotatsu", "The Good Kotatsu", ["Kept for guests. The dust on it is also kept for guests."]),
+    (90, "yk_door", "A Door", ["It is only a door. There is no wall. It is locked, out of politeness."]),
+    (98, "yk_clock", "A Grandfather Clock", ["Five minutes fast, so that Yukari will only be four hours late."]),
+]
+
+
+def mayohiga() -> dict:
+    """A hundred rooms of three tiles by three, and a veranda. Whether there is any floor in them is another matter."""
+    w = h = 34
+    grid = [["w" if 2 <= x <= 31 and 2 <= y <= 31 else " " for x in range(w)] for y in range(h)]
+    for y in (0, 1):
+        for x in range(12, 22):
+            grid[y][x] = "g"
+    props = []
+    for room, sprite, speaker, facts in MAYOHIGA:
+        x, y = 2 + room % 10 * 3, 2 + room // 10 * 3 + 2
+        grid[y][x] = "X"
+        props.append({"id": f"{sprite}_{room}", "sprite": sprite, "x": x, "y": y, "blocks": True, "interact": {"speaker": speaker, "facts": facts}})
+    return {
+        "id": "mayohiga", "buildingId": "", "title": "Yukari's House (マヨヒガ)", "doorLabel": "Yukari's House",
+        "subtitle": "Mayohiga · One hundred rooms, twelve mats",
+        "theme": "cafe", "art": "mayohiga", "width": w, "height": h, "spawn": {"x": 16, "y": 1}, "exitTiles": [{"x": x, "y": 0} for x in range(14, 19)],
+        "returnDoor": {"x": 6, "y": 22}, "layout": ["".join(r) for r in reversed(grid)], "props": props, "stations": [],
+        "initialActivity": {"notes": [], "highScore": 0, "highScoreBy": "", "counter": 0, "counterLabel": ""},
+        "portals": [], "doors": [{"id": "loose_mat", "x": 6, "y": 22, "spawnX": 16, "spawnY": 1, "dir": 3, "label": "Under the Loose Mat"}],
+        "npcs": [], "ambient": "library",
+    }
+
+
 # From the clinic by the road straight to the house, for whoever knows the way already
 BACK_DOOR = {"id": "back", "tiles": [{"x": 18, "y": 12}], "to": "eientei_garden", "toX": 18, "toY": 15, "dir": 0, "label": "the Back Door"}
-MINE = ("lost_", "eientei_garden", "eientei_futons", "eientei_corridor", "lunar_sea", "nether_stairs", "hakugyokurou")
+MINE = ("lost_", "eientei_garden", "eientei_futons", "eientei_corridor", "lunar_sea", "nether_stairs", "hakugyokurou", "mayohiga")
 
 
 def main() -> None:
     rooms = [r for r in json.loads(FILE.read_text()) if not r["id"].startswith(MINE)]
-    rooms += [zone(k) for k in range(4)] + [garden(), corridor(), futons(), moon(), stairs(), hakugyokurou()]
+    rooms += [zone(k) for k in range(4)] + [garden(), corridor(), futons(), moon(), stairs(), hakugyokurou(), mayohiga()]
     clinic = next(r for r in rooms if r["id"] == "eientei_clinic")
     clinic["portals"] = [BACK_DOOR]
     row = clinic["layout"][clinic["height"] - 1 - 12]

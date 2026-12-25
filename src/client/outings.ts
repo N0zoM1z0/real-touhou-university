@@ -34,6 +34,7 @@ import { CAPE } from "../shared/heads";
 import { ROLL } from "../shared/carpet";
 import { PERCH } from "../shared/crows";
 import { TEA_BELL } from "../shared/teatime";
+import { LOOSE_MAT } from "../shared/mats";
 import { KNIVES } from "../shared/knife";
 import { BANKS } from "../shared/ferry";
 import { SATORI } from "../shared/satori";
@@ -189,6 +190,7 @@ const ENTRIES: readonly Entry[] = [
   { kinds: ["carpet"], near: (x, y) => Math.hypot(x - ROLL.x, y - ROLL.y) < 28, load: (l) => import("./carpet").then((m) => new m.CarpetView(l)), who: "remilia", prompt: "Do you know where I am going?" },
   { kinds: ["crow"], near: (x, y) => Math.hypot(x - PERCH.x, y - PERCH.y) < 28, load: (l) => import("./crows").then((m) => new m.CrowsView(l)), who: "aya", prompt: "Could your crows take me?" },
   { kinds: ["tea"], near: (x, y) => Math.hypot(x - TEA_BELL.x, y - TEA_BELL.y) < 28, load: (l) => import("./teatime").then((m) => new m.TeaTimeView(l)), who: "rinnosuke", prompt: "One cup of tea, please." },
+  { kinds: [], near: (x, y) => Math.hypot(x - LOOSE_MAT.x, y - LOOSE_MAT.y) < 28, load: (l) => import("./loosemat").then((m) => new m.LooseMat(l)), who: "yukari", prompt: "Where do you live?" },
   { kinds: ["knife"], near: (x, y) => Math.hypot(x - KNIVES.x, y - KNIVES.y) < 28, load: (l) => import("./knife").then((m) => new m.KnifeView(l)), who: "sakuya", prompt: "Could I borrow the red one?" },
   { kinds: ["back"], near: () => false, load: (l) => import("./backdoor").then((m) => new m.BackdoorView(l)) },
   { kinds: ["panic"], near: () => false, load: (l) => import("./panic").then((m) => new m.PanicView(l)) },

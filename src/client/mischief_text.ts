@@ -18,7 +18,7 @@ export type Deed =
   | "fell" | "hung" | "righted"
   | "restart" | "tooearly"
   | "poked" | "backdoor" | "ajar"
-  | "foreseen" | "unforeseen" | "crow" | "tea";
+  | "foreseen" | "unforeseen" | "crow" | "tea" | "tucked" | "floorless";
 
 export type Diary = Partial<Record<Deed, number>>;
 
@@ -48,6 +48,14 @@ const SLANDERS: ReadonlyArray<Slander> = [
     headline: () => "ALL OF STUDENT DELIVERED",
     subhead: (n) => `This paper's crows carried ${n} across the campus in five parts. Not one was lost for long. The rest is a matter of taste.`,
     brief: (n, k) => `${n} arrived in the wrong order ${times(k)}.` },
+  { deed: "tucked", weight: 76, kicker: "PROPERTY",
+    headline: () => "HOUSE HAS ONE HUNDRED ROOMS, FLOOR IN TWELVE",
+    subhead: (n) => `${n} crossed all of it to put a quilt straight. The owner turned over, said a word that this paper has had to look up, and was asleep in another room.`,
+    brief: (n, k) => `${n} tucked somebody in ${times(k)}.` },
+  { deed: "floorless", weight: 58, kicker: "PROPERTY",
+    headline: (n) => `${n.toUpperCase()} TURNED, FLOOR DID NOT`,
+    subhead: () => "“They could walk in a straight line,” said the housekeeper, out of breath. “Everybody could walk in a straight line.”",
+    brief: (n, k) => `${n} was somewhere without a floor ${times(k)}.` },
   { deed: "tea", weight: 63, kicker: "CATERING",
     headline: () => "NINE PEOPLE NEEDED FOR ONE CUP",
     subhead: (n) => `${n} asked for tea. That was all ${n} asked for. The table has been returned, and the flower, and most of the people.`,
