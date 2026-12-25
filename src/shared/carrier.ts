@@ -16,7 +16,8 @@ export const NEEDLE_ID = ENGINE_ID - 5;
 export const DUO_ID = ENGINE_ID - 6;
 export const HOUSE_ID = ENGINE_ID - 7;
 export const SLED_ID = ENGINE_ID - 8;
-export const isCarrier = (id: number): boolean => id <= ENGINE_ID && id >= SLED_ID;
+export const SHIP_ID = ENGINE_ID - 9;
+export const isCarrier = (id: number): boolean => id <= ENGINE_ID && id >= SHIP_ID;
 
 export const enum Crowd {
   /** Asked for: let me in. Told, and told again now and then: `id` is number `to` inside. */

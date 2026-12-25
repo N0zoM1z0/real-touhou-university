@@ -12,10 +12,10 @@ export const MIDNIGHT = 24 * 60;
 export const TUG_FROM = 0;
 export const TUG_UNTIL = 75;
 /** Nobody has pushed at all, and it is morning anyway. */
-export const SUN_BY = 6 * 60 + 40;
+export const SUN_BY = 7 * 60;
 /** The ship puts out this many seconds after the sun has, and is not seen after this minute. */
 export const SHIP_AFTER_SEC = 24;
-export const SHIP_BY = 9 * 60;
+export const SHIP_BY = 9 * 60 + 20;
 
 /** From the 30th: the kotatsu is out, and there is something to resolve. */
 export const festive = (s: Season): boolean => s === Season.NewYear || s === Season.YearEnd;

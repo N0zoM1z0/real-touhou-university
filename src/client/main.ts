@@ -3434,6 +3434,7 @@ async function boot(): Promise<void> {
     },
     tip: (on) => renderer.tip(on),
     weather: (snow) => weather.lend(snow ? "snow" : null, performance.now()),
+    daylight: (at) => void (weather.daylight = at),
     waves: (x, y) => easterEggs.bellWaves(x, y, performance.now()),
     photo: snap,
     places: () => config.pois,

@@ -23,7 +23,8 @@ export type Deed =
   | "slips" | "slipped"
   | "swept" | "dropped" | "manners" | "plank"
   | "aged" | "beard" | "kept" | "monk"
-  | "notmoney" | "overroof" | "firstvisit" | "bonked" | "tasted";
+  | "notmoney" | "overroof" | "firstvisit" | "bonked" | "tasted"
+  | "sunpush" | "tanned" | "ebisu" | "ballast";
 
 export type Diary = Partial<Record<Deed, number>>;
 
@@ -61,6 +62,14 @@ const SLANDERS: ReadonlyArray<Slander> = [
     headline: () => "PEDESTRIAN STOPPED BY OWN BEARD",
     subhead: (n) => `${n} had been standing on it for a while. "I thought it was snow," says ${n}. It had a person at the end.`,
     brief: (n, k) => `${n} stood on somebody's beard ${times(k)}.` },
+  { deed: "sunpush", weight: 92, kicker: "ASTRONOMY",
+    headline: (n) => `SUN LATE; ${n.toUpperCase()} GETS BEHIND IT AND PUSHES`,
+    subhead: (n) => `It was found on a lawn. ${n} and others rolled it to the nearest geyser. The person responsible for it was on top the whole way, and saw nothing.`,
+    brief: (n, k) => `${n} has got the sun up ${times(k)}, and mentions it.` },
+  { deed: "ebisu", weight: 87, kicker: "SHIPPING",
+    headline: () => "TREASURE SHIP LOST WITH ALL SEVEN EBISUS",
+    subhead: (n) => `${n} was one of them. The captain speaks of "a complete success, straight down". All survivors claim to be the only one.`,
+    brief: (n, k) => `${n} has gone down with the treasure ship ${times(k)}.` },
   { deed: "unforeseen", weight: 84, kicker: "FATE",
     headline: (n) => `${n.toUpperCase()} NOT FORESEEN`,
     subhead: () => "Five corners in a row went the other way. Miss Scarlet says that she was not looking. Two fairies have asked for shorter corridors.",
@@ -73,6 +82,14 @@ const SLANDERS: ReadonlyArray<Slander> = [
     headline: () => "HOUSE HAS ONE HUNDRED ROOMS, FLOOR IN TWELVE",
     subhead: (n) => `${n} crossed all of it to put a quilt straight. The owner turned over, said a word that this paper had to look up, and slept on in another room.`,
     brief: (n, k) => `${n} tucked somebody in ${times(k)}.` },
+  { deed: "ballast", weight: 61, kicker: "SHIPPING",
+    headline: () => "LUCKY GOD FOUND TO BE BALLAST",
+    subhead: (n) => `It was ${n} who made the discovery, and acted on it. Ten seconds were gained. The god landed on a lawn, and has kept the hat.`,
+    brief: (n, k) => `${n} has thrown somebody off a ship ${times(k)}.` },
+  { deed: "tanned", weight: 57, kicker: "HEALTH",
+    headline: (n) => `${n.toUpperCase()} BACK FROM TWO WEEKS IN THE SOUTH; WAS GONE FOUR SECONDS`,
+    subhead: () => "The colour is even, except where the goggles would have been. Doctors advise against standing in front of the sun when it is moving.",
+    brief: (n, k) => `${n} was run over by daylight ${times(k)}.` },
   { deed: "floorless", weight: 58, kicker: "PROPERTY",
     headline: (n) => `${n.toUpperCase()} TURNED, FLOOR DID NOT`,
     subhead: () => "“They could walk in a straight line,” said the housekeeper, out of breath. “Everybody could walk in a straight line.”",

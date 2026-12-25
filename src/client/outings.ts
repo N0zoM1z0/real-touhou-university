@@ -125,6 +125,8 @@ export interface Outing {
   z?(id: number, now: number): number;
   /** Looking this way, whatever they think. */
   turns?(id: number, now: number): Dir | null;
+  /** Has been too close to the sun. */
+  tans?(id: number): boolean;
   /** In somebody else's body. */
   wears?(id: number): number | null;
   /** Not looking themselves today: the sheet to take them from instead of `sheet` (see `clothe`). */
@@ -263,6 +265,8 @@ const ENTRIES: readonly Entry[] = [
   { kinds: ["crane"], near: (x, y) => Math.hypot(x - CRANE_TABLE.x, y - CRANE_TABLE.y) < 28, load: (l) => import("./crane").then((m) => new m.Cranes(l)) },
   { kinds: ["bean"], near: (x, y) => seasonNow() === Season.Setsubun && Math.hypot(x - BEAN_STAND.x, y - BEAN_STAND.y) < 30, load: (l) => import("./setsubun").then((m) => new m.SetsubunView(l)) },
   { kinds: ["spring"], near: (_x, _y, clock) => springAt(clock) !== null, load: (l) => import("./spring").then((m) => new m.SpringView(l)) },
+  { kinds: ["sun"], near: () => seasonNow() === Season.NewYear, load: (l) => import("./sunball").then((m) => new m.SunView(l)) },
+  { kinds: ["ship"], near: () => seasonNow() === Season.NewYear, load: (l) => import("./takarabune").then((m) => new m.ShipView(l)) },
   // Under everything else that lies on the ground
   { kinds: ["trail"], near: () => false, load: (l) => import("./trails").then((m) => new m.TrailsView(l)) },
   { kinds: ["digits"], near: (x, y) => festive(seasonNow()) && Math.hypot(x - TRAY.x, y - TRAY.y) < 28, load: (l) => import("./digits").then((m) => new m.DigitsView(l)) },
@@ -368,6 +372,10 @@ export class Outings {
     let k = 1;
     for (const o of this.up) k *= o?.gait?.() ?? 1;
     return k;
+  }
+
+  tans(id: number): boolean {
+    return this.up.some((o) => o?.tans?.(id));
   }
 
   drop(): boolean {
