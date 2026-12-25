@@ -47,6 +47,8 @@ import { POT } from "../shared/noodle";
 import { HEAD } from "../shared/queue";
 import { SWEEP_POST } from "../shared/sweep";
 import { MIDDLE } from "../shared/after";
+import { KOTATSU } from "../shared/kotatsu";
+import { POND } from "../shared/tug";
 import { PATCH } from "../shared/puffball";
 import { BEAN_STAND } from "../shared/setsubun";
 import { TRAY } from "../shared/digits";
@@ -231,11 +233,13 @@ const ENTRIES: readonly Entry[] = [
   { kinds: ["tea"], near: (x, y) => Math.hypot(x - TEA_BELL.x, y - TEA_BELL.y) < 28, load: (l) => import("./teatime").then((m) => new m.TeaTimeView(l)), who: "rinnosuke", prompt: "One cup of tea, please." },
   { kinds: [], near: (x, y) => Math.hypot(x - LOOSE_MAT.x, y - LOOSE_MAT.y) < 28, load: (l) => import("./loosemat").then((m) => new m.LooseMat(l)), who: "yukari", prompt: "Where do you live?" },
   { kinds: ["knife"], near: (x, y) => Math.hypot(x - KNIVES.x, y - KNIVES.y) < 28, load: (l) => import("./knife").then((m) => new m.KnifeView(l)), who: "sakuya", prompt: "Could I borrow the red one?" },
+  { kinds: ["kotatsu"], near: (x, y) => festive(seasonNow()) && Math.hypot(x - KOTATSU.x, y - KOTATSU.y) < 30, load: (l) => import("./kotatsu").then((m) => new m.KotatsuView(l)) },
   { kinds: ["back"], near: () => false, load: (l) => import("./backdoor").then((m) => new m.BackdoorView(l)) },
   { kinds: ["panic"], near: () => false, load: (l) => import("./panic").then((m) => new m.PanicView(l)) },
   { kinds: ["turn"], near: () => false, load: (l) => import("./tenchi").then((m) => new m.TenchiView(l)) },
   { kinds: ["sweep"], near: (x, y) => Math.hypot(x - SWEEP_POST.x, y - SWEEP_POST.y) < 28, load: (l) => import("./sweep").then((m) => new m.SweepView(l)) },
   { kinds: ["after"], near: (x, y) => Math.hypot(x - MIDDLE.x, y - MIDDLE.y) < 28, load: (l) => import("./after").then((m) => new m.AfterView(l)) },
+  { kinds: ["rope"], near: (x, y) => seasonNow() === Season.NewYear && Math.hypot(x - POND.x, y - POND.y) < 30, load: (l) => import("./tug").then((m) => new m.TugView(l)) },
   { kinds: ["dream"], near: () => false, load: (l) => import("./dream").then((m) => new m.DreamView(l)) },
   { kinds: ["ferry"], near: (x, y) => BANKS.some((b) => Math.hypot(x - b.x, y - b.y) < 28), load: (l) => import("./ferry").then((m) => new m.FerryView(l)) },
   { kinds: ["mind"], near: (x, y) => Math.hypot(x - SATORI.x, y - SATORI.y) < 28, load: (l) => import("./satori").then((m) => new m.SatoriView(l)) },

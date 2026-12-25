@@ -182,7 +182,13 @@ describe("nobody is left behind", () => {
     me.put(SUN_START.x + 5, SUN_START.y);
     c.pass(12);
     c.room.games.eve.struck = clockAt(0, 24 * 60);
-    c.pass(20);
+    // Whose year it is comes first
+    c.pass(2);
+    expect(c.room.games.tug.busy).toBe(true);
+    expect(c.room.games.sun.phase).toBe(null);
+    for (let i = 0; i < 24 && c.room.games.tug.busy; i++) c.pass(5);
+    expect(c.room.games.tug.busy).toBe(false);
+    c.pass(5);
     expect(c.room.games.sun.phase).toBe("rolls");
     expect(me.heard.some((e) => e.k === "sun" && e.a === Sun.Here)).toBe(true);
     expect(c.join().heard.some((e) => e.k === "sun" && e.a === Sun.Here)).toBe(true);
