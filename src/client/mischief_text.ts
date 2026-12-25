@@ -16,7 +16,8 @@ export type Deed =
   | "trail" | "stuck" | "peach"
   | "ferry" | "mind" | "woke" | "legend"
   | "fell" | "hung" | "righted"
-  | "restart" | "tooearly";
+  | "restart" | "tooearly"
+  | "poked" | "backdoor" | "ajar";
 
 export type Diary = Partial<Record<Deed, number>>;
 
@@ -38,6 +39,18 @@ const SLANDERS: ReadonlyArray<Slander> = [
     headline: (n) => `GENSOKYO SWITCHED OFF AND ON AGAIN BY ${n.toUpperCase()}`,
     subhead: (n) => `Ground, gravity, sun, shrine maiden: in that order. ${n} knew the order. Miss Yakumo asks that nobody mention what time it was.`,
     brief: (n, k) => `${n} has restarted the world ${times(k)}. It is said to run better now.` },
+  { deed: "ajar", weight: 80, kicker: "TRANSPORT, HUMAN",
+    headline: (n) => `${n.toUpperCase()} NOW OPEN TO THE PUBLIC`,
+    subhead: (n) => `Several people came out of ${n} yesterday, all of them in a hurry. ${n} was the last to hear of it.`,
+    brief: (n, k) => `${n} was a thoroughfare ${times(k)}.` },
+  { deed: "backdoor", weight: 61, kicker: "HOUSING",
+    headline: () => "STUDENT FOUND LIVING IN OTHER STUDENT",
+    subhead: (n) => `${n} went in at the back and came out by the lake. "It was on the way," says ${n}. It was not.`,
+    brief: (n, k) => `${n} travelled in somebody's back ${times(k)}.` },
+  { deed: "poked", weight: 46, kicker: "PEDESTRIANS",
+    headline: () => "PASSER-BY STOPS PASSING BY",
+    subhead: (n) => `${n} moved them on by hand, one step at a time, and turned one of them round "to see". Miss Izayoi counts her knives.`,
+    brief: (n, k) => `${n} poked somebody along ${times(k)}.` },
   { deed: "tooearly", weight: 57, kicker: "ORDER OF SERVICES",
     headline: () => "STUDENT STARTS WORLD IN WRONG ORDER",
     subhead: (n) => `There was gravity, and there was no ground. ${n} would like it known that it was an honest mistake.`,

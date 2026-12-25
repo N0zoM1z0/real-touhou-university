@@ -31,6 +31,7 @@ import { COAT_HOOK } from "../shared/coat";
 import { TOAD_HOME } from "../shared/toad";
 import { HEAP } from "../shared/snowball";
 import { CAPE } from "../shared/heads";
+import { KNIVES } from "../shared/knife";
 import { BANKS } from "../shared/ferry";
 import { SATORI } from "../shared/satori";
 import { PATCH } from "../shared/puffball";
@@ -182,6 +183,8 @@ const ENTRIES: readonly Entry[] = [
   { kinds: ["tty", "report"], near: () => false, load: (l) => import("./report").then((m) => new m.ReportView(l)) },
   { kinds: ["quake"], near: () => false, load: (l) => import("./quake").then((m) => new m.QuakeView(l)) },
   // Nothing else matters while one is falling into the sky
+  { kinds: ["knife"], near: (x, y) => Math.hypot(x - KNIVES.x, y - KNIVES.y) < 28, load: (l) => import("./knife").then((m) => new m.KnifeView(l)), who: "sakuya", prompt: "Could I borrow the red one?" },
+  { kinds: ["back"], near: () => false, load: (l) => import("./backdoor").then((m) => new m.BackdoorView(l)) },
   { kinds: ["panic"], near: () => false, load: (l) => import("./panic").then((m) => new m.PanicView(l)) },
   { kinds: ["turn"], near: () => false, load: (l) => import("./tenchi").then((m) => new m.TenchiView(l)) },
   { kinds: ["dream"], near: () => false, load: (l) => import("./dream").then((m) => new m.DreamView(l)) },
