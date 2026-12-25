@@ -24,9 +24,10 @@ For whoever works on **Real Touhou University** next: where things stand, what m
 | Suzunaan and the Hieda house | #53, closed | #54 |
 | The Garden of the Sun | #55 | not yet, branch `feat/garden` |
 | The middle of the north | #56 | not yet, branch `feat/ninth`, on top of `feat/garden` |
+| The village and the last quiet rooms | #57 | not yet, branch `feat/village`, on top of `feat/ninth` |
 
 - **Still to do, if anybody wants to:** only the "Later" list of issue #24, which is why it is open: the kotatsu snail (the New Year kotatsu is a different thing, but has a quilt to borrow), Reisen's eyes, a hairy night, running through the night.
-- **Where it is thinnest now,** if anybody looks for the next thing: the north of the middle: the Dream Gate and the anchor. Of the old halls, the shrine, Suzunaan and the Hieda hall have toys of their own; Kourindou, the izakaya, the workshops and the library have not, and `shared/oldhall.ts` is there for them.
+- **Where it is thinnest now,** if anybody looks for the next thing: every old hall and every corner of the map now has something of its own, though most of the old halls have one thing and the shrine and the mansion have many. Kanako is hardly used, and the dango stall next to the goldfish still only answers. A hall that has a `OneRite` and wants a second thing needs an `OldHall` of its own (`shared/oldhall.ts`).
 - **Not confirmed by a person:** section 5. Mostly sound, real phones, and more than two players at once.
 - **By the calendar,** all by itself: Christmas (24 to 26 December, UTC), the end of the year (30 December), New Year (31 December to 3 January), Setsubun (2 to 4 February). To see them on another day: `?solo=1&date=12-25`, `12-30`, `12-31` (add `&midnight=60` for the real midnight), `2-3`.
 

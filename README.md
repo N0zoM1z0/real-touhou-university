@@ -155,6 +155,16 @@ The moon goes in threes: a false one, a full one, and one that is only the moon.
 - **Late for ninth period:** through the Dream Gate. The lecture has begun, your seat is over there, and walking does not work the way it did.
 - **Murasa** is sitting by her anchor and would like to borrow a ladle. Only a small one. Do not give her a ladle.
 
+### The Village and the Last Quiet Rooms
+- **Goldfish:** from the south one takes a hoop of paper, and it does not last. From anywhere else one is nearly in the tub already, so why not. Whoever is scooped goes home in a bag.
+- **The drum in the square** takes the ring one step on with every beat, whoever is in it. When you have had enough, stop. Then see whether it does.
+- **For sale:** stand on the red stand in Kourindou. Rinnosuke knows the name and the use of anything that stands still. Bidding is open.
+- **Hot pot in the dark,** at the Night Sparrow. Everybody puts something in, everybody eats what they find, and then the light comes on.
+- **Marisa's heap** leans a little. Pull something out of it while it stands straight. Only the one thing.
+- **Nitori's crane game** is as large as her workshop. The claw is exactly as strong as it always is, and does not ask whether one is a prize.
+- **A very old book** in the library by the lake has dust on it. Do not blow. If you did: do not hold it in.
+- **Leapfrog,** beside the steps of the Moriya Shrine. Five frogs, or four and a friend.
+
 ### University Life
 - **Answering for the absent:** straight after homeroom Keine calls the names of everybody who is not there. Kneel on the right cushion and say "Here!" while she is writing on the board. If she turns round, the whole row goes down.
 - **The borrowing race:** Tewi has a box of slips by the drum tower. "Somebody who has died." "A vampire (check the sun first)." Take one by the sleeve, by barrow or by bus, and bring them back before the time is up.

@@ -159,6 +159,19 @@ A hall with one thing to do in it needs only a `Rite`: `OneRite` (`shared/onerit
 - **Late for ninth period** (`shared/late.ts`): `steps` is the whole secret: where the keys take one, by the way of the day. All four ways come round before any of them does twice. For `Still` the desk does the walking. Koishi gives a hint after a while. Shift+X is to pinch oneself.
 - **A ladle** (`shared/flood.ts`): one of the large things, so it waits for the others and they for it. The water is a `Floor` like the trails. While it is `high`, the lake can be stood on, here and on the server. `TUGS` is for one person with patience; more people are faster, and Murasa only ever sees to whoever pulled last.
 
+## The Village and the Last Quiet Rooms
+
+Three `Outing`s, and five halls with a `OneRite` each.
+
+- **The one that got away** (`shared/fish.ts`): everything in the tub swims on the server, in half tubs (-1 to 1), and is told every `TOLD_MS`; the browser smooths it. A person counts before a goldfish when both are under the hoop. With nobody at a hoop it is a paw (`PAW`), which hangs for `AIM_MS` before it comes down: that is when to dart. Whoever is in a bag is `adrift` beside the holder, and comes out where the bag has got to.
+- **The drum that would not stop** (`shared/bon.ts`): a place in the ring is a number, and `place(i, beats)` is where that is, so one beat moves everybody and nothing else is sent. After `LEARNT` beats it goes on by itself, `KEEN` times quicker each time, until it is hit `LOST` times between two beats or is faster than `FAST`. The `while` in `tick` is for beats shorter than a tick.
+- **Leapfrog** (`shared/vault.ts`): the runner runs by the server clock. The last two pads and the top speed belong together: `tests/village.test.ts` runs nine times in a row and has to get over all of them. A press that comes a moment before one is down counts (`EAGER_MS`). The lane is where it is because roofs hide what is behind them, in 3D more than in 2D.
+- **Everything is where it belongs** (`shared/heap.ts`): `lean` is a function of the server clock and of how much is gone, so what one sees is what is judged. Whoever is under it digs, and somebody outside digs twice as fast.
+- **Dark hot pot** (`shared/pot.ts`): what somebody holds is whispered to them alone, and `Put` and `Bite` say who and never what, so nobody can read it off the wire before the light. Two dishes work at the same time (`full` is a list for each person). The dark is `mood.gloom`, which the hall draws; it belongs to the Hieda hall as well.
+- **For sale** (`shared/price.ts`): the owned one is moved by their own browser, towards whoever has them (`drift`). Marisa is not a resident when she carries somebody off: she is `loot(t)`, on both sides. Whoever adds a playable character adds their use to `USES` in `client/price_lines.ts`; a test asks for it.
+- **Exactly as strong as they always are** (`shared/claw.ts`): how far it gets is decided when it closes, and sent with it; `carried` is the way from there. Every fourth try holds. If somebody stands in the box and nobody is at the buttons, it is started by id 0. Shift+X takes the soft ones off one's head.
+- **A sneeze** (`shared/choo.ts`): `held` makes it larger and makes it come faster, and past `FULL` there is no holding it, so it always comes. The sneezer is thrown the other way by their own browser, and so is everybody the server names. That can be out of the door, and is meant to be.
+
 ## University Life
 
 - The roll call (`rollcall.ts`) and the leaflets (`freshers.ts`) are functions of the server clock. The server judges the roll call, with 0.4 s for the post; each browser decides what has hit its own face and only tells the others how many (`leaf`).
@@ -273,6 +286,8 @@ Only the files of single toys; the rest is in section 2 of [`HANDOFF.md`](../HAN
 - `bookshop.ts`, `terakoya.ts`: Suzunaan's: print (.ts); the Hieda hall's: karuta / novel (.ts)
 - `onerite.ts`, `lead.ts`, `halves.ts`, `late.ts`: A hall with one thing in it; the press; the gap that shuts early; ninth period
 - `shout.ts`, `flood.ts`: From the roof; what Murasa does with a ladle
+- `fish.ts`, `bon.ts`, `vault.ts`: The goldfish tub, the drum and its ring, five frogs
+- `heap.ts`, `pot.ts`, `price.ts`, `claw.ts`, `choo.ts`: One each for the lab, the izakaya, Kourindou, the workshop and the library
 - `stroll.ts`, `parasol.ts`, `band.ts`, `seeds.ts`: Yuuka on foot; her parasols; the Prismrivers; two cheeks
 - `tale.ts`, `ink.ts`, `scroll.ts`: What comes out of those two: the narrator, wet faces, and the Long One
 
@@ -301,6 +316,7 @@ Only the files of single toys; the rest is in section 2 of [`HANDOFF.md`](../HAN
 - `karuta.ts`, `karuta_art.ts`, `karuta_lines.ts`, `card.ts`: Dives and the pointer; a card; ninety lines; the one that got out
 - `scroll.ts`, `scroll_art.ts`: The roll and the feet in it; the procession, with Akyuu's notes
 - `lead.ts`, `halves.ts`, `late.ts`, `rooftop.ts`, `shout.ts`, `shout_art.ts`, `shout_lines.ts`, `flood.ts`: The middle of the north
+- `fish.ts`, `bon.ts`, `vault.ts`, `heap.ts`, `pot.ts`, `price.ts`, `price_lines.ts`, `claw.ts`, `choo.ts`: The village and the last quiet rooms: the same names as their rules, and what everybody is for
 - `pic.ts`: Pictures with letters in them
 - `stroll.ts`, `parasol.ts`, `band.ts`, `seeds.ts`, `garden_art.ts`: The same names as their rules, and the flowers they share
 - `novel.ts`, `novel_lines.ts`: The lamp, the chalk, the cliff; why, with what, and when
@@ -333,6 +349,7 @@ Only the files of single toys; the rest is in section 2 of [`HANDOFF.md`](../HAN
 - `night.test.ts`: Two as one, the last instant, dents in the moon, who is moved in no time, and who holds eleven
 - `keine.test.ts`: Her calendar, what she eats, who is not at home, and what goes back where
 - `nether.test.ts`, `spring.test.ts`: The stairs, dinner, Myon; the stolen spring
+- `village.test.ts`: The tub, the drum, frogs, the heap, the pot, the auction, the crane game, a sneeze
 - `university.test.ts`: The race, roll call, cheers, the group project, the swap, leaflets
 - `five_toys.test.ts`: The coat, the toad, the snowball, heads, the puffball; no two toys want X in one place
 - `legs.test.ts`: Where a house may sit, that nobody is cut off by it, rope and roof, its door, and what a terminal may ask
