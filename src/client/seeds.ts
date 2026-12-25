@@ -200,7 +200,7 @@ export class SeedView implements Outing {
         if (r <= 1) box(x, y, 1, 1, r > 0.84 ? "#5a2f24" : y > 7 ? "#eebb98" : x > 3 && x < 8 && y > 3 && y < 7 ? "#f7a9a0" : "#fbd9bd");
       }
     });
-    const g = 3 + (n / FULL) * 10, wob = Math.sin(now * 0.012 + id) * (n / FULL) * 0.8, z = at.z + 16.5;
+    const g = 3 + (n / FULL) * 10, wob = Math.sin(now * 0.012 + id) * (n / FULL) * 0.8, z = at.z + 18.5;
     const put = (dx: number, dy: number) => this.solids.push({ ref: cheek, x: at.x + dx / 32, y: at.y + dy, z: z + wob * 0.4, w: g + wob, h: g * 0.92 - wob, rot: 0, bare: true });
     if (dir === Dir.Up) for (const s of [-1, 1]) put(s * (7 + g * 0.3), 0.02);
     else if (dir === Dir.Down) for (const s of [-1, 1]) put(s * (4.5 + g * 0.36), -0.015);

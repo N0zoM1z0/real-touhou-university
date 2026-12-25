@@ -142,6 +142,12 @@ The moon goes in threes: a false one, a full one, and one that is only the moon.
 - **The Long One** is in the rack in the corner of the Hieda hall, and is to be taken out with both hands. It is a picture scroll. Nobody has seen the end of it. Do not stand on it when somebody begins to tidy up.
 - **Agatha Chris Q:** read the manuscript on the desk. The lamp goes out, somebody is lying there, and whoever you point at confesses. All of them do. One of them is right.
 
+### The Garden of the Sun
+- **Yuuka is in.** There is a flower bed, and a sign so small that one has to stand in the bed to read it. She heard that. She is on her way, on foot, through whatever is in between. She has never been known to run. Neither has anybody ever been known to get away, except by giving the petal on their shoe to somebody else.
+- **The parasol:** she lends them out. The first of all Master Sparks comes out at the front. Whoever is holding it leaves at the back.
+- **The Prismriver Ensemble** plays at the end of the garden. Take one of the three instruments and its ghost will watch. The violin gets everybody down, the trumpet gets everybody up, and the keyboard plays things that are not there, such as you.
+- **Sunflower seeds,** from the tall one. As many as go into two cheeks. Mind who bumps into you.
+
 ### University Life
 - **Answering for the absent:** straight after homeroom Keine calls the names of everybody who is not there. Kneel on the right cushion and say "Here!" while she is writing on the board. If she turns round, the whole row goes down.
 - **The borrowing race:** Tewi has a box of slips by the drum tower. "Somebody who has died." "A vampire (check the sun first)." Take one by the sleeve, by barrow or by bus, and bring them back before the time is up.

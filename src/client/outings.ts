@@ -56,6 +56,7 @@ import { STAND } from "../shared/daruma";
 import { RODS } from "../shared/lure";
 import { STAND as PARASOLS } from "../shared/parasol";
 import { TALL } from "../shared/seeds";
+import { STAGE } from "../shared/band";
 import { SIGN } from "../shared/stroll";
 import type { Threat } from "../shared/brink";
 import type { Dir } from "../shared/protocol";
@@ -216,6 +217,7 @@ const ENTRIES: readonly Entry[] = [
   { kinds: ["lure"], near: (x, y) => Math.hypot(x - RODS.x, y - RODS.y) < 28, load: (l) => import("./lure").then((m) => new m.LureView(l)) },
   { kinds: ["hunch"], near: () => false, load: (l) => import("./hunch").then((m) => new m.HunchView(l)), who: "reimu", prompt: "Is there an incident?", when: abroad },
   { kinds: ["stroll"], near: (x, y) => Math.hypot(x - SIGN.x, y - SIGN.y) < 28, load: (l) => import("./stroll").then((m) => new m.StrollView(l)) },
+  { kinds: ["band"], near: (x, y) => Math.hypot(x - STAGE.x, y - STAGE.y) < 28, load: (l) => import("./band").then((m) => new m.BandView(l)) },
   { kinds: ["aloof"], near: () => false, load: (l) => import("./aloof").then((m) => new m.AloofView(l)) },
   { kinds: ["thatch"], near: () => false, load: (l) => import("./thatch").then((m) => new m.ThatchView(l)) },
   // Whoever is standing on a house wants to get down before anything else

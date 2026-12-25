@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 import { ENDS, PARSEE, QUEUES } from "../src/shared/after";
 import { ANT_PATH } from "../src/shared/ants";
+import { SEATS } from "../src/shared/band";
 import { BELL } from "../src/shared/bell";
 import { CIRCLE } from "../src/shared/bodies";
 import { BOX } from "../src/shared/borrow";
@@ -13,6 +14,8 @@ import { CAPE } from "../src/shared/heads";
 import { INTERIOR_DOORS } from "../src/shared/interior_doors";
 import { HAUNTS } from "../src/shared/legs";
 import { RODS } from "../src/shared/lure";
+import { STAND } from "../src/shared/parasol";
+import { TALL } from "../src/shared/seeds";
 import { POT, THEIRS } from "../src/shared/noodle";
 import { FEAST } from "../src/shared/parade";
 import { YARD } from "../src/shared/project";
@@ -42,6 +45,14 @@ const OTHERS: Record<string, ReadonlyArray<{ x: number; y: number }>> = {
 test("the post, the barrow and the plank are in nobody's way", () => {
   const near: unknown[] = [];
   for (const [name, spots] of Object.entries(OTHERS)) for (const p of spots) for (const q of [SWEEP_POST, BARROW, ...ENDS, ...QUEUES.flat(), PARSEE, RODS]) {
+    if (Math.hypot(p.x - q.x, p.y - q.y) < 2.6) near.push([name, p.x, p.y, q.x, q.y]);
+  }
+  expect(near).toEqual([]);
+});
+
+test("the parasols, the seeds and the stage are in nobody's way", () => {
+  const near: unknown[] = [];
+  for (const [name, spots] of Object.entries(OTHERS)) for (const p of spots) for (const q of [STAND, TALL, ...SEATS]) {
     if (Math.hypot(p.x - q.x, p.y - q.y) < 2.6) near.push([name, p.x, p.y, q.x, q.y]);
   }
   expect(near).toEqual([]);

@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { Band, Ensemble, SEATS, STAGE, Tune, tuneOf } from "../src/shared/band";
 import { OnLoan } from "../src/shared/onloan";
 import { Dir } from "../src/shared/protocol";
 import { BED, NEEDS, PACE, SIGN, Stroll, Yuuka } from "../src/shared/stroll";
@@ -291,5 +292,63 @@ describe("seeds", () => {
     y.tick(0.1, 1000);
     expect(c.said.map((e) => [e.k, e.a])).toContainEqual(["stroll", Stroll.Trod]);
     expect(s.field.size).toBe(0);
+  });
+});
+
+describe("the Prismrivers", () => {
+  const hall = (players: Array<[number, number, number]>, residents: Array<[string, number, number]> = []) => {
+    const c = campus(residents, players), b = new Ensemble(c.field);
+    let now = 1000;
+    const ask = (id: number, a: Band, to = 0) => b.ask(c.people.find((q) => q.id === id)!, { k: "band", x: 0, y: 0, a, to }, now);
+    const pass = (sec: number, each?: () => void) => { for (let t = 0; t < sec; t += 0.06) { now += 60; each?.(); b.tick(0.06, now); } };
+    return { ...c, b, ask, pass, all: (a: Band) => c.said.filter((e) => e.k === "band" && e.a === a) };
+  };
+
+  test("three seats, and somewhere to stand in front of them", () => {
+    for (const s of SEATS) expect(grid.isWalkable(s.x, s.y)).toBe(true);
+    let free = 0;
+    for (let x = -3; x <= 2; x++) for (let y = 3; y <= 5; y++) if (grid.isWalkable(STAGE.x + x, STAGE.y - y)) free++;
+    expect(free).toBeGreaterThan(8);
+  });
+
+  test("the loudest has everybody, and all three together are music", () => {
+    expect(tuneOf([0, 0, 0])).toBe(Tune.None);
+    expect(tuneOf([60, 20, 10])).toBe(Tune.Violin);
+    expect(tuneOf([20, 70, 30])).toBe(Tune.Trumpet);
+    expect(tuneOf([0, 10, 40])).toBe(Tune.Keys);
+    expect(tuneOf([40, 45, 50])).toBe(Tune.Music);
+    expect(tuneOf([40, 45, 10])).toBe(Tune.None);
+  });
+
+  test("alone one plays with two ghosts, too loud or just right, and the guests go home", () => {
+    const g = hall([[1, SEATS[1].x, SEATS[1].y]], [["cirno", 30, 0], ["chen", 36, 0]]);
+    g.ask(1, Band.Note, 3);
+    expect(g.said).toEqual([]);
+    g.ask(1, Band.Take, 1);
+    expect(g.errands.size).toBe(2);
+    g.pass(4);
+    g.pass(5, () => g.ask(1, Band.Note, 3));
+    expect(g.all(Band.Mood).some((e) => e.to === Tune.Trumpet || e.to === Tune.Music)).toBe(true);
+    // Listening to the others is worth something
+    g.pass(40, () => { if (g.b.loud[1]! <= Math.max(g.b.loud[0]!, g.b.loud[2]!)) g.ask(1, Band.Note, 5); });
+    expect(g.b.music).toBeGreaterThan(8);
+    expect(g.all(Band.Note).some((e) => e.id === 0 && e.tx === 0)).toBe(true);
+    g.pass(40);
+    expect(g.all(Band.Over)).toHaveLength(1);
+    expect(g.errands.size).toBe(0);
+    expect(g.b.players).toEqual([null, null, null]);
+  });
+
+  test("one to a seat, and nobody left means nobody plays", () => {
+    const g = hall([[1, SEATS[0].x, SEATS[0].y], [2, SEATS[0].x, SEATS[0].y]]);
+    g.ask(1, Band.Take, 0);
+    g.ask(2, Band.Take, 0);
+    g.ask(1, Band.Take, 1);
+    expect(g.b.players.map((p) => p?.id ?? 0)).toEqual([1, 0, 0]);
+    g.pass(4);
+    g.b.left(1);
+    g.pass(0.2);
+    expect(g.all(Band.Over)).toHaveLength(1);
+    expect(g.b.busy).toBe(false);
   });
 });
