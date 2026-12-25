@@ -29,4 +29,10 @@ describe("the calendar", () => {
     expect(feastDay(now + 21_000)).toBe(0);
     expect(setMidnight("soon")).toBe(false);
   });
+
+  test("has turned already on a day that is only said to be the second", () => {
+    setSeasonDate("1-2");
+    expect(turnOfYear(at(2026, 12, 25))).toBe(new Date(2026, 11, 24).getTime());
+    expect(newYearIs(at(2026, 12, 25))).toBe(2027);
+  });
 });

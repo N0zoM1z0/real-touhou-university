@@ -1334,12 +1334,13 @@ async function boot(): Promise<void> {
   /** Something from somebody: a spell card, a lap, a letter. The hash is dropped so a refresh returns to campus. */
   const takeLink = () => {
     const parts = new URLSearchParams(location.hash.slice(1));
-    const [thesis, lap, crane] = (["thesis", "lap", "crane"] satisfies LinkKind[]).map((k) => parts.get(k));
-    if (!thesis && !lap && !crane) return;
+    const [thesis, lap, crane, jar] = (["thesis", "lap", "crane", "jar"] satisfies LinkKind[]).map((k) => parts.get(k));
+    if (!thesis && !lap && !crane && !jar) return;
     try { history.replaceState(history.state, "", location.pathname + location.search); } catch {}
     if (thesis) void openThesis(thesis);
     else if (lap) riding.challenged(lap);
     else if (crane) toys.outings.deliver("crane", crane);
+    else if (jar) toys.outings.deliver("past", jar);
   };
   window.addEventListener("hashchange", takeLink);
   document.addEventListener("visibilitychange", () => music?.setDucked(document.hidden || (activities?.jukebox.mode ?? 0) !== 0));

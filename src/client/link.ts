@@ -1,7 +1,7 @@
 /** Links to give to somebody (`link.ts`). What they hold is after the `#`, which browsers keep to themselves. */
 import { appUrl } from "./base";
 
-export type LinkKind = "thesis" | "lap" | "crane";
+export type LinkKind = "thesis" | "lap" | "crane" | "jar";
 
 export const linkTo = (kind: LinkKind, code: string): string => `${location.origin}${appUrl("")}#${kind}=${code}`;
 

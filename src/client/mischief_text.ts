@@ -5,7 +5,7 @@ export type Deed =
   | "present" | "headbutt" | "coin" | "pitfall" | "catapult" | "photo" | "fail" | "thesis" | "wrong" | "solved" | "remedial" | "lost" | "wonder"
   | "lake" | "flop" | "bench" | "basin" | "rope" | "trodden" | "flat" | "sumo" | "potato" | "crocodiles" | "bamboo" | "beaker" | "sunrise" | "bell" | "mochi" | "stairs" | "tray" | "doodle" | "trim" | "pose" | "sheet" | "dinner" | "myon" | "spring"
   | "borrow" | "here" | "caught" | "cheer" | "project" | "swap" | "clubs" | "unrecruited"
-  | "sled" | "safe"
+  | "sled" | "safe" | "leap" | "past"
   | "adult" | "toppled" | "toad" | "snowball" | "head" | "puffball"
   | "rival" | "crane" | "oni"
   | "stone" | "hares" | "hole" | "cloth" | "wrap" | "again" | "pillow"
@@ -351,6 +351,14 @@ const SLANDERS: ReadonlyArray<Slander> = [
     headline: (n) => `WHAT ${n.toUpperCase()} ALMOST SAID`,
     subhead: (n) => `${n} deleted it. It was read by everybody. This paper prints only the full stop.`,
     brief: (n) => `${n} thought better of something, out loud.` },
+  { deed: "leap", weight: 93, kicker: "LAST YEAR",
+    headline: (name) => `${name.toUpperCase()} NOT ON EARTH AT THE TIME`,
+    subhead: (n) => `The year changed, and ${n} was in the air. This paper went to press without them, and is sorry.`,
+    brief: (n) => `Would ${n} please come down. It is next year.` },
+  { deed: "past", weight: 92, kicker: "LOST AND FOUND",
+    headline: (name) => `${name.toUpperCase()} (LAST YEAR) FOUND, STILL COUNTING`,
+    subhead: (n) => `They were led away by ${n} (this year), who was kind about it. The jar outside Eientei hums now.`,
+    brief: (n) => `Whoever has ${n} in a jar is asked to leave the lid alone until December.` },
   { deed: "safe", weight: 88, kicker: "SAFETY",
     headline: () => "IMPROVED SLED FAILS SAFELY",
     subhead: (n, c) => `${n} left on it ${times(c)}, in spite of a precaution. The precaution came along, and is said to have enjoyed it.`,

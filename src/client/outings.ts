@@ -20,6 +20,8 @@ import { crocsOut, ROW_Y } from "../shared/wani";
 import { CANDLES, darkEnough } from "../shared/courage";
 import { BELL } from "../shared/bell";
 import { nearMortar } from "../shared/mochi";
+import { festive, turnOfYear } from "../shared/newyear";
+import { JAR } from "../shared/past";
 import { Season, seasonNow } from "../shared/season";
 import { springAt } from "../shared/spring";
 import { BOX } from "../shared/borrow";
@@ -179,6 +181,9 @@ interface Entry {
 
 const ENTRIES: readonly Entry[] = [
   { kinds: ["brink"], near: () => true, load: (l) => import("./brink").then((m) => new m.BrinkView(l)) },
+  // Once a year, and then nothing else matters
+  { kinds: ["leap"], near: () => seasonNow() === Season.NewYear && Math.abs(turnOfYear() - Date.now()) < 150_000, load: (l) => import("./leap").then((m) => new m.LeapView(l)) },
+  { kinds: ["past"], near: (x, y) => festive(seasonNow()) || (kept("rtu.past") && Math.hypot(x - JAR.x, y - JAR.y) < 30), load: (l) => import("./past").then((m) => new m.PastView(l)) },
   { kinds: ["clonk"], near: (_x, _y, clock) => moonUp(clock), load: (l) => import("./clonk").then((m) => new m.ClonkView(l)) },
   { kinds: ["needle", "eleven"], near: (x, y, clock) => clockWaits(clock + 20) && Math.hypot(x - TOWER.x, y - TOWER.y) < 32, load: (l) => import("./needle").then((m) => new m.NeedleView(l)) },
   { kinds: ["duo"], near: (x, y) => Math.hypot(x - POST.x, y - POST.y) < 28, load: (l) => import("./duo").then((m) => new m.DuoView(l)) },
@@ -194,7 +199,7 @@ const ENTRIES: readonly Entry[] = [
   { kinds: ["bend"], near: (x, y) => stalkBy(x, y) >= 0, load: (l) => import("./whip").then((m) => new m.Whip(l)) },
   { kinds: ["somen"], near: (x, y, clock) => lunchAt(clock) !== null && Math.hypot(x - 38, y - FLUME.y) < 26, load: (l) => import("./somen").then((m) => new m.Somen(l)) },
   {
-    kinds: ["gift"], near: () => hasErrand(), load: (l) => import("./treasures").then((m) => new m.Treasures(l)),
+    kinds: ["gift"], near: () => kept("rtu.five"), load: (l) => import("./treasures").then((m) => new m.Treasures(l)),
     who: "kaguya", prompt: "About those five things you wanted",
   },
   { kinds: ["wani"], near: (x, y, clock) => crocsOut(clock) && Math.hypot(x + 12.5, y - ROW_Y) < 26, load: (l) => import("./wani").then((m) => new m.Wani(l)) },
@@ -254,10 +259,10 @@ const ENTRIES: readonly Entry[] = [
   },
 ];
 
-/** Something of Kaguya's is still to be found. */
-function hasErrand(): boolean {
+/** This browser has something put by. */
+function kept(key: string): boolean {
   try {
-    return localStorage.getItem("rtu.five") !== null;
+    return localStorage.getItem(key) !== null;
   } catch {
     return false;
   }
@@ -267,7 +272,8 @@ function hasErrand(): boolean {
 export function bearing(dx: number, dy: number): string {
   const ns = Math.abs(dy) > Math.abs(dx) * 0.45 ? (dy > 0 ? "north" : "south") : "";
   const ew = Math.abs(dx) > Math.abs(dy) * 0.45 ? (dx > 0 ? "east" : "west") : "";
-  return `${Math.round(Math.hypot(dx, dy))} steps ${ns}${ns && ew ? "-" : ""}${ew}`;
+  const steps = Math.round(Math.hypot(dx, dy));
+  return `${steps} step${steps === 1 ? "" : "s"} ${ns}${ns && ew ? "-" : ""}${ew}`;
 }
 
 const NONE: ReadonlyArray<Solid> = [];

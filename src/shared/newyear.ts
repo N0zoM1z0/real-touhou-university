@@ -31,7 +31,9 @@ export function setMidnight(sec: string | null, now = Date.now()): boolean {
 /** When the year turns on this wall: the last time it did or the next time it will, whichever is closer. */
 export function turnOfYear(now = Date.now()): number {
   if (forced !== null) return forced;
-  const d = new Date(now);
+  const d = new Date(now), day = feastDay(now);
+  // By the calendar, which in solo mode may say what it likes
+  if (day !== null && day >= 0) return new Date(d.getFullYear(), d.getMonth(), d.getDate() - day).getTime();
   return new Date(d.getFullYear() + (d.getMonth() >= 6 ? 1 : 0), 0, 1).getTime();
 }
 
