@@ -148,6 +148,8 @@ export interface ToyHost {
   enter(i: number): void;
   /** Everything on wheels stands still, for us alone. */
   still(on: boolean): void;
+  /** The same for everybody, for as long as it takes. People walk about in it. */
+  halt(on: boolean): void;
   /** We are somewhere else, and it took no time. False if there is nowhere to stand. */
   elsewhere(x: number, y: number): boolean;
   /** Are buildings as deep as they are wide, just now? */

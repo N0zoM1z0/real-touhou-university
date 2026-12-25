@@ -15,7 +15,8 @@ export type Deed =
   | "housewalk" | "satupon" | "reported"
   | "trail" | "stuck" | "peach"
   | "ferry" | "mind" | "woke" | "legend"
-  | "fell" | "hung" | "righted";
+  | "fell" | "hung" | "righted"
+  | "restart" | "tooearly";
 
 export type Diary = Partial<Record<Deed, number>>;
 
@@ -33,6 +34,14 @@ const times = (n: number) => (n === 1 ? "once" : n === 2 ? "twice" : `${n} times
 const s = (n: number) => (n === 1 ? "" : "s");
 
 const SLANDERS: ReadonlyArray<Slander> = [
+  { deed: "restart", weight: 93, kicker: "MAINTENANCE",
+    headline: (n) => `GENSOKYO SWITCHED OFF AND ON AGAIN BY ${n.toUpperCase()}`,
+    subhead: (n) => `Ground, gravity, sun, shrine maiden: in that order. ${n} knew the order. Miss Yakumo asks that nobody mention what time it was.`,
+    brief: (n, k) => `${n} has restarted the world ${times(k)}. It is said to run better now.` },
+  { deed: "tooearly", weight: 57, kicker: "ORDER OF SERVICES",
+    headline: () => "STUDENT STARTS WORLD IN WRONG ORDER",
+    subhead: (n) => `There was gravity, and there was no ground. ${n} would like it known that it was an honest mistake.`,
+    brief: (n, k) => `${n} pulled the wrong thing ${times(k)}.` },
   { deed: "righted", weight: 94, kicker: "FURNITURE, GEOPHYSICAL",
     headline: (n) => `${n.toUpperCase()} PUTS THE WORLD BACK`,
     subhead: () => "It was upside down. It is not now. Miss Kijin wishes to state that this was her plan, and that she hates it.",
