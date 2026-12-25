@@ -10,11 +10,14 @@ export const enum Season {
   Setsubun = 2,
   /** 24 to 26 December by Greenwich, so that it is there for the whole of the 25th, whichever way round the world one is. */
   Christmas = 3,
+  /** 30 December: not yet, but one can see it from here. */
+  YearEnd = 4,
 }
 
 /** `month` counts from 1. */
 export function seasonOn(month: number, day: number): Season {
   if ((month === 12 && day === 31) || (month === 1 && day <= 3)) return Season.NewYear;
+  if (month === 12 && day === 30) return Season.YearEnd;
   if (month === 12 && day >= 24 && day <= 26) return Season.Christmas;
   return month === 2 && day >= 2 && day <= 4 ? Season.Setsubun : Season.None;
 }
@@ -27,23 +30,37 @@ export function seasonAt(ms: number): Season {
   return here === Season.Christmas ? Season.None : here;
 }
 
-let forced: Season | null = null;
+let forced: { month: number; day: number } | null = null;
 let known = Season.None;
 let lookAgainAt = -Infinity;
 
 /** Solo mode only (`?date=12-31`), for looking at it in June. */
 export function setSeasonDate(mmdd: string | null): boolean {
   const m = /^(\d{1,2})-(\d{1,2})$/.exec(mmdd ?? "");
-  forced = m ? seasonOn(Number(m[1]), Number(m[2])) : null;
+  forced = m ? { month: Number(m[1]), day: Number(m[2]) } : null;
   return forced !== null;
 }
 
+/** What it says on the calendar on this wall. */
+export function calendar(ms = Date.now()): { month: number; day: number } {
+  const d = new Date(ms);
+  return forced ?? { month: d.getMonth() + 1, day: d.getDate() };
+}
+
 export function seasonNow(): Season {
-  if (forced !== null) return forced;
+  if (forced !== null) return seasonOn(forced.month, forced.day);
   const now = Date.now();
   if (now >= lookAgainAt || now < lookAgainAt - 60_000) {
     lookAgainAt = now + 30_000;
     known = seasonAt(now);
   }
   return known;
+}
+
+/** For a server, which has visitors from everywhere: it is the New Year as long as it is the New Year for any of them. */
+export function seasonAbroad(): Season {
+  const now = Date.now(), here = seasonNow();
+  if (here === Season.NewYear || here === Season.Christmas) return here;
+  const on = [14, 0, -12].map((h) => new Date(now + h * 3_600_000)).map((d) => seasonOn(d.getUTCMonth() + 1, d.getUTCDate()));
+  return on.includes(Season.NewYear) ? Season.NewYear : on.includes(Season.YearEnd) ? Season.YearEnd : here;
 }

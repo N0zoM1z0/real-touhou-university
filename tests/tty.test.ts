@@ -11,7 +11,7 @@ import { beside, boxes, type Cut, divide, even, grow, leaves, seams, swapped, wi
 import { disk } from "../src/client/tty/world";
 
 /** A terminal with nobody in front of it. `keys` are what they would have answered. */
-function tty(keys: Array<string | null> = [], yule = false, units: Unit[] = [], ails: { cirno?: string[]; me?: string[] } = {}) {
+function tty(keys: Array<string | null> = [], yule = false, units: Unit[] = [], ails: { cirno?: string[]; me?: string[] } = {}, left: number | null = null) {
   const did: string[] = [];
   const houses = [
     { file: "kourindou", name: "Kourindou", x: -7, y: -20, home: true, up: false },
@@ -23,7 +23,7 @@ function tty(keys: Array<string | null> = [], yule = false, units: Unit[] = [], 
       { pid: 9, char: "reimu", name: "Reimu Hakurei", x: 1, y: 1, doing: "standing about", here: true, ails: [] },
       { pid: 18, char: "cirno", name: "Cirno", x: 9, y: 1, doing: ails.cirno?.[0] ?? "being the strongest", here: true, ails: ails.cirno ?? [] },
     ],
-    students: () => ["Renko"], day: () => 1, minute: () => 600, moon: () => "plain", white: () => false, yule: () => yule, snow: () => void did.push("snow"),
+    students: () => ["Renko"], day: () => 1, minute: () => 600, moon: () => "plain", white: () => false, yule: () => yule, turn: () => (left === null ? null : { left, year: 2027 }), snow: () => void did.push("snow"),
     places: () => [{ file: "misty-lake-library", name: "Misty Lake Library", x: 10, y: 2 }],
     houses: () => houses,
     wake: (i) => void (did.push(`wake ${i}`), (houses[i]!.up = true)),
@@ -377,5 +377,57 @@ describe("what goes on outside", () => {
     t.sh.push("root", { user: "root", cwd: "/", env: new Map([["PATH", "/bin"]]) }, "/");
     await t.run("echo c > /proc/sysrq-trigger");
     expect(t.did).toEqual(["crash"]);
+  });
+});
+
+describe("the last days of December", () => {
+  const eve = (left: number, keys: string[] = []) => tty(keys, false, [], {}, left);
+
+  test("are not there in June", async () => {
+    const t = tty();
+    expect(await t.run("ls ~")).not.toContain("2026");
+    for (const n of ["countdown", "at", "fuser", "logrotate", "ntpq"]) expect(await t.run(n)).toContain("command not found");
+    expect(await t.run("cal")).toContain("Cirno");
+  });
+
+  test("have a calendar, and a clock with one second too many", async () => {
+    expect(await eve(20_000).run("date")).toContain("Thu Dec 31 23:59:40 GST 2026");
+    expect(await eve(-3000).run("date")).toContain("23:59:60");
+    expect(await eve(-60_000).run("date")).toContain("Fri Jan  1 00:01:00 GST 2027");
+    expect((await eve(20_000).run("cal")).trimEnd().split("\n").at(-2)).toContain("31");
+    expect(await eve(-60_000).run("cal")).toContain("2027");
+  });
+
+  test("do not let go of the old year, nor of the new one", async () => {
+    const t = eve(60_000), u = eve(-60_000, ["n"]), v = eve(-60_000, ["y"]);
+    expect(await t.run("rm 2026.tar")).toContain("busy");
+    expect(await t.run("ls 2027; tar xf 2026.tar; cat 09-september")).toBe("9\n");
+    expect(await u.run("cat 2027/README")).toContain("blank");
+    await u.run("rm 2026.tar");
+    expect(await u.run("ls")).toContain("2026.tar");
+    await v.run("rm 2026.tar");
+    expect(await v.run("ls")).not.toContain("2026.tar");
+  });
+
+  test("rotate a hundred and eight worries, once it is time", async () => {
+    expect(await eve(60_000).run("logrotate; ls /var/log/worries | wc -l")).toContain("108\n");
+    expect(await eve(-60_000).run("logrotate; ls /var/log/worries | wc -l")).toMatch(/\n\s*0\n$/);
+  });
+
+  test("leave the ordinary commands alone", async () => {
+    const t = eve(60_000), june = tty();
+    for (const line of ["git log", "git status", "systemctl", "incidentctl list", "make", "sleep 1", "nice -n 5 ls /etc", "rm nothing", "date -s 23:00", "tar tf 2026.tar | wc -l"].slice(0, 9)) expect(await t.run(line)).toBe(await june.run(line));
+    expect(await t.run("tar tf 2026.tar | wc -l")).toMatch(/12/);
+    expect(await t.run("git push")).toContain("freeze");
+    expect(await t.run("systemctl restart 2026")).toContain("once was enough");
+    expect(await t.run("echo moo | cowsay")).toContain("a sheep");
+    expect(await t.run("sleep until tomorrow; countdown | cat")).toContain("60");
+  });
+
+  test("run every program without falling over", async () => {
+    for (const left of [60_000, -60_000]) {
+      const t = eve(left);
+      for (const k of [...t.sh.programs.keys()].filter((n) => /^\w/.test(n) && !["yes", "tail", "watch", "countdown"].includes(n))) expect(await t.run(k)).not.toContain("undefined");
+    }
   });
 });

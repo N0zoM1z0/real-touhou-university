@@ -22,7 +22,7 @@ const LAMPS = 14;
 /** What it is called on the river. Whatever is not here does not count. */
 const SINS: Partial<Record<Deed, string>> = {
   headbutt: "a headbutt", pitfall: "a hole you dug", catapult: "the catapult", fail: "a failed exam", wrong: "the wrong culprit", remedial: "nine, nine, nine", lost: "a lie about a toaster",
-  lake: "that compliment", flop: "a belly-flop", bench: "a stolen bench", basin: "the basin", rope: "a bell rope", trodden: "a very flat student", flat: "being trodden on, on purpose",
+  lake: "that compliment", flop: "a belly-flop", bench: "a stolen bench", basin: "the basin", rope: "a bell rope", horseyear: "a year, kept back", trodden: "a very flat student", flat: "being trodden on, on purpose",
   sumo: "a pushed friend", potato: "a hot potato", crocodiles: "a tall story", bamboo: "a bent stalk", beaker: "what was in the beaker", mochi: "sticky fingers", stairs: "the stairs", tray: "somebody's dinner",
   doodle: "a doodle on a face", trim: "a hedge", sheet: "a borrowed sheet", dinner: "seconds, and thirds", spring: "a whole spring", borrow: "a thing you borrowed", here: "“Here!”, for a friend", caught: "“Here!”, twice",
   swap: "a body, not yours", clubs: "eleven leaflets", adult: "being an adult", toppled: "falling over as one", snowball: "a rolled-up friend", head: "a lost head", puffball: "a friend on a string",

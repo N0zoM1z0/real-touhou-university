@@ -1,5 +1,6 @@
 import * as THREE from "three";
-import type { IncidentWeather } from "../weather";
+import type { Daylight, IncidentWeather } from "../weather";
+import { TILE_PX, tileToWorldX, tileToWorldZ } from "./coords";
 import type { LanternLightAnchor } from "./entities3d";
 
 // Sky Dome rendered LAST with `gl_Position = pos.xyww` + LessEqualDepth -> GPU Early-Z rejects 75-85% of pixels!
@@ -301,6 +302,8 @@ export class Weather3DLayer {
   private haloMat: THREE.ShaderMaterial;
   private builtAnchorVer = -1;
   private pointLightsEnabled = true;
+  private readonly sunGlow: THREE.Sprite;
+  private readonly sunGlowMat: THREE.SpriteMaterial;
 
   // 100% GPU Vertex-Shader 3D Particles
   private particles: THREE.Points;
@@ -411,6 +414,12 @@ export class Weather3DLayer {
       this.pointLights.push(pl);
       this.group.add(pl);
     }
+
+    this.sunGlowMat = new THREE.SpriteMaterial({ map: this.glowTex, color: 0xffb648, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false, fog: false });
+    this.sunGlow = new THREE.Sprite(this.sunGlowMat);
+    this.sunGlow.renderOrder = 5;
+    this.sunGlow.visible = false;
+    this.group.add(this.sunGlow);
 
     this.haloMat = new THREE.ShaderMaterial({
       vertexShader: HALO_VERT,
@@ -552,7 +561,8 @@ export class Weather3DLayer {
     lightAnchors: LanternLightAnchor[],
     entitiesBuildVer = 0,
     dpr = 1,
-    natural: NaturalSky | null = null
+    natural: NaturalSky | null = null,
+    daylight: Daylight | null = null
   ): void {
     const pal = PALETTES[weather];
     const alpha = Math.min(1, 1 - Math.exp(-dt * 3.2));
@@ -651,6 +661,8 @@ export class Weather3DLayer {
       for (let k = 0; k < POINT_LIGHT_POOL; k++) this.pointLights[k]!.intensity = 0;
     }
 
+    this.shine(daylight, camPos);
+
     // 100% GPU Vertex-Shader 3D Particles (just 3 uniform writes!)
     this.configureParticles(natural && natural.night > 0.55 ? "night" : weather);
     this.partMat.uniforms.uTime!.value = tSec;
@@ -658,7 +670,26 @@ export class Weather3DLayer {
     this.partMat.uniforms.uPixelRatio!.value = dpr;
   }
 
+  /** One of the lanterns' lights, lent to the sun: high up and a little on our side, and the same all over its day. */
+  private shine(day: Daylight | null, camPos: THREE.Vector3): void {
+    const k = day && day.r > 0.3 ? Math.min(1, this.curLanternGlow * 1.2) : 0;
+    this.sunGlow.visible = k > 0.02;
+    const pl = this.pointLights[0]!;
+    pl.decay = k ? 0 : 1.7;
+    pl.distance = k ? day!.r * 1.95 : 12;
+    if (!k) return;
+    const x = tileToWorldX(day!.x), y = day!.z / TILE_PX, z = tileToWorldZ(day!.y);
+    const tx = camPos.x - x, tz = camPos.z - z, far = Math.hypot(tx, tz) || 1;
+    pl.position.set(x + (tx / far) * 5.5, y + 5, z + (tz / far) * 5.5);
+    pl.color.setHex(0xffeac8);
+    pl.intensity = 4.4 * k;
+    this.sunGlow.position.set(x, y, z);
+    this.sunGlow.scale.setScalar(Math.min(11, day!.r * 1.5));
+    this.sunGlowMat.opacity = 0.5 * k;
+  }
+
   dispose(): void {
+    this.sunGlowMat.dispose();
     this.skyMesh.geometry.dispose();
     this.skyMat.dispose();
     this.moonDiscGeo.dispose();

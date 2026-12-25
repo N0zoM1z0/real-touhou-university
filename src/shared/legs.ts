@@ -5,6 +5,7 @@
  */
 import { ROLL } from "./carpet";
 import { PERCH } from "./crows";
+import { JAR } from "./past";
 import { KNIVES } from "./knife";
 import { TEA_BELL } from "./teatime";
 import { LOOSE_MAT } from "./mats";
@@ -96,7 +97,7 @@ export const HAUNTS: ReadonlyArray<Spot & { readonly name: string }> = [
 
 const KEEP: ReadonlyArray<Spot> = [
   ...INTERIOR_DOORS.map((d) => d.returnDoor), ...BUS_STOPS, ...BENCHES, ...JIZO, ...ANT_PATH, ...CANDLES, ...GRILLS,
-  BELL, CIRCLE, BOX, COAT_HOOK, POST, HEAP, CAPE, FEAST, YARD, PATCH, ROOT, KEINE, BEAN_STAND, RACK, TOAD_HOME, CRANE_TABLE, KNIVES, ROLL, PERCH, TEA_BELL, LOOSE_MAT, SLIP_TABLE, SWEEP_POST, BARROW, ...ENDS, PARSEE,
+  BELL, CIRCLE, BOX, COAT_HOOK, POST, HEAP, CAPE, FEAST, YARD, PATCH, ROOT, KEINE, BEAN_STAND, RACK, TOAD_HOME, CRANE_TABLE, KNIVES, ROLL, PERCH, TEA_BELL, LOOSE_MAT, SLIP_TABLE, SWEEP_POST, BARROW, ...ENDS, PARSEE, JAR,
 ];
 let road: Spot[] | null = null;
 
@@ -149,7 +150,8 @@ export class HouseWalk extends Carrier {
   private lastDay = -1;
   private restUntil = 0;
 
-  constructor(f: CampusField) {
+  /** `taken`: where there is something only just now. */
+  constructor(f: CampusField, private readonly taken: () => ReadonlyArray<Spot> = () => []) {
     super(f, "legs", HOUSES[0]!, HOLD_ROOM, 0, 0, WALK_MS);
   }
 
@@ -179,6 +181,7 @@ export class HouseWalk extends Carrier {
   private fits(x: number, y: number): boolean {
     // Nor where another one lives, which will want to come home
     if (HOUSES.some((h, i) => i !== this.which && Math.abs(h.x - x) <= 5 && Math.abs(h.y - y) <= 3)) return false;
+    if (this.taken().some((p) => gap(p, x, y) < 1.5)) return false;
     return maySit(x, y, (a, b) => this.f.open(a, b), this.f.posts());
   }
 

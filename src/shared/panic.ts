@@ -75,8 +75,8 @@ export class Oversleeping {
   private readonly early = new Map<number, number>();
   private readonly hands = new Map<number, number>();
 
-  /** `quiet`: nothing else is wrong with the ground just now. */
-  constructor(private readonly f: CampusField, private readonly quiet: () => boolean) {}
+  /** `quiet`: nothing else is wrong with the ground just now. `sleeps`: it is a morning on which she might. */
+  constructor(private readonly f: CampusField, private readonly quiet: () => boolean, private readonly sleeps: () => boolean = () => true) {}
 
   get busy(): boolean {
     return this.parts.length > 0;
@@ -187,7 +187,7 @@ export class Oversleeping {
     }
     const day = campusDay(clockSec), late = campusMinute(clockSec) - stopsAt(day);
     // Not on the first morning, before anybody knows what it looks like when it runs
-    if (day > 0 && this.day !== day && late >= 0 && late < LATE_MIN) this.stop(clockSec, now);
+    if (day > 0 && this.day !== day && this.sleeps() && late >= 0 && late < LATE_MIN) this.stop(clockSec, now);
   }
 
   greet(): ToyEvent[] {

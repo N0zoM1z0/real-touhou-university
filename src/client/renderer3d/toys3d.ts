@@ -64,6 +64,7 @@ export class Toys3DLayer {
         used++;
         slot.mesh.visible = true;
         slot.mesh.material = this.textures.getLitAtlasMaterial(ref.img, "char");
+        this.textures.redraw(ref);
         const pose = person && b.heading === STANDING ? cameraRelativeDir(b.dir, yaw) : Dir.Down;
         const key = `${pose}:${b.sheet}:${ref.sx}:${ref.sy}:${ref.w}:${ref.h}`;
         if (slot.key !== key) {

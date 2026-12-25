@@ -1,2 +1,0 @@
-function v(j,b){if(j===12&&b===31||j===1&&b<=3)return 1;if(j===12&&b>=24&&b<=26)return 3;return j===2&&b>=2&&b<=4?2:0}function B(j){let b=new Date(j);if(v(b.getUTCMonth()+1,b.getUTCDate())===3)return 3;let x=v(b.getMonth()+1,b.getDate());return x===3?0:x}var p=null,z=0,q=-1/0;function C(j){let b=/^(\d{1,2})-(\d{1,2})$/.exec(j??"");return p=b?v(Number(b[1]),Number(b[2])):null,p!==null}function D(){if(p!==null)return p;let j=Date.now();if(j>=q||j<q-60000)q=j+30000,z=B(j);return z}
-export{C as Pm,D as Qm};

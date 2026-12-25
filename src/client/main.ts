@@ -1334,12 +1334,13 @@ async function boot(): Promise<void> {
   /** Something from somebody: a spell card, a lap, a letter. The hash is dropped so a refresh returns to campus. */
   const takeLink = () => {
     const parts = new URLSearchParams(location.hash.slice(1));
-    const [thesis, lap, crane] = (["thesis", "lap", "crane"] satisfies LinkKind[]).map((k) => parts.get(k));
-    if (!thesis && !lap && !crane) return;
+    const [thesis, lap, crane, jar] = (["thesis", "lap", "crane", "jar"] satisfies LinkKind[]).map((k) => parts.get(k));
+    if (!thesis && !lap && !crane && !jar) return;
     try { history.replaceState(history.state, "", location.pathname + location.search); } catch {}
     if (thesis) void openThesis(thesis);
     else if (lap) riding.challenged(lap);
     else if (crane) toys.outings.deliver("crane", crane);
+    else if (jar) toys.outings.deliver("past", jar);
   };
   window.addEventListener("hashchange", takeLink);
   document.addEventListener("visibilitychange", () => music?.setDucked(document.hidden || (activities?.jukebox.mode ?? 0) !== 0));
@@ -3433,6 +3434,7 @@ async function boot(): Promise<void> {
     },
     tip: (on) => renderer.tip(on),
     weather: (snow) => weather.lend(snow ? "snow" : null, performance.now()),
+    daylight: (at) => void (weather.daylight = at),
     waves: (x, y) => easterEggs.bellWaves(x, y, performance.now()),
     photo: snap,
     places: () => config.pois,
@@ -3636,7 +3638,7 @@ async function boot(): Promise<void> {
     if (!onMoon && activeInterior && toys.room) player.driveWorld = roomWorld;
     player.ride = onMoon ? (mySitting ? 0 : Ride.Feet) : activeInterior ? (mySitting ? 0 : (toys.room?.footing() ?? 0)) : mySitting || transport.isActive() || busSystem.isRiding() || editor?.enabled || riding.towed ? 0 : myVehicle || toys.footing();
     const boostMult = hasBoost ? (player.ride !== 0 ? 1.2 : 1.4) : 1.0;
-    player.speed = (player.ride !== 0 ? rideSpec(player.ride).top : basePlayerSpeed) * boostMult * (activeInterior ? toys.pace(now) : 1);
+    player.speed = (player.ride !== 0 ? rideSpec(player.ride).top : basePlayerSpeed) * boostMult * toys.pace(now);
     player.haste = hasBoost ? 1.2 : 1;
     const boostSec = hasBoost ? Math.ceil((boostUntil - now) / 1000) : 0;
     if (boostSec !== lastBoostSec) {

@@ -20,6 +20,8 @@ import { crocsOut, ROW_Y } from "../shared/wani";
 import { CANDLES, darkEnough } from "../shared/courage";
 import { BELL } from "../shared/bell";
 import { nearMortar } from "../shared/mochi";
+import { festive, turnOfYear } from "../shared/newyear";
+import { JAR } from "../shared/past";
 import { Season, seasonNow } from "../shared/season";
 import { springAt } from "../shared/spring";
 import { BOX } from "../shared/borrow";
@@ -40,10 +42,17 @@ import { BANKS } from "../shared/ferry";
 import { SATORI } from "../shared/satori";
 import { SLIP_TABLE } from "../shared/slips";
 import { NOSE } from "../shared/sled";
+import { hushNights } from "../shared/imperishable";
+import { POT } from "../shared/noodle";
+import { HEAD } from "../shared/queue";
 import { SWEEP_POST } from "../shared/sweep";
 import { MIDDLE } from "../shared/after";
+import { KOTATSU } from "../shared/kotatsu";
+import { POND } from "../shared/tug";
 import { PATCH } from "../shared/puffball";
 import { BEAN_STAND } from "../shared/setsubun";
+import { TRAY } from "../shared/digits";
+import { STAND } from "../shared/daruma";
 import type { Threat } from "../shared/brink";
 import type { Dir } from "../shared/protocol";
 import type { Riding } from "./riding";
@@ -118,8 +127,14 @@ export interface Outing {
   z?(id: number, now: number): number;
   /** Looking this way, whatever they think. */
   turns?(id: number, now: number): Dir | null;
+  /** Has been too close to the sun. */
+  tans?(id: number): boolean;
   /** In somebody else's body. */
   wears?(id: number): number | null;
+  /** Not looking themselves today: the sheet to take them from instead of `sheet` (see `clothe`). */
+  guise?(id: number, sheet: string): string | null;
+  /** How fast we are on our own feet, 1 being as ever. */
+  gait?(): number;
   /** Shift and X: whatever we are stuck with, away with it. */
   drop?(): boolean;
   /** We have just done our signature. */
@@ -161,6 +176,8 @@ export interface OutingLender extends PartyLender {
   dread(now: number): { what: Threat; ms: number } | null;
   /** Flat to `how` of their height, and frightened by `of`. */
   strike(id: number, how: number, of: string): void;
+  /** A sheet we have painted ourselves, for `guise`. */
+  clothe(key: string, sheet: HTMLCanvasElement): void;
   /** All that is going on, and all that is the matter with somebody. */
   units(now: number): Unit[];
   ails(id: number): string[];
@@ -179,6 +196,9 @@ interface Entry {
 
 const ENTRIES: readonly Entry[] = [
   { kinds: ["brink"], near: () => true, load: (l) => import("./brink").then((m) => new m.BrinkView(l)) },
+  // Once a year, and then nothing else matters
+  { kinds: ["leap"], near: () => seasonNow() === Season.NewYear && Math.abs(turnOfYear() - Date.now()) < 150_000, load: (l) => import("./leap").then((m) => new m.LeapView(l)) },
+  { kinds: ["past"], near: (x, y) => festive(seasonNow()) || (kept("rtu.past") && Math.hypot(x - JAR.x, y - JAR.y) < 30), load: (l) => import("./past").then((m) => new m.PastView(l)) },
   { kinds: ["clonk"], near: (_x, _y, clock) => moonUp(clock), load: (l) => import("./clonk").then((m) => new m.ClonkView(l)) },
   { kinds: ["needle", "eleven"], near: (x, y, clock) => clockWaits(clock + 20) && Math.hypot(x - TOWER.x, y - TOWER.y) < 32, load: (l) => import("./needle").then((m) => new m.NeedleView(l)) },
   { kinds: ["duo"], near: (x, y) => Math.hypot(x - POST.x, y - POST.y) < 28, load: (l) => import("./duo").then((m) => new m.DuoView(l)) },
@@ -194,7 +214,7 @@ const ENTRIES: readonly Entry[] = [
   { kinds: ["bend"], near: (x, y) => stalkBy(x, y) >= 0, load: (l) => import("./whip").then((m) => new m.Whip(l)) },
   { kinds: ["somen"], near: (x, y, clock) => lunchAt(clock) !== null && Math.hypot(x - 38, y - FLUME.y) < 26, load: (l) => import("./somen").then((m) => new m.Somen(l)) },
   {
-    kinds: ["gift"], near: () => hasErrand(), load: (l) => import("./treasures").then((m) => new m.Treasures(l)),
+    kinds: ["gift"], near: () => kept("rtu.five"), load: (l) => import("./treasures").then((m) => new m.Treasures(l)),
     who: "kaguya", prompt: "About those five things you wanted",
   },
   { kinds: ["wani"], near: (x, y, clock) => crocsOut(clock) && Math.hypot(x + 12.5, y - ROW_Y) < 26, load: (l) => import("./wani").then((m) => new m.Wani(l)) },
@@ -213,17 +233,21 @@ const ENTRIES: readonly Entry[] = [
   { kinds: ["tea"], near: (x, y) => Math.hypot(x - TEA_BELL.x, y - TEA_BELL.y) < 28, load: (l) => import("./teatime").then((m) => new m.TeaTimeView(l)), who: "rinnosuke", prompt: "One cup of tea, please." },
   { kinds: [], near: (x, y) => Math.hypot(x - LOOSE_MAT.x, y - LOOSE_MAT.y) < 28, load: (l) => import("./loosemat").then((m) => new m.LooseMat(l)), who: "yukari", prompt: "Where do you live?" },
   { kinds: ["knife"], near: (x, y) => Math.hypot(x - KNIVES.x, y - KNIVES.y) < 28, load: (l) => import("./knife").then((m) => new m.KnifeView(l)), who: "sakuya", prompt: "Could I borrow the red one?" },
+  { kinds: ["kotatsu"], near: (x, y) => festive(seasonNow()) && Math.hypot(x - KOTATSU.x, y - KOTATSU.y) < 30, load: (l) => import("./kotatsu").then((m) => new m.KotatsuView(l)) },
   { kinds: ["back"], near: () => false, load: (l) => import("./backdoor").then((m) => new m.BackdoorView(l)) },
   { kinds: ["panic"], near: () => false, load: (l) => import("./panic").then((m) => new m.PanicView(l)) },
   { kinds: ["turn"], near: () => false, load: (l) => import("./tenchi").then((m) => new m.TenchiView(l)) },
   { kinds: ["sweep"], near: (x, y) => Math.hypot(x - SWEEP_POST.x, y - SWEEP_POST.y) < 28, load: (l) => import("./sweep").then((m) => new m.SweepView(l)) },
   { kinds: ["after"], near: (x, y) => Math.hypot(x - MIDDLE.x, y - MIDDLE.y) < 28, load: (l) => import("./after").then((m) => new m.AfterView(l)) },
+  { kinds: ["rope"], near: (x, y) => seasonNow() === Season.NewYear && Math.hypot(x - POND.x, y - POND.y) < 30, load: (l) => import("./tug").then((m) => new m.TugView(l)) },
   { kinds: ["dream"], near: () => false, load: (l) => import("./dream").then((m) => new m.DreamView(l)) },
   { kinds: ["ferry"], near: (x, y) => BANKS.some((b) => Math.hypot(x - b.x, y - b.y) < 28), load: (l) => import("./ferry").then((m) => new m.FerryView(l)) },
   { kinds: ["mind"], near: (x, y) => Math.hypot(x - SATORI.x, y - SATORI.y) < 28, load: (l) => import("./satori").then((m) => new m.SatoriView(l)) },
   { kinds: ["slip"], near: (x, y) => Math.hypot(x - SLIP_TABLE.x, y - SLIP_TABLE.y) < 28, load: (l) => import("./slips").then((m) => new m.SlipView(l)) },
   { kinds: ["qi"], near: (x, y) => Math.hypot(x + 33, y - 8) < 9, load: (l) => import("./qi").then((m) => new m.LatePalmView(l)) },
   { kinds: ["yule"], near: () => seasonNow() === Season.Christmas, load: (l) => import("./yule").then((m) => new m.YuleView(l)) },
+  { kinds: ["noodle"], near: (x, y) => seasonNow() === Season.NewYear && Math.hypot(x - POT.x, y - POT.y) < 34, load: (l) => import("./noodle").then((m) => new m.NoodleView(l)) },
+  { kinds: ["queue"], near: (x, y) => seasonNow() === Season.NewYear && Math.hypot(x - HEAD.x, y - HEAD.y) < 34, load: (l) => import("./queue").then((m) => new m.QueueView(l)) },
   { kinds: ["bell"], near: (x, y) => seasonNow() === Season.NewYear || Math.hypot(x - BELL.x, y - BELL.y) < 9, load: (l) => import("./bell").then((m) => new m.Bell(l)) },
   { kinds: ["mochi"], near: (x, y) => nearMortar(x, y, 7), load: (l) => import("./mochi").then((m) => new m.StickyMochi(l)) },
   // The cushions are close to the box, and class comes first
@@ -245,8 +269,12 @@ const ENTRIES: readonly Entry[] = [
   { kinds: ["crane"], near: (x, y) => Math.hypot(x - CRANE_TABLE.x, y - CRANE_TABLE.y) < 28, load: (l) => import("./crane").then((m) => new m.Cranes(l)) },
   { kinds: ["bean"], near: (x, y) => seasonNow() === Season.Setsubun && Math.hypot(x - BEAN_STAND.x, y - BEAN_STAND.y) < 30, load: (l) => import("./setsubun").then((m) => new m.SetsubunView(l)) },
   { kinds: ["spring"], near: (_x, _y, clock) => springAt(clock) !== null, load: (l) => import("./spring").then((m) => new m.SpringView(l)) },
+  { kinds: ["sun"], near: () => seasonNow() === Season.NewYear, load: (l) => import("./sunball").then((m) => new m.SunView(l)) },
+  { kinds: ["ship"], near: () => seasonNow() === Season.NewYear, load: (l) => import("./takarabune").then((m) => new m.ShipView(l)) },
   // Under everything else that lies on the ground
   { kinds: ["trail"], near: () => false, load: (l) => import("./trails").then((m) => new m.TrailsView(l)) },
+  { kinds: ["digits"], near: (x, y) => festive(seasonNow()) && Math.hypot(x - TRAY.x, y - TRAY.y) < 28, load: (l) => import("./digits").then((m) => new m.DigitsView(l)) },
+  { kinds: ["daruma"], near: (x, y) => festive(seasonNow()) && (kept("rtu.vow") || Math.hypot(x - STAND.x, y - STAND.y) < 28), load: (l) => import("./daruma").then((m) => new m.DarumaView(l)) },
   // Good anywhere, so everything else comes first
   {
     kinds: ["still"], near: () => false, load: (l) => import("./instant").then((m) => new m.InstantView(l)),
@@ -254,10 +282,10 @@ const ENTRIES: readonly Entry[] = [
   },
 ];
 
-/** Something of Kaguya's is still to be found. */
-function hasErrand(): boolean {
+/** This browser has something put by. */
+function kept(key: string): boolean {
   try {
-    return localStorage.getItem("rtu.five") !== null;
+    return localStorage.getItem(key) !== null;
   } catch {
     return false;
   }
@@ -267,7 +295,8 @@ function hasErrand(): boolean {
 export function bearing(dx: number, dy: number): string {
   const ns = Math.abs(dy) > Math.abs(dx) * 0.45 ? (dy > 0 ? "north" : "south") : "";
   const ew = Math.abs(dx) > Math.abs(dy) * 0.45 ? (dx > 0 ? "east" : "west") : "";
-  return `${Math.round(Math.hypot(dx, dy))} steps ${ns}${ns && ew ? "-" : ""}${ew}`;
+  const steps = Math.round(Math.hypot(dx, dy));
+  return `${steps} step${steps === 1 ? "" : "s"} ${ns}${ns && ew ? "-" : ""}${ew}`;
 }
 
 const NONE: ReadonlyArray<Solid> = [];
@@ -335,6 +364,24 @@ export class Outings {
     return null;
   }
 
+  guise(id: number, sheet: string): string {
+    for (const o of this.up) {
+      const s = o?.guise?.(id, sheet) ?? null;
+      if (s !== null) return s;
+    }
+    return sheet;
+  }
+
+  gait(): number {
+    let k = 1;
+    for (const o of this.up) k *= o?.gait?.() ?? 1;
+    return k;
+  }
+
+  tans(id: number): boolean {
+    return this.up.some((o) => o?.tans?.(id));
+  }
+
   drop(): boolean {
     return this.up.some((o) => o?.drop?.());
   }
@@ -390,6 +437,8 @@ export class Outings {
   tick(now: number, outdoors: boolean): void {
     const { me } = this.l.host;
     const clock = this.l.host.clockSec(now);
+    // The room does the same. On a server that is another module, and here the village would be gone
+    hushNights(seasonNow() === Season.NewYear);
     ENTRIES.forEach((e, i) => {
       const o = this.up[i];
       if (o) o.tick(now, outdoors);

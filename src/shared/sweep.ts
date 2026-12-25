@@ -90,7 +90,7 @@ const UNSEEN = 16;
 const INDOORS = ["cirno", "chen", "youmu", "sanae", "reisen", "marisa", "alice", "aya", "wriggle", "kosuzu", "ran", "meiling", "akyuu", "sakuya"];
 
 /** Somebody nobody is looking at, who as it turns out has been on the way here all the time. */
-export function onTheWay(f: CampusField, to: Spot, not: readonly number[], now: number): Body | null {
+export function onTheWay(f: CampusField, to: Spot, not: readonly number[], now: number, reach = 8): Body | null {
   const seen = (p: Spot, r: number) => f.players().some((q) => Math.hypot(q.x - p.x, q.y - p.y) < r);
   const could = (b: Body) => !not.includes(b.id) && !f.posted(b.id) && !seen(b, UNSEEN + 5);
   let r: Body | null = f.free().find(could) ?? null;
@@ -101,7 +101,7 @@ export function onTheWay(f: CampusField, to: Spot, not: readonly number[], now: 
   }
   if (!r) return null;
   for (let i = 0; i < 60; i++) {
-    const a = hash(r.id + i, Math.floor(now / 1000)) * Math.PI * 2, d = 10 + hash(i, r.id) * 8;
+    const a = hash(r.id + i, Math.floor(now / 1000)) * Math.PI * 2, d = 10 + hash(i, r.id) * reach;
     const p = { x: Math.round(to.x + Math.cos(a) * d), y: Math.round(to.y + Math.sin(a) * d) };
     if (!f.open(p.x, p.y) || seen(p, UNSEEN)) continue;
     f.place(r.id, p.x, p.y);

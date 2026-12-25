@@ -92,7 +92,43 @@ const WARM_LIGHT_PROPS: Readonly<Record<string, WarmLightSpec>> = {
 /** Left and right eye in dragon_statue.png. */
 export const DRAGON_EYES = [[38, 28], [47, 28]] as const;
 
+/** It is day here, whatever it is everywhere else: `r` tiles about x, y. `z` is where the light comes from, in pixels. */
+export interface Daylight {
+  x: number;
+  y: number;
+  z: number;
+  r: number;
+}
+
+let beams: HTMLCanvasElement | null = null;
+
+/** Light in long wedges, to be turned slowly. */
+function sunbeams(): HTMLCanvasElement {
+  if (beams) return beams;
+  const c = (beams = document.createElement("canvas")), n = 512, m = n / 2;
+  c.width = c.height = n;
+  const g = c.getContext("2d")!, fade = g.createRadialGradient(m, m, 30, m, m, m);
+  // From its edge outwards: the thing itself is bright enough
+  fade.addColorStop(0, "rgba(255,226,150,0)");
+  fade.addColorStop(0.1, "rgba(255,226,150,0.1)");
+  fade.addColorStop(0.16, "rgba(255,226,150,0.8)");
+  fade.addColorStop(0.55, "rgba(255,196,110,0.3)");
+  fade.addColorStop(1, "rgba(255,160,90,0)");
+  g.fillStyle = fade;
+  for (let i = 0; i < 11; i++) {
+    const a = (i / 11) * Math.PI * 2 + hash01(i, 3) * 0.3, w = 0.07 + hash01(i, 8) * 0.12;
+    g.beginPath();
+    g.moveTo(m, m);
+    g.lineTo(m + Math.cos(a - w) * n, m + Math.sin(a - w) * n);
+    g.lineTo(m + Math.cos(a + w) * n, m + Math.sin(a + w) * n);
+    g.fill();
+  }
+  return c;
+}
+
 export class WeatherController {
+  /** Lent by whoever has the sun just now. */
+  daylight: Daylight | null = null;
   mode: IncidentWeather = "clear";
   private prevMode: IncidentWeather = "clear";
   private transitionStart = 0;
@@ -326,7 +362,14 @@ export class WeatherController {
     if (nightW > 0.01) {
       // Multiplying by indigo keeps the colours; a flat veil only greys them
       ctx.globalCompositeOperation = "multiply";
-      ctx.fillStyle = "#465296";
+      const day = this.daylight && this.daylight.r > 0.3 ? this.daylight : null;
+      const dx = day ? (day.x + 0.5 - grid.originX) * TS : 0, dy = day ? (grid.originY + grid.height - 1 - day.y + 0.5) * TS : 0, dr = day ? day.r * TS : 0;
+      if (day) {
+        // One fill for the day, the dawn round it and the night outside, so that there is no seam anywhere
+        const sky = ctx.createRadialGradient(dx, dy, dr * 0.3, dx, dy, dr);
+        for (const [at, c] of [[0, "#ffffff"], [0.42, "#fff8e4"], [0.64, "#ffdca6"], [0.8, "#f0a78c"], [0.91, "#8f74a8"], [1, "#465296"]] as const) sky.addColorStop(at, c);
+        ctx.fillStyle = sky;
+      } else ctx.fillStyle = "#465296";
       ctx.globalAlpha = 0.94 * nightW;
       ctx.fillRect(vx, vy, vw, vh);
       ctx.globalCompositeOperation = "source-over";
@@ -373,6 +416,20 @@ export class WeatherController {
           const dy = b.dir === Dir.Down ? 28 : b.dir === Dir.Up ? -28 : 0;
           drawGlow(ctx, bx + dx, by + dy, 56, "bus_headlight", 0.45 * nightW);
         }
+      }
+
+      if (day && day.r < 24) {
+        const cy = dy + 14 - day.z, w = dr * 2.3, turn = now * 0.00006;
+        for (const [a, k] of [[turn, 0.27], [-turn * 1.4 + 1, 0.19]] as const) {
+          ctx.save();
+          ctx.translate(dx, cy);
+          ctx.rotate(a);
+          ctx.globalAlpha = k * nightW;
+          ctx.drawImage(sunbeams(), -w / 2, -w / 2, w, w);
+          ctx.restore();
+        }
+        ctx.globalAlpha = 1;
+        drawGlow(ctx, dx, cy, Math.min(150, dr * 0.75), "fire_amber", 0.16 * nightW);
       }
 
       // Boosted golden night fireflies drifting across viewport (zero per-particle string allocs!)

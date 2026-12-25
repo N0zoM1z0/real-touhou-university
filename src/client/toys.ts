@@ -44,7 +44,8 @@ import { Ride } from "../shared/rides";
 import type { Riding } from "./riding";
 import { nightAmount } from "../shared/campus_clock";
 import type { SelfMoves, Signature, Stage } from "./signatures";
-import type { SpriteBank, SpriteRef } from "./sprites";
+import { TAN, type SpriteBank, type SpriteRef } from "./sprites";
+import type { Daylight } from "./weather";
 import type { FlightReport, TransportController } from "./transport";
 
 const HOP_MS = 560;
@@ -190,6 +191,8 @@ export interface ToyHost {
   bump(x: number, y: number): void;
   /** The picture on its head, or on its feet again. */
   tip(on: boolean): void;
+  /** It is day round here, and only here. Null: it is whatever it is. */
+  daylight(at: Daylight | null): void;
   /** Snow, or whatever it was before. */
   weather(snow: boolean): void;
 }
@@ -358,6 +361,7 @@ export class ToyBox {
       jizo: (i) => this.strays?.whereabouts(i) ?? { ...JIZO[i]!, z: 0 },
       jolt: () => this.outings.scare(performance.now()),
       dread: (at) => this.pranks?.coming(at) ?? null,
+      clothe: (key, sheet) => this.sprites?.lend(key, sheet),
       units: (at) => this.outings.units(at),
       ails: (id) => this.outings.ails(id),
       strike: (id, how, of) => {
@@ -417,8 +421,9 @@ export class ToyBox {
     return this.rough.sizeOf(id, now) * (this.room?.size?.(id, now) ?? 1);
   }
 
-  /** Short legs take longer about it. */
+  /** Short legs take longer about it, and so do old ones. */
   pace(now: number): number {
+    if (this.host.room() === "outside") return this.outings.gait();
     return (this.room?.size?.(0, now) ?? 1) ** 0.55 * (this.room?.pace?.() ?? 1);
   }
 
@@ -632,6 +637,12 @@ export class ToyBox {
 
   celebrate(): void {
     this.outings.open("cheer");
+  }
+
+  /** The sheet that goes with it. Some of them have aged, and some are browner. */
+  sheetOf(id: number, skin: number): string {
+    const sheet = this.outings.guise(id, lookSprite(this.host.skins, id === 0 ? skin : this.skinOf(id, skin)));
+    return sheet.startsWith("characters/") && this.outings.tans(id) ? sheet + TAN : sheet;
   }
 
   /** The look they have on, which is not always the one they came in. */

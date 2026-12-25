@@ -5,6 +5,7 @@
  * directly inside the browser tab with zero WebSocket server required!
  */
 import { setCampusEpoch } from "../shared/campus_clock";
+import { setMidnight } from "../shared/newyear";
 import { seasonNow, setSeasonDate } from "../shared/season";
 import type { WorldData } from "../shared/grid";
 import { RoomConfig, RoomSocket, TownRoomEngine } from "../shared/room";
@@ -47,6 +48,7 @@ export class LoopbackWebSocket {
       const q = new URLSearchParams(location.search);
       setCampusEpoch(q.get("time"), q.get("day"));
       setSeasonDate(q.get("date"));
+      setMidnight(q.get("midnight"));
     }
     this.engine = new TownRoomEngine(
       boot.walkable,

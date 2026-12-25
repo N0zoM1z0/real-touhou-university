@@ -15,7 +15,7 @@ const NINE = at(0, 21 * 60);
 
 describe("The calendar", () => {
   test("four days of New Year, and ordinary days after it", () => {
-    expect([[12, 30], [12, 31], [1, 1], [1, 3], [1, 4], [6, 1]].map(([m, d]) => seasonOn(m!, d!))).toEqual([0, 1, 1, 1, 0, 0]);
+    expect([[12, 30], [12, 31], [1, 1], [1, 3], [1, 4], [6, 1]].map(([m, d]) => seasonOn(m!, d!))).toEqual([4, 1, 1, 1, 0, 0]);
     expect(setSeasonDate("12-31")).toBe(true);
     expect(seasonNow()).toBe(Season.NewYear);
     expect(setSeasonDate("6-1")).toBe(true);
@@ -59,6 +59,22 @@ describe("A hundred and eight", () => {
     // A server that starts at midnight is told how far they have got
     v.tick(at(0, 24 * 60) + 0.5, 60_000);
     expect(v.count).toBe(41);
+  });
+
+  test("a counter holds what it holds, and the residents do not begin again", () => {
+    const v = new Vigil();
+    v.tick(NINE, 0);
+    let ms = 1000, id = 0;
+    const pull = () => v.ring(++id, (ms += 800), NINE + 1)!;
+    while (!v.done) pull();
+    expect(v.count).toBe(STROKES);
+    while (v.count < 127) expect(pull() & (Peal.Counts | Peal.Last | Peal.Under)).toBe(0);
+    expect(pull() & Peal.Under).toBe(Peal.Under);
+    expect(v.count).toBe(-128);
+    expect(v.tick(NINE + 60, ms + 60_000)).toBeNull();
+    expect(pull() & (Peal.Last | Peal.Under)).toBe(0);
+    v.tick(NINE + CAMPUS_DAY_SEC, ms + 900_000);
+    expect(v.done).toBe(false);
   });
 
   test("nights have numbers on both sides of midnight, and the moon keeps out of it", () => {
