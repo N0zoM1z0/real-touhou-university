@@ -21,7 +21,8 @@ export type Deed =
   | "poked" | "backdoor" | "ajar"
   | "foreseen" | "unforeseen" | "crow" | "tea" | "tucked" | "floorless"
   | "slips" | "slipped"
-  | "swept" | "dropped" | "manners" | "plank";
+  | "swept" | "dropped" | "manners" | "plank"
+  | "notmoney" | "overroof" | "firstvisit";
 
 export type Diary = Partial<Record<Deed, number>>;
 
@@ -103,6 +104,18 @@ const SLANDERS: ReadonlyArray<Slander> = [
     headline: () => "HOW MUCH OF A PERSON FITS ON A SLIP OF PAPER? ALL OF THEM",
     subhead: (n, k) => `${n} was seen patting ${k === 1 ? "somebody" : `${k} people`} on the back. None of them has been the same since the bus came.`,
     brief: (n, k) => `${n} gave ${k === 1 ? "a friend" : `${k} friends`} something to do.` },
+  { deed: "notmoney", weight: 76, kicker: "OFFERINGS",
+    headline: (n) => `SHRINE RECEIVES ${n.toUpperCase()}, HAD HOPED FOR MONEY`,
+    subhead: (n, k) => `${n} was found in the donation box ${times(k)}, the wrong way up. The maiden kept what fell out.`,
+    brief: (n, k) => `${n} was donated ${times(k)}, and returned. The change was not.` },
+  { deed: "overroof", weight: 73, kicker: "FIRST SHRINE VISIT",
+    headline: (n) => `${n.toUpperCase()} VISITS SHRINE BRIEFLY, FROM ABOVE`,
+    subhead: (n, k) => `${n} passed over the roof ${times(k)} and was asked to mind the tiles. Everybody in the queue says it came from behind.`,
+    brief: (n) => `${n} was first in line, and then was not in line.` },
+  { deed: "firstvisit", weight: 88, kicker: "FAITH",
+    headline: (n) => `HAKUREI SHRINE LOSES ${n.toUpperCase()} TO THE COMPETITION, BY AIR`,
+    subhead: (n, k) => `${n} joined one queue and arrived at another shrine, ${times(k)}. The Moriya Shrine calls it a record year.`,
+    brief: (n) => `${n} has changed shrines without touching the ground.` },
   { deed: "swept", weight: 77, kicker: "COLLECTIONS",
     headline: (n) => `${n.toUpperCase()} TAKEN AWAY BY BARROW, RETURNED BY VOLCANO`,
     subhead: (n, k) => `${n} was holding nobody's hand, or the wrong one, ${times(k)}. The cat says it was all perfectly regular.`,

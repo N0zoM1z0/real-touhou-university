@@ -1,6 +1,8 @@
 /** Satori by the hot spring, and what people nearly said (`shared/satori.ts`). */
 import { Dir } from "../shared/protocol";
+import { HEAD } from "../shared/queue";
 import { ASK_REACH, Mind, READS, SATORI, thoughtOf } from "../shared/satori";
+import { Season, seasonNow } from "../shared/season";
 import type { ToyEvent } from "../shared/toys";
 import type { Outing, OutingLender } from "./outings";
 import { playSfx } from "./sfx";
@@ -219,7 +221,8 @@ export class SatoriView implements Outing {
     }
     for (const [id, s] of this.shown) {
       const p = id === 0 ? { x: host.me.x, y: host.me.y, z: 0 } : this.l.where(id);
-      if (!p) continue;
+      // A queue has only one thought, and says it aloud
+      if (!p || (id !== 0 && seasonNow() === Season.NewYear && Math.abs(p.x - HEAD.x) < 3)) continue;
       this.solids.push({ ref: this.dot(), x: p.x + 0.12, y: p.y, z: p.z + 46, w: 4, h: 4, rot: 0, bare: true }, { ref: this.dot(), x: p.x + 0.02, y: p.y, z: p.z + 52, w: 7, h: 7, rot: 0, bare: true });
       this.l.words(`(${s.text})`, p.x, p.y, p.z + 56);
     }

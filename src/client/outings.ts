@@ -40,6 +40,7 @@ import { BANKS } from "../shared/ferry";
 import { SATORI } from "../shared/satori";
 import { SLIP_TABLE } from "../shared/slips";
 import { NOSE } from "../shared/sled";
+import { HEAD } from "../shared/queue";
 import { SWEEP_POST } from "../shared/sweep";
 import { MIDDLE } from "../shared/after";
 import { PATCH } from "../shared/puffball";
@@ -224,6 +225,7 @@ const ENTRIES: readonly Entry[] = [
   { kinds: ["slip"], near: (x, y) => Math.hypot(x - SLIP_TABLE.x, y - SLIP_TABLE.y) < 28, load: (l) => import("./slips").then((m) => new m.SlipView(l)) },
   { kinds: ["qi"], near: (x, y) => Math.hypot(x + 33, y - 8) < 9, load: (l) => import("./qi").then((m) => new m.LatePalmView(l)) },
   { kinds: ["yule"], near: () => seasonNow() === Season.Christmas, load: (l) => import("./yule").then((m) => new m.YuleView(l)) },
+  { kinds: ["queue"], near: (x, y) => seasonNow() === Season.NewYear && Math.hypot(x - HEAD.x, y - HEAD.y) < 34, load: (l) => import("./queue").then((m) => new m.QueueView(l)) },
   { kinds: ["bell"], near: (x, y) => seasonNow() === Season.NewYear || Math.hypot(x - BELL.x, y - BELL.y) < 9, load: (l) => import("./bell").then((m) => new m.Bell(l)) },
   { kinds: ["mochi"], near: (x, y) => nearMortar(x, y, 7), load: (l) => import("./mochi").then((m) => new m.StickyMochi(l)) },
   // The cushions are close to the box, and class comes first
