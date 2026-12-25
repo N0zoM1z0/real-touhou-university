@@ -327,7 +327,7 @@ export class MinimapController {
         });
       }
     }
-    // 4. Curated Scenic Campus Landmarks (Batch 1 new district highlights!)
+    // 4. Curated Scenic Campus Landmarks
     const SCENIC_PINS: Array<{ id: string; shortLabel: string; fullLabel: string; destDx: number; destDy: number; labelDy: number }> = [
       { id: "bldg_hakurei_onsen", shortLabel: "Onsen", fullLabel: "Hakurei Rear Hot Spring", destDx: 0, destDy: -2, labelDy: 10 },
       { id: "bldg_sunflower_arbor", shortLabel: "Sunflowers", fullLabel: "Yuuka's Garden of the Sun", destDx: 0, destDy: -2, labelDy: -8 },

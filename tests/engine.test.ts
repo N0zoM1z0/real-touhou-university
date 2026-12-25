@@ -423,7 +423,7 @@ describe("6. TownRoomEngine Validation, Oversize, Duplicate-Tab & Reset", () => 
     wandering[0].x = wandering[0].fromX = wandering[0].toX = wandering[0].homeX = 99;
     wandering[0].y = wandering[0].fromY = wandering[0].toY = wandering[0].homeY = 99;
     wandering[1].x = wandering[1].fromX = wandering[1].homeX = 5;
-    wandering[1].y = wandering[1].fromY = wandering[1].homeY = 0; // Charles River (unwalkable)
+    wandering[1].y = wandering[1].fromY = wandering[1].homeY = 0; // Misty Lake (unwalkable)
     wandering[1].toX = 6;
     wandering[1].toY = 0;
     wandering[1].moving = true;
@@ -505,7 +505,7 @@ describe("7. LocalPlayer Snap-Back & Footprint Conservation Regression Tests", (
     const tiles: TileMapData = JSON.parse(readFileSync(path.join(CONTENT_DIR, "world/tiles.json"), "utf8"));
     expect(tiles.rows.length).toBe(tiles.height);
     expect(tiles.rows[0].length).toBe(tiles.width);
-    // Spawn (0, 0) on Harvard Bridge must be bridge deck ('B') and walkable
+    // Spawn (0, 0) on the Vermilion Bridge must be bridge deck ('B') and walkable
     expect(getTileCode(tiles, 0, 0)).toBe("B");
     expect(TILE_BY_CODE[getTileCode(tiles, 0, 0)].walkable).toBe(true);
     // Beyond the map lies the hidden forest
@@ -1106,7 +1106,7 @@ describe("11. Enterable Building Interiors & Multiplayer Activities", () => {
     room.onMessage(p.sock, encodePos(s.x, s.y, packDir(Dir.Up, Ride.Scooter), 0));
     expect(s.ride).toBe(0);
 
-    // Full-map navigation from Harvard Yard to Boston Common via findNearestWalkable + A*
+    // Right across the map via findNearestWalkable + A*
     const grid = new TownGrid(REAL_WORLD);
     const dest = grid.findNearestWalkable(26, -15, 8, 0);
     expect(dest).not.toBeNull();
@@ -1166,7 +1166,7 @@ describe("11. Enterable Building Interiors & Multiplayer Activities", () => {
     expect(sC.bins.length).toBeGreaterThan(0);
     expect((stC.flags & FLAG_SITTING) === 0).toBe(true);
 
-    // Sitting on a non-seat unwalkable water tile (0, 0 is Charles River? check non-walkable non-seat)
+    // Sitting on a non-seat unwalkable water tile (not walkable, and not a seat)
     let waterX = 0, waterY = 0;
     for (let y = grid.originY; y < grid.originY + grid.height; y++) {
       for (let x = grid.originX; x < grid.originX + grid.width; x++) {
@@ -1965,7 +1965,7 @@ describe("13. Crowd-Scale Engine (channels of hundreds of players)", () => {
       {},
       () => fakeNow
     );
-    // Quiet observer in Harvard Yard (far from the moving crowd and from the spawn bridge NPCs' cells)
+    // Quiet observer (far from the moving crowd and from the spawn bridge NPCs' cells)
     const quiet = makeModel();
     room.onOpen(quiet.sock);
     room.onMessage(quiet.sock, JSON.stringify({ t: "hello", name: "Quiet", roomId: "outside", x: -30, y: 20, vw: 10, vh: 10 }));
@@ -3163,7 +3163,7 @@ describe("Kappa Aerial Cable Car Network & Autonomous NPC Sky Riders", () => {
   });
 });
 
-describe("Batch 2 Outdoor Touhou Landmark Easter Eggs", () => {
+describe("Landmarks one can play with", () => {
   test("Tewi bamboo pitfalls, 5 interactive landmarks, Time Stop freeze & Omikuji state invariants", async () => {
     const { EasterEggController, OMIKUJI_FORTUNES, TEWI_TRAPS } = await import("../src/client/easter_eggs");
     const grid = new TownGrid(REAL_WORLD);
@@ -3177,7 +3177,7 @@ describe("Batch 2 Outdoor Touhou Landmark Easter Eggs", () => {
       expect(grid.isWalkable(trap.x, trap.y)).toBe(true);
     }
 
-    // All 5 Batch 2 landmark sprites exist in world entities
+    // All 5 landmark sprites exist in world entities
     for (const sp of [
       "scarlet_clock_tower.png",
       "myouren_bell_pavilion.png",
@@ -3233,7 +3233,7 @@ describe("Batch 2 Outdoor Touhou Landmark Easter Eggs", () => {
   });
 });
 
-describe("Batch 3 Signature Touhou Gameplay Systems", () => {
+describe("Weather, fireworks, the newspaper, fishing and the stamp card", () => {
   test("Incident Weather cycles through all 4 canonical Touhou moods cleanly", async () => {
     const { WeatherController, WEATHER_MODES } = await import("../src/client/weather");
     expect(WEATHER_MODES.map((w) => w.id)).toEqual(["clear", "scarlet", "night", "snow"]);
@@ -3395,7 +3395,7 @@ describe("Batch 3 Signature Touhou Gameplay Systems", () => {
   });
 });
 
-describe("Batch 4 Living Gensokyo Ambient Critters & Micro-Life", () => {
+describe("Critters", () => {
   test("Bamboo Lunar Rabbits stay walkable & flee when approached; Koi & lake cameos stay strictly in open Misty Lake water", async () => {
     const {
       AmbientCrittersController,

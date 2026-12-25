@@ -674,7 +674,7 @@ export class LocalPlayer {
       if (occId > 0) {
         const ent = entities.get(occId);
         if (ent && ent.isNpc) {
-          // Soft-engage only (matches Simile's TalkPrompt UX): face the NPC and
+          // Soft-engage only: face the NPC and
           // pin the manual Talk prompt instead of auto-opening dialogue on bump.
           this.dir = vecToDir(kd.x, kd.y, this.dir);
           const alreadyEngaged = this.engagedTarget?.kind === "npc" && this.engagedTarget.entity.id === ent.id;

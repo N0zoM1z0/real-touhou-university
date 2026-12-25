@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """
-Batch post-processor for all 28 Real Touhou University character sprite sheets.
+Batch post-processor for the first 28 character sprite sheets. Later characters each have a script of their own (`draw_*.py`).
 
-Uses the exact lab-site/regame 16-bit character pipeline (scripts/regame_char_pipeline.py):
+Uses the 16-bit character pipeline (scripts/regame_char_pipeline.py):
   - Per-cell edge flood-fill white background removal
   - Main-component noise cleanup (with Myon-safe threshold for Youmu)
   - Per-character directional cell normalization (fixes swapped/mirrored side strides)
@@ -274,7 +274,7 @@ def main() -> None:
             warnings += 1
         sheets.append((cid, sheet))
 
-    # QA 1: All 28 characters front-idle at 3x zoom (matches regame_ref_qa.png scale!)
+    # QA 1: All of them front-idle at 3x zoom
     cols, sc, pad = 7, 3, 6
     rows = (len(sheets) + cols - 1) // cols
     cell = 32 * sc
@@ -293,7 +293,7 @@ def main() -> None:
                 q4.paste(f, (pad + d_idx * (cell + pad), pad + r_idx * (cell + pad)), f)
         q4.save(target_out)
 
-    print(f"Processed all {len(sheets)} Touhou characters into 96x128 lab-site style sheets ({warnings} warnings)")
+    print(f"Processed all {len(sheets)} Touhou characters into 96x128 sheets ({warnings} warnings)")
 
 
 if __name__ == "__main__":

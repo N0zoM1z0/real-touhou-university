@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Reusable 16-bit pixel-art sprite post-processing CLI for Boston & MIT Town (regame/).
+Reusable 16-bit pixel-art sprite post-processing CLI.
 
 Enforces the project's exact visual pipeline:
   1. Flood-fill remove solid white (#FFFFFF) background from outer edges
@@ -9,8 +9,8 @@ Enforces the project's exact visual pipeline:
   4. MEDIANCUT RGB quantization (20-28 colors, Dither.NONE) + strict binary alpha (0 or 255)
 
 Examples:
-  python3 scripts/sprite_pipeline.py cut assets_raw/foo_raw.png public/content/sprites/boston/foo.png --max-w 216 --max-h 168
-  python3 scripts/sprite_pipeline.py grid2x2 assets_raw/sheet_raw.png public/content/sprites/boston/props a.png b.png c.png d.png --max-w 56 --max-h 62
+  python3 scripts/sprite_pipeline.py cut assets_raw/foo_raw.png public/content/sprites/touhou/buildings/foo.png --max-w 216 --max-h 168
+  python3 scripts/sprite_pipeline.py grid2x2 assets_raw/sheet_raw.png public/content/sprites/touhou/props a.png b.png c.png d.png --max-w 56 --max-h 62
 """
 
 import argparse

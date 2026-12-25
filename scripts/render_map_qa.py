@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """
-Visual QA renderer for regame/public/content/world/.
+Visual QA renderer for public/content/world/.
 Composites ground.png + entities.json using the exact same coordinate & pivot
-math as regame/src/client/sprites.ts, flags any props/cars clipping buildings,
-and writes full + close-up PNG previews into regame/assets_raw/qa/.
+math as src/client/sprites.ts, flags any props/cars clipping buildings,
+and writes full + close-up PNG previews into assets_raw/qa/.
 """
 
 import json
@@ -57,7 +57,7 @@ def main() -> None:
         # Unified bottom-baseline Y-sort (matches proper 3/4 RPG depth!)
         bottom_y = dy + h
         draw_items.append((bottom_y, e.get("layer", 19), dx, dy, img, e))
-        if e.get("kind") == "building" or sp.startswith(("buildings/", "boston/")) and "/props/" not in sp and "sign_" not in sp:
+        if e.get("kind") == "building" or sp.startswith("buildings/") and "/props/" not in sp and "sign_" not in sp:
             building_boxes.append((e["id"], sp, dx, dy, dx + w, dy + h, e["x"], e["y"]))
         else:
             prop_boxes.append((e["id"], sp, dx, dy, dx + w, dy + h, e["x"], e["y"]))
@@ -71,12 +71,12 @@ def main() -> None:
     overview = canvas.resize((canvas.width // 2, canvas.height // 2), Image.Resampling.NEAREST)
     overview.save(OUT / "qa_overview.png", optimize=True)
 
-    # Save 1:1 close-up crops around all 4 Boston/MIT/Harvard districts
+    # Save 1:1 close-up crops of four places
     CROPS = [
-        ("qa_harvard_yard.png",   -22, 18, 960, 640),
-        ("qa_mit_killian.png",     22, 18, 960, 640),
-        ("qa_charles_bridge.png",   0,  0, 960, 600),
-        ("qa_back_bay.png",       -14,-18, 960, 600),
+        ("qa_north_west.png",   -22, 18, 960, 640),
+        ("qa_north_east.png",     22, 18, 960, 640),
+        ("qa_bridge.png",   0,  0, 960, 600),
+        ("qa_south_west.png",       -14,-18, 960, 600),
     ]
     for fname, gx, gy, cw, ch in CROPS:
         cx = round((gx + 0.5 - ox) * ts)

@@ -1,5 +1,5 @@
 /**
- * Batch 2 Playable Outdoor Touhou Landmark Easter Eggs (`easter_eggs.ts`).
+ * Landmarks one can play with (`easter_eggs.ts`).
  *
  * Powers six iconic interactive outdoor spectacles & mini-experiences at 60 FPS:
  *  1. Scarlet Clock Tower -> Sakuya's "The World" 3.5s Time Stop (freezes ambient FX,

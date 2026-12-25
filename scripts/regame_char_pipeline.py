@@ -1,23 +1,23 @@
 #!/usr/bin/env python3
 """
-Reusable 16-bit pixel-art sprite post-processing & atlas CLI for Boston & MIT Town (regame/).
+Reusable 16-bit pixel-art sprite post-processing & atlas CLI, for characters above all. (The name is that of an older project.)
 
 Supports:
   - prop / cut:   Single outdoor 3/4 building/prop or flat-orthogonal interior prop
                   (edge flood-fill bg removal, optional trapped white-hole cleanup for stool/table legs,
                    BOX or NEAREST scaling, MEDIANCUT quantization, optional 1px #120c0a outline)
   - grid2x2:      2x2 prop sheet slicer
-  - character:    96x128 (3x4, 32x32/frame) Simile-style walk-cycle character sprite sheet
+  - character:    96x128 (3x4, 32x32/frame) walk-cycle character sprite sheet
                   (per-cell flood-fill, BOX downsample to 30px height, y=31 feet pin,
                    optional Row 2 <-> Row 1 mirror, 48-color MEDIANCUT, crisp 1px #120c0a outline)
   - pack-atlas:   Update or append sprites into a lossless WebP atlas + JSON manifest
   - qa-sheet:     Render an Nx nearest-neighbor contact sheet on dark slate for visual QA
 
 Examples:
-  python3 scripts/sprite_pipeline.py prop assets_raw/stool_raw.png public/content/sprites/interiors/stool.png --max-w 32 --max-h 32 --clean-holes --outline
-  python3 scripts/sprite_pipeline.py character assets_raw/will_raw.png public/content/sprites/characters/will_janitor.png --mirror-right-to-left
-  python3 scripts/sprite_pipeline.py pack-atlas public/content/world/boston_atlas.webp public/content/world/boston_atlas.json --sprite characters/will_janitor.png=public/content/sprites/characters/will_janitor.png
-  python3 scripts/sprite_pipeline.py qa-sheet assets_raw/qa/check.png --scale 4 public/content/sprites/characters/will_janitor.png
+  python3 scripts/regame_char_pipeline.py prop assets_raw/stool_raw.png public/content/sprites/interiors/stool.png --max-w 32 --max-h 32 --clean-holes --outline
+  python3 scripts/regame_char_pipeline.py character assets_raw/marisa_raw.png public/content/sprites/characters/marisa.png --mirror-right-to-left
+  python3 scripts/regame_char_pipeline.py pack-atlas public/content/world/touhou_atlas.webp public/content/world/touhou_atlas.json --sprite characters/marisa.png=public/content/sprites/characters/marisa.png
+  python3 scripts/regame_char_pipeline.py qa-sheet assets_raw/qa/check.png --scale 4 public/content/sprites/characters/marisa.png
 """
 
 import argparse
@@ -215,7 +215,7 @@ def process_character_sheet(
     mirror_r1_to_r2: bool = False,
     outline: bool = True,
 ) -> Image.Image:
-    """Process a raw 3x4 AI character sheet into a crisp 96x128 (32x32/frame) Simile sheet."""
+    """Process a raw 3x4 AI character sheet into a crisp 96x128 (32x32/frame) sheet."""
     src = src.convert("RGBA")
     sw, sh = src.size
     cw, ch = sw / 3.0, sh / 4.0
@@ -408,7 +408,7 @@ def make_qa_sheet(out_path: Path, paths: list[Path], scale: int = 4, cols: int =
 
 
 def main() -> None:
-    p = argparse.ArgumentParser(description="16-bit pixel-art sprite & atlas pipeline for regame")
+    p = argparse.ArgumentParser(description="16-bit pixel-art sprite & atlas pipeline")
     sub = p.add_subparsers(dest="cmd", required=True)
 
     for cmd_name in ("cut", "prop"):
@@ -432,7 +432,7 @@ def main() -> None:
     g.add_argument("--colors", type=int, default=24)
     g.add_argument("--thresh", type=int, default=236)
 
-    ch = sub.add_parser("character", help="Process a 3x4 AI character sheet into a 96x128 Simile sprite sheet")
+    ch = sub.add_parser("character", help="Process a 3x4 AI character sheet into a 96x128 sprite sheet")
     ch.add_argument("src", type=Path)
     ch.add_argument("dst", type=Path)
     ch.add_argument("--thresh", type=int, default=230)
