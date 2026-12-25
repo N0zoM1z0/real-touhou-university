@@ -42,6 +42,8 @@ import { SLIP_TABLE } from "../shared/slips";
 import { NOSE } from "../shared/sled";
 import { SWEEP_POST } from "../shared/sweep";
 import { MIDDLE } from "../shared/after";
+import { KOTATSU } from "../shared/kotatsu";
+import { festive } from "../shared/newyear";
 import { POND } from "../shared/tug";
 import { PATCH } from "../shared/puffball";
 import { BEAN_STAND } from "../shared/setsubun";
@@ -214,6 +216,7 @@ const ENTRIES: readonly Entry[] = [
   { kinds: ["tea"], near: (x, y) => Math.hypot(x - TEA_BELL.x, y - TEA_BELL.y) < 28, load: (l) => import("./teatime").then((m) => new m.TeaTimeView(l)), who: "rinnosuke", prompt: "One cup of tea, please." },
   { kinds: [], near: (x, y) => Math.hypot(x - LOOSE_MAT.x, y - LOOSE_MAT.y) < 28, load: (l) => import("./loosemat").then((m) => new m.LooseMat(l)), who: "yukari", prompt: "Where do you live?" },
   { kinds: ["knife"], near: (x, y) => Math.hypot(x - KNIVES.x, y - KNIVES.y) < 28, load: (l) => import("./knife").then((m) => new m.KnifeView(l)), who: "sakuya", prompt: "Could I borrow the red one?" },
+  { kinds: ["kotatsu"], near: (x, y) => festive(seasonNow()) && Math.hypot(x - KOTATSU.x, y - KOTATSU.y) < 30, load: (l) => import("./kotatsu").then((m) => new m.KotatsuView(l)) },
   { kinds: ["back"], near: () => false, load: (l) => import("./backdoor").then((m) => new m.BackdoorView(l)) },
   { kinds: ["panic"], near: () => false, load: (l) => import("./panic").then((m) => new m.PanicView(l)) },
   { kinds: ["turn"], near: () => false, load: (l) => import("./tenchi").then((m) => new m.TenchiView(l)) },

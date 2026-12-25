@@ -50,7 +50,7 @@ export abstract class CrowdView implements Outing, Carriage {
   protected vy = 0;
   protected gauge = 0;
   protected left = 0;
-  private heard = { x: 0, y: 0, at: -Infinity };
+  protected heard = { x: 0, y: 0, at: -Infinity };
   private frameAt = 0;
   protected readonly riders = new Map<number, Inside>();
   private sent = { want: 0, at: 0 };
@@ -181,7 +181,7 @@ export abstract class CrowdView implements Outing, Carriage {
     return Math.abs(this.vx) > Math.abs(this.vy) ? (this.vx < 0 ? Dir.Left : Dir.Right) : this.vy > 0 ? Dir.Up : Dir.Down;
   }
 
-  seat(): { x: number; y: number; up: number } {
+  seat(_id: number): { x: number; y: number; up: number } {
     return { x: this.x, y: this.y, up: 0 };
   }
 
@@ -203,6 +203,8 @@ export abstract class CrowdView implements Outing, Carriage {
 
   tick(now: number, outdoors: boolean): void {
     const dt = Math.min(0.1, (now - this.frameAt) / 1000);
+    // If it was us who stood still, what they have said meanwhile is still on its way
+    if (now - this.frameAt > 500 && this.riders.size > 0) this.heard.at = Math.max(this.heard.at, now - 700);
     this.frameAt = now;
     this.l.riding()?.carriage(this.id, this.running ? this : null);
     if (!this.running) {

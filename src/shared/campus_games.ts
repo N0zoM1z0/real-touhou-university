@@ -42,16 +42,17 @@ import { Snowball } from "./snowball";
 import { Stilts } from "./stilts";
 import { TeaTime } from "./teatime";
 import { Turnover } from "./tenchi";
-import { Collection } from "./sweep";
+import { Collection, RING, SWEEP_POST } from "./sweep";
 import { GreatToad } from "./toad";
 import type { ToyAsk, ToyEvent } from "./toys";
 import type { TownGrid } from "./grid";
 import { RedKnives } from "./knife";
+import { Kotatsu, KOTATSU } from "./kotatsu";
 import { Trails } from "./trails";
 import { LANE, SIGN, Tug } from "./tug";
 import { Yuletide } from "./yule";
 
-export const GAME_KINDS: ReadonlySet<string> = new Set(["borrow", "roll", "cheer", "project", "swap", "coat", "toad", "ball", "head", "puff", "bean", "stilt", "ants", "smell", "root", "eat", "knock", "mark", "duo", "brink", "clonk", "still", "needle", "yule", "qi", "legs", "tty", "hand", "quake", "ferry", "mind", "dream", "turn", "panic", "knife", "back", "carpet", "crow", "tea", "slip", "sled", "sweep", "after", "rope"]);
+export const GAME_KINDS: ReadonlySet<string> = new Set(["borrow", "roll", "cheer", "project", "swap", "coat", "toad", "ball", "head", "puff", "bean", "stilt", "ants", "smell", "root", "eat", "knock", "mark", "duo", "brink", "clonk", "still", "needle", "yule", "qi", "legs", "tty", "hand", "quake", "ferry", "mind", "dream", "turn", "panic", "knife", "back", "carpet", "crow", "tea", "slip", "sled", "sweep", "after", "rope", "kotatsu"]);
 /** Heard all over the campus. The rest is only told to whoever can see it. */
 export const FAR_KINDS: ReadonlySet<string> = new Set(["borrow", "swap", "eat", "clonk", "eleven", "yule", "moved", "report", "hand", "trail", "quake", "ferry", "dream", "turn", "panic", "knife", "back", "carpet", "crow", "tea", "slip", "sled", "sweep", "after", "rope"]);
 
@@ -101,6 +102,7 @@ export class CampusGames {
   readonly sweep: Collection;
   readonly manners: Manners;
   readonly tug: Tug;
+  readonly kotatsu: Kotatsu;
   readonly eve = new Eve();
 
   constructor(field: CampusField, season: () => Season, grid: () => TownGrid) {
@@ -130,8 +132,8 @@ export class CampusGames {
     this.needle = new EndlessNight(field);
     this.yule = new Yuletide(field, () => season() === Season.Christmas);
     this.qi = new LatePalm(field);
-    // A house would have the rope across its roof
-    this.legs = new HouseWalk(field, () => (festive(season()) ? [...LANE, SIGN] : []));
+    // A house would have the rope across its roof, or a table in its kitchen
+    this.legs = new HouseWalk(field, () => (festive(season()) ? [...LANE, SIGN, KOTATSU] : []));
     this.tty = new Teletype(field, this.legs);
     this.hands = new Hands(field);
     this.trails = new Trails(field, grid);
@@ -151,15 +153,16 @@ export class CampusGames {
     this.slips = new Slips(field);
     // One belongs where one looks as if one did
     this.sled = new Sledge({ ...field, charOf: (id) => field.charOf(id, this.bodies.worn.get(id)?.skin) });
-    this.sweep = new Collection(field, quiet("sweep"));
+    this.sweep = new Collection(field, () => quiet("sweep")() && !this.kotatsu.about(SWEEP_POST, RING + 3));
     this.manners = new Manners(field);
     this.tug = new Tug(field, () => season() === Season.NewYear, quiet("tug"));
+    this.kotatsu = new Kotatsu(field, () => festive(season()));
   }
 
   /** What people who hold on to `id` are in, if it is one of ours. */
   carrier(id: number): { carries(w: Body): boolean; left(id: number): void } | null {
     if (id === ENGINE_ID) return this.project;
-    return id === CoatWalk.ID ? this.coat : id === GreatToad.ID ? this.toad : id === Snowball.ID ? this.ball : id === AntTrain.ID ? this.ants : id === PairFlight.ID ? this.duo : id === EndlessNight.ID ? this.needle : id === HouseWalk.ID ? this.legs : id === SLED_ID ? this.sled.hold : null;
+    return id === CoatWalk.ID ? this.coat : id === GreatToad.ID ? this.toad : id === Snowball.ID ? this.ball : id === AntTrain.ID ? this.ants : id === PairFlight.ID ? this.duo : id === EndlessNight.ID ? this.needle : id === HouseWalk.ID ? this.legs : id === SLED_ID ? this.sled.hold : id === Kotatsu.ID ? this.kotatsu : null;
   }
 
   ask(w: Body, msg: ToyAsk, clockSec: number, now: number): void {
@@ -168,7 +171,7 @@ export class CampusGames {
     else if (msg.k === "cheer") this.cheers.ask(w, msg.a ?? 0, now);
     else if (msg.k === "project") this.project.ask(w, msg, now);
     else if (msg.k === "swap") this.bodies.ask(w, msg, now);
-    else if (msg.k === "coat" || msg.k === "toad" || msg.k === "ball" || msg.k === "ants" || msg.k === "duo" || msg.k === "legs") this[msg.k].ask(w, msg, now);
+    else if (msg.k === "coat" || msg.k === "toad" || msg.k === "ball" || msg.k === "ants" || msg.k === "duo" || msg.k === "legs" || msg.k === "kotatsu") this[msg.k].ask(w, msg, now);
     else if (msg.k === "head") this.heads.ask(w, msg, now);
     else if (msg.k === "puff") this.puffs.ask(w, msg, now);
     else if (msg.k === "bean") this.setsubun.ask(w, msg, clockSec, now);
@@ -249,6 +252,7 @@ export class CampusGames {
     this.sweep.tick(dt, clockSec, now);
     this.manners.tick(now);
     this.tug.tick(clockSec, now);
+    this.kotatsu.tick(dt, now);
   }
 
   greet(now: number, clockSec: number): ToyEvent[] {
@@ -256,7 +260,7 @@ export class CampusGames {
   }
 
   emptied(): void {
-    for (const c of [this.coat, this.toad, this.ball, this.ants, this.duo, this.needle, this.legs, this.hands, this.cracks, this.ferry, this.minds, this.dreamer, this.turnover, this.panic, this.knives, this.backdoor, this.carpets, this.crows, this.tea, this.slips, this.sled, this.sweep, this.manners, this.tug]) c.emptied();
+    for (const c of [this.coat, this.toad, this.ball, this.ants, this.duo, this.needle, this.legs, this.hands, this.cracks, this.ferry, this.minds, this.dreamer, this.turnover, this.panic, this.knives, this.backdoor, this.carpets, this.crows, this.tea, this.slips, this.sled, this.sweep, this.manners, this.tug, this.kotatsu]) c.emptied();
   }
 
   left(id: number, now: number): void {
@@ -297,5 +301,6 @@ export class CampusGames {
     this.sweep.left(id);
     this.manners.left(id, now);
     this.tug.left(id, now);
+    this.kotatsu.left(id);
   }
 }

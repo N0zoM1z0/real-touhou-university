@@ -23,7 +23,7 @@ export type Deed =
   | "foreseen" | "unforeseen" | "crow" | "tea" | "tucked" | "floorless"
   | "slips" | "slipped"
   | "swept" | "dropped" | "manners" | "plank"
-  | "sheepyear" | "horseyear" | "roped";
+  | "sheepyear" | "horseyear" | "roped" | "peeled" | "tablegap";
 
 export type Diary = Partial<Record<Deed, number>>;
 
@@ -133,6 +133,14 @@ const SLANDERS: ReadonlyArray<Slander> = [
     headline: () => "FIRST SWIM OF THE YEAR WAS NOT PLANNED",
     subhead: (n, k) => `${n} was asked to let go of the rope, and did not, and went where the rope went, ${times(k)}.`,
     brief: (n, k) => `${n} saw the new year in from below ${times(k)}.` },
+  { deed: "peeled", weight: 63, kicker: "FRUIT",
+    headline: () => "FIVE MANDARINS PEELED BY ONE PERSON",
+    subhead: (n) => `Everybody at the table had one, except ${n}, who had the peel. The table says that it is not getting up either.`,
+    brief: (n, k) => `${n} peeled for a whole table ${times(k)}.` },
+  { deed: "tablegap", weight: 84, kicker: "FURNITURE",
+    headline: () => "TABLE SEEN IN TWO PLACES, OCCUPIED",
+    subhead: (n) => `It went into the ground with ${n} and came out of the sky with ${n}. Nobody had got up in between.`,
+    brief: (n, k) => `${n} went through the ground at a table ${times(k)}.` },
   { deed: "eleven", weight: 94, kicker: "TIME, STOPPED",
     headline: () => "IT WAS ELEVEN O'CLOCK FOR AGES",
     subhead: (n) => `${n} was seen hanging from the hour hand. The night filed a complaint, late.`,
