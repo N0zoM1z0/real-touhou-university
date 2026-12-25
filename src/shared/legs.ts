@@ -3,6 +3,7 @@
  * thing. At midnight one of them gets up and goes for a walk, over trees, water and the bus; in the morning it sits
  * somewhere else, and that is where it is. Friends hold on to its rope and pull, or climb up and lean.
  */
+import { RODS } from "./lure";
 import { ROLL } from "./carpet";
 import { PERCH } from "./crows";
 import { JAR } from "./past";
@@ -97,7 +98,7 @@ export const HAUNTS: ReadonlyArray<Spot & { readonly name: string }> = [
 
 const KEEP: ReadonlyArray<Spot> = [
   ...INTERIOR_DOORS.map((d) => d.returnDoor), ...BUS_STOPS, ...BENCHES, ...JIZO, ...ANT_PATH, ...CANDLES, ...GRILLS,
-  BELL, CIRCLE, BOX, COAT_HOOK, POST, HEAP, CAPE, FEAST, YARD, PATCH, ROOT, KEINE, BEAN_STAND, RACK, TOAD_HOME, CRANE_TABLE, KNIVES, ROLL, PERCH, TEA_BELL, LOOSE_MAT, SLIP_TABLE, SWEEP_POST, BARROW, ...ENDS, PARSEE, JAR,
+  BELL, CIRCLE, BOX, COAT_HOOK, POST, HEAP, CAPE, FEAST, YARD, PATCH, ROOT, KEINE, BEAN_STAND, RACK, TOAD_HOME, CRANE_TABLE, KNIVES, ROLL, PERCH, TEA_BELL, LOOSE_MAT, SLIP_TABLE, SWEEP_POST, BARROW, ...ENDS, PARSEE, JAR, RODS,
 ];
 let road: Spot[] | null = null;
 

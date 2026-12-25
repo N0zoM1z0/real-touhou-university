@@ -26,7 +26,8 @@ export type Deed =
   | "aged" | "beard" | "kept" | "monk"
   | "notmoney" | "overroof" | "firstvisit" | "bonked" | "tasted"
   | "sunpush" | "tanned" | "ebisu" | "ballast"
-  | "sheepyear" | "horseyear" | "roped" | "peeled" | "tablegap";
+  | "sheepyear" | "horseyear" | "roped" | "peeled" | "tablegap"
+  | "lure";
 
 export type Diary = Partial<Record<Deed, number>>;
 
@@ -44,6 +45,10 @@ const times = (n: number) => (n === 1 ? "once" : n === 2 ? "twice" : `${n} times
 const s = (n: number) => (n === 1 ? "" : "s");
 
 const SLANDERS: ReadonlyArray<Slander> = [
+  { deed: "lure", weight: 86, kicker: "RELIGION",
+    headline: () => "SHRINE MAIDEN CAUGHT WITH ROD AND LINE",
+    subhead: (n, k) => `${n} has landed her ${times(k)}, on five yen and a piece of string. "I was let go again," says Miss Hakurei. "I kept the bait."`,
+    brief: (n) => `Would ${n} please say how much was on the string. Several of our readers have been run over by it.` },
   { deed: "restart", weight: 93, kicker: "MAINTENANCE",
     headline: (n) => `GENSOKYO SWITCHED OFF AND ON AGAIN BY ${n.toUpperCase()}`,
     subhead: (n) => `Ground, gravity, sun, shrine maiden: in that order. ${n} knew the order. Miss Yakumo asks that nobody mention what time it was.`,

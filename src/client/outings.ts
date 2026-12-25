@@ -53,6 +53,7 @@ import { PATCH } from "../shared/puffball";
 import { BEAN_STAND } from "../shared/setsubun";
 import { TRAY } from "../shared/digits";
 import { STAND } from "../shared/daruma";
+import { RODS } from "../shared/lure";
 import type { Threat } from "../shared/brink";
 import type { Dir } from "../shared/protocol";
 import type { Riding } from "./riding";
@@ -202,6 +203,7 @@ const ENTRIES: readonly Entry[] = [
   { kinds: ["clonk"], near: (_x, _y, clock) => moonUp(clock), load: (l) => import("./clonk").then((m) => new m.ClonkView(l)) },
   { kinds: ["needle", "eleven"], near: (x, y, clock) => clockWaits(clock + 20) && Math.hypot(x - TOWER.x, y - TOWER.y) < 32, load: (l) => import("./needle").then((m) => new m.NeedleView(l)) },
   { kinds: ["duo"], near: (x, y) => Math.hypot(x - POST.x, y - POST.y) < 28, load: (l) => import("./duo").then((m) => new m.DuoView(l)) },
+  { kinds: ["lure"], near: (x, y) => Math.hypot(x - RODS.x, y - RODS.y) < 28, load: (l) => import("./lure").then((m) => new m.LureView(l)) },
   // Whoever is standing on a house wants to get down before anything else
   { kinds: ["mark"], near: (x, y, clock) => hornsAt(clock) !== null && Math.hypot(x - KEINE.x, y - KEINE.y) < 32, load: (l) => import("./hakutaku").then((m) => new m.HakutakuView(l)) },
   { kinds: ["knock"], near: (x, y, clock) => villageGone(clock + 20) && Math.hypot(x - 4, y + 17) < 40, load: (l) => import("./village").then((m) => new m.VillageView(l)) },

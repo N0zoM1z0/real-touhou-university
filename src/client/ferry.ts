@@ -29,7 +29,7 @@ const SINS: Partial<Record<Deed, string>> = {
   oni: "beans, at somebody", hares: "a queue you jumped", hole: "the other hole", cloth: "a wet floor", again: "again", pillow: "a pillow", smells: "a stolen customer", eaten: "a history", village: "a village, mislaid",
   marked: "red ink", duo: "somebody else's fault", brink: "an accident, passed on", clonk: "a dent in the moon", instant: "a borrowed instant", eleven: "eleven o'clock, for ages", globe: "a shaken globe",
   dome: "a teaspoon of tea", mirror: "a look in the mirror", qi: "a late palm", letters: "a sentence, dropped", paper: "a folded page", shelf: "a book, not returned", framed: "somebody else's alibi", bats: "nine bats",
-  dark: "a hand in the dark", satupon: "a friend, sat upon", reported: "sudo", stuck: "a hole in the lawn", trail: "the poor grass", woke: "a girl, woken up", mind: "what you nearly said", slips: "a slip, on a friend's back",
+  dark: "a hand in the dark", satupon: "a friend, sat upon", reported: "sudo", stuck: "a hole in the lawn", trail: "the poor grass", woke: "a girl, woken up", mind: "what you nearly said", slips: "a slip, on a friend's back", lure: "five yen, on a string",
 };
 const NONE = ["Nothing on you at all? Two strokes, then. Do not blink.", "That is suspicious. Nobody is THAT good. Hop in."];
 const SOME = ["Hm. It has got a bit wider since you came.", "I have seen worse. Mind the lanterns, they are yours."];
