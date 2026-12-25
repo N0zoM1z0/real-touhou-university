@@ -23,6 +23,7 @@ For whoever works on **Real Touhou University** next: where things stand, what m
 | The Hakurei Shrine | #51, closed | #52 |
 | Suzunaan and the Hieda house | #53, closed | #54 |
 | The Garden of the Sun | #55 | not yet, branch `feat/garden` |
+| The middle of the north | #56 | not yet, branch `feat/ninth`, on top of `feat/garden` |
 
 - **Still to do, if anybody wants to:** only the "Later" list of issue #24, which is why it is open: the kotatsu snail (the New Year kotatsu is a different thing, but has a quilt to borrow), Reisen's eyes, a hairy night, running through the night.
 - **Where it is thinnest now,** if anybody looks for the next thing: the north of the middle: the Dream Gate and the anchor. Of the old halls, the shrine, Suzunaan and the Hieda hall have toys of their own; Kourindou, the izakaya, the workshops and the library have not, and `shared/oldhall.ts` is there for them.

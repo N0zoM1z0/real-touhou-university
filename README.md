@@ -148,6 +148,13 @@ The moon goes in threes: a false one, a full one, and one that is only the moon.
 - **The Prismriver Ensemble** plays at the end of the garden. Take one of the three instruments and its ghost will watch. The violin gets everybody down, the trumpet gets everybody up, and the keyboard plays things that are not there, such as you.
 - **Sunflower seeds,** from the tall one. As many as go into two cheeks. Mind who bumps into you.
 
+### The Middle of the North
+- **Whatever is printed is true.** The Bunbunmaru has its words lying about, in lead, each as large as a suitcase. Somebody, does something, to somebody. Carry them to the press and mind the order.
+- **The lower half:** the gap on the mezzanine of Boundary Hall shuts a little early. Yours is over there, and still does what you tell it. The one you are on does what somebody else tells it.
+- **From the roof:** every school has one, and one goes up there to say it. Those below want to know what. It comes down on them in letters.
+- **Late for ninth period:** through the Dream Gate. The lecture has begun, your seat is over there, and walking does not work the way it did.
+- **Murasa** is sitting by her anchor and would like to borrow a ladle. Only a small one. Do not give her a ladle.
+
 ### University Life
 - **Answering for the absent:** straight after homeroom Keine calls the names of everybody who is not there. Kneel on the right cushion and say "Here!" while she is writing on the board. If she turns round, the whole row goes down.
 - **The borrowing race:** Tewi has a box of slips by the drum tower. "Somebody who has died." "A vampire (check the sun first)." Take one by the sleeve, by barrow or by bus, and bring them back before the time is up.
