@@ -73,6 +73,8 @@ export class Mystery implements Rite {
   accused = -1;
   private accusedAt = -Infinity;
   private readonly heard = new Set<number>();
+  /** Taken away, and it was not them. */
+  private readonly gone = new Set<number>();
 
   constructor(private readonly f: RoomField, private readonly quiet: () => boolean) {}
 
@@ -95,7 +97,7 @@ export class Mystery implements Rite {
     if (msg.a === Novel.Up && s.id === this.body) return this.over(4);
     if (s.id === this.body) return;
     const to = (msg.to ?? -1) | 0, id = this.suspects[to];
-    if (id === undefined || id === s.id) return;
+    if (id === undefined || id === s.id || this.gone.has(to)) return;
     const at = id < 0 ? CAST[-1 - id]! : this.who(id);
     if (!at || Math.hypot(at.x - s.x, at.y - s.y) > POINT_REACH + 0.5) return;
     if (msg.a === Novel.Point) {
@@ -120,12 +122,15 @@ export class Mystery implements Rite {
     const here = [...this.f.souls()], others = here.filter((s) => s.id !== this.by);
     // Whoever is reading has to be able to go on reading
     this.body = others.length ? others[Math.floor(hash(this.seed, 99) * others.length)]!.id : 0;
-    this.suspects = [-1, -2, -3, -4, ...here.filter((s) => s.id !== this.body).slice(0, 6).map((s) => s.id)];
+    const alive = here.filter((s) => s.id !== this.body).slice(0, 6);
+    // Nobody can point at themselves, so it takes two
+    this.suspects = [-1, -2, -3, -4, ...(alive.length > 1 ? alive.map((s) => s.id) : [])];
     this.state = "open";
     this.wrong = 0;
     this.accused = -1;
     this.accusedAt = -Infinity;
     this.heard.clear();
+    this.gone.clear();
     this.until = now + NOVEL_SEC * 1000;
     this.f.tell(this.found(now));
   }
@@ -138,7 +143,7 @@ export class Mystery implements Rite {
     const right = caseOf(this.seed, this.suspects.length).culprit === to;
     this.f.tell(this.ev(Novel.Arrest, s, { to, tx: right ? 1 : 0 }));
     if (right) return this.over(1);
-    this.heard.delete(to);
+    this.gone.add(to);
     this.accused = -1;
     this.accusedAt = -Infinity;
     if (++this.wrong >= TRIES) this.over(2);

@@ -10,6 +10,7 @@
  *                            cases ("NOT FOR SALE YET"), Rinnosuke's appraisal desk & kotatsu hearth
  */
 import type { InteriorDef, InteriorProp } from "../../shared/interiors";
+import { mood } from "./mood";
 import type { ArtObject, ArtPack, BakedZone, ViewRect } from "./types";
 
 const T = 32;
@@ -581,6 +582,10 @@ export function createArtPack(): ArtPack {
               ctx.fillStyle = isTerakoya ? "rgba(255, 244, 200, 0.3)" : "rgba(186, 224, 255, 0.3)";
               ctx.fillRect(Math.round(mx), Math.round(my), 2, 2);
             }
+          }
+          if (isTerakoya && mood.gloom > 0.01) {
+            ctx.fillStyle = `rgba(14, 10, 34, ${mood.gloom * 0.97})`;
+            ctx.fillRect(0, 0, w * T, h * T);
           }
           ctx.restore();
         },

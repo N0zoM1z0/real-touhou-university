@@ -43,7 +43,7 @@ export class KarutaView implements Part {
   private pressedAt = -Infinity;
   private n = 0;
 
-  constructor(private readonly kit: Kit) {}
+  constructor(private readonly kit: Kit, private readonly otherwise: () => boolean) {}
 
   reset(): void {
     this.floor = [];
@@ -55,7 +55,7 @@ export class KarutaView implements Part {
     this.nudge.stop();
   }
 
-  private get playing(): boolean {
+  get playing(): boolean {
     return this.floor.length > 0;
   }
 
@@ -206,7 +206,7 @@ export class KarutaView implements Part {
   act(): Act | null {
     const { me } = this.kit.l.host;
     if (this.playing) return me.y < 9.6 ? { rank: 2, label: "Dive!", run: (now) => this.dive(now) } : null;
-    return Math.hypot(LECTERN.x - me.x, LECTERN.y - me.y) < LECTERN_REACH ? {
+    return !this.otherwise() && Math.hypot(LECTERN.x - me.x, LECTERN.y - me.y) < LECTERN_REACH ? {
       rank: 6, label: "Lay out the cards", run: (now) => {
         if (now - this.pressedAt < 600) return;
         this.pressedAt = now;

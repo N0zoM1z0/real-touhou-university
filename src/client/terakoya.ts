@@ -2,6 +2,7 @@
 import { Crowd } from "../shared/carrier";
 import { CLASSROOM, LONG_ONE, LONG_REACH } from "../shared/terakoya";
 import { KarutaView } from "./karuta";
+import { NovelView } from "./novel";
 import { type Act, HouseView, type HouseLender, type Kit, type Part } from "./parts";
 
 /** One does not simply take it out of the rack. What happens then happens outside (`scroll.ts`). */
@@ -32,4 +33,8 @@ class Rack implements Part {
   }
 }
 
-export const open = (l: HouseLender): HouseView => new HouseView(l, (kit) => [new KarutaView(kit), new Rack(kit)]);
+export const open = (l: HouseLender): HouseView => new HouseView(l, (kit) => {
+  // One thing at a time
+  const cards: KarutaView = new KarutaView(kit, () => novel.playing), novel: NovelView = new NovelView(kit, () => cards.playing);
+  return [cards, novel, new Rack(kit)];
+});

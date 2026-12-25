@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { cardAt, CARDS, DECK, DIVE, Karuta, LECTERN, LINES } from "../src/shared/karuta";
-import { CAST, caseOf, CONFESS_MS, COUNT, DARK_MS, DESK, Novel, NOVEL_SEC, TRIES } from "../src/shared/novel";
+import { WEAPONS as WITH, HOURS as AT, MOTIVES as WHY } from "../src/client/novel_lines";
+import { CAST, caseOf, CONFESS_MS, COUNT, DARK_MS, DESK, HOURS, MOTIVES, Novel, NOVEL_SEC, TRIES, WEAPONS } from "../src/shared/novel";
 import { CLASSROOM, LONG_ONE, Terakoya } from "../src/shared/terakoya";
 import { CARDS as SAID, NAMES } from "../src/client/karuta_lines";
 import { inside, standsIn } from "./hall";
@@ -131,6 +132,7 @@ describe("Whoever is pointed at confesses", () => {
   });
 
   test("exactly one of them has it right", () => {
+    expect([WITH.length, AT.length, WHY.length]).toEqual([WEAPONS, HOURS, MOTIVES]);
     for (let seed = 0; seed < 400; seed++) for (const n of [4, 7]) {
       const c = caseOf(seed, n), right = c.said.map((s) => s.weapon === c.truth.weapon && s.hour === c.truth.hour);
       expect(right.filter(Boolean)).toHaveLength(1);
@@ -140,9 +142,9 @@ describe("Whoever is pointed at confesses", () => {
 
   test("alone, it is the Count; in company it is somebody else than whoever reads", () => {
     const alone = evening([[1, 0, 0]]);
-    expect(alone.of("novel", Novel.Body)).toMatchObject([{ id: 0, list: [-1, -2, -3, -4, 1] }]);
+    expect(alone.of("novel", Novel.Body)).toMatchObject([{ id: 0, list: [-1, -2, -3, -4] }]);
     const two = evening([[1, 0, 0], [2, 9, 3]]);
-    expect(two.of("novel", Novel.Body)).toMatchObject([{ id: 2, list: [-1, -2, -3, -4, 1] }]);
+    expect(two.of("novel", Novel.Body)).toMatchObject([{ id: 2, list: [-1, -2, -3, -4] }]);
     // The dead do not point
     two.go(2, Novel.Point, 0);
     expect(two.of("novel", Novel.Point)).toHaveLength(0);
@@ -150,10 +152,17 @@ describe("Whoever is pointed at confesses", () => {
     expect(two.of("novel", Novel.Over)).toMatchObject([{ to: 4 }]);
   });
 
+  test("with three, the living two are suspects as well, and neither can point at themselves", () => {
+    const h = evening([[1, 0, 0], [2, 9, 3], [3, 4, 3]]), dead = h.novel.body, other = [2, 3].find((i) => i !== dead)!;
+    expect(h.novel.suspects).toEqual([-1, -2, -3, -4, 1, other]);
+    h.go(1, Novel.Point, 4);
+    expect(h.of("novel", Novel.Point)).toHaveLength(0);
+    h.go(1, Novel.Point, 5);
+    expect(h.of("novel", Novel.Point)).toMatchObject([{ id: 1, to: 5 }]);
+  });
+
   test("first the confession, one at a time, and then the arrest", () => {
     const h = evening([[1, 0, 0]]), who = h.culprit();
-    // If it was us, somebody else has to say so
-    if (who > 3) return;
     h.go(1, Novel.Arrest, who);
     expect(h.of("novel", Novel.Arrest)).toHaveLength(0);
     h.go(1, Novel.Point, who);
