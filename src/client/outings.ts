@@ -54,6 +54,8 @@ import { BEAN_STAND } from "../shared/setsubun";
 import { TRAY } from "../shared/digits";
 import { STAND } from "../shared/daruma";
 import { RODS } from "../shared/lure";
+import { STAND as PARASOLS } from "../shared/parasol";
+import { TALL } from "../shared/seeds";
 import { SIGN } from "../shared/stroll";
 import type { Threat } from "../shared/brink";
 import type { Dir } from "../shared/protocol";
@@ -293,6 +295,8 @@ const ENTRIES: readonly Entry[] = [
   { kinds: ["digits"], near: (x, y) => festive(seasonNow()) && Math.hypot(x - TRAY.x, y - TRAY.y) < 28, load: (l) => import("./digits").then((m) => new m.DigitsView(l)) },
   { kinds: ["daruma"], near: (x, y) => festive(seasonNow()) && (kept("rtu.vow") || Math.hypot(x - STAND.x, y - STAND.y) < 28), load: (l) => import("./daruma").then((m) => new m.DarumaView(l)) },
   // Good anywhere, so everything else comes first
+  { kinds: ["parasol"], near: (x, y) => Math.hypot(x - PARASOLS.x, y - PARASOLS.y) < 28, load: (l) => import("./parasol").then((m) => new m.ParasolView(l)) },
+  { kinds: ["seed"], near: (x, y) => Math.hypot(x - TALL.x, y - TALL.y) < 28, load: (l) => import("./seeds").then((m) => new m.SeedView(l)) },
   { kinds: ["tale"], near: () => false, load: (l) => import("./tale").then((m) => new m.TaleView(l)) },
   {
     kinds: ["still"], near: () => false, load: (l) => import("./instant").then((m) => new m.InstantView(l)),

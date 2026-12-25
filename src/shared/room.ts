@@ -2121,6 +2121,7 @@ export class TownRoomEngine {
       ev.to = to;
       this.spring.bumped(this.stateAt(to), now);
       this.games.slips.nudge(to, When.Bumped, now);
+      this.games.seeds.bumped(to, now);
     }
     if ((msg.k === "sig" || msg.k === "spell" || msg.k === "horn") && state.roomId === OUTSIDE) {
       this.games.dreamer.noise(msg.k === "horn" ? Noise.Wheels : Noise.Spell, state.x, state.y, state.id, now);
@@ -2132,6 +2133,7 @@ export class TownRoomEngine {
       ev.to = msg.to! | 0;
       this.spring.bumped(this.stateAt(ev.to), now);
       this.games.slips.nudge(ev.to, When.Bumped, now);
+      this.games.seeds.bumped(ev.to, now);
     }
     if ((msg.k === "shoot" || msg.k === "husk" || msg.k === "lob" || msg.k === "bend" || msg.k === "nerve") && (state.roomId !== OUTSIDE || state.spectating || !inGrove(state.x, state.y))) return;
     if (msg.k === "leaf" && (state.roomId !== OUTSIDE || state.spectating)) return;
@@ -2206,6 +2208,7 @@ export class TownRoomEngine {
     this.potato.bumped(state.id, to, now);
     this.spring.bumped(this.stateAt(to), now);
     this.games.slips.nudge(to, When.Bumped, now);
+    this.games.seeds.bumped(to, now);
   }
 
   private tellRam(id: number, skin: number, x: number, y: number, to: number, a: number, ride: number, except?: RoomSocket, roomId = OUTSIDE): void {
