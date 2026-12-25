@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { cardAt, CARDS, DECK, DIVE, Karuta, LECTERN, LINES } from "../src/shared/karuta";
 import { CAST, caseOf, CONFESS_MS, COUNT, DARK_MS, DESK, Novel, NOVEL_SEC, TRIES } from "../src/shared/novel";
 import { CLASSROOM, LONG_ONE, Terakoya } from "../src/shared/terakoya";
+import { CARDS as SAID, NAMES } from "../src/client/karuta_lines";
 import { inside, standsIn } from "./hall";
 
 type People = Array<[number, number, number]>;
@@ -42,6 +43,10 @@ describe("Karuta", () => {
       for (let j = 0; j < i; j++) expect(Math.hypot(p.x - cardAt(j).x, p.y - cardAt(j).y)).toBeGreaterThan(1.8);
     }
     expect(new Set(DECK).size).toBe(DECK.length);
+    // Everybody has three lines, nobody says anybody else's, and nobody gives themselves away
+    expect([SAID.length, NAMES.length]).toEqual([DECK.length, DECK.length]);
+    expect(new Set(SAID.flat()).size).toBe(DECK.length * LINES);
+    SAID.forEach((said, i) => said.forEach((s) => expect(s).not.toContain(NAMES[i]!)));
   });
 
   test("the right card is theirs, and goes out through the door", () => {
