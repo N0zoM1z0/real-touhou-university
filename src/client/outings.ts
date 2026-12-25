@@ -283,6 +283,7 @@ const ENTRIES: readonly Entry[] = [
   { kinds: ["spring"], near: (_x, _y, clock) => springAt(clock) !== null, load: (l) => import("./spring").then((m) => new m.SpringView(l)) },
   { kinds: ["sun"], near: () => seasonNow() === Season.NewYear, load: (l) => import("./sunball").then((m) => new m.SunView(l)) },
   { kinds: ["ship"], near: () => seasonNow() === Season.NewYear, load: (l) => import("./takarabune").then((m) => new m.ShipView(l)) },
+  { kinds: ["scroll"], near: () => false, load: (l) => import("./scroll").then((m) => new m.ScrollView(l)) },
   { kinds: ["card"], near: () => false, load: (l) => import("./card").then((m) => new m.CardView(l)) },
   { kinds: ["ink", "hung"], near: () => false, load: (l) => import("./ink").then((m) => new m.InkView(l)) },
   // Under everything else that lies on the ground
