@@ -33,6 +33,8 @@ import { HEAP } from "../shared/snowball";
 import { CAPE } from "../shared/heads";
 import { BANKS } from "../shared/ferry";
 import { SATORI } from "../shared/satori";
+import { SWEEP_POST } from "../shared/sweep";
+import { MIDDLE } from "../shared/after";
 import { PATCH } from "../shared/puffball";
 import { BEAN_STAND } from "../shared/setsubun";
 import type { Threat } from "../shared/brink";
@@ -183,6 +185,8 @@ const ENTRIES: readonly Entry[] = [
   { kinds: ["quake"], near: () => false, load: (l) => import("./quake").then((m) => new m.QuakeView(l)) },
   // Nothing else matters while one is falling into the sky
   { kinds: ["turn"], near: () => false, load: (l) => import("./tenchi").then((m) => new m.TenchiView(l)) },
+  { kinds: ["sweep"], near: (x, y) => Math.hypot(x - SWEEP_POST.x, y - SWEEP_POST.y) < 28, load: (l) => import("./sweep").then((m) => new m.SweepView(l)) },
+  { kinds: ["after"], near: (x, y) => Math.hypot(x - MIDDLE.x, y - MIDDLE.y) < 28, load: (l) => import("./after").then((m) => new m.AfterView(l)) },
   { kinds: ["dream"], near: () => false, load: (l) => import("./dream").then((m) => new m.DreamView(l)) },
   { kinds: ["ferry"], near: (x, y) => BANKS.some((b) => Math.hypot(x - b.x, y - b.y) < 28), load: (l) => import("./ferry").then((m) => new m.FerryView(l)) },
   { kinds: ["mind"], near: (x, y) => Math.hypot(x - SATORI.x, y - SATORI.y) < 28, load: (l) => import("./satori").then((m) => new m.SatoriView(l)) },

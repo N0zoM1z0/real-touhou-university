@@ -11,6 +11,7 @@ import {
 import type { DialogueOption } from "./dialogue";
 import type { Whereabouts } from "../shared/houses";
 import type { Deed } from "./mischief_text";
+import { VENT } from "../shared/sweep";
 import { napNow, napping } from "./habits";
 import type { RemoteEntity } from "./net";
 import { LEAP, MOON } from "../shared/moon";
@@ -49,7 +50,7 @@ const HOP_MS = 560;
 const HOP_PX = 26;
 const BROLLY_MS = 1400;
 const POOF_MS = 620;
-export const VENT = { x: -35, y: -24 };
+export { VENT };
 const GATE = { x: -33, y: 8 };
 const LINE = { x: -32, y: -3 };
 /** A step already begun may be finished after she looks up. */
@@ -148,6 +149,8 @@ export interface ToyHost {
   enter(i: number): void;
   /** Everything on wheels stands still, for us alone. */
   still(on: boolean): void;
+  /** Not a note of music, until further notice. */
+  hush(on: boolean): void;
   /** We are somewhere else, and it took no time. False if there is nowhere to stand. */
   elsewhere(x: number, y: number): boolean;
   /** Are buildings as deep as they are wide, just now? */

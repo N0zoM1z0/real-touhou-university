@@ -67,6 +67,7 @@ src/
 │   ├── trails.ts / quake.ts    # Grass that people wear down, and how it grows back; Tenshi, her crack, and who is in it
 │   ├── ferry.ts / satori.ts / dream.ts   # Komachi and how wide the river is; who may be read, and by whom; Sumireko, and what is loud
 │   ├── tenchi.ts               # Seija's table: who holds on, who has fallen, and when it rains them
+│   ├── sweep.ts / after.ts     # Orin: who holds whose hand, and who gets to stay; two people on one plank
 │   ├── tty.ts                  # The few numbers a terminal may send: typing, wake, sit, report
 │   ├── linkcode.ts / keepsake.ts   # What goes into a link: bytes with a sum; a lap, a letter
 │   ├── yule.ts                 # Christmas: the globe, the sleigh's timetable, who opened what
@@ -118,6 +119,7 @@ src/
 │   ├── trails.ts / quake.ts     # Bare earth, and what walks along it at night; Tenshi, the crack, necks
 │   ├── ferry.ts / satori.ts / dream.ts   # The boat and what floats past it; thoughts; six stories, cut off in the middle of a w
 │   ├── tenchi.ts / tenchi_sky.ts   # Hanging, swinging and falling; and the sky, a canvas of its own over the map
+│   ├── sweep.ts / after.ts / tones.ts   # Arms, the flame, the barrow; the plank and Parsee; single notes for both
 │   ├── diary.ts                 # What one has been up to today: Aya prints it, Komachi weighs it
 │   ├── tty/                    # The terminal (lazy): syntax, shell, files, tools, programs, world (what is on the disk), window
 │   ├── yule.ts / yule_sky.ts / sunrise.ts   # Christmas, and what covers the whole screen
@@ -178,7 +180,7 @@ scripts/                        # Offline Python 3 + Pillow generators & QA tool
 ├── generate_tileset.py         # Generates public/content/world/tileset.png (512x32, 16 tiles)
 ├── derive_walkable.py          # Recomputes walkable.json from tiles + footprints; run after every layout edit
 ├── draw_toys.py                # Kogasa's umbrella, the tanuki and his leaves
-├── draw_places.py / draw_bamboo.py / draw_rides.py / draw_tewi.py / draw_wriggle.py / draw_hakutaku.py / draw_tenshi.py / draw_missing.py / draw_seija.py   # Gap Stations; bamboo; rides; Tewi; Wriggle; Keine with horns; Tenshi; Komachi, Satori and Sumireko; Seija
+├── draw_places.py / draw_bamboo.py / draw_rides.py / draw_tewi.py / draw_wriggle.py / draw_hakutaku.py / draw_tenshi.py / draw_missing.py / draw_seija.py / draw_orin.py   # Gap Stations; bamboo; rides; Tewi; Wriggle; Keine with horns; Tenshi; Komachi, Satori and Sumireko; Seija; Orin and Parsee
 ├── build_giant_rig.py          # Cuts the statue into limbs, and writes src/client/giant_rig.ts
 ├── subset_fonts.py             # Cuts Shippori Mincho down to the characters the game shows
 ├── clean_cutouts.py            # Clears matte colour left inside sprite cut-outs; run before pack_atlases.py
@@ -211,6 +213,7 @@ tests/
 ├── hands.test.ts               # Who is moved, where to, who is left alone, and that nobody is in two places when fetched from indoors
 ├── trails.test.ts, quake.test.ts   # Wear, regrowth, and residents who prefer a path; who falls in, who pulls, and that everybody gets out
 ├── tenchi.test.ts              # The table: once a day, nobody is left in the sky, and who may put it back
+├── sweep.test.ts, after.test.ts, keep_apart.test.ts   # How far the flame gets, and that everybody comes back; that one can always leave the plank; that neither is in the way of anything
 ├── missing.test.ts             # The river, who has said yes to Satori, and what wakes Sumireko
 ├── tty.test.ts                 # The shell's grammar, the pretend disk, every program with nothing and with nonsense
 ├── yule.test.ts                # When Christmas is, the globe, parcels
@@ -327,6 +330,9 @@ tests/
 - **The ferry** (`shared/ferry.ts`): a crossing is a number of strokes, and `widthOf` makes that number from what the worst passenger has on their conscience. The browser counts that itself from today's diary (`diary.ts`) with the table `SINS` in `client/ferry.ts`; only the sum is sent, and what floats past is seen by nobody else. Whoever adds a `Deed` may add it there. `Outing.afloat` makes `host.carried()` true, so nothing else takes hold of a passenger.
 - **Satori** (`shared/satori.ts`) **must stay opt-in.** `client/satori.ts` listens to the chat box only between `Mind.Open` and `Mind.Shut`, and only to what is deleted; the server refuses a thought from anybody who has not said yes, and forgets the yes when they go further than `READS`, indoors or away. Nothing is stored or logged on either side. `thoughtOf` strips control and format characters. If you change what is read, change what she says in `ask()` first.
 - **The table** (`shared/tenchi.ts`): `host.tip(on)` turns the canvases by 180 degrees with CSS and mirrors what is pressed on them (`CampusRendererHost.under`); the world, the keys and everything above the canvas (HUD, notices) stay as they are, which is why the arrow keys seem to have turned over too. So whoever hangs is drawn with `rot` = pi. The browser decides whether its own player holds on or falls; the server keeps the list, lifts a few residents and puts every one of them down again (`rain`, also in `emptied`). Never together with a crack: `Turnover` and `Cracks` ask each other.
+- **Orin** (`shared/sweep.ts`): hands are pairs of ids, and the post is number 0. `reached` walks them from the post, and is the whole rule: friends who only have each other are not reached, and Koishi (`hollow`) passes nothing on. The server works it out once, at the whistle, and sends one list (`Sweep.Whistle`): who is kept and how many hands along, then who is not and where they will land. Everything after that is `schedule` on the server clock, so every screen freezes, lights and sweeps in the same moment. During the call residents are carried and pull at each other's arms (`walk`); players walk on their own feet, and an arm longer than `TEAR` comes off. Only somebody who has taken a hand, or has been in the ring for `JOINED_SEC`, is collected. She never comes during a crack, the turned table or a long night: `Cracks`, `Turnover` and `Collection` ask each other. She comes by herself twice a day (`rounds`), and only for somebody who is as good as at the post: she takes up to nine residents, and other toys need them. The ring keeps clear of where people arrive. For a look, `?solo=1&time=09:10` and the whistle.
+- `onTheWay` in the same file finds a resident for a game that needs one: somebody free whom nobody can see, or somebody indoors, set down just out of sight and sent. Both of these toys use it, because on an ordinary afternoon hardly anybody is free.
+- **After you** (`shared/after.ts`): a resident mirrors each step after `REACT_MS`, and after `KNOWS` steps goes by your rhythm (`beat`) and not by your feet, so whoever breaks it has `GAP_MS` to slip past. Holding back, Shift+X, `PATIENCE` shoves from behind or `DANCE_SEC` end it in any case. The plank is a picture over water and nobody ever stands on it: whoever is on it is drawn by the toy, and moved to the bank afterwards.
 - **Sumireko** (`shared/dream.ts`) comes at `naps`. The server knows only which story it is and when it began; the words are in `client/dream.ts`, and a test checks that each line fits its time. Whatever is loud calls `dreamer.noise`: chat (`loud`), signatures, fireworks, horns, rides close by.
 - The terminal (`client/tty/`) is a toy from end to end: files are objects in memory, programs are functions in `tools.ts` and `programs.ts`, and nothing typed is evaluated or sent. All it can ask of the server is in `shared/tty.ts`. What it may do to the campus on its own screen is the `Campus` interface, filled in by `window.ts`. A new command is an entry in `programs.ts` and is in `/bin` by itself. Some of it is untidy on purpose, and `tests/tty.test.ts` keeps it so: please do not "fix" the permissions, and do not write down here what they lead to.
 - `shared/ants.ts` is a carrier on a rail: `antAt(s)` is the way from the moss to the nest, and the number in each pose holds both what the ants are trying and how far along they are (`readGauge`). Whoever is tiny does fit, and comes out at `BACK_DOOR`. Wriggle is sent ahead of the procession and speaks through `Crowd.Say`.
@@ -436,6 +442,7 @@ Covered by tests or tried in 2D by one player, but worth a look before building 
 - **Known, in 3D:** at the southern edge of the map (about y = -25) the treetops of the hidden forest stand between the camera and the player.
 - **On the ground:** a path worn by many people over many days, how it looks after a week of nobody, and three or more in one crack have only been tried in tests or with made-up numbers. The Durable Object storage for paths has not been run at Cloudflare.
 - **Upside down:** riding the bus through that minute has been written and not looked at.
+- **With Orin and on the plank:** more than two real people have not tried either; a chain of six players, a queue of real people pushing, and what happens with Koishi in the chain when a player is the one behind that hand are only in tests.
 - **On the river:** three or four in one boat, only in tests. Deleting with the keyboard of a real phone beside Satori (input methods there report it in their own ways) has not been tried at all.
 - **At Eientei:** rows of rabbits meeting, several people on one back, three keepsakes at once, and lights out with more than two people.
 - **Upstairs:** two friends finding each other's hand in the dark (only in tests), five or more guests in the ring, and the orchestra with the sound on.

@@ -15,7 +15,8 @@ export type Deed =
   | "housewalk" | "satupon" | "reported"
   | "trail" | "stuck" | "peach"
   | "ferry" | "mind" | "woke" | "legend"
-  | "fell" | "hung" | "righted";
+  | "fell" | "hung" | "righted"
+  | "swept" | "dropped" | "manners" | "plank";
 
 export type Diary = Partial<Record<Deed, number>>;
 
@@ -45,6 +46,22 @@ const SLANDERS: ReadonlyArray<Slander> = [
     headline: () => "PEOPLE EXPECTED, HEAVY AT TIMES",
     subhead: (n, k) => `${n} fell into the sky ${times(k)}, and down again as often. Umbrellas did not help. One of them was also falling.`,
     brief: (n, k) => `${n} was weather ${times(k)}.` },
+  { deed: "swept", weight: 77, kicker: "COLLECTIONS",
+    headline: (n) => `${n.toUpperCase()} TAKEN AWAY BY BARROW, RETURNED BY VOLCANO`,
+    subhead: (n, k) => `${n} was holding nobody's hand, or the wrong one, ${times(k)}. The cat says it was all perfectly regular.`,
+    brief: (n, k) => `${n} was collected ${times(k)}. Nobody had asked for them back.` },
+  { deed: "dropped", weight: 79, kicker: "FRIENDSHIP",
+    headline: (n) => `"IT SLIPPED", SAYS ${n.toUpperCase()}`,
+    subhead: (n, k) => `${n} let go of a friend's hand at the last moment, ${times(k)}. There was a queue behind that hand.`,
+    brief: (n) => `Several people would like a word with ${n}, now that they are down again.` },
+  { deed: "plank", weight: 64, kicker: "ETIQUETTE, WET",
+    headline: () => "AFTER YOU, SAY BOTH, AND BOTH GO IN",
+    subhead: (n, k) => `${n} was too polite to stay dry ${times(k)}. A woman on the bank was seen to smile.`,
+    brief: (n, k) => `${n} went into the stream ${times(k)}, holding the door for somebody.` },
+  { deed: "manners", weight: 52, kicker: "ETIQUETTE",
+    headline: () => "TWO PEOPLE PASS EACH OTHER ON PLANK",
+    subhead: (n) => `${n} says it is all in not being where one is expected. Miss Mizuhashi had no comment. She had it for some time.`,
+    brief: (n, k) => `${n} got across a plank ${times(k)}. It took longer than swimming.` },
   { deed: "eleven", weight: 94, kicker: "TIME, STOPPED",
     headline: () => "IT WAS ELEVEN O'CLOCK FOR AGES",
     subhead: (n) => `${n} was seen hanging from the hour hand. The night filed a complaint, late.`,

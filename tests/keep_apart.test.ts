@@ -1,0 +1,50 @@
+import { expect, test } from "bun:test";
+import { ENDS, PARSEE, QUEUES } from "../src/shared/after";
+import { ANT_PATH } from "../src/shared/ants";
+import { BELL } from "../src/shared/bell";
+import { CIRCLE } from "../src/shared/bodies";
+import { BOX } from "../src/shared/borrow";
+import { BUS_STOPS } from "../src/shared/bus_schedule";
+import { COAT_HOOK } from "../src/shared/coat";
+import { CANDLES } from "../src/shared/courage";
+import { POST } from "../src/shared/duo";
+import { BANKS } from "../src/shared/ferry";
+import { CAPE } from "../src/shared/heads";
+import { INTERIOR_DOORS } from "../src/shared/interior_doors";
+import { HAUNTS } from "../src/shared/legs";
+import { FEAST } from "../src/shared/parade";
+import { YARD } from "../src/shared/project";
+import { PATCH } from "../src/shared/puffball";
+import { ROOT } from "../src/shared/rhizome";
+import { KEINE } from "../src/shared/rollcall";
+import { SATORI } from "../src/shared/satori";
+import { BEAN_STAND } from "../src/shared/setsubun";
+import { GRILLS } from "../src/shared/smells";
+import { HEAP } from "../src/shared/snowball";
+import { RACK } from "../src/shared/stilts";
+import { BENCHES, JIZO } from "../src/shared/strays";
+import { BARROW, RING, SWEEP_POST } from "../src/shared/sweep";
+import { TOAD_HOME } from "../src/shared/toad";
+import { CRANE_TABLE } from "../src/shared/toys";
+import REAL_CONFIG from "../public/content/config.json";
+import REAL_WORLD from "../public/content/world/walkable.json";
+
+const OTHERS: Record<string, ReadonlyArray<{ x: number; y: number }>> = {
+  doors: INTERIOR_DOORS.map((d) => d.returnDoor), stops: BUS_STOPS, posts: REAL_CONFIG.fixedNpcs,
+  benches: BENCHES, jizo: JIZO, ants: ANT_PATH, candles: CANDLES, grills: GRILLS, banks: BANKS.map((b) => ({ x: b.x, y: b.y })), haunts: HAUNTS,
+  toys: [BELL, CIRCLE, BOX, COAT_HOOK, POST, HEAP, CAPE, FEAST, YARD, PATCH, ROOT, KEINE, SATORI, BEAN_STAND, RACK, TOAD_HOME, CRANE_TABLE],
+};
+
+/** X does one thing at a time. */
+test("the post, the barrow and the plank are in nobody's way", () => {
+  const near: unknown[] = [];
+  for (const [name, spots] of Object.entries(OTHERS)) for (const p of spots) for (const q of [SWEEP_POST, BARROW, ...ENDS, ...QUEUES.flat(), PARSEE]) {
+    if (Math.hypot(p.x - q.x, p.y - q.y) < 2.6) near.push([name, p.x, p.y, q.x, q.y]);
+  }
+  expect(near).toEqual([]);
+});
+
+test("nobody arrives on the campus in the middle of a call", () => {
+  const { x, y } = REAL_WORLD.spawn;
+  for (let dx = -4; dx <= 4; dx++) for (let dy = -4; dy <= 4; dy++) expect(Math.hypot(x + dx - SWEEP_POST.x, y + dy - SWEEP_POST.y)).toBeGreaterThan(RING + 0.5);
+});
