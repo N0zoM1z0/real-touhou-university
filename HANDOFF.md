@@ -6,7 +6,7 @@ For whoever works on **Real Touhou University** next: where things stand, what m
 
 ## 0. Where Things Stand (25 December 2026)
 
-- **On `main` and live** at https://n0zom1z0.github.io/real-touhou-university/: everything in the table except its last row, which is finished on the branch `feat/hakurei` and not merged.
+- **Everything built is on `main` and live** at https://n0zom1z0.github.io/real-touhou-university/. No branch holds unmerged work.
 - **The big rounds, oldest first:**
 
 | Round | Issue | Pull requests |
@@ -20,7 +20,7 @@ For whoever works on **Real Touhou University** next: where things stand, what m
 | Walking houses, the terminal, paths, the ferry, Seija | #39, closed | #40 to #45 |
 | `tmux` and the rest, slips, the sled, Orin, Yukari's house, the morning when it all stops | #46, closed | #47 |
 | The turn of the year | #48, closed | #49 |
-| The Hakurei Shrine | #51, **open** | none yet, branch `feat/hakurei` |
+| The Hakurei Shrine | #51, closed | #52 |
 
 - **Still to do, if anybody wants to:** only the "Later" list of issue #24, which is why it is open: the kotatsu snail (the New Year kotatsu is a different thing, but has a quilt to borrow), Reisen's eyes, a hairy night, running through the night.
 - **Where it is thinnest now,** if anybody looks for the next thing: Suzunaan with the Hieda hall, and the Garden of the Sun with Yuuka. The shrine was the first of the old halls to get toys of its own, and `shared/shrine.ts` is made to be copied.
