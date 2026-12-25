@@ -17,7 +17,8 @@ export type Deed =
   | "ferry" | "mind" | "woke" | "legend"
   | "fell" | "hung" | "righted"
   | "restart" | "tooearly"
-  | "poked" | "backdoor" | "ajar";
+  | "poked" | "backdoor" | "ajar"
+  | "foreseen" | "unforeseen" | "crow" | "tea";
 
 export type Diary = Partial<Record<Deed, number>>;
 
@@ -39,6 +40,22 @@ const SLANDERS: ReadonlyArray<Slander> = [
     headline: (n) => `GENSOKYO SWITCHED OFF AND ON AGAIN BY ${n.toUpperCase()}`,
     subhead: (n) => `Ground, gravity, sun, shrine maiden: in that order. ${n} knew the order. Miss Yakumo asks that nobody mention what time it was.`,
     brief: (n, k) => `${n} has restarted the world ${times(k)}. It is said to run better now.` },
+  { deed: "unforeseen", weight: 84, kicker: "FATE",
+    headline: (n) => `${n.toUpperCase()} NOT FORESEEN`,
+    subhead: () => "Five corners in a row went the other way. Miss Scarlet says that she was not looking. Two fairies have asked for shorter corridors.",
+    brief: (n, k) => `${n} surprised a clairvoyant ${times(k)}.` },
+  { deed: "crow", weight: 78, kicker: "OUR OWN SERVICES",
+    headline: () => "ALL OF STUDENT DELIVERED",
+    subhead: (n) => `This paper's crows carried ${n} across the campus in five parts. Not one was lost for long. The rest is a matter of taste.`,
+    brief: (n, k) => `${n} arrived in the wrong order ${times(k)}.` },
+  { deed: "tea", weight: 63, kicker: "CATERING",
+    headline: () => "NINE PEOPLE NEEDED FOR ONE CUP",
+    subhead: (n) => `${n} asked for tea. That was all ${n} asked for. The table has been returned, and the flower, and most of the people.`,
+    brief: (n, k) => `${n} had a cup of tea ${times(k)}, with staff.` },
+  { deed: "foreseen", weight: 52, kicker: "FATE",
+    headline: (n) => `${n.toUpperCase()} WHOLLY PREDICTABLE`,
+    subhead: (n) => `Twenty corners, and she knew every one of them. ${n} calls it a good walk.`,
+    brief: (n) => `${n} went exactly where everybody goes.` },
   { deed: "ajar", weight: 80, kicker: "TRANSPORT, HUMAN",
     headline: (n) => `${n.toUpperCase()} NOW OPEN TO THE PUBLIC`,
     subhead: (n) => `Several people came out of ${n} yesterday, all of them in a hurry. ${n} was the last to hear of it.`,
