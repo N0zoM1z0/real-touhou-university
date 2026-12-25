@@ -300,13 +300,14 @@ export class OneNoodle {
       }
     }
     const about = [...this.coming.keys(), ...this.dazed.keys(), ...this.air.keys()].filter((id) => id !== this.yuyuko).length;
-    if (about > 0 || this.strands.some((s) => s.show)) return;
+    if (about > 1 || this.strands.some((s) => s.show)) return;
     const far = (r: Spot) => Math.hypot(r.x - POT.x, r.y - POT.y);
     const free = f.free().filter((r) => !f.posted(r.id) && r.id !== this.yuyuko && far(r) < NEAR).sort((p, q) => far(p) - far(q));
-    for (const i of [0, 1]) {
+    const places = [POT.x - 1, POT.x + 1].filter((x) => ![...this.coming.values()].some((c) => c.to.x === x)).slice(0, 2 - about);
+    for (const [i, x] of places.entries()) {
       const r = (fresh ? null : free[i]) ?? onTheWay(f, POT, [this.yuyuko, ...this.coming.keys()], now + i * 1000);
       if (!r) return;
-      const to = { x: POT.x - 1 + i * 2, y: Math.round(POT.y + 0.5) };
+      const to = { x, y: Math.round(POT.y + 0.5) };
       if (fresh) f.place(r.id, to.x, to.y);
       this.coming.set(r.id, { to, until: now + LATE_MS });
       f.send(r.id, to.x, to.y, 3.8);
@@ -320,7 +321,8 @@ export class OneNoodle {
       if (!r || now > c.until) {
         this.f.dismiss(id);
         this.coming.delete(id);
-      } else if (Math.hypot(r.x - c.to.x, r.y - c.to.y) < 1.2) {
+      } else if (Math.hypot(r.x - c.to.x, r.y - c.to.y) < 1.2 || (id !== this.yuyuko && Math.hypot(r.x - 2 * POT.x + c.to.x, r.y - c.to.y) < 1.2)) {
+        // Either side will do. Two people who want to change places stand there all evening
         if (id !== this.yuyuko) {
           there.push(r);
           continue;
@@ -453,8 +455,10 @@ export class OneNoodle {
     } else if (now - this.nearAt > GONE_MS) return this.close();
     if (now >= this.callAt) {
       const fresh = this.callAt === 0 && this.f.players().every((p) => !this.known.has(p.id) || Math.hypot(p.x - POT.x, p.y - POT.y) > 15);
-      this.callAt = now + 3000;
+      this.callAt = now + 1500;
       this.invite(now, fresh);
+      // Somebody may have stopped to talk to them
+      for (const [id, c] of this.coming) this.f.send(id, c.to.x, c.to.y, 3.6);
       for (const p of this.f.players()) if (Math.hypot(p.x - POT.x, p.y - POT.y) < 15) this.known.add(p.id);
     }
     this.gather(now);

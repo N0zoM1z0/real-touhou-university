@@ -2387,7 +2387,8 @@ export class TownRoomEngine {
   private wasNewYear: boolean | null = null;
   private readonly vigil = new Vigil();
   /** Residents who have come to lend a hand. */
-  private readonly ringers: number[] = [];
+  /** And where each of them has been told to stand. */
+  private readonly ringers = new Map<number, { x: number; y: number }>();
   private ringersAt = -Infinity;
 
   // ── The Netherworld ──
@@ -2532,8 +2533,8 @@ export class TownRoomEngine {
     const on = this.newYear();
     const clock = (now - this.startTime) / 1000;
     if (!on || !vigilAt(clock) || this.vigil.done) {
-      for (const id of this.ringers) this.npcSystem.errands.delete(id);
-      this.ringers.length = 0;
+      for (const id of this.ringers.keys()) if (this.isRinger(id)) this.npcSystem.errands.delete(id);
+      this.ringers.clear();
       if (!on) return;
     } else if (now - this.ringersAt > 4000) {
       this.ringersAt = now;
@@ -2542,7 +2543,7 @@ export class TownRoomEngine {
     const flags = this.vigil.tick(clock, now);
     if (flags === null) return;
     if (flags & Peal.Last) this.games.eve.struck = clock;
-    const near = this.ringers.filter((id) => {
+    const near = [...this.ringers.keys()].filter((id) => {
       const n = this.npcSystem.npcs.get(id);
       return n && Math.hypot(n.x - ROPE_END.x, n.y - ROPE_END.y) < 5;
     });
@@ -2552,9 +2553,21 @@ export class TownRoomEngine {
 
   /** Whoever is up and has nothing better to do, in two rows in front of it. */
   private callRingers(): void {
+    for (const id of [...this.ringers.keys()]) if (!this.isRinger(id)) this.ringers.delete(id);
+    const taken = [...this.ringers.values()], spots = Array.from({ length: RINGERS }, (_, i) => ({ x: ROPE_END.x - 3 + (i % 4) * 2, y: ROPE_END.y - 1 - Math.floor(i / 4) }));
+    const left = spots.filter((p) => !taken.some((q) => q.x === p.x && q.y === p.y));
     const free = [...this.npcSystem.npcs.values()].filter((n) => this.npcSystem.isFree(n)).sort((a, b) => Math.hypot(a.x - BELL.x, a.y - BELL.y) - Math.hypot(b.x - BELL.x, b.y - BELL.y));
-    for (const n of free.slice(0, RINGERS - this.ringers.length)) this.ringers.push(n.id);
-    this.ringers.forEach((id, i) => this.npcSystem.errand(id, ROPE_END.x - 3 + (i % 4) * 2, ROPE_END.y - 1 - Math.floor(i / 4), 3));
+    for (const n of free.slice(0, left.length)) {
+      const at = left.shift()!;
+      this.ringers.set(n.id, at);
+      this.npcSystem.errand(n.id, at.x, at.y, 3);
+    }
+  }
+
+  /** Still on our errand, and not on somebody else's. */
+  private isRinger(id: number): boolean {
+    const at = this.ringers.get(id), e = this.npcSystem.errands.get(id);
+    return at !== undefined && e !== undefined && e.x === at.x && e.y === at.y;
   }
 
   // ── The night that does not end ──
