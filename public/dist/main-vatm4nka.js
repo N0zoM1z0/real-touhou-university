@@ -1,0 +1,2 @@
+import{Jh as n,Kh as s}from"./main-76tvr972.js";var p="rtu.diary",y=()=>{let t=new Date;return`${t.getFullYear()}-${t.getMonth()+1}-${t.getDate()}`};function d(){let[t="",i=""]=n(p).split("|"),e={};if(t!==y())return e;for(let r of i.split(",")){let[o="",c]=r.split(":"),a=Math.floor(Number(c));if(/^[a-z]+$/.test(o)&&a>0)e[o]=Math.min(999,a)}return e}function u(t,i){s(p,`${t}|${Object.entries(i).map(([e,r])=>`${e}:${r}`).join(",")}`)}
+export{y as Ga,d as Ha,u as Ia};
