@@ -1,4 +1,5 @@
 /** Words for the small mischief: slandered front pages, Reimu's bookkeeping, Cirno's exam, lost property, ghost stories. */
+import { newYearIs } from "../shared/newyear";
 import type { BunbunmaruStory } from "./camera_mode";
 
 export type Deed =
@@ -21,7 +22,8 @@ export type Deed =
   | "poked" | "backdoor" | "ajar"
   | "foreseen" | "unforeseen" | "crow" | "tea" | "tucked" | "floorless"
   | "slips" | "slipped"
-  | "swept" | "dropped" | "manners" | "plank";
+  | "swept" | "dropped" | "manners" | "plank"
+  | "sheepyear" | "horseyear" | "roped";
 
 export type Diary = Partial<Record<Deed, number>>;
 
@@ -119,6 +121,18 @@ const SLANDERS: ReadonlyArray<Slander> = [
     headline: () => "TWO PEOPLE PASS EACH OTHER ON PLANK",
     subhead: (n) => `${n} says it is all in not being where one is expected. Miss Mizuhashi had no comment. She had it for some time.`,
     brief: (n, k) => `${n} got across a plank ${times(k)}. It took longer than swimming.` },
+  { deed: "sheepyear", weight: 86, kicker: "OBITUARIES",
+    headline: () => `${newYearIs() - 1} EATEN IN FOUR HELPINGS`,
+    subhead: (n) => `It leaves behind a new one, and a spoon to be washed. ${n} had a hand on the rope, and says that everybody did.`,
+    brief: (n, k) => `${n} pulled a year over the pond ${times(k)}. It was finished.` },
+  { deed: "horseyear", weight: 87, kicker: "CALENDARS",
+    headline: () => `${newYearIs() - 1} EXTENDED BY POPULAR DEMAND`,
+    subhead: (n) => `The demand was Miss Kurokoma's. ${n} did the pulling. Please do not throw away your old diaries.`,
+    brief: (n, k) => `${n} kept the old year going ${times(k)}.` },
+  { deed: "roped", weight: 68, kicker: "BATHING",
+    headline: () => "FIRST SWIM OF THE YEAR WAS NOT PLANNED",
+    subhead: (n, k) => `${n} was asked to let go of the rope, and did not, and went where the rope went, ${times(k)}.`,
+    brief: (n, k) => `${n} saw the new year in from below ${times(k)}.` },
   { deed: "eleven", weight: 94, kicker: "TIME, STOPPED",
     headline: () => "IT WAS ELEVEN O'CLOCK FOR AGES",
     subhead: (n) => `${n} was seen hanging from the hour hand. The night filed a complaint, late.`,

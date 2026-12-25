@@ -8,9 +8,9 @@ import { calendar, Season } from "./season";
 /** The pot is on, and by midnight it has to be empty. Minutes of the campus day. */
 export const NOODLE_FROM = 19 * 60 + 30;
 export const MIDNIGHT = 24 * 60;
-/** Who the year belongs to is settled at midnight, and somebody has to have won by then. */
+/** Who the year belongs to is settled at midnight. After this nobody starts on it any more. */
 export const TUG_FROM = 0;
-export const TUG_UNTIL = 75;
+export const TUG_UNTIL = 40;
 /** Nobody has pushed at all, and it is morning anyway. */
 export const SUN_BY = 6 * 60 + 40;
 /** The ship puts out this many seconds after the sun has, and is not seen after this minute. */
