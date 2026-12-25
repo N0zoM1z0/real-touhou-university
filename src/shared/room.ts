@@ -27,8 +27,11 @@ import { Bookshop, inShop, SHOP } from "./bookshop";
 import type { OldHall, RoomField } from "./oldhall";
 import { Halves, MEZZANINE } from "./halves";
 import { Composing, PRESSROOM } from "./lead";
+import { LAB, Tidiness } from "./heap";
 import { Lecture, LECTURE } from "./late";
 import { OneRite } from "./onerite";
+import { DarkPot, DINER } from "./pot";
+import { Auction, KOURINDOU } from "./price";
 import { ROOFTOP } from "./shout";
 import { CLASSROOM, inClassroom, LONG_ONE, LONG_REACH, Terakoya } from "./terakoya";
 import { HALL, inShrine, Shrine } from "./shrine";
@@ -2507,6 +2510,9 @@ export class TownRoomEngine {
     new OneRite(MEZZANINE, "half", new Halves(this.roomField(MEZZANINE))),
     new OneRite(ROOFTOP, "ahem", this.games.shouts.roof),
     new OneRite(LECTURE, "late", new Lecture(this.roomField(LECTURE))),
+    new OneRite(LAB, "heap", new Tidiness(this.roomField(LAB))),
+    new OneRite(DINER, "pot", new DarkPot(this.roomField(DINER), (id, ev) => this.campusField.whisper(id, ev))),
+    new OneRite(KOURINDOU, "price", new Auction(this.roomField(KOURINDOU))),
   ];
 
   // ── The Scarlet Devil Mansion ──

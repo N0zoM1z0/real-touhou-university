@@ -57,7 +57,10 @@ import { RODS } from "../shared/lure";
 import { STAND as PARASOLS } from "../shared/parasol";
 import { TALL } from "../shared/seeds";
 import { STAGE } from "../shared/band";
+import { TOWER as DRUM_TOWER } from "../shared/bon";
+import { TUB } from "../shared/fish";
 import { ANCHOR } from "../shared/flood";
+import { FROM, LANE_Y } from "../shared/vault";
 import { SIGN } from "../shared/stroll";
 import type { Threat } from "../shared/brink";
 import type { Dir } from "../shared/protocol";
@@ -271,6 +274,7 @@ const ENTRIES: readonly Entry[] = [
   { kinds: ["mochi"], near: (x, y) => nearMortar(x, y, 7), load: (l) => import("./mochi").then((m) => new m.StickyMochi(l)) },
   // The cushions are close to the box, and class comes first
   { kinds: ["roll"], near: (x, y, clock) => rollAt(clock + 20) !== null && Math.hypot(x - KEINE.x, y - KEINE.y) < 28, load: (l) => import("./rollcall").then((m) => new m.RollCall(l)) },
+  { kinds: ["fish"], near: (x, y) => Math.hypot(x - TUB.x, y - TUB.y) < 28, load: (l) => import("./fish").then((m) => new m.FishView(l)) },
   { kinds: ["borrow"], near: (x, y) => Math.hypot(x - BOX.x, y - BOX.y) < 26, load: (l) => import("./borrow").then((m) => new m.BorrowView(l)) },
   { kinds: ["cheer"], near: () => false, load: (l) => import("./cheer").then((m) => new m.ThreeCheers(l)) },
   { kinds: ["project"], near: (x, y) => Math.hypot(x - YARD.x, y - YARD.y) < 28, load: (l) => import("./project").then((m) => new m.GroupProjectView(l)) },
@@ -301,6 +305,8 @@ const ENTRIES: readonly Entry[] = [
   { kinds: ["parasol"], near: (x, y) => Math.hypot(x - PARASOLS.x, y - PARASOLS.y) < 28, load: (l) => import("./parasol").then((m) => new m.ParasolView(l)) },
   { kinds: ["seed"], near: (x, y) => Math.hypot(x - TALL.x, y - TALL.y) < 28, load: (l) => import("./seeds").then((m) => new m.SeedView(l)) },
   { kinds: ["flood"], near: (x, y) => Math.hypot(x - ANCHOR.x, y - ANCHOR.y) < 28, load: (l) => import("./flood").then((m) => new m.FloodView(l)) },
+  { kinds: ["bon"], near: (x, y) => Math.hypot(x - DRUM_TOWER.x, y - DRUM_TOWER.y) < 28, load: (l) => import("./bon").then((m) => new m.BonView(l)) },
+  { kinds: ["vault"], near: (x, y) => Math.hypot(x - FROM, y - LANE_Y) < 34, load: (l) => import("./vault").then((m) => new m.VaultView(l)) },
   { kinds: ["shout"], near: () => false, load: (l) => import("./shout").then((m) => new m.ShoutView(l)) },
   { kinds: ["tale"], near: () => false, load: (l) => import("./tale").then((m) => new m.TaleView(l)) },
   {

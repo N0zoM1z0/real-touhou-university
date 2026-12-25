@@ -583,7 +583,7 @@ export function createArtPack(): ArtPack {
               ctx.fillRect(Math.round(mx), Math.round(my), 2, 2);
             }
           }
-          if (isTerakoya && mood.gloom > 0.01) {
+          if (mood.gloom > 0.01) {
             ctx.fillStyle = `rgba(14, 10, 34, ${mood.gloom * 0.97})`;
             ctx.fillRect(0, 0, w * T, h * T);
           }

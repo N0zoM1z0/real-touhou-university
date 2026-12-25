@@ -50,7 +50,7 @@ export const mood = {
   sheet: null as HTMLCanvasElement | null,
   /** And whether we have the novel that stands on the table there. */
   lent: false,
-  /** In the Hieda hall: how dark it is, from 0 to 1. */
+  /** In the Hieda hall, and at the Night Sparrow: how dark it is, from 0 to 1. */
   gloom: 0,
   /** Behind the paper after lights out. */
   hush: { state: Hush.Fight as Hush, at: 0, ms: 0, left: false },

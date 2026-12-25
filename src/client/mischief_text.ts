@@ -29,7 +29,8 @@ export type Deed =
   | "sheepyear" | "horseyear" | "roped" | "peeled" | "tablegap"
   | "lure" | "prayer" | "hunch" | "aloof" | "roof" | "kami" | "dishes" | "narrated" | "inked" | "karuta" | "scroll" | "confessed"
   | "flower" | "petal" | "parasol" | "encore" | "seeds"
-  | "printed" | "legs" | "shout" | "late" | "ladle";
+  | "printed" | "legs" | "shout" | "late" | "ladle"
+  | "scooped" | "drum" | "hotpot" | "sold" | "heap" | "vault";
 
 export type Diary = Partial<Record<Deed, number>>;
 
@@ -71,6 +72,30 @@ const SLANDERS: ReadonlyArray<Slander> = [
     headline: (n) => `${n.toUpperCase()} NEARLY ON TIME FOR NINTH PERIOD`,
     subhead: (n, k) => `${n} has found a seat ${times(k)}, in a nightcap. Asked how one walks in there, they walked into this reporter.`,
     brief: (n) => `The register of ninth period has ${n} down as “asleep, but present”.` },
+  { deed: "sold", weight: 87, kicker: "BUSINESS",
+    headline: (n) => `${n.toUpperCase()} SOLD, WITHOUT BOX`,
+    subhead: (n, k) => `${n} has changed hands ${times(k)} in Kourindou. The shop does not usually sell anything. The shop is as surprised as anybody.`,
+    brief: (n) => `For sale: one ${n}, hardly used. Apply to Kourindou. No witches.` },
+  { deed: "hotpot", weight: 78, kicker: "FOOD",
+    headline: (n) => `WHAT ${n.toUpperCase()} HAS EATEN, A LIST`,
+    subhead: (n, k) => `${n} has dined in the dark ${times(k)}. Our food critic was present, and is still up on the ceiling.`,
+    brief: (n) => `Missing from the Night Sparrow: a boot, a toad, and the appetite of ${n}.` },
+  { deed: "heap", weight: 63, kicker: "SCIENCE",
+    headline: (n) => `${n.toUpperCase()} REMOVES THE ONE THING HOLDING IT UP`,
+    subhead: (n, k) => `${n} has pulled something out of Marisa's heap ${times(k)}. She knows where everything is. It is on the floor.`,
+    brief: (n) => `The library thanks ${n} for volume four, and asks about the other eleven.` },
+  { deed: "drum", weight: 60, kicker: "CULTURE",
+    headline: (n) => `${n.toUpperCase()} STILL DANCING, CANNOT HELP IT`,
+    subhead: (n, k) => `${n} has been in the ring round the tower ${times(k)}. Nobody was on the drum by the end. It has asked not to be named.`,
+    brief: (n) => `The drum in the village would like to thank ${n} for the rhythm, and to go on.` },
+  { deed: "scooped", weight: 57, kicker: "FISHERIES",
+    headline: (n) => `SMALL, RED, AND CALLED ${n.toUpperCase()}?`,
+    subhead: (n, k) => `${n} has been at the goldfish tub ${times(k)}. The goldfish cannot agree on which side of the paper.`,
+    brief: (n) => `One paper hoop, torn, belonging to ${n}, may be collected from a cat.` },
+  { deed: "vault", weight: 50, kicker: "SPORT",
+    headline: (n) => `${n.toUpperCase()} TAKES FIVE FROGS IN A ROW, OR FOUR`,
+    subhead: (n, k) => `${n} has gone at the frogs of Moriya ${times(k)}. The frogs have made no complaint. They have made no sound at all.`,
+    brief: (n) => `Lady Suwako has seen ${n} jump, and has seen better, and has seen a good deal worse.` },
   { deed: "petal", weight: 70, kicker: "JUSTICE",
     headline: (n) => `“NOT MY SHOE,” SAYS ${n.toUpperCase()}`,
     subhead: (n, k) => `A petal has passed from ${n} to somebody else ${times(k)}. That somebody is now in the ground, and doing well.`,
