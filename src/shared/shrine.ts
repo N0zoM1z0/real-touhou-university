@@ -3,11 +3,14 @@
  * of them moves a player: they say what happened, and every browser sees to its own feet.
  */
 import type { Tenant } from "./household";
+import { loud } from "./dream";
+import { Descent } from "./kami";
 import { Prayer } from "./prayer";
+import { Rafters } from "./roof";
 import type { ToyAsk, ToyEvent } from "./toys";
 
 export const HALL = "hakurei_shrine";
-export const SHRINE_KINDS: ReadonlySet<string> = new Set(["prayer"]);
+export const SHRINE_KINDS: ReadonlySet<string> = new Set(["prayer", "roof", "kami"]);
 export const inShrine = (roomId: string): boolean => roomId === HALL;
 
 export interface HallField {
@@ -17,6 +20,8 @@ export interface HallField {
   /** Where Reimu stands, if she is in. */
   her(): { x: number; y: number } | null;
   open(x: number, y: number): boolean;
+  /** One can see from outside that the roof has been mended `n` times. */
+  patched(n: number): void;
 }
 
 /** What each of them has to be able to do. */
@@ -30,16 +35,25 @@ export interface Rite {
 
 export class Shrine {
   readonly prayer: Prayer;
+  readonly roof: Rafters;
+  readonly kami: Descent;
   private readonly rites: Readonly<Record<string, Rite>>;
 
   constructor(f: HallField) {
     const quiet = () => Object.values(this.rites).every((r) => !r.busy);
     this.prayer = new Prayer(f, quiet);
-    this.rites = { prayer: this.prayer };
+    this.roof = new Rafters(f, quiet);
+    this.kami = new Descent(f, quiet);
+    this.rites = { prayer: this.prayer, roof: this.roof, kami: this.kami };
   }
 
   ask(s: Tenant, msg: ToyAsk, now: number): void {
     this.rites[msg.k]?.ask(s, msg, now);
+  }
+
+  /** Somebody has said something. */
+  said(s: Tenant, text: string, now: number): void {
+    this.roof.said(s, loud(text), now);
   }
 
   tick(dt: number, now: number): void {

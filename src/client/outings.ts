@@ -210,6 +210,7 @@ const ENTRIES: readonly Entry[] = [
   { kinds: ["lure"], near: (x, y) => Math.hypot(x - RODS.x, y - RODS.y) < 28, load: (l) => import("./lure").then((m) => new m.LureView(l)) },
   { kinds: ["hunch"], near: () => false, load: (l) => import("./hunch").then((m) => new m.HunchView(l)), who: "reimu", prompt: "Is there an incident?", when: (l) => l.host.room() === "outside" },
   { kinds: ["aloof"], near: () => false, load: (l) => import("./aloof").then((m) => new m.AloofView(l)) },
+  { kinds: ["thatch"], near: () => false, load: (l) => import("./thatch").then((m) => new m.ThatchView(l)) },
   // Whoever is standing on a house wants to get down before anything else
   { kinds: ["mark"], near: (x, y, clock) => hornsAt(clock) !== null && Math.hypot(x - KEINE.x, y - KEINE.y) < 32, load: (l) => import("./hakutaku").then((m) => new m.HakutakuView(l)) },
   { kinds: ["knock"], near: (x, y, clock) => villageGone(clock + 20) && Math.hypot(x - 4, y + 17) < 40, load: (l) => import("./village").then((m) => new m.VillageView(l)) },

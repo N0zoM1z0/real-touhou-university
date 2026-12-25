@@ -27,7 +27,7 @@ export type Deed =
   | "notmoney" | "overroof" | "firstvisit" | "bonked" | "tasted"
   | "sunpush" | "tanned" | "ebisu" | "ballast"
   | "sheepyear" | "horseyear" | "roped" | "peeled" | "tablegap"
-  | "lure" | "prayer" | "hunch" | "aloof";
+  | "lure" | "prayer" | "hunch" | "aloof" | "roof" | "kami";
 
 export type Diary = Partial<Record<Deed, number>>;
 
@@ -45,6 +45,14 @@ const times = (n: number) => (n === 1 ? "once" : n === 2 ? "twice" : `${n} times
 const s = (n: number) => (n === 1 ? "" : "s");
 
 const SLANDERS: ReadonlyArray<Slander> = [
+  { deed: "kami", weight: 78, kicker: "VISITORS",
+    headline: (n) => `SOMEBODY ELSE SEEN IN ${n.toUpperCase()}`,
+    subhead: (n, k) => `${n} clapped in front of the altar ${times(k)} and was not alone afterwards. ${n} was the last to hear of it. The visitor had no comment, but had it in ${n}'s voice.`,
+    brief: (n) => `Lost at the shrine: ${n}, for about forty seconds. Found: ${n}.` },
+  { deed: "roof", weight: 80, kicker: "BUILDINGS",
+    headline: (n) => `${n.toUpperCase()} "ONLY HOLDING IT"`,
+    subhead: (n, k) => `${n} was under the ceiling of the Hakurei Shrine ${times(k)} when something happened to it. There are patches on the roof. One of them is a page of this newspaper.`,
+    brief: (n) => `The pillar in the shrine was perfectly crooked, says Miss Hakurei, until ${n} came.` },
   { deed: "aloof", weight: 74, kicker: "TEA",
     headline: (n) => `${n.toUpperCase()} HAS NOTHING TO DO WITH IT`,
     subhead: (n, k) => `${n} was seen ${times(k)} going through a wall and out at the other side, and then coming down. Miss Hakurei asks whoever it was to give back her spell.`,

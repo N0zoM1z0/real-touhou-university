@@ -15,7 +15,7 @@ export const SINS: Partial<Record<Deed, string>> = {
   oni: "beans, at somebody", hares: "a queue you jumped", hole: "the other hole", cloth: "a wet floor", again: "again", pillow: "a pillow", smells: "a stolen customer", eaten: "a history", village: "a village, mislaid",
   marked: "red ink", duo: "somebody else's fault", brink: "an accident, passed on", clonk: "a dent in the moon", instant: "a borrowed instant", eleven: "eleven o'clock, for ages", globe: "a shaken globe",
   dome: "a teaspoon of tea", mirror: "a look in the mirror", qi: "a late palm", letters: "a sentence, dropped", paper: "a folded page", shelf: "a book, not returned", framed: "somebody else's alibi", bats: "nine bats",
-  dark: "a hand in the dark", satupon: "a friend, sat upon", reported: "sudo", stuck: "a hole in the lawn", trail: "the poor grass", woke: "a girl, woken up", mind: "what you nearly said", slips: "a slip, on a friend's back", lure: "five yen, on a string", prayer: "a friend, hit with a stick", hunch: "everybody on the way there", aloof: "whoever was underneath",
+  dark: "a hand in the dark", satupon: "a friend, sat upon", reported: "sudo", stuck: "a hole in the lawn", trail: "the poor grass", woke: "a girl, woken up", mind: "what you nearly said", slips: "a slip, on a friend's back", lure: "five yen, on a string", prayer: "a friend, hit with a stick", hunch: "everybody on the way there", aloof: "whoever was underneath", roof: "the roof of a shrine", kami: "a god, let in and not asked who",
 };
 const ALL = Object.keys(SINS) as Deed[];
 

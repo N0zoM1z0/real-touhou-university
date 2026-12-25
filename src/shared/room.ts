@@ -24,6 +24,7 @@ import { inMayohiga, MAT_KINDS, Mats } from "./mats";
 import { FUTONS } from "./pillows";
 import { inMansion, Mansion, MANSION_KINDS } from "./mansion";
 import { HALL, inShrine, Shrine, SHRINE_KINDS } from "./shrine";
+import { thatch } from "./roof";
 import { HOUSE, inNether, Nether, STAIR_PERIOD, stairLoops } from "./nether";
 import { GARDEN, stray } from "./lost";
 import { packRam, RAM_REACH, RAM_REST_MS, ramOf } from "./ram";
@@ -1490,7 +1491,7 @@ export class TownRoomEngine {
       if (this.longNight.running((this.nowFn() - this.startTime) / 1000)) sock.sendText(this.hourJson({ id: 0, skinIdx: 0, x: 0, y: 0 }, this.longNight.got));
       // An empty room does not tick, so it may not have looked at the calendar yet
       if (this.newYear()) sock.sendText(this.bellJson(0, 0, Peal.Quiet));
-      for (const ev of [...this.spring.greet(), ...this.games.greet(this.nowFn(), (this.nowFn() - this.startTime) / 1000)]) sock.sendText(JSON.stringify({ t: "play", ...ev } satisfies ServerJsonMsg));
+      for (const ev of [...this.spring.greet(), ...this.games.greet(this.nowFn(), (this.nowFn() - this.startTime) / 1000), ...(this.shrine.roof.patches ? [thatch(this.shrine.roof.patches)] : [])]) sock.sendText(JSON.stringify({ t: "play", ...ev } satisfies ServerJsonMsg));
       for (const [i, at] of this.benchLeft) if (this.benchPose(i)) sock.sendText(this.benchJson(i, at));
       for (const [id, j] of this.jizo) sock.sendText(this.jizoJson(id, j.i, true));
       this.sendInitialSnapshot(state);
@@ -1665,6 +1666,7 @@ export class TownRoomEngine {
             if (loud(text)) this.games.dreamer.noise(Noise.Shout, state.x, state.y, state.id, now);
             this.games.slips.notice(loud(text) ? When.Noise : When.Greeted, state.x, state.y, state.id, now);
           }
+          if (inShrine(state.roomId)) this.shrine.said(state, text, now);
           if (inMansion(state.roomId)) this.mansion.said(state, text, (now - this.startTime) / 1000);
         }
       } else if (msg.t === "play" && !state.spectating) {
@@ -2433,6 +2435,7 @@ export class TownRoomEngine {
     tell: (ev) => this.tellRoom(HALL, ev),
     her: () => this.atHome(HALL, "reimu"),
     open: (x, y) => this.gridFor(HALL).isWalkable(x, y),
+    patched: (n) => this.broadcastEvent(JSON.stringify({ t: "play", ...thatch(n) } satisfies ServerJsonMsg)),
   });
 
   // ── The Scarlet Devil Mansion ──
