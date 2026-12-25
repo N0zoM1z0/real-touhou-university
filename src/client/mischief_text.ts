@@ -15,7 +15,8 @@ export type Deed =
   | "housewalk" | "satupon" | "reported"
   | "trail" | "stuck" | "peach"
   | "ferry" | "mind" | "woke" | "legend"
-  | "fell" | "hung" | "righted";
+  | "fell" | "hung" | "righted"
+  | "slips" | "slipped";
 
 export type Diary = Partial<Record<Deed, number>>;
 
@@ -45,6 +46,14 @@ const SLANDERS: ReadonlyArray<Slander> = [
     headline: () => "PEOPLE EXPECTED, HEAVY AT TIMES",
     subhead: (n, k) => `${n} fell into the sky ${times(k)}, and down again as often. Umbrellas did not help. One of them was also falling.`,
     brief: (n, k) => `${n} was weather ${times(k)}.` },
+  { deed: "slipped", weight: 69, kicker: "PAPERWORK",
+    headline: (n) => `${n.toUpperCase()} WILL DO ANYTHING A PIECE OF PAPER SAYS`,
+    subhead: (n, k) => `It was on ${n}'s back ${times(k)}. Everybody could read it. Everybody agreed not to mention it.`,
+    brief: (n) => `${n} would like to know since when, and who else knew.` },
+  { deed: "slips", weight: 62, kicker: "STATIONERY",
+    headline: () => "HOW MUCH OF A PERSON FITS ON A SLIP OF PAPER? ALL OF THEM",
+    subhead: (n, k) => `${n} was seen patting ${k === 1 ? "somebody" : `${k} people`} on the back. None of them has been the same since the bus came.`,
+    brief: (n, k) => `${n} gave ${k === 1 ? "a friend" : `${k} friends`} something to do.` },
   { deed: "eleven", weight: 94, kicker: "TIME, STOPPED",
     headline: () => "IT WAS ELEVEN O'CLOCK FOR AGES",
     subhead: (n) => `${n} was seen hanging from the hour hand. The night filed a complaint, late.`,

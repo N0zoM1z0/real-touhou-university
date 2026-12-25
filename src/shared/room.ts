@@ -56,6 +56,7 @@ import { HideSeek, Seek, SEEK_RANGE, type Hider } from "./hideseek";
 import { LOAD_MAX, packDir, Ride, rideOf, rideSpec, TOW_REACH, trickOf } from "./rides";
 import type { Trails } from "./trails";
 import { onTrain, TRAIN_ID } from "./train";
+import { When } from "./slips";
 import { StolenSpring } from "./spring";
 import { CampusGames, FAR_KINDS, GAME_KINDS } from "./campus_games";
 import { isCarrier } from "./carrier";
@@ -338,6 +339,7 @@ export class TownRoomEngine {
   private readonly correctView = new DataView(this.correctBuf.buffer);
   private readonly onNpcPeerChat = (id: number, name: string, text: string, x: number, y: number): void => {
     this.queueAoiEvent(OUTSIDE, x, y, JSON.stringify({ t: "chat", id, name, text } satisfies ServerJsonMsg));
+    this.games.slips.notice(When.Greeted, x, y, id, this.lastTickAt);
   };
   private nearbyIds = new Int32Array(2048);
   private queryScratch = new Int32Array(2048);
@@ -1655,7 +1657,10 @@ export class TownRoomEngine {
             JSON.stringify({ t: "chat", id: state.id, name: state.name, text } satisfies ServerJsonMsg),
             sock
           );
-          if (state.roomId === OUTSIDE && loud(text)) this.games.dreamer.noise(Noise.Shout, state.x, state.y, state.id, now);
+          if (state.roomId === OUTSIDE) {
+            if (loud(text)) this.games.dreamer.noise(Noise.Shout, state.x, state.y, state.id, now);
+            this.games.slips.notice(loud(text) ? When.Noise : When.Greeted, state.x, state.y, state.id, now);
+          }
           if (inMansion(state.roomId)) this.mansion.said(state, text, (now - this.startTime) / 1000);
         }
       } else if (msg.t === "play" && !state.spectating) {
@@ -1680,6 +1685,7 @@ export class TownRoomEngine {
           ? this.indoorNpcs.setPlayerTalk(msg.npcId, state.id, state.x, state.y, msg.active, now, this.indoorHooks)
           : this.npcSystem.setPlayerTalk(msg.npcId, state.id, state.x, state.y, msg.active, now, this.grid);
         if (ok) state.talkingToNpcId = msg.active ? msg.npcId : 0;
+        if (ok && msg.active) this.games.slips.nudge(msg.npcId, When.Greeted, now);
       } else if (msg.t === "transit" && typeof msg.station === "string" && !state.spectating) {
         if (now - state.lastTransitAt < 1500) return;
         const stop = this.config.transitStops?.find((s) => s.id === msg.station);
@@ -2079,13 +2085,18 @@ export class TownRoomEngine {
       this.booedAt.set(to, now);
       ev.to = to;
       this.spring.bumped(this.stateAt(to), now);
+      this.games.slips.nudge(to, When.Bumped, now);
     }
-    if ((msg.k === "sig" || msg.k === "spell" || msg.k === "horn") && state.roomId === OUTSIDE) this.games.dreamer.noise(msg.k === "horn" ? Noise.Wheels : Noise.Spell, state.x, state.y, state.id, now);
+    if ((msg.k === "sig" || msg.k === "spell" || msg.k === "horn") && state.roomId === OUTSIDE) {
+      this.games.dreamer.noise(msg.k === "horn" ? Noise.Wheels : Noise.Spell, state.x, state.y, state.id, now);
+      this.games.slips.notice(msg.k === "sig" ? When.Magic : When.Noise, state.x, state.y, state.id, now);
+    }
     if (msg.k === "bump") {
       const at = this.victimAt(typeof msg.to === "number" ? msg.to | 0 : 0, state.roomId);
       if (!at || Math.hypot(at.x - state.x, at.y - state.y) > BOO_REACH) return;
       ev.to = msg.to! | 0;
       this.spring.bumped(this.stateAt(ev.to), now);
+      this.games.slips.nudge(ev.to, When.Bumped, now);
     }
     if ((msg.k === "shoot" || msg.k === "husk" || msg.k === "lob" || msg.k === "bend" || msg.k === "nerve") && (state.roomId !== OUTSIDE || state.spectating || !inGrove(state.x, state.y))) return;
     if (msg.k === "leaf" && (state.roomId !== OUTSIDE || state.spectating)) return;
@@ -2159,6 +2170,7 @@ export class TownRoomEngine {
     } else this.sumo.bumped(state.id, to, now);
     this.potato.bumped(state.id, to, now);
     this.spring.bumped(this.stateAt(to), now);
+    this.games.slips.nudge(to, When.Bumped, now);
   }
 
   private tellRam(id: number, skin: number, x: number, y: number, to: number, a: number, ride: number, except?: RoomSocket, roomId = OUTSIDE): void {
@@ -2343,6 +2355,10 @@ export class TownRoomEngine {
     lift: (id, posted) => this.npcSystem.pickUp(id, WRESTLING, this.grid, posted),
     carry: (id, x, y) => this.npcSystem.carryTo(id, x, y, this.npcSystem.npcs.get(id)?.dir ?? Dir.Down, this.lastTickAt),
     drop: (id) => this.npcSystem.putDown(id, this.grid, this.lastTickAt),
+    face: (id, dir) => {
+      const npc = this.npcSystem.npcs.get(id);
+      if (npc) this.npcSystem.carryTo(id, npc.x, npc.y, dir, this.lastTickAt);
+    },
     tell: (ev) => {
       const json = JSON.stringify({ t: "play", ...ev } satisfies ServerJsonMsg);
       if (FAR_KINDS.has(ev.k)) this.broadcastEvent(json);

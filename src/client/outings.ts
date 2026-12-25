@@ -33,6 +33,7 @@ import { HEAP } from "../shared/snowball";
 import { CAPE } from "../shared/heads";
 import { BANKS } from "../shared/ferry";
 import { SATORI } from "../shared/satori";
+import { SLIP_TABLE } from "../shared/slips";
 import { PATCH } from "../shared/puffball";
 import { BEAN_STAND } from "../shared/setsubun";
 import type { Threat } from "../shared/brink";
@@ -186,6 +187,7 @@ const ENTRIES: readonly Entry[] = [
   { kinds: ["dream"], near: () => false, load: (l) => import("./dream").then((m) => new m.DreamView(l)) },
   { kinds: ["ferry"], near: (x, y) => BANKS.some((b) => Math.hypot(x - b.x, y - b.y) < 28), load: (l) => import("./ferry").then((m) => new m.FerryView(l)) },
   { kinds: ["mind"], near: (x, y) => Math.hypot(x - SATORI.x, y - SATORI.y) < 28, load: (l) => import("./satori").then((m) => new m.SatoriView(l)) },
+  { kinds: ["slip"], near: (x, y) => Math.hypot(x - SLIP_TABLE.x, y - SLIP_TABLE.y) < 28, load: (l) => import("./slips").then((m) => new m.SlipView(l)) },
   { kinds: ["qi"], near: (x, y) => Math.hypot(x + 33, y - 8) < 9, load: (l) => import("./qi").then((m) => new m.LatePalmView(l)) },
   { kinds: ["yule"], near: () => seasonNow() === Season.Christmas, load: (l) => import("./yule").then((m) => new m.YuleView(l)) },
   { kinds: ["bell"], near: (x, y) => seasonNow() === Season.NewYear || Math.hypot(x - BELL.x, y - BELL.y) < 9, load: (l) => import("./bell").then((m) => new m.Bell(l)) },

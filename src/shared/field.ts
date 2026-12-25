@@ -1,4 +1,5 @@
 /** What a campus game needs to know about the campus (`field.ts`). `TownRoomEngine` answers all of it once, for all of them. */
+import type { Dir } from "./protocol";
 import type { ToyEvent } from "./toys";
 
 export interface Body {
@@ -6,6 +7,7 @@ export interface Body {
   readonly skinIdx: number;
   readonly x: number;
   readonly y: number;
+  readonly dir?: Dir;
 }
 
 export interface Resident extends Body {
@@ -47,6 +49,8 @@ export interface CampusField {
   lift(id: number, posted?: boolean): boolean;
   carry(id: number, x: number, y: number): void;
   drop(id: number): void;
+  /** The other way round. Residents only. */
+  face(id: number, dir: Dir): void;
   /** To everybody who can see it. */
   tell(ev: ToyEvent): void;
   /** To one player, wherever they are. */
