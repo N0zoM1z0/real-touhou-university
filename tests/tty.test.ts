@@ -342,16 +342,16 @@ describe("what goes on outside", () => {
   });
 
   test("when all of it has stopped, services have an order, and somebody has to go there", async () => {
-    const parts = [1, 2, 3, 4].map((x) => ({ x, y: -x }));
+    const parts = [1, 2, 3, 4, 5].map((x) => ({ x, y: -x }));
     const t = tty([], false, [{ name: "gensokyo", text: "asleep", parts, running: 1 }]);
     const l = await t.run("incidentctl list");
-    expect(l).toMatch(/o ground\.incident +resolved  running/);
-    expect(l).toMatch(/gravity\.incident +active  stopped\. Nothing is in its way\. It is at 2,-2/);
+    expect(l).toMatch(/o ground\.service +resolved  running/);
+    expect(l).toMatch(/gravity\.service +active  stopped\. Nothing is in its way\. It is at 2,-2/);
     expect(l).toContain("Waiting for sun");
     expect(await t.run("incidentctl start sun")).toContain("gravity.service is not running");
     expect(await t.run("incidentctl start gravity")).toContain("The hand has to be at 2,-2");
     expect(await t.run("incidentctl start ground")).toContain("already running");
-    expect(await t.run("dmesg")).toContain("Kernel panic - not syncing");
+    expect(await t.run("dmesg")).toContain("1 of 4 started again");
     expect(await tty().run("incidentctl start sun")).toContain("not an incident yet");
   });
 

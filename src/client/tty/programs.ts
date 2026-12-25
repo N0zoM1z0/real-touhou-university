@@ -366,7 +366,7 @@ export function programs(campus: Campus, d: () => Disk): Map<string, Program> {
       c.out(` Performance counter stats for 'remilia':\n\n${String(all).padStart(12)}      corners\n${String(miss).padStart(12)}      corner-misses   ${dim(`#  ${all ? ((miss / all) * 100).toFixed(1) : "0.0"}% of all corners`)}\n${String(miss).padStart(12)}      carpet-flushes\n\n  ${miss > hit ? "She says that you are doing it on purpose." : "She says that she does not need counters."}\n`);
       return 0;
     },
-    dmesg: (c) => c.out(["[    0.000000] Border established (博麗大結界)", "[    0.000009] CPU0: Cirno Type-9. She says that she is all of them", "[    1.300000] cucumber: 9 found, 8 online", "[   19.980000] mist: scarlet, resolved", "[   20.030000] spring: missing, found, petals in the fan", "[   20.040000] moon: checksum mismatch, using it anyway", "[  495.000000] basement: thump", "[  495.100000] basement: thump", `[ ${String(campus.day() * 16)}.090000] legs: kourindou: 2 found (firmware from 1926)`, ...campus.units().map((u) => u.parts ? `[ ${campus.day() * 960}.999999] Kernel panic - not syncing: init (yukari) did not get up\n[ ${campus.day() * 960}.999999] ---[ end Gensokyo ]--- ${u.running} of ${u.parts.length} started again` : `[ ${campus.day() * 960}.${String(campus.minute()).padStart(6, "0")}] ${u.name}: ${u.text}`), ""].join("\n")),
+    dmesg: (c) => c.out(["[    0.000000] Border established (博麗大結界)", "[    0.000009] CPU0: Cirno Type-9. She says that she is all of them", "[    1.300000] cucumber: 9 found, 8 online", "[   19.980000] mist: scarlet, resolved", "[   20.030000] spring: missing, found, petals in the fan", "[   20.040000] moon: checksum mismatch, using it anyway", "[  495.000000] basement: thump", "[  495.100000] basement: thump", `[ ${String(campus.day() * 16)}.090000] legs: kourindou: 2 found (firmware from 1926)`, ...campus.units().map((u) => u.parts ? `[ ${campus.day() * 960}.999999] Kernel panic - not syncing: init (yukari) did not get up\n[ ${campus.day() * 960}.999999] ---[ end Gensokyo ]--- ${u.running} of ${NAMES.length} started again` : `[ ${campus.day() * 960}.${String(campus.minute()).padStart(6, "0")}] ${u.name}: ${u.text}`), ""].join("\n")),
     crontab: (c) => {
       if (c.args.includes("-l")) return c.run(["cat", "/etc/crontab"]);
       return no(c, "Keine keeps the timetable. You may look at it with -l");
@@ -746,7 +746,7 @@ export function programs(campus: Campus, d: () => Disk): Map<string, Program> {
       if (verb === "list" || verb === "status") {
         const l = Object.entries(units).filter(([k]) => !n || k === n);
         if (l.length === 0) return no(c, `Unit ${n}.incident could not be found. Give it a week`, 4);
-        for (const [k, [on, text]] of l) c.out(`${on ? red("*") : dim("o")} ${`${k}.incident`.padEnd(28)} ${on ? red("active") : dim("resolved")}  ${text}\n`);
+        for (const [k, [on, text]] of l) c.out(`${on ? red("*") : dim("o")} ${`${k}.${NAMES.some((s) => s === k) ? "service" : "incident"}`.padEnd(28)} ${on ? red("active") : dim("resolved")}  ${text}\n`);
         return 0;
       }
       if (!units[n]) return no(c, `Failed to ${verb} ${n || "nothing"}: not an incident yet`, 5);

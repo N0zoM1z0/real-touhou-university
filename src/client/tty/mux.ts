@@ -713,7 +713,8 @@ export class Mux {
   /** Once a second. */
   tick(): void {
     for (const p of this.clocks) {
-      if (p.covered) this.clock(p);
+      // Not if something else has been put up in the meantime
+      if (p.el.querySelector(".cover.mid")) this.clock(p);
       else this.clocks.delete(p);
     }
     if (this.now) this.draw();
