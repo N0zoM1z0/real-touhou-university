@@ -14,7 +14,7 @@ export interface TileMapData {
   rows: string[]; // rows[0] = origin.y (south), rows[height - 1] = origin.y + height - 1 (north)
 }
 
-export const BOSTON_TILES: TileDef[] = [
+export const CAMPUS_TILES: TileDef[] = [
   { code: "W", index: 0,  name: "Misty Lake",         walkable: false, color: "#4692c4" },
   { code: "S", index: 1,  name: "Stone Embankment",   walkable: false, color: "#7c7a72" },
   { code: "B", index: 2,  name: "Vermilion Bridge",   walkable: true,  color: "#c49e70" },
@@ -36,7 +36,7 @@ export const BOSTON_TILES: TileDef[] = [
 ];
 
 export const TILE_BY_CODE: Record<string, TileDef> = Object.fromEntries(
-  BOSTON_TILES.map((t) => [t.code, t])
+  CAMPUS_TILES.map((t) => [t.code, t])
 );
 
 export function getTileCode(data: TileMapData, gx: number, gy: number): string {

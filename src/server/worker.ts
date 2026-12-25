@@ -115,7 +115,7 @@ const BOT_HTML_CACHE = new Map<string, string>();
 function getBotCardHtml(safeOrigin: string): string {
   let html = BOT_HTML_CACHE.get(safeOrigin);
   if (html !== undefined) return html;
-  const title = escapeHtmlAttr((configData as { townName?: string }).townName || "Simile Town");
+  const title = escapeHtmlAttr((configData as { townName?: string }).townName || "Real Touhou University");
   const desc = `Everyone who opens this card walks around ${title} together.`;
   html =
     `<!doctype html><html lang="en"><head><meta charset="utf-8" />` +
@@ -235,7 +235,7 @@ export default {
       } catch {}
       linkParts.push(`<${spawnHref}>; rel=preload; as=image; type="image/webp"`);
       const linkHeader = linkParts.join(", ");
-      const title = escapeHtmlAttr((configData as { townName?: string }).townName || "Simile Town");
+      const title = escapeHtmlAttr((configData as { townName?: string }).townName || "Real Touhou University");
       const desc = `Everyone who opens this card walks around ${title} together.`;
       const raw = await res.text();
       const html = raw

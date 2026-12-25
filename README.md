@@ -14,10 +14,10 @@ Six themed districts radiating from **Vermilion Shrine Bridge `(0, 0)`** across 
 
 | Region | District | Key Landmarks, Scenic Spots & Enterable Halls |
 | :--- | :--- | :--- |
-| **North-West** | **Misty Lake & Forest of Magic** | **Misty Lake Library** *(enterable)*, **Seven-Day Elemental Lab** *(enterable)*, **Phantasm Dream Gate** *(enterable)*, **the Scarlet Devil Mansion** *(enterable, past Meiling)*, Scarlet Clock Tower *(Time Stop!)*, Misty Lake Floating Torii & Angling Pier, Cirno's Ice Study Islet, Alice's Dollhouse, Witch's Bubbling Cauldron & Drifted Outside-World Vending Machine |
-| **North-Center** | **Boundary Hall & Phantasm Mist** | **Boundary Hall** *(3-zone enterable complex: Atrium → Sage's Gap Mezzanine → Spire Overlook)*, Myouren Temple Bronze Bell Pavilion *(ringable!)*, Palanquin Ship Anchor Monument, Yakumo Gap Station |
-| **North-East** | **Youkai Mountain & Genbu Ravine** | **Kappa Joint Engineering Workshop** *(enterable)*, **Bunbunmaru Tengu Press** *(enterable)*, Moriya Shrine Sanctuary, Hisoutensoku Monument *(pump it up)*, Aki Sisters' Autumn Bonfire, Kappa Waterwheel |
-| **South-West** | **Hakurei Gate & Shrine Sanctuary** | **Hakurei Shrine** *(enterable)*, Hakurei Rear Hot Spring & Former Hell Geyser Shaft, Hakurei Donation Box & Omikuji, Saigyou Sakura Gazebo *(with a gap to the stairs of Hakugyokurou beside it)*, Torii Sandō, Yakumo Gap Station |
+| **North-West** | **Misty Lake & Forest of Magic** | **Misty Lake Library** *(enterable)*, **Seven-Day Elemental Lab** *(enterable)*, **the Scarlet Devil Mansion** *(enterable, past Meiling)*, Scarlet Clock Tower *(Time Stop!)*, Misty Lake Floating Torii & Angling Pier, Cirno's Ice Study Islet, Alice's Dollhouse, Witch's Bubbling Cauldron & Yakumo Gap Station |
+| **North-Center** | **Boundary Hall & Phantasm Mist** | **Boundary Hall** *(3-zone enterable complex: Atrium → Sage's Gap Mezzanine → Spire Overlook)*, **Phantasm Dream Gate** *(enterable)*, Myouren Temple Bronze Bell Pavilion *(ringable!)*, Palanquin Ship Anchor Monument |
+| **North-East** | **Youkai Mountain & Genbu Ravine** | **Kappa Joint Engineering Workshop** *(enterable)*, **Bunbunmaru Tengu Press** *(enterable)*, Moriya Shrine Sanctuary, Hisoutensoku Monument *(pump it up)*, Aki Sisters' Autumn Bonfire, Kappa Waterwheel & Yakumo Gap Station |
+| **South-West** | **Hakurei Gate & Shrine Sanctuary** | **Hakurei Shrine** *(enterable)*, Hakurei Rear Hot Spring & Former Hell Geyser Shaft, Hakurei Donation Box & Omikuji, Saigyou Sakura Gazebo *(with a gap to the stairs of Hakugyokurou beside it)*, Torii Sandō, Drifted Outside-World Vending Machine, Yakumo Gap Station |
 | **South-Center** | **Human Village & History Quarter** | **Mystia's Night Sparrow Dining Hall** *(enterable)*, **Hieda History Hall & Terakoya** *(enterable)*, **Kourindou Appraisal** *(enterable)*, Village Festival Yagura Drum Stage, Kingyo-Sukui Goldfish Stall, Suzunaan Bookstall, Terakoya Desk, Dragon God Square |
 | **South-East** | **Bamboo Forest of the Lost & Eientei** | **Eientei Lunar Clinic & Pharmacy** *(enterable)*, **the Bamboo Forest of the Lost** *(enterable, and larger inside)*, Yuuka Kazami's Garden of the Sun, Eientei Lunar Mochi Mortars *(rhythm game!)*, Tewi's Secret Bamboo Pitfalls, Bamboo Dormitory, Rabbit Stop & Yakumo Gap Station |
 
@@ -35,7 +35,7 @@ Every interior features hand-crafted 16-bit Touhou pixel-art packs (`src/client/
 - **The sisters (2 rooms):** `sdm_salon` and `sdm_cellar` (`sisters.ts`)
 - **Upstairs (2 rooms):** `sdm_ballroom`, and `sdm_over`, which is not indoors (`ballroom.ts`)
 
-Eleven more places are not in any of these buildings (34 rooms in all): Yukari's house, under a mat, and beyond the bamboo, four clearings, Eientei's garden, its corridor, the room at lights out and the moon (`bamboo.ts`, `garden.ts`, `corridor.ts`, `futons.ts`, `moon.ts`), and past the cherry gazebo, the stairs and Hakugyokurou (`nether.ts`).
+Eleven more places are not in any of these buildings (34 rooms in all): Yukari's house, under a mat (`mayohiga.ts`), and beyond the bamboo, four clearings, Eientei's garden, its corridor, the room at lights out and the moon (`bamboo.ts`, `garden.ts`, `corridor.ts`, `futons.ts`, `moon.ts`), and past the cherry gazebo, the stairs and Hakugyokurou (`nether.ts`).
 
 ### Sea-Land-Air Gensokyo Transport Network
 - **Grand Campus Loop Bus (`Hakurei #1 · はくれい号` & `Kappa #2 · かっぱ号`):**
@@ -88,7 +88,7 @@ Behind Meiling's gate, in the north-west. Walk round her, or ask her whether any
 - **Ten fairy maids:** between them they get about as much done as nobody would. Ask one the way.
 
 ### The Bamboo Forest & Eientei
-The south-east corner: lunch and crocodiles by day, everything else after dark.
+The south-east corner: lunch by day, everything else after dark.
 - **The Bamboo Forest of the Lost:** walk into the grove in the south-east and it is far larger inside. A clue in each clearing shows the way on; a wrong turn costs nothing, and one key always takes you out. At the end is Eientei's garden.
 - **Things that grow:** stand still in the bamboo and a shoot lifts you above the canopy to look at the moon. One stalk glows each night, and somebody small lives in it.
 - **Bent bamboo:** hold on to a stalk with friends and it comes down. Whoever lets go first stays; everybody else leaves by air.
@@ -96,77 +96,89 @@ The south-east corner: lunch and crocodiles by day, everything else after dark.
 - **Carried off by ants:** lie down on the moss at the south of the clearing. After a moment you begin to move. Wriggle stops the bus. At the other end is a hole the size of a coin, and they will try you head first, feet first, and with a run-up.
 - **A war of two smells:** Mokou's chicken on one side of the clearing, Mystia's lamprey on the other. Fan a grill (`X`, and again) and the smoke becomes a hand; whoever it finds floats in, nose first. With both alight, whoever stands in the middle goes back and forth. In the end it reaches Yuyuko.
 - **It is all one plant:** one bit of root lies bare. Shake it and a hump runs off underground, under stalks, rabbits, Mokou and the bus, and comes home from the other side. Where two humps meet, whoever stands there leaves the ground.
-- **The village that was never there:** on the night of a false moon Keine eats the Human Village, to be on the safe side. There is only grass, and every wall is exactly where it was. You find them with your nose. Knock, and somebody inside says there is nobody here.
-- **Full moon:** the night after, she has horns, a ribbon on one of them, and a month of marking to do. Every so often she puts everything back at once, wherever people happen to be standing, so you may find yourself on a torii, or on the bookshop. Hand yourself in and she will mark you. Not three times.
-- **Nine rabbits:** they rake, wash, nap and pound at Eientei, and fall in behind anybody who seems to be going somewhere. They do what you do, a beat later. One of them does it wrong. Mind the third stone. From 16:00 Tewi takes the front.
-- **The longest floor:** `X` in Eientei's corridor puts a cloth down. Polished boards have no grip, and the corridor comes round again, so you meet your own work at speed. Whoever is standing there comes along.
-- **Lights out:** one door in the corridor is ajar. Inside there are six rabbits and eight pillows. When you hear steps, lie down and do not touch anything.
-- **A scraped knee:** ask Reisen in the garden. A friend can take the loose end and run.
-- **“Did you see that?”:** if something silly has just happened, tell Kaguya. She keeps four seconds of it, and they go on happening, and they are solid.
-- **Nagashi somen:** from 11:30 noodles float down a split bamboo behind the clinic. Upstream eats first, and Yuyuko got there early.
-- **Sticky mochi:** take a lump from one of Eientei's mortars and stick the other end to a post, a resident, a friend who takes it, or the back of a bus. Walk away, let go, and find out what it remembers.
-- **The bell at Myouren:** `X` rings it, and the whole campus hears. Meiling was not asleep.
-- **The stairs of Hakugyokurou:** the gap beside the cherry gazebo leads to a flight of stairs that goes on for as long as you count them. Leave your body asleep on the bottom step and go up as a ghost (your friends have a brush), or come down again on a tea tray.
-- **Hakugyokurou:** hold still near Youmu and get a haircut, or strike a pose and be praised as a shrub. Keep Yuyuko's table supplied, because when it runs out she looks at whoever sits closest. Catch Myon, or let it catch you. Be thrown into the blossom from a picnic sheet.
-- **The Spring That Was Taken (春雪異変):** one day in three the campus is white. Carry the bits of spring that are lying about, and the snow melts under your feet; a bump, and they are everywhere. Enough of them at the shrine and it is spring again. Enough of them at the old cherry tree, and it is ninety-nine per cent open.
-- **New Year (31 December to 3 January):** from nine in the evening the bell at Myouren Temple is rung a hundred and eight times, by residents and by anybody else who pulls the rope. The sooner it is done, the sooner the sun comes up. Pines at the gates, new fortunes in the box, and Reimu is *nice*.
-- **Midnight itself:** the real one, by the clock on your own wall, comes once. Whoever has nothing else to do comes over and counts with you. Hold X to crouch, let go, and jump: the new year goes by underneath, and if you time it well you were *not on Earth at the time*, and hang there, still in the old one, until somebody pulls you down. (`?solo=1&date=12-31&midnight=60` brings it forward.)
-- **Last year's you:** whoever you were for the last ten seconds is still standing there afterwards, counting. Nobody has told them. Take them by the sleeve, answer their question, and put them into the jar outside Eientei, where they keep until next 31 December. The lid gives you a link, in case your browser forgets.
-- **Two digits (30 December to 3 January):** a tray of mochi in front of Eientei. By the old custom nobody has a birthday: everybody is a year older at New Year, and gets it in a lump of rice. These ones are strong, and go by elevens. **X** feeds whoever is close, or you. It wears off, and Shift+X hurries it.
-- **The three-day monk (30 December to 3 January):** a shelf of one-eyed daruma dolls on the grass west of Myouren Temple. Take one and it rolls after you: whatever silly thing you did last is what you have given up. It is watching. Professor Marisa has given something up too.
-- **First in line:** at New Year there is a queue at the Hakurei Shrine. In single file. Nobody in it knows what for. Stand at the end of it and shove (`X`) whoever is in front of you: it goes up the line from back to back, and only the first of them moves. How far depends on how many were behind it. In front, `X` is feet apart.
-- **One noodle:** year-end soba, from half past seven until midnight, out of a big pot south of the Night Sparrow. The whole campus is eating the same one. Take an end (`X`) and walk: it lies wherever you went. Slurp (`X`, again and again) and it takes you back the same way, to whoever has the other end. `Shift+X` bites it through. It has to be finished before the year is.
-- **Somebody has to push the sun:** the hundred and eighth stroke has died away, everybody is facing east, and nothing happens. The hell raven who looks after the sun has fallen asleep on it, in the village. Walk into it and it rolls; the more people, the faster and the worse the steering. It is day wherever it is. Do not stand in front.
-- **The treasure ship:** some time after the sun is up, the anchor by the bell begins to pull. The Palanquin Ship has come for it, with room for seven lucky gods, and residents take whatever seats are left. Climb the chain and see the campus from above. Her captain is Minamitsu Murasa, who has never lost a ship by accident.
-- **The Horse will not hand over:** at midnight the old year hangs from a rope across the pond below the mountain. Saki has one end and wants another lap; Yuuma has the other, and a napkin. `X` takes hold on your bank, and `X` on the "HO" pulls. The losers go in like beads off a string. Who wins decides which year it is, until tomorrow at midnight. Cirno is on your side, and pulling.
-- **Nobody leaves the kotatsu:** from the 30th of December to the 3rd of January there is a low table with a big quilt on the grass south of Kourindou, and somebody is in it already. `X`, and only your head shows. Two who lean the same way (the direction keys) and the whole table shuffles off like a tortoise; two who do not, and it goes round. The mandarins are just out of reach, and somebody has to peel. Tap one direction again and again and your legs may agree to leave; `Shift`+`X` does not ask them. From outside a friend can be pulled out by the arms, and whoever pulls has the warm place. There is one pair of feet too many. `X` stretches your legs, a little further every time.
-- **The borrowing race:** Tewi has a box of slips by the drum tower. "Somebody who has died." "A vampire (check the sun first)." Take one by the sleeve, by barrow or by bus, and bring them back before the time is up.
-- **Answering for the absent:** straight after homeroom Keine calls the names of everybody who is not there. Kneel on the right cushion and say "Here!" while she is writing on the board. If she turns round, the whole row goes down.
-- **Keine eats the bus:** after 13:20 she can be talked into a bite (`X` at her desk). She eats history. Lead her up to a bus, a bench or somebody's bicycle: one neat bite, and it has never existed. Whoever was on it has not been informed, and goes on along the road at the same speed, sitting on nothing. It comes back after a while, and so does she.
-- **Three cheers:** pass a thesis (or get an A for the group project) and be thrown into the air three times by whoever is about. On the last one everybody looks at the camera.
-- **The group project:** one enormous engine, four levers, four opinions, and a deadline at the library. Residents fill the empty seats, and they have ideas.
-- **The freshers' gauntlet:** from 15:00 the clubs line the road to the bridge. Every leaflet that finds you stays on your face, where you can read it.
-- **Practical magic:** read the spell aloud in Marisa's chalk circle, and everybody in it is wearing somebody else's body. `X` does what that body is used to doing. `Shift`+`X` gives it back.
-- **One perfectly normal adult:** a long coat hangs by the Hieda History Hall. Whoever is first is the legs, everybody else climbs on top and leans. Mystia sells sake to adults, eighteen steps west.
-- **The great toad:** get in, lean on the inside and it hops that way. Tickle it and find out how far it can spit. The fuller, the further.
-- **A snowball with legs:** roll out of the heap by the Hakurei Shrine. It gets bigger as it goes, and picks up anybody who was not looking.
-- **Mind your head:** Sekibanki's spare cape hangs west of Boundary Hall. Bump into somebody and your head comes off; you see from where it lies, and walk your body over to fetch it. Friends may take it for a ball.
-- **The round mushroom:** by Marisa's chalk circle. You go round, and then up, and somebody had better take your string.
-- **A house with legs:** a thing that has been used for a hundred years gets a mind of its own, and a shop is a thing. After midnight one of them stands up and goes for a walk, over the trees, the lake and the bus. Wherever it sits down is where it is from then on, door and all. Take it by the rope and pull (two or three friends can win), or climb on the roof and lean. Do not stand where it is about to sit, unless you were going shopping.
-- **Paths (獣道):** grass remembers feet. Go the same way often enough and it becomes a way; residents will use it too. Leave it alone and it grows over, slowly. You may not be the only one to use yours at night. If so, stand still.
-- **The one who is bored:** twice a day something sits down near you on a rock from heaven. In half a minute she will stamp, sooner if you dare her. When the crack gets to you, jump: the bus does. Whoever does not is in it up to the neck, and somebody has to pull.
-- **The ferry:** Komachi's boat lies on the south shore of the lake, among the red lilies. The river is as wide as you have been bad today, and everything you did floats past with its name on it. She rows, in principle.
-- **Ran's slips (式神の札):** on the grass by the dragon there is a low table with paper and ink. One stroke says when, one says what: when it is loud, hop. It goes on somebody's back, where they cannot reach it, and works until a friend peels it off, or a lake does. Three on one back are a schedule. Try it on a queue for the bus.
-- **Cirno's sled:** beside the ferry, on runners of ice. It seats eight. Everybody who sits down makes the others move up, snowmen count, and the jizo in front has a board round his neck that says HOME: he brings you back to where you started. Ring for people. Mind who gets on last.
-- **Satori:** by the hot spring near the gate. If you let her, and only then, whatever you type in the chat box *and then delete* floats over your head for all to read. It ends when you walk away.
-- **The girl who is asleep:** four times a day Sumireko nods off in a classroom outside, and is here. She has six stories. She has never been allowed to finish one, because somebody always makes a noi
-- **Seija and the table (天地返し):** one evening a day she puts a small table down with the campus on it, and turns it over. For a minute down is up. Hold on to something, and swing from thing to thing with the arrow keys: whoever gets to the table can put it back. Whoever holds on to nothing falls into the sky, and afterwards it rains people.
-- **Orin collects:** a whistle hangs on a post with a sacred rope, on the paving in front of the old houses, east of the shrine gate. When she comes with her barrow (twice a day, or whenever somebody blows it) you have fourteen seconds to take somebody by the hand. It matters whose. Whoever would rather not play walks out of the ring.
-- **After you:** a plank over the stream, just west of the big bridge, one person wide. Somebody always wants to come the other way, and they have been brought up as well as you. Parsee watches.
-- **Yukari's house (マヨヒガ):** there is a loose mat on the grass north of Boundary Hall. Under it are one hundred rooms and twelve mats. Ran runs to put one under your foot before you notice, and is ahead of anybody who walks straight on. Turn sharply and she is not. Somewhere in there Yukari has kicked her quilt off. It gets interesting with friends who want to go different ways.
-- **The red knife:** two of them hang on a board beside the Misty Lake Library. Stick one in the road and whoever crosses it stops in mid-stride. Poke them and they take one step. Turn them round, if you like. They go on when somebody pulls it out.
-- **The door in somebody's back:** Okina puts one there most days. Everybody can see it except whoever has it, and it is used a great deal. It only comes off while nobody is inside.
-- **Remilia's carpet:** by the Seven-Day Lab. She knows where you are going, and two fairies roll it out ahead of you. She knows because people usually go there. Friends can teach her otherwise.
-- **Carriage by crow:** from the perch at the Moriya Shrine, anywhere on the campus, in five parts. All of you arrives. The order was never promised.
-- **One cup of tea:** ring the bell beside Kourindou. It needs a saucer, which needs a cloth, which needs a table, and all of them come running.
-- **Some mornings Yukari oversleeps,** and all of it stops: buses, people, the sun. It has to be started again by hand, and the order matters. Whoever is on the campus does it together. Reimu comes last, and wants tea first.
-- **The terminal:** on a bench in the Kappa Workshop, and after that wherever you like. Everybody out there is a process, and every hall is a file. It knows pipes, scripts, `man` pages for people, and a shorter way to walk (`gap`). Old buildings have permissions, too. `sudo` will be reported. It also has hands: `mv marisa /lake` is a glove that takes her by the collar, `marisa | alice` is a bamboo pipe with one of them in it, `kill` is a spell card. All of it works on friends. Mind how you spell `ls`. It has `tmux` as well, with gaps for borders and a shell behind each that goes on when you leave; `ncdu`, for finding out who ate the disk; and `htop`, `fzf`, `nano` and the others one always installs first. On a phone the keys that a phone does not have are under the glass.
-- **Race my ghost:** the sign at the lap round the lake puts your best time into a link. Whoever opens it finds you waiting at the line, pale, on your ride, and can go round against you on anything they like.
-- **A letter by paper crane:** there is paper on the table east of the plaza. It watches you for ten seconds: where you walk, what you say, your `X`. Send the link. Opened, it unfolds into you, does it all again, bows, and flies off.
-- **Setsubun (2 to 4 February):** throw beans at the oni by the shrine and she will leave. The oni is Suika. She likes beans, and there is more of her with every handful.
-- **Christmas (24 to 26 December, UTC):** there is something new on the grass by the lake, just west of the bridge. It would like to be left alone. And after nine in the evening, listen.
-- **Eight crocodiles:** by day they line up from the angling pier to the path to Cirno's islet. Bubbles mean that one is about to dive. Do not tell them why you are counting.
 - **Kaguya and Mokou:** every night at 22:00, in the clearing, until both fall over. It is always a draw.
 - **A test of courage:** ask Mokou after dark. Eight candles, three nerves; look at whatever rustles. Friends can hide in the bamboo and shake it.
+- **Nagashi somen:** from 11:30 noodles float down a split bamboo in front of the Bamboo Dormitory. Upstream eats first, and Yuyuko got there early.
+- **Sticky mochi:** take a lump from one of Eientei's mortars and stick the other end to a post, a resident, a friend who takes it, or the back of a bus. Walk away, let go, and find out what it remembers.
 - **Eirin's trial:** four beakers, no labels. Hiccups are catching; a fright cures them.
 - **Five impossible requests:** ask Kaguya, find something *like* each of her five treasures lying about the campus, and balance it all on your head on the way back.
+- **Nine rabbits:** they rake, wash, nap and pound at Eientei, and fall in behind anybody who seems to be going somewhere. They do what you do, a beat later. One of them does it wrong. Mind the third stone. From 16:00 Tewi takes the front.
+- **A scraped knee:** ask Reisen in the garden. A friend can take the loose end and run.
+- **“Did you see that?”:** if something silly has just happened, tell Kaguya. She keeps four seconds of it, and they go on happening, and they are solid.
 - **The corridor and the pond:** Eientei's corridor has no far end, and the way out is behind you. At night the moon in the pond is the way to the moon, where `X` leaps and a bump sends people a long way.
+- **The longest floor:** `X` in Eientei's corridor puts a cloth down. Polished boards have no grip, and the corridor comes round again, so you meet your own work at speed. Whoever is standing there comes along.
+- **Lights out:** one door in the corridor is ajar. Inside there are six rabbits and eight pillows. When you hear steps, lie down and do not touch anything.
+
+### Imperishable Night, and Other Nights
+The moon goes in threes: a false one, a full one, and one that is only the moon.
 - **Imperishable Night:** one night in three the moon is a fake and the clock stops at eleven. Five hours are missing. One of a human and a youkai sees where each might be, the other sees which is real, and it swaps every hour, so talk. Alone, a resident comes along. The last one brings the sunrise to the whole campus.
 - **The moon goes *clonk*:** that moon is not very far away. Sit in a Kappa catapult on a false night and aim at it with `X`. It keeps a dent in your exact shape, in the sky, for everybody. A few people later it comes off: hollow, enormous, and rolling home to Eientei. The real one was behind it all along.
+- **The village that was never there:** on the night of a false moon Keine eats the Human Village, to be on the safe side. There is only grass, and every wall is exactly where it was. You find them with your nose. Knock, and somebody inside says there is nobody here.
+- **Full moon:** the night after, she has horns, a ribbon on one of them, and a month of marking to do. Every so often she puts everything back at once, wherever people happen to be standing, so you may find yourself on a torii, or on the bookshop. Hand yourself in and she will mark you. Not three times.
 - **Hanging on to eleven:** when the moon is real, from 21:45, hang from the hour hand of the Scarlet clock tower and the night stops for the whole campus. Tap `X` to keep your grip. Three hold it well; any more, and it creaks back to ten. Then Reimu comes to end the incident, by the ankles (or Marisa, if Reimu is already hanging there). Let go, and all the hours you held back cross the sky in three seconds.
 - **The instant nobody had (須臾):** Kaguya lends you one a night. Everybody stops, except you. Pick people up, put them down nose to nose, let it go. They were walking, and now they are holding hands with Cirno. Only Sakuya turns her head.
 - **Two as one (人妖の組):** two charms on a post south of the bridge. The human runs and steers. While the human holds `X` the youkai is solid and flies, slowly, over lakes and roofs, wherever the youkai likes. Alone, the right partner comes along, and has plans.
 - **The moment before (決死結界):** something is about to land on you: a washbasin, a scooter, a giant finger. In the very last instant press `X`, and it happens to everybody around you instead. Too early, and you are hit in a magnificent pose.
+
+### Hakugyokurou, and a Stolen Spring
+- **The stairs of Hakugyokurou:** the gap beside the cherry gazebo leads to a flight of stairs that goes on for as long as you count them. Leave your body asleep on the bottom step and go up as a ghost (your friends have a brush), or come down again on a tea tray.
+- **Hakugyokurou:** hold still near Youmu and get a haircut, or strike a pose and be praised as a shrub. Keep Yuyuko's table supplied, because when it runs out she looks at whoever sits closest. Catch Myon, or let it catch you. Be thrown into the blossom from a picnic sheet.
+- **The Spring That Was Taken (春雪異変):** one day in three the campus is white. Carry the bits of spring that are lying about, and the snow melts under your feet; a bump, and they are everywhere. Enough of them at the shrine and it is spring again. Enough of them at the old cherry tree, and it is ninety-nine per cent open.
+
+### University Life
+- **Answering for the absent:** straight after homeroom Keine calls the names of everybody who is not there. Kneel on the right cushion and say "Here!" while she is writing on the board. If she turns round, the whole row goes down.
+- **The borrowing race:** Tewi has a box of slips by the drum tower. "Somebody who has died." "A vampire (check the sun first)." Take one by the sleeve, by barrow or by bus, and bring them back before the time is up.
+- **Practical magic:** read the spell aloud in Marisa's chalk circle, and everybody in it is wearing somebody else's body. `X` does what that body is used to doing. `Shift`+`X` gives it back.
+- **The group project:** one enormous engine, four levers, four opinions, and a deadline at the library. Residents fill the empty seats, and they have ideas.
+- **Three cheers:** pass a thesis (or get an A for the group project) and be thrown into the air three times by whoever is about. On the last one everybody looks at the camera.
+- **The freshers' gauntlet:** from 15:00 the clubs line the road to the bridge. Every leaflet that finds you stays on your face, where you can read it.
+- **Keine eats the bus:** after 13:20 she can be talked into a bite (`X` at her desk). She eats history. Lead her up to a bus, a bench or somebody's bicycle: one neat bite, and it has never existed. Whoever was on it has not been informed, and goes on along the road at the same speed, sitting on nothing. It comes back after a while, and so does she.
+
+### All Over the Campus
+- **The terminal:** on a bench in the Kappa Workshop, and after that wherever you like. Everybody out there is a process, and every hall is a file. It knows pipes, scripts, `man` pages for people, and a shorter way to walk (`gap`). Old buildings have permissions, too. `sudo` will be reported. It also has hands: `mv marisa /lake` is a glove that takes her by the collar, `marisa | alice` is a bamboo pipe with one of them in it, `kill` is a spell card. All of it works on friends. Mind how you spell `ls`. It has `tmux` as well, with gaps for borders and a shell behind each that goes on when you leave; `ncdu`, for finding out who ate the disk; and `htop`, `fzf`, `nano` and the others one always installs first. On a phone the keys that a phone does not have are under the glass.
+- **A house with legs:** a thing that has been used for a hundred years gets a mind of its own, and a shop is a thing. After midnight one of them stands up and goes for a walk, over the trees, the lake and the bus. Wherever it sits down is where it is from then on, door and all. Take it by the rope and pull (two or three friends can win), or climb on the roof and lean. Do not stand where it is about to sit, unless you were going shopping.
+- **Paths (獣道):** grass remembers feet. Go the same way often enough and it becomes a way; residents will use it too. Leave it alone and it grows over, slowly. You may not be the only one to use yours at night. If so, stand still.
+- **The one who is bored:** twice a day something sits down near you on a rock from heaven. In half a minute she will stamp, sooner if you dare her. When the crack gets to you, jump: the bus does. Whoever does not is in it up to the neck, and somebody has to pull.
+- **The ferry:** Komachi's boat lies on the south shore of the lake, among the red lilies. The river is as wide as you have been bad today, and everything you did floats past with its name on it. She rows, in principle.
+- **Satori:** by the hot spring near the gate. If you let her, and only then, whatever you type in the chat box *and then delete* floats over your head for all to read. It ends when you walk away.
+- **The girl who is asleep:** four times a day Sumireko nods off in a classroom outside, and is here. She has six stories. She has never been allowed to finish one, because somebody always makes a noi
+- **Seija and the table (天地返し):** one evening a day she puts a small table down with the campus on it, and turns it over. For a minute down is up. Hold on to something, and swing from thing to thing with the arrow keys: whoever gets to the table can put it back. Whoever holds on to nothing falls into the sky, and afterwards it rains people.
+- **Most mornings Yukari oversleeps,** and all of it stops: buses, people, the sun. It has to be started again by hand, and the order matters. Whoever is on the campus does it together. Reimu comes last, and wants tea first.
+- **Ran's slips (式神の札):** on the grass by the dragon there is a low table with paper and ink. One stroke says when, one says what: when it is loud, hop. It goes on somebody's back, where they cannot reach it, and works until a friend peels it off, or a lake does. Three on one back are a schedule. Try it on a queue for the bus.
+- **Cirno's sled:** beside the ferry, on runners of ice. It seats eight. Everybody who sits down makes the others move up, snowmen count, and the jizo in front has a board round his neck that says HOME: he brings you back to where you started. Ring for people. Mind who gets on last.
+- **Orin collects:** a whistle hangs on a post with a sacred rope, on the paving in front of the old houses, east of the shrine gate. When she comes with her barrow (twice a day, or whenever somebody blows it) you have fourteen seconds to take somebody by the hand. It matters whose. Whoever would rather not play walks out of the ring.
+- **After you:** a plank over the stream in the east, just west of the last bridge, one person wide. Somebody always wants to come the other way, and they have been brought up as well as you. Parsee watches.
+- **Yukari's house (マヨヒガ):** there is a loose mat on the gravel north of Boundary Hall. Under it are one hundred rooms and twelve mats. Ran runs to put one under your foot before you notice, and is ahead of anybody who walks straight on. Turn sharply and she is not. Somewhere in there Yukari has kicked her quilt off. It gets interesting with friends who want to go different ways.
+- **The red knife:** two of them hang on a board beside the Misty Lake Library. Stick one in the road and whoever crosses it stops in mid-stride. Poke them and they take one step. Turn them round, if you like. They go on when somebody pulls it out.
+- **The door in somebody's back:** Okina puts one there up to three times a day. Everybody can see it except whoever has it, and it is used a great deal. It only comes off while nobody is inside.
+- **Remilia's carpet:** by the Seven-Day Lab. She knows where you are going, and two fairies roll it out ahead of you. She knows because people usually go there. Friends can teach her otherwise.
+- **Carriage by crow:** from the perch at the Moriya Shrine, anywhere on the campus, in five parts. All of you arrives. The order was never promised.
+- **One cup of tea:** ring the bell beside Kourindou. It needs a saucer, which needs a cloth, which needs a table, and all of them come running.
+- **One perfectly normal adult:** a long coat hangs by the Hieda History Hall. Whoever is first is the legs, everybody else climbs on top and leans. Mystia sells sake to adults, eighteen steps west.
+- **The great toad:** get in, lean on the inside and it hops that way. Tickle it and find out how far it can spit. The fuller, the further.
+- **A snowball with legs:** roll out of the heap by the Hakurei Shrine. It gets bigger as it goes, and picks up anybody who was not looking.
+- **Mind your head:** Sekibanki's spare cape hangs west of Boundary Hall. Bump into somebody and your head comes off; you see from where it lies, and walk your body over to fetch it. Friends may take it for a ball.
+- **The round mushroom:** beside Meiling's gate. You go round, and then up, and somebody had better take your string.
+- **Eight crocodiles:** by day they line up from the angling pier to the path to Cirno's islet. Bubbles mean that one is about to dive. Do not tell them why you are counting.
+- **The bell at Myouren:** `X` rings it, and the whole campus hears. Meiling was not asleep.
+- **Race my ghost:** the sign at the lap round the lake puts your best time into a link. Whoever opens it finds you waiting at the line, pale, on your ride, and can go round against you on anything they like.
+- **A letter by paper crane:** there is paper on the table east of the plaza. It watches you for ten seconds: where you walk, what you say, your `X`. Send the link. Opened, it unfolds into you, does it all again, bows, and flies off.
+
+### By the Calendar
+These come on by themselves, by the real date. [`?date=`](#local-development--verification) brings any of them forward.
+- **Christmas (24 to 26 December, UTC):** there is something new on the grass by the lake, just west of the bridge. It would like to be left alone. And after nine in the evening, listen.
+- **The three-day monk (30 December to 3 January):** a shelf of one-eyed daruma dolls on the grass west of Myouren Temple. Take one and it rolls after you: whatever silly thing you did last is what you have given up. It is watching. Professor Marisa has given something up too.
+- **Two digits (30 December to 3 January):** a tray of mochi in front of Eientei. By the old custom nobody has a birthday: everybody is a year older at New Year, and gets it in a lump of rice. These ones are strong, and go by elevens. **X** feeds whoever is close, or you. It wears off, and Shift+X hurries it.
+- **Nobody leaves the kotatsu:** from the 30th of December to the 3rd of January there is a low table with a big quilt at the edge of the grass south of Kourindou, and somebody is in it already. `X`, and only your head shows. Two who lean the same way (the direction keys) and the whole table shuffles off like a tortoise; two who do not, and it goes round. The mandarins are just out of reach, and somebody has to peel. Tap one direction again and again and your legs may agree to leave; `Shift`+`X` does not ask them. From outside a friend can be pulled out by the arms, and whoever pulls has the warm place. There is one pair of feet too many. `X` stretches your legs, a little further every time.
+- **New Year (31 December to 3 January):** from nine in the evening the bell at Myouren Temple is rung a hundred and eight times, by residents and by anybody else who pulls the rope. The sooner it is done, the sooner the sun comes up. Pines at the gates, new fortunes in the box, and Reimu is *nice*.
+- **First in line:** at New Year there is a queue at the Hakurei Shrine. In single file. Nobody in it knows what for. Stand at the end of it and shove (`X`) whoever is in front of you: it goes up the line from back to back, and only the first of them moves. How far depends on how many were behind it. In front, `X` is feet apart.
+- **One noodle:** year-end soba, from half past seven until midnight, out of a big pot south of the Night Sparrow. The whole campus is eating the same one. Take an end (`X`) and walk: it lies wherever you went. Slurp (`X`, again and again) and it takes you back the same way, to whoever has the other end. `Shift+X` bites it through. It has to be finished before the year is.
+- **The Horse will not hand over:** at midnight the old year hangs from a rope across the pond below the mountain. Saki has one end and wants another lap; Yuuma has the other, and a napkin. `X` takes hold on your bank, and `X` on the "HO" pulls. The losers go in like beads off a string. Who wins decides which year it is, until tomorrow at midnight. Cirno is on your side, and pulling.
+- **Midnight itself:** the real one, by the clock on your own wall, comes once. Whoever has nothing else to do comes over and counts with you. Hold X to crouch, let go, and jump: the new year goes by underneath, and if you time it well you were *not on Earth at the time*, and hang there, still in the old one, until somebody pulls you down. (`?solo=1&date=12-31&midnight=60` brings it forward.)
+- **Last year's you:** whoever you were for the last ten seconds is still standing there afterwards, counting. Nobody has told them. Take them by the sleeve, answer their question, and put them into the jar outside Eientei, where they keep until next 31 December. The lid gives you a link, in case your browser forgets.
+- **Somebody has to push the sun:** the hundred and eighth stroke has died away, everybody is facing east, and nothing happens. The hell raven who looks after the sun has fallen asleep on it, in the village. Walk into it and it rolls; the more people, the faster and the worse the steering. It is day wherever it is. Do not stand in front.
+- **The treasure ship:** some time after the sun is up, the anchor by the bell begins to pull. The Palanquin Ship has come for it, with room for seven lucky gods, and residents take whatever seats are left. Climb the chain and see the campus from above. Her captain is Minamitsu Murasa, who has never lost a ship by accident.
+- **Setsubun (2 to 4 February):** throw beans at the oni by the shrine and she will leave. The oni is Suika. She likes beans, and there is more of her with every handful.
 
 ### Arriving
 - **Admission letter:** newcomers sign their name, choose a look and step onto the bridge through one of Yukari's gaps.
@@ -223,7 +235,7 @@ No quests, no points. Friends nearby see all of it.
 - **The Seven Wonders of Campus**, between midnight and six, campus time. There are six.
 
 ### The Campus Score
-- **Original music, played live by the browser** with no audio files: switch on BGM in the Handbook. Each district has its own melody and instrument, and they blend as you walk.
+- **Original music, played live by the browser** with no audio files: switch on Music in the Handbook. Each district has its own melody and instrument, and they blend as you walk.
 - The band follows the hour, from a sleepy music box after midnight to full swing during clubs, and joins in when you defend a thesis.
 
 ### Signature Touhou Gameplay Systems
@@ -231,13 +243,13 @@ No quests, no points. Friends nearby see all of it.
 - **Outdoor Spell-Card Fireworks (`G` / `Shift+G` / `↻`):** Declare celebratory mini-danmaku rings across 4 canonical patterns (*Hakurei Ofuda Ring*, *Mini Master Spark Stars*, *Cirno's ⑨ Frost Ring*, *Yukari Gap Petals*) while nearby outdoor NPCs react with local cheer bubbles.
 - **Aya's *Bunbunmaru Newspaper* Snapshot Mode (`P` — Shoot the Bullet):** Frame any campus moment (even mid-flight on a cable car, bus, or rowboat!) with a draggable live viewfinder and export a downloadable `640×820` vintage ***Bunbunmaru Shimbun (文々。新聞)*** front-page PNG featuring dynamically generated Aya headlines, reporter columns, captured NPCs/landmarks/rare critters, and a crimson Tengu Press hanko seal.
 - **Misty Lake Fishing Mini-Game & 12-Catch Gensokyo Catchdex:** Interactive Cast → Bite → Precision Reel Bar triggered from the Misty Lake Angling Pier or aboard the Lotus Rowboat (`F`), persisting 12 whimsical catches across 4 rarity tiers (*Common* to *Legendary*) with speed-boost bonuses on rare catches.
-- **Gensokyo Campus Stamp Rally Passport (`📖 0/12`):** 12 persistent campus hanko stamps tracking districts, transit modes, Easter eggs, fishing, and photo scoops — unlocking 3 toggleable cosmetic player aura trails:
+- **Gensokyo Campus Stamp Rally Passport (*Stamp card* in the Handbook):** 12 persistent campus hanko stamps tracking districts, transit modes, Easter eggs, fishing, and photo scoops — unlocking 3 toggleable cosmetic player aura trails:
   - **4 Stamps:** 🌸 *Yuyuko's Phantom Butterflies*
   - **8 Stamps:** ⏱ *Sakuya's Silver Sparkles*
   - **12 Stamps:** 💎 *Flandre's Seven-Color Crystal Wings*
 
 ### Playable Outdoor Easter Eggs & Living Micro-Life
-- **Outdoor Landmark Spectacles:** Trigger Sakuya's 3.5s **Time Stop** at Scarlet Clock Tower (freezing particles, water, critters & transit while you move freely), ring **Myouren Temple's Bronze Bell** (Case TU-IR-142 shockwave & gong), salute **Hisoutensoku**, toss a 5-yen coin for **Hakurei Omikuji** fortunes & 45s auras, play the 8-beat **Eientei Lunar Mochi Rhythm Game**, or stumble into **Tewi's hidden Bamboo Forest pitfalls**.
+- **Outdoor Landmark Spectacles:** Trigger Sakuya's 3.5s **Time Stop** at Scarlet Clock Tower (freezing particles, water, critters & transit while you move freely), ring **Myouren Temple's Bronze Bell** (Case TU-IR-142 shockwave & gong), pump up **Hisoutensoku**, toss a 5-yen coin for **Hakurei Omikuji** fortunes & 45s auras, play the 8-beat **Eientei Lunar Mochi Rhythm Game**, or stumble into **Tewi's hidden Bamboo Forest pitfalls**.
 - **Living Gensokyo Ambient Critters:** 4-frame 16-bit hopping **Bamboo Forest Lunar Rabbits** (with playful 3-hop flee chains), swimming **Misty Lake tricolor Koi** + periodic **Wakasagihime mermaid ripples** & **Nitori's Kappa Submarine Periscope**, hovering **Shanghai & Hourai mini dolls** patrolling Alice's Dollhouse, luminous **Myon half-phantom spirits** orbiting Saigyou Sakura Gazebo, and high-altitude **Tengu crow shadows** gliding across Youkai Mountain.
 
 ### 29 Playable Touhou Characters & Campus NPCs
@@ -259,13 +271,14 @@ All 29 characters feature custom 16-bit 3×4 (`96×128`) sprite sheets, distinct
 | :--- | :--- |
 | `WASD` / Arrows / Click ground | Move / A* click-to-walk (or steer Lotus Rowboat / aim Catapult) |
 | `E` / Click NPC, door, bench, stop, or vehicle | Talk, enter hall, sit, wave down bus, board pier/cable car/catapult, or open landmark/station |
-| `B` / Handbook | Next ride |
+| `B` / `Shift+B` / Handbook | Next ride / the one before |
 | `Space` (on a ride) | Hold and let go: dash, steam or launch. Phones have a button |
 | `N` (on a ride) | Horn |
-| `R` | Dismount personal ride or exit active transport |
+| `R` | Get off a ride, bus, boat or cable car (`Esc` for the catapult) |
 | `I` / Handbook | Cycle **Natural Sky** → **Scarlet Mist** → **Full Moon Night** → **Cherry Snow** |
 | `G` / `Shift+G` (or `↻` / touch long-press) | Cast **Spell-Card Firework** / Cycle between 4 Touhou patterns |
-| `X` / button by the corner | What your character is known for. With a toy in hand: open Kogasa's umbrella, or take the leaf off (`Shift+X` or hold: send the umbrella home) |
+| `X` / button by the corner | Use whatever is at hand or in your hands. With nothing about: what your character is known for |
+| `Shift+X` / hold the button | Let go, put it down, get out |
 | `H` / HUD Handbook | Open the Student Handbook |
 | `T` / HUD clock | Open the campus timetable |
 | `V` / Handbook | Switch between 2D and 3D |
@@ -273,7 +286,7 @@ All 29 characters feature custom 16-bit 3×4 (`96×128`) sprite sheets, distinct
 | `P` / Handbook | Open/close **Aya's Bunbunmaru Newspaper** live viewfinder (`SPACE` to snap!) |
 | `` ` `` / Handbook | The terminal, once you have used the one in the Kappa Workshop. `Esc` gives the keys back to the campus |
 | `F` *(while boating)* | Cast fishing line from the **Lotus Rowboat** into Misty Lake |
-| `Space` | Ring **Next-Stop Bell** (bus), **Oar Dash** (boat), **Launch** (catapult), **Snap** (camera), **Reel** (fishing), **Pound** (mochi), or **Bomb** (Danmaku) |
+| `Space` | Ring **Next-Stop Bell** (bus), **Oar Dash** (boat), **Hop off** (cable car), **Launch** (catapult), **Snap** (camera), **Reel** (fishing), **Pound** (mochi), or **Bomb** (Danmaku) |
 | `M` | Toggle minimap (click to expand interactive click-to-walk map with live buses, 4 cable lines & scenic pins) |
 | `Enter` | Focus chat box (`Shift+Enter` newline, supports Markdown) |
 | `Esc` | Stand up, disembark, close modals/viewfinder, or exit interior hall |
@@ -283,7 +296,7 @@ All 29 characters feature custom 16-bit 3×4 (`96×128`) sprite sheets, distinct
 
 ## Local Development & Verification
 
-Requires [Bun](https://bun.sh/). The only runtime dependency is Three.js, for the 3D mode. The offline art and world scripts need Python 3 with Pillow. See [`HANDOFF.md`](./HANDOFF.md) for architecture, protocol and maintenance notes.
+Requires [Bun](https://bun.sh/). The only runtime dependency is Three.js, for the 3D mode. The offline art and world scripts need Python 3 with Pillow (`subset_fonts.py` wants fonttools and brotli instead). See [`HANDOFF.md`](./HANDOFF.md) for architecture, protocol and maintenance, and [`docs/TOYS.md`](./docs/TOYS.md) for how each toy works.
 
 ```bash
 bun install     # Three.js and its types
@@ -295,7 +308,7 @@ bun run dev     # Build and start live multiplayer Bun server (http://localhost:
 
 The server reads `PORT`, `BIND_HOST`, `BASE_PATH`, `ADMIN_TOKEN` and `TRAILS_FILE`; `.env.example` says what each is for. Set `ADMIN_TOKEN` on any public host.
 
-Handy while trying things out: `?solo=1` runs the whole campus in the tab, `?time=20:20` starts a solo visit at that hour, `?day=2` on the third day (which is a white one), `?date=12-31` on that date of the real calendar (New Year, Setsubun, Christmas), `?date=12-31&midnight=60` a minute before the year turns, `?3d=1` starts in 3D and `?perf` shows frame times.
+Handy while trying things out: `?solo=1` runs the whole campus in the tab, `?time=20:20` starts a solo visit at that hour, `?day=2` on the third day (which is a white one), `?date=12-31` on that date of the real calendar (New Year, Setsubun, Christmas), `?date=12-31&midnight=60` a minute before the year turns, `?3d=1` starts in 3D, `?edit` opens the map editor, `?ch=2` asks a server for channel 2 and `?perf` shows frame times. `time`, `day`, `date` and `midnight` belong to the campus in the tab, so on your own server they need `solo=1` as well.
 
 ### Changing the World & Its Art
 

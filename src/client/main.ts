@@ -767,7 +767,7 @@ async function boot(): Promise<void> {
     },
   });
 
-  // --- Batch 3 Signature Touhou Gameplay Systems ---
+  // --- Weather, fireworks, the newspaper, fishing and the stamp card ---
   const showSysToast = (text: string, durationMs = 3000) => showNotice(text, durationMs);
   renderer.setCallbacks({ onToast: showSysToast });
   const weather = new WeatherController();
@@ -1873,7 +1873,7 @@ async function boot(): Promise<void> {
       return;
     }
 
-    // --- Batch 1 Interactive Gensokyo Scenic District Experiences ---
+    // --- Things on the campus that answer to E ---
     const sayOutdoorBubble = (text: string) => {
       player.chatText = text;
       player.chatUntil = performance.now() + 4800;
@@ -2199,7 +2199,7 @@ async function boot(): Promise<void> {
       return;
     }
 
-    // --- Batch 2 Playable Outdoor Landmark Easter Eggs ---
+    // --- Landmarks that do something (`easter_eggs.ts`) ---
     if (!activeInterior && target.kind === "world" && target.entity.sprite?.includes("scarlet_clock_tower")) {
       buzz("selection");
       player.path.length = 0;

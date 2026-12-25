@@ -361,17 +361,17 @@ export class InteriorRenderer {
               ctx.fillRect(px + 7, py + 8, 18, 3);
               ctx.fillRect(px + 7, py + ts - 6, 18, 2);
             } else if (def.theme === "stata" && (col === 2 || col === 6 || col === 10 || col === 13)) {
-              // Frank Gehry bold primary-color architectural pods
+              // Pods in bold primary colours
               ctx.fillStyle = col === 2 ? "#ef4444" : col === 6 ? "#f59e0b" : col === 10 ? "#2563eb" : "#eab308";
               ctx.fillRect(px + 3, py + 8, ts - 6, ts - 12);
             } else if (def.theme === "radar") {
-              // I.M. Pei Brutalist board-formed concrete + 21st-floor Charles River night-sky observation windows
+              // Board-formed concrete, and windows on the night sky
               if (row === 0 && col >= 3 && col <= def.width - 4 && col % 2 === 1) {
                 ctx.fillStyle = "#0f172a";
                 ctx.fillRect(px + 2, py + 9, ts - 4, 15);
                 ctx.fillStyle = "#1e3a5f";
                 ctx.fillRect(px + 3, py + 10, ts - 6, 8);
-                // Tiny Boston skyline lights
+                // Small lights on the horizon
                 ctx.fillStyle = "#facc15";
                 ctx.fillRect(px + 6, py + 19, 2, 2);
                 ctx.fillRect(px + 14, py + 18, 2, 3);
@@ -598,7 +598,7 @@ export class InteriorRenderer {
 
     // Room-specific real-world lighting & architectural floor features
     if (def.theme === "rotunda") {
-      // MIT Great Dome: concentric travertine floor rings + 27ft Pantheon oculus sunlight pool
+      // Under a dome: rings of travertine, and a pool of sunlight from the opening above
       const cx = (def.width * ts) / 2;
       const cy = (def.height * ts) / 2 - 6;
       ctx.strokeStyle = "rgba(160, 140, 105, 0.35)";
