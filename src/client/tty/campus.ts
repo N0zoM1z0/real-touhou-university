@@ -1,5 +1,7 @@
 /** What the terminal knows about the campus outside, and what it can do to it. `window.ts` fills this in. */
 import type { Answer } from "../../shared/hands";
+import type { Unit } from "../outings";
+
 export interface Somebody {
   pid: number;
   char: string;
@@ -9,6 +11,8 @@ export interface Somebody {
   doing: string;
   /** Out there with us, at `x`, `y`. Otherwise only known to exist. */
   here: boolean;
+  /** What is the matter with them. */
+  ails: readonly string[];
 }
 
 export interface Place {
@@ -29,11 +33,21 @@ export interface Campus {
   moon(): "fake" | "full" | "plain";
   /** The day is white. */
   white(): boolean;
+  /** It is that time of the year. */
+  yule(): boolean;
+  /** It comes down for a while, on this screen. */
+  snow(): void;
   places(): Place[];
   houses(): Array<{ file: string; name: string; x: number; y: number; home: boolean; up: boolean }>;
   wake(i: number): void;
   sit(i: number): void;
   report(): void;
+  /** Whatever is going on out there. */
+  units(): Unit[];
+  /** What is the matter with us. */
+  ails(): readonly string[];
+  /** All of it stops. Once a day, if at all. */
+  crash(): void;
   /** Through a gap, to the nearest free tile. False if this is no moment for it. */
   gap(x: number, y: number): boolean;
   fireworks(n: number): void;

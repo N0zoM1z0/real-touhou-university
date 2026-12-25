@@ -11,10 +11,12 @@ import {
 import type { DialogueOption } from "./dialogue";
 import type { Whereabouts } from "../shared/houses";
 import type { Deed } from "./mischief_text";
+import { VENT } from "../shared/sweep";
 import { napNow, napping } from "./habits";
 import type { RemoteEntity } from "./net";
 import { LEAP, MOON } from "../shared/moon";
 import { HOUSE_KINDS, inHouse } from "../shared/household";
+import { inMayohiga, MAT_KINDS } from "../shared/mats";
 import { inNether } from "../shared/nether";
 import { inMansion, MANSION_KINDS } from "../shared/mansion";
 import type { HouseLender, RoomView } from "./parts";
@@ -49,7 +51,7 @@ const HOP_MS = 560;
 const HOP_PX = 26;
 const BROLLY_MS = 1400;
 const POOF_MS = 620;
-export const VENT = { x: -35, y: -24 };
+export { VENT };
 const GATE = { x: -33, y: 8 };
 const LINE = { x: -32, y: -3 };
 /** A step already begun may be finished after she looks up. */
@@ -148,6 +150,10 @@ export interface ToyHost {
   enter(i: number): void;
   /** Everything on wheels stands still, for us alone. */
   still(on: boolean): void;
+  /** The same for everybody, for as long as it takes. People walk about in it. */
+  halt(on: boolean): void;
+  /** Not a note of music, until further notice. */
+  hush(on: boolean): void;
   /** We are somewhere else, and it took no time. False if there is nowhere to stand. */
   elsewhere(x: number, y: number): boolean;
   /** Are buildings as deep as they are wide, just now? */
@@ -352,6 +358,8 @@ export class ToyBox {
       jizo: (i) => this.strays?.whereabouts(i) ?? { ...JIZO[i]!, z: 0 },
       jolt: () => this.outings.scare(performance.now()),
       dread: (at) => this.pranks?.coming(at) ?? null,
+      units: (at) => this.outings.units(at),
+      ails: (id) => this.outings.ails(id),
       strike: (id, how, of) => {
         const at = performance.now();
         if (how < 1) this.squashed.set(id, { at, how });
@@ -527,6 +535,7 @@ export class ToyBox {
   private readonly wings: readonly Wing[] = [
     new Wing(NETHER_KINDS, inNether, () => import("./nether").then((m) => new m.NetherView(this.houseLender))),
     new Wing(HOUSE_KINDS, inHouse, () => import("./house").then((m) => m.open(this.houseLender))),
+    new Wing(MAT_KINDS, inMayohiga, () => import("./mayohiga").then((m) => m.open(this.houseLender))),
     new Wing(MANSION_KINDS, inMansion, () => import("./mansion").then((m) => m.open(this.houseLender))),
   ];
 

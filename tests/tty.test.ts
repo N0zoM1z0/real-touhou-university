@@ -1,14 +1,17 @@
 import { Answer } from "../src/shared/hands";
 import { describe, expect, test } from "bun:test";
+import type { Unit } from "../src/client/outings";
 import type { Campus } from "../src/client/tty/campus";
 import { newMode } from "../src/client/tty/files";
 import { programs } from "../src/client/tty/programs";
 import { type Io, Shell, Stop } from "../src/client/tty/shell";
 import { parse, SyntaxFault } from "../src/client/tty/syntax";
+import { fuzzy, human } from "../src/client/tty/screens";
+import { beside, boxes, type Cut, divide, even, grow, leaves, seams, swapped, without, wordsOf } from "../src/client/tty/tree";
 import { disk } from "../src/client/tty/world";
 
 /** A terminal with nobody in front of it. `keys` are what they would have answered. */
-function tty(keys: Array<string | null> = []) {
+function tty(keys: Array<string | null> = [], yule = false, units: Unit[] = [], ails: { cirno?: string[]; me?: string[] } = {}) {
   const did: string[] = [];
   const houses = [
     { file: "kourindou", name: "Kourindou", x: -7, y: -20, home: true, up: false },
@@ -17,15 +20,16 @@ function tty(keys: Array<string | null> = []) {
   const campus: Campus = {
     name: () => "Renko", room: () => "outside", at: () => ({ x: 0, y: 0 }),
     people: () => [
-      { pid: 9, char: "reimu", name: "Reimu Hakurei", x: 1, y: 1, doing: "standing about", here: true },
-      { pid: 18, char: "cirno", name: "Cirno", x: 9, y: 1, doing: "being the strongest", here: true },
+      { pid: 9, char: "reimu", name: "Reimu Hakurei", x: 1, y: 1, doing: "standing about", here: true, ails: [] },
+      { pid: 18, char: "cirno", name: "Cirno", x: 9, y: 1, doing: ails.cirno?.[0] ?? "being the strongest", here: true, ails: ails.cirno ?? [] },
     ],
-    students: () => ["Renko"], day: () => 1, minute: () => 600, moon: () => "plain", white: () => false,
+    students: () => ["Renko"], day: () => 1, minute: () => 600, moon: () => "plain", white: () => false, yule: () => yule, snow: () => void did.push("snow"),
     places: () => [{ file: "misty-lake-library", name: "Misty Lake Library", x: 10, y: 2 }],
     houses: () => houses,
     wake: (i) => void (did.push(`wake ${i}`), (houses[i]!.up = true)),
     sit: (i) => void (did.push(`sit ${i}`), (houses[i]!.up = false)),
     report: () => void did.push("report"),
+    units: () => units, ails: () => ails.me ?? [], crash: () => void did.push("crash"),
     gap: (x, y) => did.push(`gap ${x},${y}`) > 0,
     fireworks: () => {}, shake: () => {}, stopTime: () => {}, weightless: () => did.push("float") > 0,
     unmake: (on) => void did.push(`unmake ${on}`), sky: () => {}, note: () => {},
@@ -34,9 +38,11 @@ function tty(keys: Array<string | null> = []) {
     signal: async (p, n) => (did.push(`signal ${p.char} ${n}`), n === 3 ? Answer.Indoors : Answer.Done), fork: async () => (did.push("fork"), Answer.Done), train: async () => (did.push("train"), Answer.Done),
     mend: () => void did.push("mend"), mutter: (p, t) => void did.push(`${p.char}: ${t}`), hail: (t) => void did.push(`all: ${t}`), typing: () => ["Merry"], haunt: () => void did.push("haunt"),
   };
-  let said = "", stop = false, shut = false;
+  let said = "", stop = false, shut = false, ways = 0;
   const io: Io = {
-    out: (t) => void (said += t), clear: () => {}, cols: () => 60, cursor: () => {}, stopped: () => stop, shut: () => void (shut = true),
+    out: (t) => void (said += t), clear: () => void (said = ""), up: () => {}, cols: () => 60, rows: () => 20, read: () => {}, mux: () => 0,
+    // One key after the other, and then whatever gets one out of things
+    key: async () => (keys.length > 0 ? keys.shift()! : ["esc", "^x", "n", "q"][ways++ % 4]!), cursor: () => {}, stopped: () => stop, shut: () => void (shut = true),
     sleep: async () => {
       if (stop) throw new Stop();
     },
@@ -119,6 +125,100 @@ describe("the shell", () => {
     expect(newMode(0o755, "u+s")).toBe(0o4755);
     expect(newMode(0o755, "go=r")).toBe(0o744);
     expect(newMode(0, "what")).toBeNull();
+  });
+});
+
+describe("glass, in pieces", () => {
+  const one: Cut<string> = { leaf: "a" };
+  test("a cut is a cut, and closing one gives the room back", () => {
+    const n = divide(divide(one, "a", true, "b"), "b", false, "c");
+    expect(leaves(n)).toEqual(["a", "b", "c"]);
+    expect(boxes(n).get("c")).toEqual({ x: 0.5, y: 0.5, w: 0.5, h: 0.5 });
+    expect(seams(n).length).toBe(2);
+    expect(boxes(without(n, "a")!).get("b")).toEqual({ x: 0, y: 0, w: 1, h: 0.5 });
+    expect(without(one, "a")).toBeNull();
+    expect(leaves(swapped(n, "a", "c"))).toEqual(["c", "b", "a"]);
+  });
+  test("the arrows go to who is there, and round the edge", () => {
+    const n = divide(divide(one, "a", true, "b"), "b", false, "c");
+    expect(beside(n, "a", "right")).toBe("b");
+    expect(beside(n, "c", "up")).toBe("b");
+    expect(beside(n, "b", "left")).toBe("a");
+    expect(beside(n, "b", "right")).toBe("a");
+    expect(beside(one, "a", "up")).toBeNull();
+  });
+  test("whatever is done to them, they fill the glass and nobody is lost", () => {
+    let n = one;
+    for (let i = 0; i < 8; i++) n = divide(n, leaves(n)[(i * 3) % leaves(n).length]!, i % 2 === 0, String(i));
+    for (const w of ["left", "up", "right", "down", "down", "left"] as const) for (const p of leaves(n)) grow(n, p, w);
+    for (const m of [n, even(leaves(n), true), even(leaves(n), false), even(leaves(n), true, true)]) {
+      const all = [...boxes(m).values()];
+      expect(all.length).toBe(9);
+      expect(all.reduce((s, b) => s + b.w * b.h, 0)).toBeCloseTo(1);
+      for (const b of all) expect(Math.min(b.w, b.h)).toBeGreaterThan(0.001);
+    }
+  });
+  test("a line of its settings", () => {
+    expect(wordsOf(`bind '"' split-window -v # top`)).toEqual(["bind", '"', "split-window", "-v"]);
+    expect(wordsOf('set -g status-left "#S > "')).toEqual(["set", "-g", "status-left", "#S > "]);
+    expect(wordsOf("# nothing")).toEqual([]);
+  });
+});
+
+describe("the whole glass", () => {
+  test("sizes, and letters in that order", () => {
+    expect([9, 1536, -9.4 * 1024 ** 3, 72 * 1024 ** 4].map(human)).toEqual(["9B", "1.5K", "-9.4G", "72.0T"]);
+    expect(fuzzy("kgy", "kaguya")).not.toBeNull();
+    expect(fuzzy("yk", "kaguya")).toBeNull();
+    expect(fuzzy("mar", "marisa")!.score).toBeLessThan(fuzzy("mar", "meiling at the gate of remilia")!.score);
+  });
+  test("ncdu throws away what one points at, and it is somewhere else afterwards", async () => {
+    const t = tty([null, null, null, null, "down", "d", "y", "q"]);
+    await t.run("mkdir /tmp/x; echo hello > /tmp/x/big; cd /tmp/x; ncdu");
+    expect(await t.run("ls /tmp/x")).toBe("");
+    expect(await t.run("cat /nether/big")).toBe("hello\n");
+    expect(await t.run("du -sh /srv/moriya/node_modules")).toBe("108G\t/srv/moriya/node_modules\n");
+    expect(await t.run("du -h /srv/moriya | sort -h | head -1")).toContain("G");
+  });
+  test("fzf hands on what was chosen, and nothing if nothing was", async () => {
+    expect(await tty(["m", "a", "enter"]).run("printf 'cirno\\nmarisa\\nreimu\\n' | fzf | cat")).toBe("marisa\n");
+    expect(await tty(["esc"]).run("printf 'a\\nb\\n' | fzf || echo $?")).toBe("130\n");
+  });
+  test("nano keeps what was typed", async () => {
+    const t = tty([..."hello", "enter", ..."you", "left", "back", "^o", "^x"]);
+    await t.run("nano /tmp/n");
+    expect(await t.run("cat /tmp/n")).toBe("hello\nyu\n");
+  });
+  test("tar goes in and out, and minds its letters", async () => {
+    const t = tty();
+    await t.run("cd /tmp; mkdir d; echo hi > d/f; tar czf d.tgz d; rm -r d");
+    expect(await t.run("tar tzf d.tgz")).toBe("d/\nd/f\n");
+    expect(await t.run("tar xjf d.tgz")).toContain("not in bzip2 format");
+    expect(await t.run("tar xzf d.tgz && cat d/f")).toBe("hi\n");
+    expect(await t.run("tar -xzvf /etc/motd")).toContain("does not look like");
+  });
+  test("whoever counts from nought counts on eight fingers", async () => {
+    expect(await tty().run("echo $((010 + 1)) $((0))")).toBe("9 0\n");
+    expect(await tty().run("echo $((09))")).toContain("too great for base");
+  });
+  test("a slip of the fingers", async () => {
+    const t = tty(["", "n"]);
+    t.sh.history.push("ecoh ok", "oops");
+    expect(await t.run("oops")).toContain("ok\n");
+    t.sh.history.push("echo fine", "oops");
+    expect(await t.run("oops")).toContain("nothing to be sorry for");
+  });
+  test("three days a year it is all still a terminal", async () => {
+    const t = tty([], true), all = [...t.sh.programs.keys()].filter((k) => /^\w/.test(k) && !["yes", "tail", "watch"].includes(k));
+    for (const p of all) expect(await t.run(p)).not.toMatch(/undefined|NaN/);
+    // Everything that lies about can be opened
+    const u = tty([], true);
+    await u.run("tar xzf present.tar.gz; tar xjf present.tar.bz2; tar xJf present.tar.xz; chmod +x present/shake-me; ./present/shake-me");
+    expect(u.did).toContain("snow");
+    await u.run("echo snow, please > /var/spool/letters/me");
+    u.d.post(0);
+    u.d.post(60_000);
+    expect(await u.run("cat /var/spool/letters/re-me")).toContain("Look outside");
   });
 });
 
@@ -229,5 +329,53 @@ describe("the disk", () => {
       const text = await Bun.file(f).text();
       expect(text).not.toMatch(/\beval\(|new Function|innerHTML|fetch\(/);
     }
+  });
+});
+
+describe("what goes on outside", () => {
+  test("is a unit while it goes on, and is in the kernel log", async () => {
+    const quiet = tty();
+    expect(await quiet.run("incidentctl")).not.toContain("one-cup-of-tea");
+    const t = tty([], false, [{ name: "one-cup-of-tea", text: "4 of 9 dependencies satisfied" }]);
+    expect(await t.run("incidentctl")).toContain("* one-cup-of-tea.incident      active  4 of 9");
+    expect(await t.run("dmesg | tail -1")).toContain("one-cup-of-tea: 4 of 9");
+  });
+
+  test("when all of it has stopped, services have an order, and somebody has to go there", async () => {
+    const parts = [1, 2, 3, 4, 5].map((x) => ({ x, y: -x }));
+    const t = tty([], false, [{ name: "gensokyo", text: "asleep", parts, running: 1 }]);
+    const l = await t.run("incidentctl list");
+    expect(l).toMatch(/o ground\.service +resolved  running/);
+    expect(l).toMatch(/gravity\.service +active  stopped\. Nothing is in its way\. It is at 2,-2/);
+    expect(l).toContain("Waiting for sun");
+    expect(await t.run("incidentctl start sun")).toContain("gravity.service is not running");
+    expect(await t.run("incidentctl start gravity")).toContain("The hand has to be at 2,-2");
+    expect(await t.run("incidentctl start ground")).toContain("already running");
+    expect(await t.run("dmesg")).toContain("1 of 4 started again");
+    expect(await tty().run("incidentctl start sun")).toContain("not an incident yet");
+  });
+
+  test("people can be looked at from the inside", async () => {
+    const t = tty([], false, [{ name: "red-carpet", text: "unrolled", guesses: [6, 2] }], { cirno: ["stopped by a red knife", "a slip on the back: When the bus hoots, hop"], me: ["a door in the back, ajar"] });
+    expect(await t.run("ps | grep cirno")).toContain("stopped by a red knife");
+    expect(await t.run("grep State /proc/18/status")).toBe("State:\tT (stopped by a red knife)\n");
+    expect(await t.run("cat /proc/18/traps")).toBe("When the bus hoots, hop\n");
+    expect(await t.run("strace -p cirno")).toContain("rt_sigaction(the bus hoots, hop) = 0");
+    expect(await t.run("gdb -p 18")).toContain("cirno_on_an_ordinary_day");
+    expect(await t.run("gdb reimu")).toContain("will not hold still");
+    expect(await t.run("lsof | wc -l")).toMatch(/3/);
+    expect(await t.run("grep Doors /proc/self/status")).toBe("Doors:\t1\n");
+    expect(await t.run("perf stat")).toContain("25.0% of all corners");
+    expect(await tty().run("perf stat")).toContain("nobody is being predicted");
+  });
+
+  test("and one key does more than it should", async () => {
+    const t = tty();
+    await t.run("echo c > /proc/sysrq-trigger");
+    expect(t.did).toEqual([]);
+    await t.run("su -c 'true'");
+    t.sh.push("root", { user: "root", cwd: "/", env: new Map([["PATH", "/bin"]]) }, "/");
+    await t.run("echo c > /proc/sysrq-trigger");
+    expect(t.did).toEqual(["crash"]);
   });
 });

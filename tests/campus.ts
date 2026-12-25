@@ -44,6 +44,7 @@ export function campus(residents: Array<[string, number, number]>, players: Arra
     lift: (id) => Boolean(lifted.add(id)),
     carry: (id, x, y) => void Object.assign(npcs.find((n) => n.id === id)!, { x, y }),
     drop: (id) => void lifted.delete(id),
+    face: (id, dir) => void Object.assign(npcs.find((n) => n.id === id) ?? {}, { dir }),
     tell: (ev) => void said.push(ev),
     whisper: (_id, ev) => void answers.push(ev),
   };
@@ -66,7 +67,8 @@ export const open = (minute: number) => {
       room.store.setPose(s.id, x, y, Dir.Down, 0, s.skinIdx);
       (room as unknown as { hashUpdate(id: number, room: number, x: number, y: number): void }).hashUpdate(s.id, s.roomIdx, x, y);
     };
-    return { heard, s, put, say: (m: object) => room.onMessage(sock, JSON.stringify({ t: "play", x: 0, y: 0, ...m })), chat: (text: string) => room.onMessage(sock, JSON.stringify({ t: "chat", text })) };
+    const send = (m: object) => room.onMessage(sock, JSON.stringify(m));
+    return { heard, s, put, send, say: (m: object) => send({ t: "play", x: 0, y: 0, ...m }), chat: (text: string) => send({ t: "chat", text }) };
   };
   const pass = (sec: number) => { for (let t = 0; t < sec; t += 0.066) { now += 66; room.tick(0.066); } };
   return { room, join, pass };

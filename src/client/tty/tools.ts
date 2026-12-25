@@ -148,7 +148,7 @@ function find(c: Call): number {
 }
 
 /** A copy that can be changed without the first one noticing. */
-const copy = (f: File, owner: string): File => (f.kind === "dir" ? { ...dir({}, owner, f.mode & 0o777), kids: new Map([...kidsOf(f)].map(([k, v]) => [k, copy(v, owner)])) } : { kind: "file", mode: f.mode & 0o777, owner, text: textOf(f), prog: f.prog });
+export const copy = (f: File, owner: string): File => (f.kind === "dir" ? { ...dir({}, owner, f.mode & 0o777), kids: new Map([...kidsOf(f)].map(([k, v]) => [k, copy(v, owner)])) } : { kind: "file", mode: f.mode & 0o777, owner, text: textOf(f), prog: f.prog, size: f.size, pack: f.pack });
 
 function into(c: Call, to: string, from: string): string {
   const f = c.sh.at(to, c.level);
@@ -195,7 +195,8 @@ export const TOOLS: Readonly<Record<string, Program>> = {
   }),
   sort: over("kt", (t, o) => {
     const k = Math.max(0, parseInt(o.val.get("k") ?? "0", 10) - 1), by = (l: string) => (o.val.has("k") ? (l.trim().split(o.val.get("t") || /\s+/)[k] ?? "") : l);
-    const l = linesOf(t).sort((a, b) => (o.has.has("n") ? (parseFloat(by(a)) || 0) - (parseFloat(by(b)) || 0) : by(a) < by(b) ? -1 : by(a) > by(b) ? 1 : 0));
+    const big = (s: string) => (parseFloat(s) || 0) * 1024 ** Math.max(0, "BKMGTPE".indexOf(/^-?[\d.]+([KMGTPE])/.exec(s)?.[1] ?? "B"));
+    const l = linesOf(t).sort((a, b) => (o.has.has("h") ? big(by(a)) - big(by(b)) : o.has.has("n") ? (parseFloat(by(a)) || 0) - (parseFloat(by(b)) || 0) : by(a) < by(b) ? -1 : by(a) > by(b) ? 1 : 0));
     if (o.has.has("r")) l.reverse();
     return ends(o.has.has("u") ? [...new Set(l)] : l);
   }),
@@ -419,10 +420,6 @@ export const TOOLS: Readonly<Record<string, Program>> = {
       if (bad) code = why(c, n, bad);
     }
     return code;
-  },
-  tar: (c) => {
-    const n = c.args.filter((a) => !a.startsWith("-")).slice(1);
-    return n.length > 0 ? 0 : why(c, "options", "nobody has ever got these right the first time. Try again, there is a bomb");
   },
   dirname: (c) => c.out(`${parent(c.args[0] ?? "/")}\n`),
   basename: (c) => c.out(`${base(c.args[0] ?? "/")}\n`),

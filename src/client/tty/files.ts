@@ -14,6 +14,12 @@ export interface File {
   write?: (text: string, append: boolean) => string | null;
   /** Something other than remembering the mode happens. */
   chmod?: (mode: number) => string | null;
+  /** How much room it says it takes, if that is not how long it is. */
+  size?: number;
+  /** What is packed in it, and how: `z`, `j`, `J`, or nothing. */
+  pack?: { how: string; kids: Map<string, File> };
+  /** Somebody is listening at the other end. */
+  sock?: boolean;
   /** Not in any listing. One has to know. */
   unlisted?: boolean;
 }

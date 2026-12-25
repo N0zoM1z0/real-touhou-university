@@ -273,6 +273,8 @@ async function boot(): Promise<void> {
   const unmade = new Map<string, ReadonlySet<string>>();
   /** We are having an instant to ourselves. */
   let standstill = false;
+  /** Buses, birds and cats have stopped, for everybody, and people have not. */
+  let halted = false;
   /** What time the sky thinks it is, while somebody is hanging from the clock. */
   let skyMinute: number | null = null;
   /** Houses that are out for a walk, and where the others are. */
@@ -1617,6 +1619,11 @@ async function boot(): Promise<void> {
   }
 
   function interactWith(target: PendingInteract): void {
+    if (halted && !activeInterior && target.kind === "npc") {
+      player.engagedTarget = null;
+      showSysToast(`${target.entity.name} does not answer. Not so much as a blink.`, 2600);
+      return;
+    }
     if (!activeInterior && target.kind === "world" && getInteriorForBuilding(target.entity.id)) {
       enterBuilding(getInteriorForBuilding(target.entity.id)!);
       return;
@@ -2542,7 +2549,8 @@ async function boot(): Promise<void> {
         setValue(hud.skinBtn, skins[mySkinIdx]?.name ?? "Reimu");
       },
       onStatus: (c, h, r, n) => hud.setStatus(c, h, r, n),
-      onToy: (ev) => toys.onEvent(ev, performance.now()),
+      // The early socket replays what it has heard before there are any toys
+      onToy: (ev) => queueMicrotask(() => toys.onEvent(ev, performance.now())),
       getViewTiles: () => renderer.viewTiles(grid.tileSize),
       onChannel: (ch) => {
         myChannel = ch;
@@ -3346,6 +3354,12 @@ async function boot(): Promise<void> {
       if (def && !activeInterior) enterBuilding(def);
     },
     still: (on) => void (standstill = on),
+    halt: (on) => void (halted = on),
+    hush: (on) => {
+      const quiet = on || (activities?.jukebox.mode ?? 0) !== 0;
+      hud.setMusicDucked(quiet);
+      music?.setDucked(quiet || document.hidden);
+    },
     elsewhere: (x, y) => {
       const at = grid.isWalkable(x, y) ? { x, y } : grid.findNearestWalkable(x, y, 2);
       if (!at) return false;
@@ -3645,7 +3659,7 @@ async function boot(): Promise<void> {
       const critPlayerY = activeCam ? activeCam.y : player.y;
       const critPlayerActive = !busSystem.isRiding() && (!transport.isActive() || transport.mode === "boat");
       critters.tick(
-        standstill || easterEggs.isTimeStopped(now) ? 0 : dt,
+        standstill || halted || easterEggs.isTimeStopped(now) ? 0 : dt,
         grid,
         tilemap ? tilemap.getData() : null,
         critPlayerX,
@@ -3655,7 +3669,7 @@ async function boot(): Promise<void> {
     }
     if (!activeInterior) {
       const liveClockSec = net.getBusClockSec(now);
-      const freezeVehicles = (standstill || easterEggs.isTimeStopped(now)) && !busSystem.isRiding() && !transport.isActive();
+      const freezeVehicles = (standstill || halted || easterEggs.isTimeStopped(now)) && !busSystem.isRiding() && !transport.isActive();
       if (freezeVehicles) {
         if (frozenTransitClockSec === null) frozenTransitClockSec = liveClockSec;
         transport.setClockSec(frozenTransitClockSec);

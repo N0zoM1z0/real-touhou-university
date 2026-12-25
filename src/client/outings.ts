@@ -31,8 +31,17 @@ import { COAT_HOOK } from "../shared/coat";
 import { TOAD_HOME } from "../shared/toad";
 import { HEAP } from "../shared/snowball";
 import { CAPE } from "../shared/heads";
+import { ROLL } from "../shared/carpet";
+import { PERCH } from "../shared/crows";
+import { TEA_BELL } from "../shared/teatime";
+import { LOOSE_MAT } from "../shared/mats";
+import { KNIVES } from "../shared/knife";
 import { BANKS } from "../shared/ferry";
 import { SATORI } from "../shared/satori";
+import { SLIP_TABLE } from "../shared/slips";
+import { NOSE } from "../shared/sled";
+import { SWEEP_POST } from "../shared/sweep";
+import { MIDDLE } from "../shared/after";
 import { PATCH } from "../shared/puffball";
 import { BEAN_STAND } from "../shared/setsubun";
 import type { Threat } from "../shared/brink";
@@ -47,6 +56,17 @@ export interface Floor {
   canvas: HTMLCanvasElement;
   rev: number;
   alpha: number;
+}
+
+/** Something that is going on, as a terminal would put it. */
+export interface Unit {
+  name: string;
+  text: string;
+  /** Services that somebody has to start by hand, in this order, and how many of them run. */
+  parts?: ReadonlyArray<{ x: number; y: number }>;
+  running?: number;
+  /** Right and wrong so far. */
+  guesses?: readonly [number, number];
 }
 
 export interface Outing {
@@ -106,6 +126,9 @@ export interface Outing {
   signed?(a: number): void;
   /** There was one of ours in the link. */
   opened?(code: string): void;
+  /** For the terminal: how it is going, while it is, and what is the matter with somebody (0 is us). */
+  unit?(now: number): Unit | null;
+  ails?(id: number): readonly string[];
 }
 
 export interface OutingLender extends PartyLender {
@@ -138,6 +161,9 @@ export interface OutingLender extends PartyLender {
   dread(now: number): { what: Threat; ms: number } | null;
   /** Flat to `how` of their height, and frightened by `of`. */
   strike(id: number, how: number, of: string): void;
+  /** All that is going on, and all that is the matter with somebody. */
+  units(now: number): Unit[];
+  ails(id: number): string[];
 }
 
 interface Entry {
@@ -182,10 +208,20 @@ const ENTRIES: readonly Entry[] = [
   { kinds: ["tty", "report"], near: () => false, load: (l) => import("./report").then((m) => new m.ReportView(l)) },
   { kinds: ["quake"], near: () => false, load: (l) => import("./quake").then((m) => new m.QuakeView(l)) },
   // Nothing else matters while one is falling into the sky
+  { kinds: ["carpet"], near: (x, y) => Math.hypot(x - ROLL.x, y - ROLL.y) < 28, load: (l) => import("./carpet").then((m) => new m.CarpetView(l)), who: "remilia", prompt: "Do you know where I am going?" },
+  { kinds: ["crow"], near: (x, y) => Math.hypot(x - PERCH.x, y - PERCH.y) < 28, load: (l) => import("./crows").then((m) => new m.CrowsView(l)), who: "aya", prompt: "Could your crows take me?" },
+  { kinds: ["tea"], near: (x, y) => Math.hypot(x - TEA_BELL.x, y - TEA_BELL.y) < 28, load: (l) => import("./teatime").then((m) => new m.TeaTimeView(l)), who: "rinnosuke", prompt: "One cup of tea, please." },
+  { kinds: [], near: (x, y) => Math.hypot(x - LOOSE_MAT.x, y - LOOSE_MAT.y) < 28, load: (l) => import("./loosemat").then((m) => new m.LooseMat(l)), who: "yukari", prompt: "Where do you live?" },
+  { kinds: ["knife"], near: (x, y) => Math.hypot(x - KNIVES.x, y - KNIVES.y) < 28, load: (l) => import("./knife").then((m) => new m.KnifeView(l)), who: "sakuya", prompt: "Could I borrow the red one?" },
+  { kinds: ["back"], near: () => false, load: (l) => import("./backdoor").then((m) => new m.BackdoorView(l)) },
+  { kinds: ["panic"], near: () => false, load: (l) => import("./panic").then((m) => new m.PanicView(l)) },
   { kinds: ["turn"], near: () => false, load: (l) => import("./tenchi").then((m) => new m.TenchiView(l)) },
+  { kinds: ["sweep"], near: (x, y) => Math.hypot(x - SWEEP_POST.x, y - SWEEP_POST.y) < 28, load: (l) => import("./sweep").then((m) => new m.SweepView(l)) },
+  { kinds: ["after"], near: (x, y) => Math.hypot(x - MIDDLE.x, y - MIDDLE.y) < 28, load: (l) => import("./after").then((m) => new m.AfterView(l)) },
   { kinds: ["dream"], near: () => false, load: (l) => import("./dream").then((m) => new m.DreamView(l)) },
   { kinds: ["ferry"], near: (x, y) => BANKS.some((b) => Math.hypot(x - b.x, y - b.y) < 28), load: (l) => import("./ferry").then((m) => new m.FerryView(l)) },
   { kinds: ["mind"], near: (x, y) => Math.hypot(x - SATORI.x, y - SATORI.y) < 28, load: (l) => import("./satori").then((m) => new m.SatoriView(l)) },
+  { kinds: ["slip"], near: (x, y) => Math.hypot(x - SLIP_TABLE.x, y - SLIP_TABLE.y) < 28, load: (l) => import("./slips").then((m) => new m.SlipView(l)) },
   { kinds: ["qi"], near: (x, y) => Math.hypot(x + 33, y - 8) < 9, load: (l) => import("./qi").then((m) => new m.LatePalmView(l)) },
   { kinds: ["yule"], near: () => seasonNow() === Season.Christmas, load: (l) => import("./yule").then((m) => new m.YuleView(l)) },
   { kinds: ["bell"], near: (x, y) => seasonNow() === Season.NewYear || Math.hypot(x - BELL.x, y - BELL.y) < 9, load: (l) => import("./bell").then((m) => new m.Bell(l)) },
@@ -199,6 +235,10 @@ const ENTRIES: readonly Entry[] = [
   { kinds: ["leaf"], near: (x, y, clock) => clubsOpen(clock + 20) && Math.hypot(x, y - 9) < 28, load: (l) => import("./freshers").then((m) => new m.Freshers(l)) },
   { kinds: ["coat"], near: (x, y) => Math.hypot(x - COAT_HOOK.x, y - COAT_HOOK.y) < 28, load: (l) => import("./coat").then((m) => new m.CoatView(l)) },
   { kinds: ["toad"], near: (x, y) => Math.hypot(x - TOAD_HOME.x, y - TOAD_HOME.y) < 28, load: (l) => import("./toad").then((m) => new m.ToadView(l)) },
+  {
+    kinds: ["sled"], near: (x, y) => Math.hypot(x - NOSE.x, y - NOSE.y) < 30, load: (l) => import("./sled").then((m) => new m.SledView(l)),
+    who: "cirno", prompt: "About your sled",
+  },
   { kinds: ["ball"], near: (x, y) => Math.hypot(x - HEAP.x, y - HEAP.y) < 28, load: (l) => import("./snowball").then((m) => new m.SnowballView(l)) },
   { kinds: ["head"], near: (x, y) => Math.hypot(x - CAPE.x, y - CAPE.y) < 28, load: (l) => import("./heads").then((m) => new m.HeadsView(l)) },
   { kinds: ["puff"], near: (x, y) => Math.hypot(x - PATCH.x, y - PATCH.y) < 28, load: (l) => import("./puffball").then((m) => new m.PuffView(l)) },
@@ -253,6 +293,14 @@ export class Outings {
 
   signed(a: number): void {
     for (const o of this.up) o?.signed?.(a);
+  }
+
+  units(now: number): Unit[] {
+    return this.up.flatMap((o) => o?.unit?.(now) ?? []);
+  }
+
+  ails(id: number): string[] {
+    return this.up.flatMap((o) => o?.ails?.(id) ?? []);
   }
 
   /** Out of a link. */

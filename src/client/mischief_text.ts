@@ -5,6 +5,7 @@ export type Deed =
   | "present" | "headbutt" | "coin" | "pitfall" | "catapult" | "photo" | "fail" | "thesis" | "wrong" | "solved" | "remedial" | "lost" | "wonder"
   | "lake" | "flop" | "bench" | "basin" | "rope" | "trodden" | "flat" | "sumo" | "potato" | "crocodiles" | "bamboo" | "beaker" | "sunrise" | "bell" | "mochi" | "stairs" | "tray" | "doodle" | "trim" | "pose" | "sheet" | "dinner" | "myon" | "spring"
   | "borrow" | "here" | "caught" | "cheer" | "project" | "swap" | "clubs" | "unrecruited"
+  | "sled" | "safe"
   | "adult" | "toppled" | "toad" | "snowball" | "head" | "puffball"
   | "rival" | "crane" | "oni"
   | "stone" | "hares" | "hole" | "cloth" | "wrap" | "again" | "pillow"
@@ -15,7 +16,12 @@ export type Deed =
   | "housewalk" | "satupon" | "reported"
   | "trail" | "stuck" | "peach"
   | "ferry" | "mind" | "woke" | "legend"
-  | "fell" | "hung" | "righted";
+  | "fell" | "hung" | "righted"
+  | "restart" | "tooearly"
+  | "poked" | "backdoor" | "ajar"
+  | "foreseen" | "unforeseen" | "crow" | "tea" | "tucked" | "floorless"
+  | "slips" | "slipped"
+  | "swept" | "dropped" | "manners" | "plank";
 
 export type Diary = Partial<Record<Deed, number>>;
 
@@ -33,6 +39,50 @@ const times = (n: number) => (n === 1 ? "once" : n === 2 ? "twice" : `${n} times
 const s = (n: number) => (n === 1 ? "" : "s");
 
 const SLANDERS: ReadonlyArray<Slander> = [
+  { deed: "restart", weight: 93, kicker: "MAINTENANCE",
+    headline: (n) => `GENSOKYO SWITCHED OFF AND ON AGAIN BY ${n.toUpperCase()}`,
+    subhead: (n) => `Ground, gravity, sun, shrine maiden: in that order. ${n} knew the order. Miss Yakumo asks that nobody mention what time it was.`,
+    brief: (n, k) => `${n} has restarted the world ${times(k)}. It is said to run better now.` },
+  { deed: "unforeseen", weight: 84, kicker: "FATE",
+    headline: (n) => `${n.toUpperCase()} NOT FORESEEN`,
+    subhead: () => "Five corners in a row went the other way. Miss Scarlet says that she was not looking. Two fairies have asked for shorter corridors.",
+    brief: (n, k) => `${n} surprised a clairvoyant ${times(k)}.` },
+  { deed: "crow", weight: 78, kicker: "OUR OWN SERVICES",
+    headline: () => "ALL OF STUDENT DELIVERED",
+    subhead: (n) => `This paper's crows carried ${n} across the campus in five parts. Not one was lost for long. The rest is a matter of taste.`,
+    brief: (n, k) => `${n} arrived in the wrong order ${times(k)}.` },
+  { deed: "tucked", weight: 76, kicker: "PROPERTY",
+    headline: () => "HOUSE HAS ONE HUNDRED ROOMS, FLOOR IN TWELVE",
+    subhead: (n) => `${n} crossed all of it to put a quilt straight. The owner turned over, said a word that this paper had to look up, and slept on in another room.`,
+    brief: (n, k) => `${n} tucked somebody in ${times(k)}.` },
+  { deed: "floorless", weight: 58, kicker: "PROPERTY",
+    headline: (n) => `${n.toUpperCase()} TURNED, FLOOR DID NOT`,
+    subhead: () => "“They could walk in a straight line,” said the housekeeper, out of breath. “Everybody could walk in a straight line.”",
+    brief: (n, k) => `${n} was somewhere without a floor ${times(k)}.` },
+  { deed: "tea", weight: 63, kicker: "CATERING",
+    headline: () => "NINE PEOPLE NEEDED FOR ONE CUP",
+    subhead: (n) => `${n} asked for tea. That was all ${n} asked for. The table has been returned, and the flower, and most of the people.`,
+    brief: (n, k) => `${n} had a cup of tea ${times(k)}, with staff.` },
+  { deed: "foreseen", weight: 52, kicker: "FATE",
+    headline: (n) => `${n.toUpperCase()} WHOLLY PREDICTABLE`,
+    subhead: (n) => `Twenty corners, and she knew every one of them. ${n} calls it a good walk.`,
+    brief: (n) => `${n} went exactly where everybody goes.` },
+  { deed: "ajar", weight: 80, kicker: "TRANSPORT, HUMAN",
+    headline: (n) => `${n.toUpperCase()} NOW OPEN TO THE PUBLIC`,
+    subhead: (n) => `Several people came out of ${n} yesterday, all of them in a hurry. ${n} was the last to hear of it.`,
+    brief: (n, k) => `${n} was a thoroughfare ${times(k)}.` },
+  { deed: "backdoor", weight: 61, kicker: "HOUSING",
+    headline: () => "STUDENT FOUND LIVING IN OTHER STUDENT",
+    subhead: (n) => `${n} went in at the back and came out by the lake. "It was on the way," says ${n}. It was not.`,
+    brief: (n, k) => `${n} travelled in somebody's back ${times(k)}.` },
+  { deed: "poked", weight: 46, kicker: "PEDESTRIANS",
+    headline: () => "PASSER-BY STOPS PASSING BY",
+    subhead: (n) => `${n} moved them on by hand, one step at a time, and turned one of them round "to see". Miss Izayoi counts her knives.`,
+    brief: (n, k) => `${n} poked somebody along ${times(k)}.` },
+  { deed: "tooearly", weight: 57, kicker: "ORDER OF SERVICES",
+    headline: () => "STUDENT STARTS WORLD IN WRONG ORDER",
+    subhead: (n) => `There was gravity, and there was no ground. ${n} would like it known that it was an honest mistake.`,
+    brief: (n, k) => `${n} pulled the wrong thing ${times(k)}.` },
   { deed: "righted", weight: 94, kicker: "FURNITURE, GEOPHYSICAL",
     headline: (n) => `${n.toUpperCase()} PUTS THE WORLD BACK`,
     subhead: () => "It was upside down. It is not now. Miss Kijin wishes to state that this was her plan, and that she hates it.",
@@ -45,6 +95,30 @@ const SLANDERS: ReadonlyArray<Slander> = [
     headline: () => "PEOPLE EXPECTED, HEAVY AT TIMES",
     subhead: (n, k) => `${n} fell into the sky ${times(k)}, and down again as often. Umbrellas did not help. One of them was also falling.`,
     brief: (n, k) => `${n} was weather ${times(k)}.` },
+  { deed: "slipped", weight: 69, kicker: "PAPERWORK",
+    headline: (n) => `${n.toUpperCase()} WILL DO ANYTHING A PIECE OF PAPER SAYS`,
+    subhead: (n, k) => `It was on ${n}'s back ${times(k)}. Everybody could read it. Everybody agreed not to mention it.`,
+    brief: (n) => `${n} would like to know since when, and who else knew.` },
+  { deed: "slips", weight: 62, kicker: "STATIONERY",
+    headline: () => "HOW MUCH OF A PERSON FITS ON A SLIP OF PAPER? ALL OF THEM",
+    subhead: (n, k) => `${n} was seen patting ${k === 1 ? "somebody" : `${k} people`} on the back. None of them has been the same since the bus came.`,
+    brief: (n, k) => `${n} gave ${k === 1 ? "a friend" : `${k} friends`} something to do.` },
+  { deed: "swept", weight: 77, kicker: "COLLECTIONS",
+    headline: (n) => `${n.toUpperCase()} TAKEN AWAY BY BARROW, RETURNED BY VOLCANO`,
+    subhead: (n, k) => `${n} was holding nobody's hand, or the wrong one, ${times(k)}. The cat says it was all perfectly regular.`,
+    brief: (n, k) => `${n} was collected ${times(k)}. Nobody had asked for them back.` },
+  { deed: "dropped", weight: 79, kicker: "FRIENDSHIP",
+    headline: (n) => `"IT SLIPPED", SAYS ${n.toUpperCase()}`,
+    subhead: (n, k) => `${n} let go of a friend's hand at the last moment, ${times(k)}. There was a queue behind that hand.`,
+    brief: (n) => `Several people would like a word with ${n}, now that they are down again.` },
+  { deed: "plank", weight: 64, kicker: "ETIQUETTE, WET",
+    headline: () => "AFTER YOU, SAY BOTH, AND BOTH GO IN",
+    subhead: (n, k) => `${n} was too polite to stay dry ${times(k)}. A woman on the bank was seen to smile.`,
+    brief: (n, k) => `${n} went into the stream ${times(k)}, holding the door for somebody.` },
+  { deed: "manners", weight: 52, kicker: "ETIQUETTE",
+    headline: () => "TWO PEOPLE PASS EACH OTHER ON PLANK",
+    subhead: (n) => `${n} says it is all in not being where one is expected. Miss Mizuhashi had no comment. She had it for some time.`,
+    brief: (n, k) => `${n} got across a plank ${times(k)}. It took longer than swimming.` },
   { deed: "eleven", weight: 94, kicker: "TIME, STOPPED",
     headline: () => "IT WAS ELEVEN O'CLOCK FOR AGES",
     subhead: (n) => `${n} was seen hanging from the hour hand. The night filed a complaint, late.`,
@@ -277,6 +351,14 @@ const SLANDERS: ReadonlyArray<Slander> = [
     headline: (n) => `WHAT ${n.toUpperCase()} ALMOST SAID`,
     subhead: (n) => `${n} deleted it. It was read by everybody. This paper prints only the full stop.`,
     brief: (n) => `${n} thought better of something, out loud.` },
+  { deed: "safe", weight: 88, kicker: "SAFETY",
+    headline: () => "IMPROVED SLED FAILS SAFELY",
+    subhead: (n, c) => `${n} left on it ${times(c)}, in spite of a precaution. The precaution came along, and is said to have enjoyed it.`,
+    brief: (n) => `${n} has shown Miss Cirno something. She has written it down, and lost it.` },
+  { deed: "sled", weight: 74, kicker: "TRANSPORT",
+    headline: () => "SLED FOR EIGHT ARRIVES WITH NINE",
+    subhead: (n, c) => `${n} was taken somewhere else entirely, ${times(c)}. The maker insists that eight is right, and so is nine.`,
+    brief: (n) => `Last seen on a sled: ${n}, with elbows on both sides.` },
   { deed: "ferry", weight: 46, kicker: "SHIPPING",
     headline: () => "RIVER WIDENS WITHOUT WARNING",
     subhead: (n, c) => `${n} crossed ${times(c)}. The ferryman blames the passengers. The passengers were rowing.`,
