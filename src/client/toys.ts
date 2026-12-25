@@ -358,6 +358,7 @@ export class ToyBox {
       jizo: (i) => this.strays?.whereabouts(i) ?? { ...JIZO[i]!, z: 0 },
       jolt: () => this.outings.scare(performance.now()),
       dread: (at) => this.pranks?.coming(at) ?? null,
+      clothe: (key, sheet) => this.sprites?.lend(key, sheet),
       units: (at) => this.outings.units(at),
       ails: (id) => this.outings.ails(id),
       strike: (id, how, of) => {
@@ -417,8 +418,9 @@ export class ToyBox {
     return this.rough.sizeOf(id, now) * (this.room?.size?.(id, now) ?? 1);
   }
 
-  /** Short legs take longer about it. */
+  /** Short legs take longer about it, and so do old ones. */
   pace(now: number): number {
+    if (this.host.room() === "outside") return this.outings.gait();
     return (this.room?.size?.(0, now) ?? 1) ** 0.55 * (this.room?.pace?.() ?? 1);
   }
 
@@ -632,6 +634,11 @@ export class ToyBox {
 
   celebrate(): void {
     this.outings.open("cheer");
+  }
+
+  /** The sheet that goes with it. Some of them have aged. */
+  sheetOf(id: number, skin: number): string {
+    return this.outings.guise(id, lookSprite(this.host.skins, id === 0 ? skin : this.skinOf(id, skin)));
   }
 
   /** The look they have on, which is not always the one they came in. */

@@ -190,6 +190,13 @@ export class SpriteBank {
     if (spritePath.startsWith("touhou/")) this.campusVersion++;
   }
 
+  /** A picture that was painted here, under a name of its own. */
+  lend(key: string, canvas: HTMLCanvasElement): void {
+    this.cache.set(key, { img: canvas, sx: 0, sy: 0, w: canvas.width, h: canvas.height });
+    this.dropFlipped(key);
+    this.changed(key);
+  }
+
   invalidate(spritePath: string): void {
     const prev = this.cache.get(spritePath);
     if (prev && !this.atlasTextures.has(prev.img) && "close" in prev.img) {

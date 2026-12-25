@@ -259,7 +259,7 @@ export function createCampus3DRenderer(options: CreateCampus3DOptions): Renderer
     );
 
     extraBubbles.length = 0;
-    const mySpritePath = lookSprite(opts.skins, opts.mySkinIdx);
+    const mySpritePath = opts.toys?.sheetOf(0, opts.mySkinIdx) ?? lookSprite(opts.skins, opts.mySkinIdx);
     transit3d.update(
       now,
       fxNow,

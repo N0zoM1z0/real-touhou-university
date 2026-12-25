@@ -347,7 +347,7 @@ export class Characters3DLayer {
     // 1. Remote players & NPCs
     for (const r of entities.values()) {
       if (r.isNpc && r.sitting) {
-        const sprite = lookSprite(skins, opts.toys?.skinOf(r.id, r.skinIdx) ?? r.skinIdx);
+        const sprite = opts.toys?.sheetOf(r.id, r.skinIdx) ?? lookSprite(skins, r.skinIdx);
         const chat = now < r.chatUntil ? r.chatText : "";
         if (r.moving) {
           const cab = decodeNpcCable(r.vehicle, r.stepParity);
@@ -379,7 +379,7 @@ export class Characters3DLayer {
       if (opts.toys && opts.toys.alphaOf(r.id, now) < 0.3) continue;
       const age = (now - r.spawnedAt) / 180;
       const scale = age >= 1 ? 1 : 1 - Math.pow(1 - Math.max(0, age), 3);
-      const sprite = lookSprite(skins, opts.toys?.skinOf(r.id, r.skinIdx) ?? r.skinIdx);
+      const sprite = opts.toys?.sheetOf(r.id, r.skinIdx) ?? lookSprite(skins, r.skinIdx);
       placeCharacter(
         r.x,
         r.y,
@@ -406,7 +406,7 @@ export class Characters3DLayer {
     const hideLocal = Boolean(transport?.hidesGroundPlayer()) || Boolean(busSystem?.isRiding()) || opts.toys?.alphaOf(0, now) === 0;
     if (!hideLocal) {
       const bouncePx = (easterEggs ? easterEggs.getPlayerBouncePx(now) : 0) + (opts.toys ? opts.toys.hopPx(0, now) + (opts.toys.riding?.fx.hopPx(0, now) ?? 0) : 0);
-      const mySprite = lookSprite(skins, mySkinIdx);
+      const mySprite = opts.toys?.sheetOf(0, mySkinIdx) ?? lookSprite(skins, mySkinIdx);
       placeCharacter(
         renderX,
         renderY,

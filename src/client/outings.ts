@@ -46,6 +46,8 @@ import { SWEEP_POST } from "../shared/sweep";
 import { MIDDLE } from "../shared/after";
 import { PATCH } from "../shared/puffball";
 import { BEAN_STAND } from "../shared/setsubun";
+import { TRAY } from "../shared/digits";
+import { STAND } from "../shared/daruma";
 import type { Threat } from "../shared/brink";
 import type { Dir } from "../shared/protocol";
 import type { Riding } from "./riding";
@@ -122,6 +124,10 @@ export interface Outing {
   turns?(id: number, now: number): Dir | null;
   /** In somebody else's body. */
   wears?(id: number): number | null;
+  /** Not looking themselves today: the sheet to take them from instead of `sheet` (see `clothe`). */
+  guise?(id: number, sheet: string): string | null;
+  /** How fast we are on our own feet, 1 being as ever. */
+  gait?(): number;
   /** Shift and X: whatever we are stuck with, away with it. */
   drop?(): boolean;
   /** We have just done our signature. */
@@ -163,6 +169,8 @@ export interface OutingLender extends PartyLender {
   dread(now: number): { what: Threat; ms: number } | null;
   /** Flat to `how` of their height, and frightened by `of`. */
   strike(id: number, how: number, of: string): void;
+  /** A sheet we have painted ourselves, for `guise`. */
+  clothe(key: string, sheet: HTMLCanvasElement): void;
   /** All that is going on, and all that is the matter with somebody. */
   units(now: number): Unit[];
   ails(id: number): string[];
@@ -252,6 +260,8 @@ const ENTRIES: readonly Entry[] = [
   { kinds: ["spring"], near: (_x, _y, clock) => springAt(clock) !== null, load: (l) => import("./spring").then((m) => new m.SpringView(l)) },
   // Under everything else that lies on the ground
   { kinds: ["trail"], near: () => false, load: (l) => import("./trails").then((m) => new m.TrailsView(l)) },
+  { kinds: ["digits"], near: (x, y) => festive(seasonNow()) && Math.hypot(x - TRAY.x, y - TRAY.y) < 28, load: (l) => import("./digits").then((m) => new m.DigitsView(l)) },
+  { kinds: ["daruma"], near: (x, y) => festive(seasonNow()) && (kept("rtu.vow") || Math.hypot(x - STAND.x, y - STAND.y) < 28), load: (l) => import("./daruma").then((m) => new m.DarumaView(l)) },
   // Good anywhere, so everything else comes first
   {
     kinds: ["still"], near: () => false, load: (l) => import("./instant").then((m) => new m.InstantView(l)),
@@ -339,6 +349,20 @@ export class Outings {
       if (s !== null) return s;
     }
     return null;
+  }
+
+  guise(id: number, sheet: string): string {
+    for (const o of this.up) {
+      const s = o?.guise?.(id, sheet) ?? null;
+      if (s !== null) return s;
+    }
+    return sheet;
+  }
+
+  gait(): number {
+    let k = 1;
+    for (const o of this.up) k *= o?.gait?.() ?? 1;
+    return k;
   }
 
   drop(): boolean {

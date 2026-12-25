@@ -21,7 +21,8 @@ export type Deed =
   | "poked" | "backdoor" | "ajar"
   | "foreseen" | "unforeseen" | "crow" | "tea" | "tucked" | "floorless"
   | "slips" | "slipped"
-  | "swept" | "dropped" | "manners" | "plank";
+  | "swept" | "dropped" | "manners" | "plank"
+  | "aged" | "beard" | "kept" | "monk";
 
 export type Diary = Partial<Record<Deed, number>>;
 
@@ -43,6 +44,22 @@ const SLANDERS: ReadonlyArray<Slander> = [
     headline: (n) => `GENSOKYO SWITCHED OFF AND ON AGAIN BY ${n.toUpperCase()}`,
     subhead: (n) => `Ground, gravity, sun, shrine maiden: in that order. ${n} knew the order. Miss Yakumo asks that nobody mention what time it was.`,
     brief: (n, k) => `${n} has restarted the world ${times(k)}. It is said to run better now.` },
+  { deed: "aged", weight: 74, kicker: "BIRTHS, AND THE OTHER THING",
+    headline: () => "HALF OF CAMPUS OF RETIREMENT AGE SINCE THURSDAY",
+    subhead: (n, k) => `${n} was seen handing out years, eleven at a time, on ${k} occasion${s(k)}. "It is an old custom," says ${n}, who looks much younger.`,
+    brief: (n, k) => `${n} made somebody older ${times(k)}. Several of them have come out at the other end.` },
+  { deed: "kept", weight: 89, kicker: "THE IMPOSSIBLE",
+    headline: (n) => `RESOLUTION KEPT BY ${n.toUpperCase()}`,
+    subhead: () => "Three whole days. The daruma has two eyes and does not know where to look. Miss Kirisame asks how it is done, and whether it is catching.",
+    brief: (n) => `${n} said it and then did it. This paper has no form for that.` },
+  { deed: "monk", weight: 65, kicker: "NEW YEAR, OLD HABITS",
+    headline: () => "STUDENT HEADBUTTED BY OWN PROMISE",
+    subhead: (n, k) => `${n} had given it up. ${n} took it up again, ${times(k)}. It has grown, and it is looking at our reporter as well now.`,
+    brief: (n, k) => `${n} broke a New Year's resolution ${times(k)}. It was the same one.` },
+  { deed: "beard", weight: 60, kicker: "FOOTPATHS",
+    headline: () => "PEDESTRIAN STOPPED BY OWN BEARD",
+    subhead: (n) => `${n} had been standing on it for a while. "I thought it was snow," says ${n}. It had a person at the end.`,
+    brief: (n, k) => `${n} stood on somebody's beard ${times(k)}.` },
   { deed: "unforeseen", weight: 84, kicker: "FATE",
     headline: (n) => `${n.toUpperCase()} NOT FORESEEN`,
     subhead: () => "Five corners in a row went the other way. Miss Scarlet says that she was not looking. Two fairies have asked for shorter corridors.",

@@ -11,6 +11,7 @@
  */
 import type { ViewRect } from "./interiorart/types";
 import { playSfx } from "./sfx";
+import { kept } from "./diary";
 import { closeSheet, openSheet } from "./sheet";
 import { safeLocalGet, safeLocalSet } from "./stored";
 
@@ -291,12 +292,13 @@ export class PassportController {
       const tilt = ((i * 37) % 23) - 11;
       return `<div><span class="hanko${got ? " got" : ""}" style="transform:rotate(${got ? tilt : 0}deg)" role="img" aria-label="${got ? "stamped" : "not yet"}">${got ? s.hanko : ""}</span><b>${s.title}</b>${got ? "" : `<small>${hint}</small>`}</div>`;
     }).join("");
+    const vows = kept().map((v) => `<div><span class="hanko got" style="transform:rotate(-6deg)" role="img" aria-label="kept">達磨</span><b>${v.sash}</b><small>New Year ${v.year}. Kept, all three days.</small></div>`).join("");
     const trails = PASSPORT_TRAILS.map((t) => {
       const free = this.isTrailUnlocked(t.id);
       return `<button type="button" data-trail="${t.id}" aria-pressed="${this.activeTrail === t.id}" ${free ? "" : "disabled"}><b>${t.name}</b><small>${free ? t.desc : `at ${t.requiredStamps} stamps`}</small></button>`;
     }).join("");
     this.page.innerHTML = `<h2>Stamp card</h2><p class="sub">Real Touhou University, ${count} of ${CAMPUS_STAMPS.length} stamped</p>
-      <div class="stamps">${cells}</div>
+      <div class="stamps">${cells}${vows}</div>
       <h2 style="font-size:18px;margin-top:20px">What follows you around</h2><div class="trails">${trails}</div>`;
     this.page.querySelectorAll<HTMLButtonElement>("button[data-trail]").forEach((btn) => {
       btn.addEventListener("click", () => {

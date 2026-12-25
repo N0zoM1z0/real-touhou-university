@@ -756,7 +756,7 @@ export class TownRenderer {
     for (const r of entities.values()) {
       // Outdoor NPCs with FLAG_SITTING are riding either a Campus Loop Bus (!moving) or Aerial Cable Car (moving)!
       if (!interior && r.isNpc && r.sitting) {
-        const sprite = lookSprite(skins, toys?.skinOf(r.id, r.skinIdx) ?? r.skinIdx);
+        const sprite = toys?.sheetOf(r.id, r.skinIdx) ?? lookSprite(skins, r.skinIdx);
         const chat = now < r.chatUntil ? r.chatText : "";
         if (r.moving) {
           const cab = decodeNpcCable(r.vehicle, r.stepParity);
@@ -790,7 +790,7 @@ export class TownRenderer {
       c.distSq = ddx * ddx + ddy * ddy;
       c.px = px;
       c.py = py;
-      c.sprite = lookSprite(skins, toys?.skinOf(r.id, r.skinIdx) ?? r.skinIdx);
+      c.sprite = toys?.sheetOf(r.id, r.skinIdx) ?? lookSprite(skins, r.skinIdx);
       c.dir = r.dir;
       c.moving = r.moving;
       c.parity = r.stepParity;
@@ -868,7 +868,7 @@ export class TownRenderer {
 
     const hideLocal = !interior && (Boolean(transport?.hidesGroundPlayer()) || Boolean(busSystem?.isRiding()));
     const bouncePx = (!interior && easterEggs ? easterEggs.getPlayerBouncePx(now) : 0) + (toys ? toys.hopPx(0, now) + (toys.riding?.fx.hopPx(0, now) ?? 0) : 0);
-    const mySpritePath = lookSprite(skins, mySkinIdx);
+    const mySpritePath = toys?.sheetOf(0, mySkinIdx) ?? lookSprite(skins, mySkinIdx);
     if (!hideLocal) {
       const lc = this.allocChar();
       lc.px = targetPxX;

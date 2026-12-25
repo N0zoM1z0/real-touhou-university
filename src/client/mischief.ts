@@ -4,7 +4,7 @@
  */
 import { Season, seasonNow } from "../shared/season";
 import { setValue } from "./seal";
-import { readDiary, today, writeDiary } from "./diary";
+import { noted, readDiary, today, writeDiary } from "./diary";
 import type { BunbunmaruStory } from "./camera_mode";
 import type { DialogueOption } from "./dialogue";
 import {
@@ -70,6 +70,7 @@ export class Mischief {
     }
     this.diary[deed] = (this.diary[deed] ?? 0) + 1;
     writeDiary(this.day, this.diary);
+    noted(deed);
     if (deed === "coin") {
       this.coins++;
       this.save();
