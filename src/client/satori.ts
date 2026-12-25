@@ -18,7 +18,7 @@ const PAUSE_MS = 650;
 const THOUGHTS: Record<string, string> = {
   reimu: "Is that five yen on the ground? It is. It is a leaf.", marisa: "I will bring it back. When I am dead. As I said.", cirno: "Nine.", sakuya: "Nobody has noticed that it is still yesterday.",
   aya: "“LOCAL STUDENT STANDS NEAR READER OF MINDS.” That will do.", youmu: "It is only a mist. It is only a mist. It is a GHOST. No. Mist.", yuyuko: "What does a third eye taste of?", alice: "Shanghai is thinking about me. I can feel the string.",
-  patchouli: "Outdoors is just a badly shelved room.", remilia: "I must look taller from this side.", flandre: "I wonder where her eye is. EVERYBODY has an eye.", meiling: "Awake. Awake. Awake. Zzz. Awake.",
+  patchouli: "Outdoors is just a badly shelved room.", remilia: "I must look taller from this side.", flandre: "I wonder where her eye is. EVERYBODY has an eye.", yuuka: "Left foot. Right foot. They always look round at the left foot.", meiling: "Awake. Awake. Awake. Zzz. Awake.",
   sanae: "Would it be rude to ask her for the exam questions?", nitori: "It is wireless. It has to be wireless. How is it WIRELESS?", mystia: "Is she going to order, or only think about it?", mokou: "I left the kettle on. In 1290.",
   kaguya: "I am thinking of nothing. I have had years of practice.", eirin: "How interesting. Do not think about the dose.", reisen: "She must not find out. She must not find out. Oh no.", keine: "Page forty has a mistake in it, and nobody has written to me.",
   suwako: "Ribbit. (That is all there is in here.)", yukari: "Seventeen. Seventeen. Seventeen.", ran: "The square root of my salary is my salary.", chen: "A BUTTERFLY. What? Yes. Listening. BUTTERFLY.",

@@ -65,183 +65,261 @@
     96,
     128
   ],
-  "characters/kosuzu.png": [
+  "characters/komachi.png": [
     1080,
     2,
     96,
     128
   ],
-  "characters/marisa.png": [
+  "characters/kosuzu.png": [
     2,
+    132,
+    96,
+    128
+  ],
+  "characters/marisa.png": [
+    100,
     132,
     96,
     128
   ],
   "characters/meiling.png": [
-    100,
+    198,
     132,
     96,
     128
   ],
   "characters/mokou.png": [
-    198,
+    296,
+    132,
+    96,
+    128
+  ],
+  "characters/murasa.png": [
+    394,
     132,
     96,
     128
   ],
   "characters/mystia.png": [
-    296,
+    492,
     132,
     96,
     128
   ],
   "characters/nitori.png": [
-    394,
-    132,
-    96,
-    128
-  ],
-  "characters/patchouli.png": [
-    492,
-    132,
-    96,
-    128
-  ],
-  "characters/ran.png": [
     590,
     132,
     96,
     128
   ],
-  "characters/reimu.png": [
+  "characters/okuu.png": [
     688,
     132,
     96,
     128
   ],
-  "characters/reisen.png": [
+  "characters/okuu_asleep.png": [
     786,
     132,
     96,
     128
   ],
-  "characters/remilia.png": [
+  "characters/orin.png": [
     884,
     132,
     96,
     128
   ],
-  "characters/rinnosuke.png": [
+  "characters/parsee.png": [
     982,
     132,
     96,
     128
   ],
-  "characters/sakuya.png": [
+  "characters/patchouli.png": [
     1080,
     132,
     96,
     128
   ],
-  "characters/sanae.png": [
+  "characters/ran.png": [
     2,
     262,
     96,
     128
   ],
-  "characters/suika.png": [
+  "characters/reimu.png": [
     100,
     262,
     96,
     128
   ],
-  "characters/suwako.png": [
+  "characters/reisen.png": [
     198,
     262,
     96,
     128
   ],
-  "characters/tewi.png": [
+  "characters/remilia.png": [
     296,
     262,
     96,
     128
   ],
-  "characters/wriggle.png": [
+  "characters/rinnosuke.png": [
     394,
     262,
     96,
     128
   ],
-  "characters/youmu.png": [
+  "characters/saki.png": [
     492,
     262,
     96,
     128
   ],
-  "characters/yukari.png": [
+  "characters/sakuya.png": [
     590,
     262,
     96,
     128
   ],
-  "characters/yuyuko.png": [
+  "characters/sanae.png": [
     688,
     262,
     96,
     128
   ],
-  "touhou/props/shrine_water_basin.png": [
+  "characters/satori.png": [
     786,
     262,
+    96,
+    128
+  ],
+  "characters/seija.png": [
+    884,
+    262,
+    96,
+    128
+  ],
+  "characters/suika.png": [
+    982,
+    262,
+    96,
+    128
+  ],
+  "characters/sumireko.png": [
+    1080,
+    262,
+    96,
+    128
+  ],
+  "characters/suwako.png": [
+    2,
+    392,
+    96,
+    128
+  ],
+  "characters/tenshi.png": [
+    100,
+    392,
+    96,
+    128
+  ],
+  "characters/tewi.png": [
+    198,
+    392,
+    96,
+    128
+  ],
+  "characters/wriggle.png": [
+    296,
+    392,
+    96,
+    128
+  ],
+  "characters/youmu.png": [
+    394,
+    392,
+    96,
+    128
+  ],
+  "characters/yukari.png": [
+    492,
+    392,
+    96,
+    128
+  ],
+  "characters/yuuka.png": [
+    590,
+    392,
+    96,
+    128
+  ],
+  "characters/yuuma.png": [
+    688,
+    392,
+    96,
+    128
+  ],
+  "characters/yuyuko.png": [
+    786,
+    392,
+    96,
+    128
+  ],
+  "touhou/props/shrine_water_basin.png": [
+    884,
+    392,
     66,
     74
   ],
   "touhou/props/torii_gate.png": [
-    854,
-    262,
+    952,
+    392,
     82,
     72
   ],
   "touhou/props/sakura_tree.png": [
-    938,
-    262,
+    1036,
+    392,
     68,
     66
   ],
   "touhou/props/ema_wish_rack.png": [
-    1008,
-    262,
+    1106,
+    392,
     56,
     66
   ],
   "touhou/props/paper_lantern_post.png": [
-    1066,
-    262,
+    1164,
+    392,
     21,
     56
   ],
   "touhou/props/donation_box.png": [
-    1089,
-    262,
+    2,
+    522,
     46,
     53
   ],
   "touhou/props/stone_lantern.png": [
-    1137,
-    262,
+    50,
+    522,
     21,
     52
   ],
   "touhou/props/lotus_boat.png": [
-    2,
-    392,
+    73,
+    522,
     64,
     43
   ],
   "touhou/props/wooden_bench.png": [
-    68,
-    392,
+    139,
+    522,
     56,
     38
   ]

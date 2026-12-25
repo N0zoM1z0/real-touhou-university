@@ -27,7 +27,8 @@ export type Deed =
   | "notmoney" | "overroof" | "firstvisit" | "bonked" | "tasted"
   | "sunpush" | "tanned" | "ebisu" | "ballast"
   | "sheepyear" | "horseyear" | "roped" | "peeled" | "tablegap"
-  | "lure" | "prayer" | "hunch" | "aloof" | "roof" | "kami" | "dishes" | "narrated" | "inked" | "karuta" | "scroll" | "confessed";
+  | "lure" | "prayer" | "hunch" | "aloof" | "roof" | "kami" | "dishes" | "narrated" | "inked" | "karuta" | "scroll" | "confessed"
+  | "flower" | "petal" | "parasol" | "encore" | "seeds";
 
 export type Diary = Partial<Record<Deed, number>>;
 
@@ -45,6 +46,26 @@ const times = (n: number) => (n === 1 ? "once" : n === 2 ? "twice" : `${n} times
 const s = (n: number) => (n === 1 ? "" : "s");
 
 const SLANDERS: ReadonlyArray<Slander> = [
+  { deed: "flower", weight: 86, kicker: "OBITUARIES",
+    headline: (n) => `HANA-CHAN, A FLOWER; ${n.toUpperCase()} WAS THERE`,
+    subhead: (n, k) => `${n} has been in the bed in the Garden of the Sun ${times(k)}, with both feet. Hana-chan leaves nine brothers and sisters, and Yuuka Kazami, who has gone for a walk.`,
+    brief: (n) => `The flowers in the Garden of the Sun would like ${n} to know that they can see the gate from there.` },
+  { deed: "petal", weight: 70, kicker: "JUSTICE",
+    headline: (n) => `“NOT MY SHOE,” SAYS ${n.toUpperCase()}`,
+    subhead: (n, k) => `A yellow petal has passed from ${n} to somebody else ${times(k)}. That somebody is now in the ground, and doing well.`,
+    brief: (n) => `If ${n} comes up to you for no reason, look at your shoes.` },
+  { deed: "parasol", weight: 74, kicker: "SCIENCE",
+    headline: (n) => `${n.toUpperCase()} FIRES EAST, IS FOUND WEST`,
+    subhead: (n, k) => `${n} has let off Yuuka Kazami's parasol ${times(k)}. The original Master Spark works in both directions, and ${n} was one of them.`,
+    brief: (n) => `Do not stand in front of ${n}'s parasol. Do not stand behind it.` },
+  { deed: "encore", weight: 60, kicker: "MUSIC",
+    headline: (n) => `${n.toUpperCase()} SITS IN; AUDIENCE LIES DOWN`,
+    subhead: (n, k) => `The Prismriver Ensemble has let ${n} play ${times(k)}. The audience wept, jumped, and turned into somebody else. In that order, says the programme.`,
+    brief: (n) => `The Prismrivers thank ${n} for giving back the trumpet.` },
+  { deed: "seeds", weight: 62, kicker: "FOOD",
+    headline: (n) => `${n.toUpperCase()}: “MMF”`,
+    subhead: (n, k) => `Asked about the sunflowers growing out of several residents, ${n} had nothing to say, ${times(k)}, on account of the seeds.`,
+    brief: (n) => `${n} cannot come to the telephone. Their cheeks are full.` },
   { deed: "confessed", weight: 76, kicker: "CRIME",
     headline: (n) => `${n.toUpperCase()} POINTS; ANOTHER INNOCENT CONFESSES`,
     subhead: (n, k) => `At the Hieda house ${n} has pointed at somebody ${times(k)}. Each of them admitted everything, at length, and the wrong thing.`,

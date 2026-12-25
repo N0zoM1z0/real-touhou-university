@@ -35,7 +35,7 @@ const SLAPPED: Record<string, string> = {
   flandre: "Is it a game? It IS a game.", alice: "I know what it is to be on the other end of this.", patchouli: "That was paper. Eighty grams. Handmade.", youmu: "Who goes there? …Behind me. Obviously.", yuyuko: "Is it edible?", meiling: "I felt that. I was awake.",
   sanae: "Oh! Is this an outside-world thing? We had these. I had MANY of these.", nitori: "Is that going to be waterproof?", keine: "Whoever that was: in my office. After class.", mystia: "Mind the feathers!",
   mokou: "Paper. On me. Brave.", kaguya: "Another suitor. They used to bring presents.", eirin: "Hm. An injection would have been faster.", reisen: "Was that the princess? It was the princess.", suwako: "Ribbit?", yukari: "Ran wrote that. I taught her the loops.",
-  chen: "Nya? That's MY trick!", akyuu: "I will remember who. I remember everything.", kosuzu: "Is there WRITING on it? What does it say?", rinnosuke: "Its use is unknown to me. It is on my back.", wriggle: "Something landed on me. For once.", suika: "Hic. Thanks. You too.",
+  yuuka: "Paper is only a plant that has been treated very badly.", chen: "Nya? That's MY trick!", akyuu: "I will remember who. I remember everything.", kosuzu: "Is there WRITING on it? What does it say?", rinnosuke: "Its use is unknown to me. It is on my back.", wriggle: "Something landed on me. For once.", suika: "Hic. Thanks. You too.",
 };
 const PATTED = ["Thank you. …For what?", "Yes? Hello?", "Was that a wasp?"];
 /** From whoever is standing about. */

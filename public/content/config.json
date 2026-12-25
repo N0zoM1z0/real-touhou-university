@@ -302,6 +302,11 @@
       "id": "wriggle",
       "name": "Wriggle Nightbug",
       "sprite": "characters/wriggle.png"
+    },
+    {
+      "id": "yuuka",
+      "name": "Yuuka Kazami",
+      "sprite": "characters/yuuka.png"
     }
   ],
   "fixedNpcs": [
@@ -494,6 +499,18 @@
       ],
       "sprite": "characters/cirno.png",
       "dialogue": "cirno.json"
+    },
+    {
+      "id": "npc_yuuka",
+      "name": "Yuuka",
+      "x": 28,
+      "y": -1,
+      "facing": [
+        0,
+        -1
+      ],
+      "sprite": "characters/yuuka.png",
+      "dialogue": "yuuka.json"
     }
   ],
   "wanderingNpcs": [

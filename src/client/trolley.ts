@@ -44,6 +44,7 @@ const MARK: Readonly<Record<string, string>> = {
   chen: "636.8: Cats, Loose",
   koishi: "…There was something here a moment ago",
   wriggle: "595.7: Insects, Offended",
+  yuuka: "635.9: Flowers, and What Became of People",
 };
 const PLAIN = ["Miscellaneous", "Fiction, Presumably", "Oversize", "Returned Without Its Cover"];
 const CHAT = ["Excuse me. Sorry. Is this yours? Are *you* yours?", "Everything has a place. Mine is behind the trolley.", "Please do not stand about. I am very thorough.", "Who keeps talking? I have only just swept."];

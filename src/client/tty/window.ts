@@ -54,7 +54,7 @@ const HABIT: Readonly<Record<string, string>> = {
   meiling: "guarding the gate, eyes closed", yukari: "init. asleep", patchouli: "reading, not moving", sakuya: "already finished", cirno: "being the strongest", yuyuko: "looking for lunch", suwako: "sitting like a frog",
   kaguya: "not having gone outside", mokou: "looking for Kaguya", rinnosuke: "minding the shop, wherever it is", nitori: "not looking at your screen", aya: "writing this down", akyuu: "remembering", ran: "doing the sums for two",
   reimu: "sweeping, or about to", marisa: "borrowing something", keine: "correcting history", eirin: "measuring a dose", remilia: "waiting for sunset", flandre: "looking for something that does not break", alice: "sewing, seven threads", youmu: "cutting things in half", reisen: "carrying the medicine",
-  sanae: "advertising a god", kosuzu: "reading what she should not", mystia: "singing, frying", chen: "up a tree", wriggle: "counting cicadas",
+  sanae: "advertising a god", kosuzu: "reading what she should not", mystia: "singing, frying", chen: "up a tree", wriggle: "counting cicadas", yuuka: "watering, for now",
 };
 
 const slug = (s: string): string => s.toLowerCase().replace(/['()]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");

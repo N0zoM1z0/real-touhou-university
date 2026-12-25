@@ -67,6 +67,7 @@ const LINES: Readonly<Record<string, string>> = {
   chen: "They said he comes down the chimney. I have been watching the chimney since NOVEMBER.",
   koishi: "I queued for him all day. He gave mine to the person behind me.",
   wriggle: "Everyone sings about the bells. Nobody sings about the moths round the lights.",
+  yuuka: "They have cut down a tree and put it in a pot. I should like to know who. I am in no hurry.",
 };
 
 interface Homing {

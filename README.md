@@ -3,7 +3,7 @@
 A playable TypeScript + HTML5 Canvas pixel-art pocket-world of **Gensokyo National Touhou University**, in 2D or as an HD-2D diorama in 3D — built on a high-concurrency authoritative tick engine and grounded in the lore of [touhou-university](https://github.com/N0zoM1z0/touhou-university) and the `N0zoM1z0/th01..th20` source-reconstruction ecosystem.
 
 > **Play live on GitHub Pages:** https://n0zom1z0.github.io/real-touhou-university/  
-> Runs directly in any modern browser in **Solo Campus Mode** (powered by an in-browser loopback `TownRoomEngine` with all 29 Touhou characters, autonomous bus & aerial cable car NPC commuters, 12 enterable buildings, a bamboo forest to get lost in, full sea-land-air transport, dynamic Gensokyo incident weather, Bunbunmaru snapshot press mode, fishing Catchdex, stamp passport, living micro-life, and playable mini-games), and scales seamlessly to **Live Multiplayer** when hosted on Bun. (A Cloudflare Workers + Durable Objects version is in `src/server/worker.ts`, but the repository has no `wrangler` configuration for it yet.)
+> Runs directly in any modern browser in **Solo Campus Mode** (powered by an in-browser loopback `TownRoomEngine` with all 30 Touhou characters, autonomous bus & aerial cable car NPC commuters, 12 enterable buildings, a bamboo forest to get lost in, full sea-land-air transport, dynamic Gensokyo incident weather, Bunbunmaru snapshot press mode, fishing Catchdex, stamp passport, living micro-life, and playable mini-games), and scales seamlessly to **Live Multiplayer** when hosted on Bun. (A Cloudflare Workers + Durable Objects version is in `src/server/worker.ts`, but the repository has no `wrangler` configuration for it yet.)
 
 ---
 
@@ -227,8 +227,8 @@ No quests, no points. Friends nearby see all of it.
 - **Shoot the gap:** aim the kappa catapult at one of Yukari's rifts and come out of another, still spinning, up to three in a row. Lakes and roofs are allowed now, and uncomfortable.
 - **Okuu's geyser:** stand on the vent south of the hot spring and wait for the "CAUTION!". Hold a direction on the way up and land in the bath.
 - **Don't wake Meiling:** tell her you could walk right up to her while she naps. Move only while she snores.
-- **Kogasa's umbrella:** borrow it by the shrine path and open it right behind somebody (`X`). All 29 have their own way of being startled. From the front it is an umbrella.
-- **One key, one nature:** `X` does what your character is known for, and all 29 have one. Marisa's Master Spark kicks her backwards, Yukari steps through a wall, Mokou goes up like a volcano, Alice's dolls march behind her, and nobody notices Koishi.
+- **Kogasa's umbrella:** borrow it by the shrine path and open it right behind somebody (`X`). All 30 have their own way of being startled. From the front it is an umbrella.
+- **One key, one nature:** `X` does what your character is known for, and all 30 have one. Marisa's Master Spark kicks her backwards, Yukari steps through a wall, Mokou goes up like a volcano, Alice's dolls march behind her, and nobody notices Koishi.
 - **Onbashira ride:** sit on one of the four pillars at the Moriya Shrine. Kanako has been practising. It ends in the stream.
 - **Human curling:** dare Cirno to freeze you, then push off and slide until something stops you. Hit a friend who is also a block of ice and they go on instead.
 - **The miracle mallet**, by the Kourindou lane, makes you thumb-sized or enormous for a minute. Small things fly further; big ones land like an earthquake.
@@ -269,8 +269,8 @@ No quests, no points. Friends nearby see all of it.
 - **Outdoor Landmark Spectacles:** Trigger Sakuya's 3.5s **Time Stop** at Scarlet Clock Tower (freezing particles, water, critters & transit while you move freely), ring **Myouren Temple's Bronze Bell** (Case TU-IR-142 shockwave & gong), pump up **Hisoutensoku**, toss a 5-yen coin for **Hakurei Omikuji** fortunes & 45s auras, play the 8-beat **Eientei Lunar Mochi Rhythm Game**, or stumble into **Tewi's hidden Bamboo Forest pitfalls**.
 - **Living Gensokyo Ambient Critters:** 4-frame 16-bit hopping **Bamboo Forest Lunar Rabbits** (with playful 3-hop flee chains), swimming **Misty Lake tricolor Koi** + periodic **Wakasagihime mermaid ripples** & **Nitori's Kappa Submarine Periscope**, hovering **Shanghai & Hourai mini dolls** patrolling Alice's Dollhouse, luminous **Myon half-phantom spirits** orbiting Saigyou Sakura Gazebo, and high-altitude **Tengu crow shadows** gliding across Youkai Mountain.
 
-### 29 Playable Touhou Characters & Campus NPCs
-All 29 characters feature custom 16-bit 3×4 (`96×128`) sprite sheets, distinct Touhou silhouettes, and campus dialogues (14 fixed faculty/staff + 14 wandering, bus-commuting & cable-car-riding characters + Wriggle, who has an office under a leaf):
+### 30 Playable Touhou Characters & Campus NPCs
+All 30 characters feature custom 16-bit 3×4 (`96×128`) sprite sheets, distinct Touhou silhouettes, and campus dialogues (15 fixed faculty/staff + 14 wandering, bus-commuting & cable-car-riding characters + Wriggle, who has an office under a leaf):
 - **8 Core Faculty:** Reimu Hakurei, Yukari Yakumo, Keine Kamishirasawa, Patchouli Knowledge, Marisa Kirisame, Eirin Yagokoro, Nitori Kawashiro, Aya Shameimaru
 - **21 Staff, Scholars & Students:** Sakuya Izayoi, Remilia Scarlet, Flandre Scarlet, Cirno, Alice Margatroid, Youmu Konpaku, Yuyuko Saigyouji, Reisen U. Inaba, Kaguya Houraisan, Fujiwara no Mokou, Sanae Kochiya, Suwako Moriya, Hieda no Akyuu, Kosuzu Motoori, Rinnosuke Morichika, Mystia Lorelei, Hong Meiling, Ran Yakumo, Chen, Koishi Komeiji, Wriggle Nightbug
 - **One of Each, With a Day of Their Own:** Everybody keeps hours. Keine takes homeroom outside and then goes in to teach, Patchouli gets one hour of evening air, Reimu sweeps the approach, Marisa and Aya sit on their roofs, Meiling dozes at the gate, and the Scarlets carry a parasol until sunset. Walk up to somebody wearing their own face and see what they say.

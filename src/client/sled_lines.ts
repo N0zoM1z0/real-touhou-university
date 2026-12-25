@@ -55,6 +55,7 @@ const LINES: Readonly<Record<string, Lines>> = {
   chen: { sit: "It's cold! It's cold! It's COLD!", home: "Is there a mouse in it?", there: "I can get up things. I never said DOWN.", pose: Pose.Bounce },
   koishi: { sit: "Nobody has noticed that I was here first.", home: "Home is where nobody is looking.", there: "I do not live here. But they have never noticed.", pose: Pose.Back },
   wriggle: { sit: "There are more of me than you think.", home: "All of us live there, yes.", there: "Mind the bees. The bees say mind you." },
+  yuuka: { sit: "I do hope this does not go over any flowers.", home: "There. I had left the kettle on.", there: "Thank you. You may go now. Slowly." },
 };
 
 const NOBODY: Lines = { sit: "Room for one more?", home: "Me?", there: "Is this where we wanted to go?" };

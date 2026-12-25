@@ -47,6 +47,7 @@ export const SCENES: Record<string, readonly [string, string, string, Motif]> = 
   ran: ["#3b4a86", "#28335f", "#f7cf6b", "leaf"],
   chen: ["#7a3a24", "#52271c", "#a9dc8b", "leaf"],
   wriggle: ["#1f3b4a", "#14283a", "#d8f07a", "leaf"],
+  yuuka: ["#7a1f2c", "#4e121c", "#ffd64a", "leaf"],
   koishi: ["#35664e", "#234538", "#e8d56a", "rose"],
 };
 
