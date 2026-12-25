@@ -4,7 +4,7 @@
  */
 import { campusMinute } from "../shared/campus_clock";
 import { hash } from "../shared/field";
-import { NOODLE_FROM } from "../shared/newyear";
+import { nightOf } from "../shared/newyear";
 import { Dir } from "../shared/protocol";
 import { Season, seasonNow } from "../shared/season";
 import { bounce, BOUNCE_SEC, DAY_R, FLAT_MS, flowerAt, LEAN_REACH, Lie, SINK_SEC, Sun, SUN_R, WAKE_SEC } from "../shared/sunball";
@@ -373,7 +373,7 @@ export class SunView implements Outing {
 
   private sky(now: number, on: boolean): void {
     const { host } = this.l, m = campusMinute(host.clockSec(now));
-    if (m >= 12 * 60 && m < NOODLE_FROM) this.risen = null;
+    if (this.risen !== null && nightOf(this.risen) !== nightOf(host.clockSec(now))) this.risen = null;
     if (this.l.busyNight()) return void (this.skyHeld = false);
     let want: number | null = null;
     const up = (now - this.broke) / 1000;

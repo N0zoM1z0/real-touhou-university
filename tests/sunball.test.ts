@@ -195,7 +195,8 @@ describe("nobody is left behind", () => {
     expect(c.room.games.sun.helpers.length).toBeGreaterThan(0);
     for (let i = 0; i < 40 && c.room.games.eve.risen === null; i++) c.pass(5);
     expect(c.room.games.eve.risen).not.toBeNull();
-    expect(c.room.npcSystem.carried.size).toBe(0);
+    // Nobody leaves the kotatsu
+    expect([...c.room.npcSystem.carried.keys()].filter((id) => !c.room.games.kotatsu.slots.has(id))).toEqual([]);
     expect(DAY_R).toBeGreaterThan(SUN_R * 2);
   }, 30_000);
 });

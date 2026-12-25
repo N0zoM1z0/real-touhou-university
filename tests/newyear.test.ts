@@ -1,6 +1,7 @@
 /** The turn of the year: which day it is, and when. */
 import { afterEach, describe, expect, test } from "bun:test";
-import { feastDay, festive, newYearIs, setMidnight, turnOfYear } from "../src/shared/newyear";
+import { Eve, feastDay, festive, newYearIs, setMidnight, turnOfYear } from "../src/shared/newyear";
+import { CAMPUS_DAY_SEC } from "../src/shared/campus_clock";
 import { Season, setSeasonDate } from "../src/shared/season";
 
 afterEach(() => {
@@ -35,4 +36,20 @@ describe("the calendar", () => {
     expect(turnOfYear(at(2026, 12, 25))).toBe(new Date(2026, 11, 24).getTime());
     expect(newYearIs(at(2026, 12, 25))).toBe(2027);
   });
+});
+
+test("a night is over at noon, whether or not anybody is there to see it", () => {
+  const eve = new Eve(), at = (day: number, hour: number) => (day + (hour - 470 / 60) / 24) * CAMPUS_DAY_SEC;
+  eve.tick(at(1, 5));
+  eve.struck = eve.risen = at(1, 5);
+  eve.tick(at(1, 11.9));
+  expect(eve.risen).not.toBeNull();
+  // The clocks of an empty campus stand still
+  eve.tick(at(1, 23));
+  expect([eve.struck, eve.risen]).toEqual([null, null]);
+  eve.struck = at(1, 23);
+  eve.tick(at(2, 1));
+  expect(eve.struck).toBe(at(1, 23));
+  eve.tick(at(3, 1));
+  expect(eve.struck).toBeNull();
 });

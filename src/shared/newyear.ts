@@ -2,7 +2,7 @@
  * The turn of the year (`newyear.ts`): what happens when. A night on the campus takes a few minutes and comes round again
  * and again, for whoever turns up; the real midnight, by the clock on one's own wall, comes once.
  */
-import { campusMinute } from "./campus_clock";
+import { campusDay, campusMinute } from "./campus_clock";
 import { calendar, Season } from "./season";
 
 /** The pot is on, and by midnight it has to be empty. Minutes of the campus day. */
@@ -50,15 +50,21 @@ export function feastDay(now = Date.now()): number | null {
   return month === 1 && day <= 3 ? day - 1 : null;
 }
 
+/** Which night this belongs to: they go from noon to noon. */
+export const nightOf = (clockSec: number): number => campusDay(clockSec) + (campusMinute(clockSec) >= 12 * 60 ? 1 : 0);
+
 /** How far a night has got, for those whose turn depends on somebody else's. All in seconds of the server clock. */
 export class Eve {
   /** The hundred and eighth stroke. */
   struck: number | null = null;
   /** The sun is up, whoever saw to it. */
   risen: number | null = null;
+  private night: number | null = null;
 
+  /** Nobody has to have been there at noon. */
   tick(clockSec: number): void {
-    const m = campusMinute(clockSec);
-    if (m >= 12 * 60 && m < NOODLE_FROM) this.struck = this.risen = null;
+    const night = nightOf(clockSec);
+    if (this.night !== null && night !== this.night) this.struck = this.risen = null;
+    this.night = night;
   }
 }
