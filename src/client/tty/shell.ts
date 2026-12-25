@@ -16,8 +16,17 @@ export interface Io {
   /** A line from the keyboard. Null: Ctrl and D. */
   ask(prompt: string, hidden?: boolean): Promise<string | null>;
   clear(): void;
-  /** How many letters fit side by side. */
+  /** The last `n` lines, away again. */
+  up(n: number): void;
+  /** How many letters fit side by side, and how many lines. */
   cols(): number;
+  rows(): number;
+  /** From now on keys come one at a time, by `key`. The names are for those who have no such keys. Null: no longer. */
+  read(names: readonly string[] | null): void;
+  /** The next key: a letter, `up`, `enter`, `^x`. Null: `ms` have gone by without one. */
+  key(ms?: number): Promise<string | null>;
+  /** Whoever cuts the glass into pieces. */
+  mux(c: Call): number | Promise<number>;
   /** The cursor has been taken away, or given back. */
   cursor(on: boolean): void;
   stopped(): boolean;
@@ -45,6 +54,8 @@ export interface Call {
   /** Something else, in our name (or `as`). Its output goes where ours does. */
   run(argv: string[], as?: Level): Promise<number>;
   script(text: string, as?: Level): Promise<number>;
+  /** As `run`, but what it says comes back instead of going out. */
+  hear(argv: string[]): Promise<string>;
 }
 
 export type Program = (c: Call) => number | void | Promise<number | void>;
@@ -204,7 +215,11 @@ export class Shell {
       const m = /^\d+/.exec(s.slice(i));
       if (!m) throw new SyntaxFault(`${text}: syntax error: operand expected`);
       i += m[0].length;
-      return Number(m[0]);
+      // A nought in front, and it is counted on eight fingers
+      if (!/^0\d/.test(m[0])) return Number(m[0]);
+      if (/[89]/.test(m[0])) throw new SyntaxFault(`${m[0]}: value too great for base (error token is "${m[0]}"). Cirno would like a word`);
+      if (m[0] === "031") void this.programs.get("(031")?.(this.call("oct", [], { level, stdin: null, out: this.io.out, err: this.io.out, tty: true, deep: 0 }, level));
+      return parseInt(m[0], 8);
     };
     const mul = (): number => {
       let v = atom();
@@ -465,6 +480,12 @@ export class Shell {
       name, args, stdin: flow.stdin, out: flow.out, err: flow.err, tty: flow.tty, level, sh: this, io: this.io,
       run: (argv, as = level) => this.exec(argv, { ...flow, level: as, deep: flow.deep + 1 }),
       script: (text, as = level) => this.script(text, { ...flow, level: as, deep: flow.deep + 1 }),
+      hear: async (argv) => {
+        let said = "";
+        const out = (t: string) => void (said = (said + t).slice(0, MOST));
+        await this.exec(argv, { ...flow, level, stdin: null, out, err: out, tty: false, deep: flow.deep + 1 });
+        return said;
+      },
     };
   }
 

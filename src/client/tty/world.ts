@@ -2,6 +2,7 @@
 import { clockLabel } from "./say";
 import type { Campus } from "./campus";
 import { dir, file, type File, SUID } from "./files";
+import { packed, post, present } from "./wrapped";
 
 export const USERS: Readonly<Record<string, { uid: number; home: string; full: string; pass: string | null }>> = {
   root: { uid: 0, home: "/root", full: "Y. Yakumo", pass: null },
@@ -16,7 +17,7 @@ export const USERS: Readonly<Record<string, { uid: number; home: string; full: s
 };
 
 /** The same thing under another name. */
-const SAME: Readonly<Record<string, string>> = { more: "less", vim: "vi", telnet: "nc", killall: "kill", pkill: "kill", bash: "sh", zsh: "sh", systemctl: "incidentctl", halt: "shutdown", poweroff: "shutdown", cmatrix: "danmaku", wget: "curl", pacman: "apt", yum: "apt", brew: "apt", ed: "vi" };
+const SAME: Readonly<Record<string, string>> = { more: "less", vim: "vi", telnet: "nc", killall: "kill", pkill: "kill", bash: "sh", zsh: "sh", systemctl: "incidentctl", halt: "shutdown", poweroff: "shutdown", cmatrix: "danmaku", wget: "curl", pacman: "apt", yum: "apt", brew: "apt", ed: "vi", btop: "htop", asciiquarium: "aquarium", toilet: "figlet", ripgrep: "rg", exa: "eza", lsd: "eza", fuck: "oops", thefuck: "oops", pico: "nano", "pipes.sh": "pipes" };
 
 export interface Disk {
   root: File;
@@ -27,6 +28,8 @@ export interface Disk {
   /** Runs once an hour, whoever wrote it. */
   bell: File;
   gravity: { on: boolean };
+  /** Has anybody written? */
+  post(now: number): void;
 }
 
 const own = (f: File, owner: string, mode = f.mode): File => Object.assign(f, { owner, mode });
@@ -39,7 +42,10 @@ export function disk(campus: Campus, names: Iterable<string>): Disk {
     ["homework.txt", file("(It was good. It had references. You will never write it that way again.)\n", "student")],
     ["guestbook", file("Yuyuko: Everything that is deleted comes here. Do send something with sauce.\nYoumu: Please stop sending core dumps. I have to sweep those.\n")],
   ]);
-  const gravity = { on: true };
+  const gravity = { on: true }, letters = post(campus);
+  /** It is as heavy as it looks. */
+  const sized = (size: number, f: File): File => ({ ...f, size });
+  const T = 1024 ** 4, G = 1024 ** 3, M = 1024 ** 2;
   const bell = file("#!/bin/sh\n# Rings on the hour. Anybody may improve it, it says so in the minutes.  -N\necho \"ding\"\n", "root", 0o777);
 
   const house = (i: number): File => {
@@ -62,6 +68,10 @@ export function disk(campus: Campus, names: Iterable<string>): Disk {
     for (const p of campus.places()) {
       out.set(p.file, dir(() => {
         const kids = new Map<string, File>([["sign", file(`${p.name}\n${p.x},${p.y}\n`)]]);
+        if (/library/.test(p.file)) {
+          kids.set("books", sized(72 * T, file("All of them. Do not touch. You have touched one. -- P.\n", "patchouli", 0o444)));
+          kids.set("the-gap-under-m", sized(-9.4 * G, file("(there is no dust here. It was recent)\n", "marisa")));
+        }
         for (const b of campus.people()) if (b.here && Math.hypot(b.x - p.x, b.y - p.y) < 7) kids.set(b.char, file(`${b.name}, ${b.doing}\n`, b.char, 0o600));
         return kids;
       }));
@@ -133,6 +143,7 @@ export function disk(campus: Campus, names: Iterable<string>): Disk {
     }),
     home: dir({
       aya: dir({
+        "photographs-of-everybody.tar": sized(1.3 * T, file("You are in it. The hat is crooked.\n", "aya", 0o600)),
         "tomorrow.txt": file(() => `HEADLINE (tomorrow): "${campus.name().toUpperCase()} READS OTHER PEOPLE'S FILES"\nstatus: just needs a photograph\n`, "aya"),
         ".drafts": dir({ "true-stories": file("", "aya") }, "aya", 0o700),
       }, "aya"),
@@ -147,7 +158,7 @@ export function disk(campus: Campus, names: Iterable<string>): Disk {
       }, "koishi"), unlisted: true },
       marisa: dir({
         borrowed: dir({
-          "from-patchouli.tar": file("(9.4 GB. Due back when I am dead, ze.)\n", "marisa"),
+          "from-patchouli.tar": sized(9.4 * G, file("(9.4 GB. Due back when I am dead, ze.)\n", "marisa")),
           "less.txt": file("found out today that if you press ! while reading something with less you get to run whatever you like\nborrowed that, too\n", "marisa"),
           "path.txt": file("a spell that does not say *whose* tar it wants will take the first tar it meets. like me with cookies\n", "marisa"),
         }, "marisa"),
@@ -160,6 +171,8 @@ export function disk(campus: Campus, names: Iterable<string>): Disk {
       patchouli: dir({ "catalogue": file("Missing: everything beginning with M. Suspect: beginning with M.\n", "patchouli") }, "patchouli", 0o700),
       student: dir({
         "README.txt": file("Welcome to kappa-tty. Everything on campus is a file. (Residents are processes, and do not like it mentioned.)\n\n  cd /campus; ls -l      what is out there\n  ps                     who is out there\n  gap shrine             the quick way to get there\n  help                   when lost\n\nOld buildings have permissions like everything else. Please do not make them executable.\n  -- N.\n", "student"),
+        ...(campus.yule() ? { "present.tar.gz": present() } : {}),
+        ".tmux.conf": file("# ~/.tmux.conf. What everybody argues about. Read when tmux is started for the first time\n#   set -g prefix C-a\n#   bind | split-window -h\n#   bind - split-window -v\n#   set -g status-style bg=green,fg=black\n#   set -g base-index 1\nset -g status-left '[#S] '\n", "student"),
         ".profile": file("export PATH=/usr/local/bin:/bin\n", "student"),
       }, "student"),
     }),
@@ -171,8 +184,19 @@ export function disk(campus: Campus, names: Iterable<string>): Disk {
     root: dir({
       "letter": file("Whoever you are,\n\nit took you long enough, or not long at all. I never can tell.\nThe chair is yours until you leave. Things that only work from here:\n\n  echo 0 > /proc/sys/vm/gravity\n  incidentctl stop time\n  date -s 23:00\n  mount /dev/moon /mnt\n\nPlease do not run rm -rf /. Everybody runs rm -rf /.\n\n  -- Y.Y.\n\nP.S. She will be here in a moment. She always is.\n"),
     }, "root", 0o700),
-    srv: dir({ cucumbers: dir({ ledger: file("monday 9\ntuesday 9\nwednesday 8\nthursday 3   <- ??\n", "nitori"), "crate-1": file("cucumbers\n", "nitori"), "crate-2": file("cucumbers\n", "nitori") }, "nitori") }),
-    tmp: dir({ "rice-cooker.pid": file("1885\n", "root", 0o600) }, "root", 0o1777),
+    srv: dir({ cucumbers: dir({ ledger: file("monday 9\ntuesday 9\nwednesday 8\nthursday 3   <- ??\n", "nitori"), "crate-1": sized(9 * M, file("cucumbers\n", "nitori")), "crate-2": sized(9 * M, file("cucumbers\n", "nitori")) }, "nitori"), moriya: dir({
+      "package.json": file('{ "name": "moriya-shrine", "dependencies": { "faith": "^1.0.0", "frog": "*" } }\n', "sanae"),
+      node_modules: dir({
+        frog: sized(31 * G, file("ribbit\n", "suwako")), "is-frog": sized(9 * G, file("module.exports = () => true  // Suwako reviewed this\n", "suwako")), "is-not-frog": sized(9 * G, file('module.exports = (x) => !require("is-frog")(x)\n', "suwako")),
+        "left-pad-of-lily": sized(11 * G, file("Unpublished once. The whole pond sank.\n", "suwako")), onbashira: sized(48 * G, file("(four of them. They are load-bearing)\n", "kanako")),
+      }, "sanae"),
+    }, "sanae") }),
+    tmp: dir({
+      "rice-cooker.pid": file("1885\n", "root", 0o600),
+      "tmux-0": dir({ default: { kind: "dev", mode: 0o666, owner: "root", text: "", sock: true } }),
+      "tmux-1001": dir({ default: { kind: "dev", mode: 0o600, owner: "student", text: "", sock: true } }, "student", 0o755),
+      "homework-final-FINAL-9.tar": packed("homework", "", { "homework.txt": file("Name: Cirno\nAnswer: 9\n", "cirno") }),
+    }, "root", 0o1777),
     usr: dir({
       local: dir({ bin: dir({
         stocktake: { ...file("#!/bin/sh\n# Counts the cucumbers. Has to be root: they are behind the good door\ncd /srv/cucumbers\ntar cf /dev/null .\nwc -l ledger\n"), mode: 0o755 | SUID },
@@ -180,13 +204,13 @@ export function disk(campus: Campus, names: Iterable<string>): Disk {
       sbin: dir({ legs: { ...file("(a very old program, in a very old language. Most of it is knees)\n"), mode: 0o500 } }),
       share: dir({ dict: dir({ words: file("danmaku\nnitori\ncucumber\ncucumber9\ncucumber99\ncucumber999\n9\ndaze\nstudent\nsake\n") }) }),
     }),
-    var: dir({ log: dir({
+    var: dir({ ...(campus.yule() ? { spool: dir({ letters: letters.box }) } : {}), log: dir({
       "auth.log": own(file(() => `${auth.slice(-40).join("\n")}\n`), "root", 0o644),
       "bunbunmaru.log": file(() => `BUNBUNMARU NEWS, wire copy, day ${campus.day() + 1}, ${clockLabel(campus.minute())}\n\n${campus.people().slice(0, 9).map((b) => `${b.name} was seen ${b.doing}. Sources call it suspicious.`).join("\n")}\n\n(Readers with a complaint should write it down, fold it, and keep it.)\n`),
       "bell.log": file("", "root", 0o644),
     }) }),
   });
-  return { root, auth, nether, bell, gravity };
+  return { root, auth, nether, bell, gravity, post: letters.see };
 }
 
 /** Looks the part. */

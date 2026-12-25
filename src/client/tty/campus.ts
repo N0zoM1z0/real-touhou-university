@@ -29,6 +29,10 @@ export interface Campus {
   moon(): "fake" | "full" | "plain";
   /** The day is white. */
   white(): boolean;
+  /** It is that time of the year. */
+  yule(): boolean;
+  /** It comes down for a while, on this screen. */
+  snow(): void;
   places(): Place[];
   houses(): Array<{ file: string; name: string; x: number; y: number; home: boolean; up: boolean }>;
   wake(i: number): void;
