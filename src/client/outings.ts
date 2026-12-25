@@ -46,6 +46,7 @@ import { PATCH } from "../shared/puffball";
 import { BEAN_STAND } from "../shared/setsubun";
 import { festive } from "../shared/newyear";
 import { TRAY } from "../shared/digits";
+import { STAND } from "../shared/daruma";
 import type { Threat } from "../shared/brink";
 import type { Dir } from "../shared/protocol";
 import type { Riding } from "./riding";
@@ -202,7 +203,7 @@ const ENTRIES: readonly Entry[] = [
   { kinds: ["bend"], near: (x, y) => stalkBy(x, y) >= 0, load: (l) => import("./whip").then((m) => new m.Whip(l)) },
   { kinds: ["somen"], near: (x, y, clock) => lunchAt(clock) !== null && Math.hypot(x - 38, y - FLUME.y) < 26, load: (l) => import("./somen").then((m) => new m.Somen(l)) },
   {
-    kinds: ["gift"], near: () => hasErrand(), load: (l) => import("./treasures").then((m) => new m.Treasures(l)),
+    kinds: ["gift"], near: () => stored("rtu.five"), load: (l) => import("./treasures").then((m) => new m.Treasures(l)),
     who: "kaguya", prompt: "About those five things you wanted",
   },
   { kinds: ["wani"], near: (x, y, clock) => crocsOut(clock) && Math.hypot(x + 12.5, y - ROW_Y) < 26, load: (l) => import("./wani").then((m) => new m.Wani(l)) },
@@ -257,16 +258,16 @@ const ENTRIES: readonly Entry[] = [
   { kinds: ["trail"], near: () => false, load: (l) => import("./trails").then((m) => new m.TrailsView(l)) },
   // Good anywhere, so everything else comes first
   { kinds: ["digits"], near: (x, y) => festive(seasonNow()) && Math.hypot(x - TRAY.x, y - TRAY.y) < 28, load: (l) => import("./digits").then((m) => new m.DigitsView(l)) },
+  { kinds: ["daruma"], near: (x, y) => festive(seasonNow()) && (stored("rtu.vow") || Math.hypot(x - STAND.x, y - STAND.y) < 28), load: (l) => import("./daruma").then((m) => new m.DarumaView(l)) },
   {
     kinds: ["still"], near: () => false, load: (l) => import("./instant").then((m) => new m.InstantView(l)),
     who: "kaguya", prompt: "Could I borrow an instant?", when: (_l, clock) => nightNumber(clock) !== null,
   },
 ];
 
-/** Something of Kaguya's is still to be found. */
-function hasErrand(): boolean {
+function stored(key: string): boolean {
   try {
-    return localStorage.getItem("rtu.five") !== null;
+    return localStorage.getItem(key) !== null;
   } catch {
     return false;
   }

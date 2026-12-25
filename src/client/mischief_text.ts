@@ -22,7 +22,7 @@ export type Deed =
   | "foreseen" | "unforeseen" | "crow" | "tea" | "tucked" | "floorless"
   | "slips" | "slipped"
   | "swept" | "dropped" | "manners" | "plank"
-  | "aged" | "beard";
+  | "aged" | "beard" | "kept" | "monk";
 
 export type Diary = Partial<Record<Deed, number>>;
 
@@ -48,6 +48,14 @@ const SLANDERS: ReadonlyArray<Slander> = [
     headline: () => "HALF OF CAMPUS OF RETIREMENT AGE SINCE THURSDAY",
     subhead: (n, k) => `${n} was seen handing out years, eleven at a time, on ${k} occasion${s(k)}. "It is an old custom," says ${n}, who looks much younger.`,
     brief: (n, k) => `${n} made somebody older ${times(k)}. Several of them have come out at the other end.` },
+  { deed: "kept", weight: 89, kicker: "THE IMPOSSIBLE",
+    headline: (n) => `RESOLUTION KEPT BY ${n.toUpperCase()}`,
+    subhead: () => "Three whole days. The daruma has two eyes and does not know where to look. Miss Kirisame asks how it is done, and whether it is catching.",
+    brief: (n) => `${n} said it and then did it. This paper has no form for that.` },
+  { deed: "monk", weight: 65, kicker: "NEW YEAR, OLD HABITS",
+    headline: () => "STUDENT HEADBUTTED BY OWN PROMISE",
+    subhead: (n, k) => `${n} had given it up. ${n} took it up again, ${times(k)}. It has grown, and it is looking at our reporter as well now.`,
+    brief: (n, k) => `${n} broke a New Year's resolution ${times(k)}. It was the same one.` },
   { deed: "beard", weight: 60, kicker: "FOOTPATHS",
     headline: () => "PEDESTRIAN STOPPED BY OWN BEARD",
     subhead: (n) => `${n} had been standing on it for a while. "I thought it was snow," says ${n}. It had a person at the end.`,
