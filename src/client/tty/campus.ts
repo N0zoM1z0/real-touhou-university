@@ -35,6 +35,8 @@ export interface Campus {
   white(): boolean;
   /** It is that time of the year. */
   yule(): boolean;
+  /** How many ms until the year turns, or since it has, and which year comes in. Null when nobody is counting. */
+  turn(): { left: number; year: number } | null;
   /** It comes down for a while, on this screen. */
   snow(): void;
   places(): Place[];

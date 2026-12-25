@@ -2,6 +2,7 @@
 import { clockLabel } from "./say";
 import type { Campus } from "./campus";
 import { dir, file, type File, SUID } from "./files";
+import { worries, yearFiles } from "./turn";
 import { packed, post, present } from "./wrapped";
 
 export const USERS: Readonly<Record<string, { uid: number; home: string; full: string; pass: string | null }>> = {
@@ -181,6 +182,7 @@ export function disk(campus: Campus, names: Iterable<string>): Disk {
       student: dir({
         "README.txt": file("Welcome to kappa-tty. Everything on campus is a file. (Residents are processes, and do not like it mentioned.)\n\n  cd /campus; ls -l      what is out there\n  ps                     who is out there\n  gap shrine             the quick way to get there\n  help                   when lost\n\nOld buildings have permissions like everything else. Please do not make them executable.\n  -- N.\n", "student"),
         ...(campus.yule() ? { "present.tar.gz": present() } : {}),
+        ...yearFiles(campus),
         ".tmux.conf": file("# ~/.tmux.conf. What everybody argues about. Read when tmux is started for the first time\n#   set -g prefix C-a\n#   bind | split-window -h\n#   bind - split-window -v\n#   set -g status-style bg=green,fg=black\n#   set -g base-index 1\nset -g status-left '[#S] '\n", "student"),
         ".profile": file("export PATH=/usr/local/bin:/bin\n", "student"),
       }, "student"),
@@ -217,6 +219,7 @@ export function disk(campus: Campus, names: Iterable<string>): Disk {
       "auth.log": own(file(() => `${auth.slice(-40).join("\n")}\n`), "root", 0o644),
       "bunbunmaru.log": file(() => `BUNBUNMARU NEWS, wire copy, day ${campus.day() + 1}, ${clockLabel(campus.minute())}\n\n${campus.people().slice(0, 9).map((b) => `${b.name} was seen ${b.doing}. Sources call it suspicious.`).join("\n")}\n\n(Readers with a complaint should write it down, fold it, and keep it.)\n`),
       "bell.log": file("", "root", 0o644),
+      ...(campus.turn() ? { worries: worries() } : {}),
     }) }),
   });
   return { root, auth, nether, bell, gravity, post: letters.see };

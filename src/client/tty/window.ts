@@ -3,6 +3,7 @@ import { HOUSES } from "../../shared/houses";
 import { fakeMoonOn } from "../../shared/imperishable";
 import { moonNight } from "../../shared/eaten";
 import { springAt } from "../../shared/spring";
+import { festive, newYearIs, turnOfYear } from "../../shared/newyear";
 import { Season, seasonNow } from "../../shared/season";
 import { Answer, byLook, Hand } from "../../shared/hands";
 import { Panic } from "../../shared/panic";
@@ -297,6 +298,7 @@ export class Window implements Frame {
         return all;
       },
       yule,
+      turn: () => (festive(seasonNow()) ? { left: turnOfYear() - Date.now(), year: newYearIs() } : null),
       snow: () => void (this.snowUntil = performance.now() + SNOW_MS),
       students: () => [host.myName(), ...[...host.entities().values()].filter((e) => !e.isNpc).map((e) => e.name)],
       day: () => host.day(),

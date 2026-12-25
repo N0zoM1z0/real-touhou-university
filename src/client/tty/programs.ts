@@ -7,6 +7,7 @@ import { blue, clockLabel, dim, FORTUNES, gold, green, NEOFETCH, PAGES, red, vio
 import { aquarium, du, figlet, fzf, htop, lolcat, nano, ncdu, nyancat, pipes } from "./screens";
 import type { Call, Level, Program } from "./shell";
 import { flags, input, linesOf, TOOLS } from "./tools";
+import { turning } from "./turn";
 import { lights, sleigh, tar } from "./wrapped";
 import { type Disk, hashOf, USERS } from "./world";
 
@@ -1013,6 +1014,7 @@ export function programs(campus: Campus, d: () => Disk): Map<string, Program> {
     c.err(`${n}: command not found${near ? `. Did you mean '${near}'?` : ["", ". Marisa has it", ". Have you tried asking nicely?", ". It may be the seventh page of something"][n.length % 4]}\n`);
     return 127;
   });
+  if (campus.turn()) turning(campus, out);
   return out;
 }
 
