@@ -147,6 +147,17 @@ describe("A print in four colours", () => {
     expect(h.of("print", Print.Flop)).toHaveLength(2);
   });
 
+  test("one comes down between the tiles, and near where one is", () => {
+    const h = shop([[1, 9, 9]]);
+    h.dip(1, Ink.Red);
+    h.flop(1);
+    h.pass(0.7);
+    h.ask(1, { k: "print", a: Print.Flop, x: MARK.x + 0.4, y: MARK.y - 0.2 });
+    h.pass(0.7);
+    h.ask(1, { k: "print", a: Print.Flop, x: MARK.x + 3, y: MARK.y });
+    expect(h.of("print", Print.Flop).map((e) => [e.tx, e.ty])).toEqual([[0, 0], [13, 6], [0, 0]]);
+  });
+
   test("how good it is", () => {
     const p = (dx: number, tilt = 0) => ({ dx, dy: 0, tilt });
     expect(gradeOf(outBy([p(0), p(1), p(0), p(1)]))).toBe(0);

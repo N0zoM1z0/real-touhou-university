@@ -101,6 +101,32 @@ export class Nudge {
   }
 }
 
+/** Along the floor on one's front, to a certain place, or as far as there is floor. */
+export class Glide {
+  private way: { x: number; y: number; tx: number; ty: number; from: number; ms: number } | null = null;
+
+  go(me: { x: number; y: number }, tx: number, ty: number, ms: number, now: number): void {
+    this.way = { x: me.x, y: me.y, tx, ty, from: now, ms };
+  }
+
+  get on(): boolean {
+    return this.way !== null;
+  }
+
+  tick(host: HouseLender["host"], now: number, dt: number): void {
+    const w = this.way;
+    if (!w) return;
+    const u = Math.min(1, (now - w.from) / w.ms), k = 1 - (1 - u) ** 2;
+    const dx = w.x + (w.tx - w.x) * k - host.me.x, dy = w.y + (w.ty - w.y) * k - host.me.y, d = Math.hypot(dx, dy);
+    if (d > 0.02) host.tug((dx / d) * Math.min(120, d * 62) * dt, (dy / d) * Math.min(120, d * 62) * dt, true);
+    if (now > w.from + w.ms + 60) this.way = null;
+  }
+
+  stop(): void {
+    this.way = null;
+  }
+}
+
 /** What the parts have in common: somebody to ask, and a drawer for pictures. */
 export class Kit {
   private readonly refs = new Map<string, SpriteRef>();

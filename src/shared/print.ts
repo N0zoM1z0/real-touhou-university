@@ -15,19 +15,21 @@ export const enum Ink {
   Blue = 2,
   Black = 3,
 }
-export const TUBS = [{ x: 8, y: 8 }, { x: 16, y: 8 }, { x: 8, y: 3 }, { x: 16, y: 4 }] as const;
+export const TUBS = [{ x: 8, y: 8 }, { x: 16, y: 8 }, { x: 8, y: 4 }, { x: 16, y: 4 }] as const;
 export const TUB_REACH = 1.15;
 /** The south-west corner of it, in tiles, and how large it is. */
 export const SHEET = { x: 9, y: 4, w: 7, h: 5 } as const;
 /** Where the mark is. */
 export const MARK = { x: 12, y: 6 } as const;
-/** How far one slides on one's front. */
-export const FLOP = 1.7;
+/** How far one slides on one's front: from standing, and for every tile a second one had before. */
+export const FLOP = 1.1, RUN = 0.13;
 export const WET_SEC = 45;
 /** The picture is so many pixels to a tile, as everything is. */
 const PX = 32;
 const TILT = 0.35;
 const REST_MS = 600;
+/** One gets up on a whole tile, but does not come down on one. */
+const AWRY = 1;
 /** As long as everybody looks at it. */
 export const ADMIRED_MS = 6500;
 /** Up to so many pixels out, on average: in register, nearly, and one can still see what it was going to be. */
@@ -115,14 +117,14 @@ export class Press implements Rite {
   private flop(s: Tenant, msg: ToyAsk, now: number): void {
     const d = this.dipped.get(s.id);
     if (!d || this.cleanAt || now - (this.flopAt.get(s.id) ?? -Infinity) < REST_MS) return;
-    const { x, y } = s;
+    const there = Number.isFinite(msg.x) && Number.isFinite(msg.y) && Math.hypot(msg.x - s.x, msg.y - s.y) <= AWRY, { x, y } = there ? msg : s;
     if (x < SHEET.x - 0.6 || x > SHEET.x + SHEET.w - 0.4 || y < SHEET.y - 0.6 || y > SHEET.y + SHEET.h - 0.4) return;
     this.flopAt.set(s.id, now);
     if (this.skin < 0) this.skin = s.skinIdx;
     const tilt = Number.isFinite(msg.tx) ? Math.max(-TILT, Math.min(TILT, msg.tx!)) : 0;
     // A colour that is there already is printed over: one is allowed to be sorry
     this.plates[d.ink] = { dx: (x - MARK.x) * PX, dy: (MARK.y - y) * PX, tilt };
-    this.f.tell(this.plate(d.ink, s));
+    this.f.tell({ ...this.plate(d.ink, s), x: tenth(x), y: tenth(y) });
     if (!this.plates.every((p) => p !== null)) return;
     const out = outBy(this.plates);
     this.f.tell(this.ev(Print.Done, s, { to: gradeOf(out), tx: Math.round(out) }));

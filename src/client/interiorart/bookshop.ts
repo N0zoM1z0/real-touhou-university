@@ -183,6 +183,12 @@ export function createArtPack(): ArtPack {
         rect(g, sheet.x - 3, sheet.y - 3, sheet.w + 8, sheet.h + 8, "rgba(20,10,6,0.35)");
         rect(g, sheet.x - 4, sheet.y - 4, sheet.w + 8, sheet.h + 8, PAPER[0]);
         rect(g, sheet.x - 2, sheet.y - 2, sheet.w + 4, sheet.h + 4, PAPER[2]);
+        // Where the middle of it goes
+        const mx = sheet.x + sheet.w / 2, my = sheet.y + sheet.h / 2;
+        for (const s of [-1, 1]) {
+          rect(g, mx + (s < 0 ? -15 : 9), my - 1, 6, 2, "#d9907c");
+          rect(g, mx - 1, my + (s < 0 ? -15 : 9), 2, 6, "#d9907c");
+        }
         for (let i = 0; i < 260; i++) rect(g, sheet.x + Math.floor(hash2(i, 1) * (sheet.w - 6)), sheet.y + Math.floor(hash2(i, 2) * sheet.h), 2 + (i % 4), 1, i % 3 ? "#efe3c2" : PAPER[3]);
       }
       const objects: ArtObject[] = (def.props ?? []).map((p) => {

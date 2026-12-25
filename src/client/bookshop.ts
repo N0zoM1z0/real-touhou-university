@@ -3,6 +3,7 @@ import { SHOP } from "../shared/bookshop";
 import { NOVELS, NOVELS_REACH, Tale } from "../shared/tale";
 import { mood } from "./interiorart/mood";
 import { type Act, HouseView, type HouseLender, type Kit, type Part } from "./parts";
+import { PressView } from "./press";
 
 /** The one on the little table. What it does, it does outside (`tale.ts`). */
 class Novels implements Part {
@@ -23,4 +24,4 @@ class Novels implements Part {
   }
 }
 
-export const open = (l: HouseLender): HouseView => new HouseView(l, (kit) => [new Novels(kit)]);
+export const open = (l: HouseLender): HouseView => new HouseView(l, (kit) => [new Novels(kit), new PressView(kit)]);
