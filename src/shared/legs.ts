@@ -20,6 +20,7 @@ import { CANDLES } from "./courage";
 import { POST } from "./duo";
 import type { Body, CampusField } from "./field";
 import { hash } from "./field";
+import { SLIP_TABLE } from "./slips";
 import { HEAP } from "./snowball";
 import { CAPE } from "./heads";
 import { doorstep, HOUSES, onPlot, plot, Whereabouts } from "./houses";
@@ -93,7 +94,7 @@ export const HAUNTS: ReadonlyArray<Spot & { readonly name: string }> = [
 
 const KEEP: ReadonlyArray<Spot> = [
   ...INTERIOR_DOORS.map((d) => d.returnDoor), ...BUS_STOPS, ...BENCHES, ...JIZO, ...ANT_PATH, ...CANDLES, ...GRILLS,
-  BELL, CIRCLE, BOX, COAT_HOOK, POST, HEAP, CAPE, FEAST, YARD, PATCH, ROOT, KEINE, BEAN_STAND, RACK, TOAD_HOME, CRANE_TABLE, KNIVES, ROLL, PERCH, TEA_BELL, LOOSE_MAT,
+  BELL, CIRCLE, BOX, COAT_HOOK, POST, HEAP, CAPE, FEAST, YARD, PATCH, ROOT, KEINE, BEAN_STAND, RACK, TOAD_HOME, CRANE_TABLE, KNIVES, ROLL, PERCH, TEA_BELL, LOOSE_MAT, SLIP_TABLE,
 ];
 let road: Spot[] | null = null;
 

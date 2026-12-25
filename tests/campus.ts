@@ -44,6 +44,7 @@ export function campus(residents: Array<[string, number, number]>, players: Arra
     lift: (id) => Boolean(lifted.add(id)),
     carry: (id, x, y) => void Object.assign(npcs.find((n) => n.id === id)!, { x, y }),
     drop: (id) => void lifted.delete(id),
+    face: (id, dir) => void Object.assign(npcs.find((n) => n.id === id) ?? {}, { dir }),
     tell: (ev) => void said.push(ev),
     whisper: (_id, ev) => void answers.push(ev),
   };

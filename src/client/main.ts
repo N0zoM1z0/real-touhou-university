@@ -2549,7 +2549,8 @@ async function boot(): Promise<void> {
         setValue(hud.skinBtn, skins[mySkinIdx]?.name ?? "Reimu");
       },
       onStatus: (c, h, r, n) => hud.setStatus(c, h, r, n),
-      onToy: (ev) => toys.onEvent(ev, performance.now()),
+      // The early socket replays what it has heard before there are any toys
+      onToy: (ev) => queueMicrotask(() => toys.onEvent(ev, performance.now())),
       getViewTiles: () => renderer.viewTiles(grid.tileSize),
       onChannel: (ch) => {
         myChannel = ch;

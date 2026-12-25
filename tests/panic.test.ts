@@ -1,9 +1,10 @@
 import { describe, expect, test } from "bun:test";
 import { DEEDS } from "../src/client/mischief_text";
+import { DAY_MINUTES } from "../src/shared/campus_clock";
 import { CORD_MS, CUP_MS, NEEDED, Oversleeping, Panic, Part, PATIENCE_SEC, READ_SEC, stopsAt } from "../src/shared/panic";
 import { campus, clockAt, grid, open } from "./campus";
 
-const MORNING = clockAt(0, stopsAt(0) + 1);
+const MORNING = clockAt(1, stopsAt(1) + 1);
 
 function set(quiet = () => true) {
   const c = campus([["cirno", -24, -7], ["reimu", 30, 20]], [[1, -10, -8], [2, -9, -8]]), p = new Oversleeping(c.field, quiet);
@@ -111,8 +112,15 @@ describe("the morning nobody woke Yukari", () => {
     expect(c.lifted.size).toBe(0);
   });
 
-  test("on the real campus, for a real player, and everybody walks again afterwards", () => {
+  test("not on the very first morning", () => {
     const o = open(stopsAt(0) - 3), a = o.join();
+    a.put(-12, -8);
+    o.pass(8);
+    expect(a.heard.some((e) => e.k === "panic")).toBe(false);
+  });
+
+  test("on the real campus, for a real player, and everybody walks again afterwards", () => {
+    const o = open(DAY_MINUTES + stopsAt(1) - 3), a = o.join();
     a.put(-12, -8);
     o.pass(5);
     const heard = (k: Panic) => a.heard.filter((e) => e.k === "panic" && e.a === k);

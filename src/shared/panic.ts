@@ -186,7 +186,8 @@ export class Oversleeping {
       return;
     }
     const day = campusDay(clockSec), late = campusMinute(clockSec) - stopsAt(day);
-    if (this.day !== day && late >= 0 && late < LATE_MIN) this.stop(clockSec, now);
+    // Not on the first morning, before anybody knows what it looks like when it runs
+    if (day > 0 && this.day !== day && late >= 0 && late < LATE_MIN) this.stop(clockSec, now);
   }
 
   greet(): ToyEvent[] {
