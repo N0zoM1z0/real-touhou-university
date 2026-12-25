@@ -69,7 +69,7 @@ import { Yuletide } from "./yule";
 
 export const GAME_KINDS: ReadonlySet<string> = new Set(["borrow", "roll", "cheer", "project", "swap", "coat", "toad", "ball", "head", "puff", "bean", "stilt", "ants", "smell", "root", "eat", "knock", "mark", "duo", "brink", "clonk", "still", "needle", "yule", "qi", "legs", "tty", "hand", "quake", "ferry", "mind", "dream", "turn", "panic", "knife", "back", "carpet", "crow", "tea", "slip", "sled", "sweep", "after", "leap", "past", "digits", "daruma", "queue", "noodle", "sun", "ship", "rope", "kotatsu", "lure", "hunch", "aloof", "tale", "ink", "scroll"]);
 /** Heard all over the campus. The rest is only told to whoever can see it. */
-export const FAR_KINDS: ReadonlySet<string> = new Set(["borrow", "swap", "eat", "clonk", "eleven", "yule", "moved", "report", "hand", "trail", "quake", "ferry", "dream", "turn", "panic", "knife", "back", "carpet", "crow", "tea", "slip", "sled", "sweep", "after", "leap", "digits", "daruma", "noodle", "sun", "ship", "rope"]);
+export const FAR_KINDS: ReadonlySet<string> = new Set(["borrow", "swap", "eat", "clonk", "eleven", "yule", "moved", "report", "hand", "trail", "quake", "ferry", "dream", "turn", "panic", "knife", "back", "carpet", "crow", "tea", "slip", "sled", "sweep", "after", "leap", "digits", "daruma", "noodle", "sun", "ship", "rope", "tale", "ink", "scroll"]);
 
 export class CampusGames {
   readonly bodies: Bodies;

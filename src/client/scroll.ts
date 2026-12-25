@@ -36,7 +36,9 @@ export class ScrollView extends CrowdView {
 
   override on(ev: ToyEvent, now: number): void {
     const { host } = this.l;
-    if (ev.a === Crowd.Act && ev.to === Did.Loose && host.room() !== "outside") {
+    // Said twice: to the hall, by whoever let go, and to everybody else by nobody
+    if (ev.a === Crowd.Act && ev.to === Did.Loose && ev.id) {
+      if (host.room() === "outside") return;
       playSfx("transit");
       if (ev.id === host.myId()) host.note("scroll");
       return host.toast(`${ev.id === host.myId() ? "It slips out of your hands" : "Somebody has dropped the Long One. It goes"}, over the step, and down the street. It does not seem to be stopping. Go and look.`, 6000);

@@ -94,6 +94,11 @@ describe("The scroll that would not stop", () => {
     h.pass(1);
     expect(me.heard.some((e) => e.k === "scroll" && e.to === Did.Loose)).toBe(true);
     expect(you.heard.some((e) => e.k === "scroll" && e.a === Crowd.Pose)).toBe(true);
+    // Whoever stays at the door goes on hearing of it when the roll is over the bridge
+    h.pass(8);
+    you.heard.length = 0;
+    h.pass(1);
+    expect(you.heard.filter((e) => e.k === "scroll" && e.a === Crowd.Pose).length).toBeGreaterThan(3);
   });
 
   test("it is aired once a day, in the afternoon, if anybody is about", () => {
