@@ -67,6 +67,7 @@ src/
 │   ├── trails.ts / quake.ts    # Grass that people wear down, and how it grows back; Tenshi, her crack, and who is in it
 │   ├── ferry.ts / satori.ts / dream.ts   # Komachi and how wide the river is; who may be read, and by whom; Sumireko, and what is loud
 │   ├── tenchi.ts               # Seija's table: who holds on, who has fallen, and when it rains them
+│   ├── sled.ts / sled_way.ts   # Cirno's sled: who sits where and what follows from it; where everybody belongs, and the way there over the lake
 │   ├── tty.ts                  # The few numbers a terminal may send: typing, wake, sit, report
 │   ├── linkcode.ts / keepsake.ts   # What goes into a link: bytes with a sum; a lap, a letter
 │   ├── yule.ts                 # Christmas: the globe, the sleigh's timetable, who opened what
@@ -118,6 +119,7 @@ src/
 │   ├── trails.ts / quake.ts     # Bare earth, and what walks along it at night; Tenshi, the crack, necks
 │   ├── ferry.ts / satori.ts / dream.ts   # The boat and what floats past it; thoughts; six stories, cut off in the middle of a w
 │   ├── tenchi.ts / tenchi_sky.ts   # Hanging, swinging and falling; and the sky, a canvas of its own over the map
+│   ├── sled.ts / sled_art.ts / sled_lines.ts / sled_sfx.ts   # The row, the jizo, the ice and the heap at the end; planks and snowmen; who says what; knocks and a cork
 │   ├── diary.ts                 # What one has been up to today: Aya prints it, Komachi weighs it
 │   ├── tty/                    # The terminal (lazy): syntax, shell, files, tools, programs, world (what is on the disk), window
 │   ├── yule.ts / yule_sky.ts / sunrise.ts   # Christmas, and what covers the whole screen
@@ -211,6 +213,7 @@ tests/
 ├── hands.test.ts               # Who is moved, where to, who is left alone, and that nobody is in two places when fetched from indoors
 ├── trails.test.ts, quake.test.ts   # Wear, regrowth, and residents who prefer a path; who falls in, who pulls, and that everybody gets out
 ├── tenchi.test.ts              # The table: once a day, nobody is left in the sky, and who may put it back
+├── sled.test.ts                # Eight seats, every way there is from them, and nobody left on a roof
 ├── missing.test.ts             # The river, who has said yes to Satori, and what wakes Sumireko
 ├── tty.test.ts                 # The shell's grammar, the pretend disk, every program with nothing and with nonsense
 ├── yule.test.ts                # When Christmas is, the globe, parcels
@@ -327,6 +330,7 @@ tests/
 - **The ferry** (`shared/ferry.ts`): a crossing is a number of strokes, and `widthOf` makes that number from what the worst passenger has on their conscience. The browser counts that itself from today's diary (`diary.ts`) with the table `SINS` in `client/ferry.ts`; only the sum is sent, and what floats past is seen by nobody else. Whoever adds a `Deed` may add it there. `Outing.afloat` makes `host.carried()` true, so nothing else takes hold of a passenger.
 - **Satori** (`shared/satori.ts`) **must stay opt-in.** `client/satori.ts` listens to the chat box only between `Mind.Open` and `Mind.Shut`, and only to what is deleted; the server refuses a thought from anybody who has not said yes, and forgets the yes when they go further than `READS`, indoors or away. Nothing is stored or logged on either side. `thoughtOf` strips control and format characters. If you change what is read, change what she says in `ask()` first.
 - **The table** (`shared/tenchi.ts`): `host.tip(on)` turns the canvases by 180 degrees with CSS and mirrors what is pressed on them (`CampusRendererHost.under`); the world, the keys and everything above the canvas (HUD, notices) stay as they are, which is why the arrow keys seem to have turned over too. So whoever hangs is drawn with `rot` = pi. The browser decides whether its own player holds on or falls; the server keeps the list, lifts a few residents and puts every one of them down again (`rain`, also in `emptied`). Never together with a crack: `Turnover` and `Cracks` ask each other.
+- **Cirno's sled** (`shared/sled.ts`): a row of eight and a jizo, and the ninth takes the place of the jizo. `HOMES` in `sled_way.ts` says where each character (and each of Mamizou's leaves) belongs; the server finds the way and sends its corners, and both sides get everything else from `Way`, `gone` and the server clock, so nothing is sent during a ride. Keep `pace` under 15 tiles a second, or the server stops believing the passengers. A new building or playable character wants a line in `HOMES`; the test goes everywhere. Sitters hold on through `SLED_ID` (`carrier.ts`). After a wrong trip somebody sits in front of the jizo for some minutes; there is a way round her, and the test knows it.
 - **Sumireko** (`shared/dream.ts`) comes at `naps`. The server knows only which story it is and when it began; the words are in `client/dream.ts`, and a test checks that each line fits its time. Whatever is loud calls `dreamer.noise`: chat (`loud`), signatures, fireworks, horns, rides close by.
 - The terminal (`client/tty/`) is a toy from end to end: files are objects in memory, programs are functions in `tools.ts` and `programs.ts`, and nothing typed is evaluated or sent. All it can ask of the server is in `shared/tty.ts`. What it may do to the campus on its own screen is the `Campus` interface, filled in by `window.ts`. A new command is an entry in `programs.ts` and is in `/bin` by itself. Some of it is untidy on purpose, and `tests/tty.test.ts` keeps it so: please do not "fix" the permissions, and do not write down here what they lead to.
 - `shared/ants.ts` is a carrier on a rail: `antAt(s)` is the way from the moss to the nest, and the number in each pose holds both what the ants are trying and how far along they are (`readGauge`). Whoever is tiny does fit, and comes out at `BACK_DOOR`. Wriggle is sent ahead of the procession and speaks through `Crowd.Say`.
