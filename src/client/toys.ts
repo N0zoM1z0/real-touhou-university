@@ -18,6 +18,7 @@ import { LEAP, MOON } from "../shared/moon";
 import { HOUSE_KINDS, inHouse } from "../shared/household";
 import { inMayohiga, MAT_KINDS } from "../shared/mats";
 import { inNether } from "../shared/nether";
+import { inShrine, SHRINE_KINDS } from "../shared/shrine";
 import { inMansion, MANSION_KINDS } from "../shared/mansion";
 import type { HouseLender, RoomView } from "./parts";
 import { fakeMoonOn, longNight } from "../shared/imperishable";
@@ -542,6 +543,7 @@ export class ToyBox {
     new Wing(HOUSE_KINDS, inHouse, () => import("./house").then((m) => m.open(this.houseLender))),
     new Wing(MAT_KINDS, inMayohiga, () => import("./mayohiga").then((m) => m.open(this.houseLender))),
     new Wing(MANSION_KINDS, inMansion, () => import("./mansion").then((m) => m.open(this.houseLender))),
+    new Wing(SHRINE_KINDS, inShrine, () => import("./shrine").then((m) => m.open(this.houseLender))),
   ];
 
   private get houseLender(): HouseLender {
@@ -1257,7 +1259,7 @@ export class ToyBox {
 
   /** Shift+X, or holding the button. */
   letGo(): void {
-    if (this.outings.drop()) return;
+    if (this.room?.quit?.() || this.outings.drop()) return;
     if (this.umbrella) {
       this.umbrella = false;
       this.host.toast("The umbrella hops home by itself. On one leg, obviously.", 2800);

@@ -27,7 +27,7 @@ export type Deed =
   | "notmoney" | "overroof" | "firstvisit" | "bonked" | "tasted"
   | "sunpush" | "tanned" | "ebisu" | "ballast"
   | "sheepyear" | "horseyear" | "roped" | "peeled" | "tablegap"
-  | "lure";
+  | "lure" | "prayer";
 
 export type Diary = Partial<Record<Deed, number>>;
 
@@ -45,6 +45,10 @@ const times = (n: number) => (n === 1 ? "once" : n === 2 ? "twice" : `${n} times
 const s = (n: number) => (n === 1 ? "" : "s");
 
 const SLANDERS: ReadonlyArray<Slander> = [
+  { deed: "prayer", weight: 68, kicker: "RELIGION",
+    headline: () => "SACRED ORB USED FOR SPRING CLEANING, WITH STUDENT IN IT",
+    subhead: (n, k) => `${n} has been seen at it ${times(k)}, on one end of the stick or the other. The mats have never looked so well, and nobody has ever felt so ill.`,
+    brief: (n) => `${n} is highly responsive to prayers, and to being hit with them.` },
   { deed: "lure", weight: 86, kicker: "RELIGION",
     headline: () => "SHRINE MAIDEN CAUGHT WITH ROD AND LINE",
     subhead: (n, k) => `${n} has landed her ${times(k)}, on five yen and a piece of string. "I was let go again," says Miss Hakurei. "I kept the bait."`,

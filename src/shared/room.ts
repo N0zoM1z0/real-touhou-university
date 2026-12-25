@@ -23,6 +23,7 @@ import { HOUSE_KINDS, Household, inHouse } from "./household";
 import { inMayohiga, MAT_KINDS, Mats } from "./mats";
 import { FUTONS } from "./pillows";
 import { inMansion, Mansion, MANSION_KINDS } from "./mansion";
+import { HALL, inShrine, Shrine, SHRINE_KINDS } from "./shrine";
 import { HOUSE, inNether, Nether, STAIR_PERIOD, stairLoops } from "./nether";
 import { GARDEN, stray } from "./lost";
 import { packRam, RAM_REACH, RAM_REST_MS, ramOf } from "./ram";
@@ -931,10 +932,11 @@ export class TownRoomEngine {
     if (inNether(oldRoomId) && !inNether(nextRoomId)) this.nether.left(state.id);
     if (inHouse(oldRoomId)) this.household.left(state.id, oldRoomId, nextRoomId);
     if (inMayohiga(oldRoomId)) this.mats.left(state.id);
+    if (inShrine(oldRoomId)) this.shrine.left(state.id, now);
     const clockSec = (now - this.startTime) / 1000;
     if (inMansion(oldRoomId)) this.mansion.left(state.id, oldRoomId, nextRoomId);
     if (inMansion(nextRoomId) && !state.spectating) this.mansion.came(state, clockSec);
-    const news = inMansion(nextRoomId) ? this.mansion.greet(nextRoomId) : inNether(nextRoomId) ? this.nether.greet(nextRoomId) : inHouse(nextRoomId) ? this.household.greet(nextRoomId, now) : inMayohiga(nextRoomId) ? this.mats.greet() : [];
+    const news = inMansion(nextRoomId) ? this.mansion.greet(nextRoomId) : inNether(nextRoomId) ? this.nether.greet(nextRoomId) : inHouse(nextRoomId) ? this.household.greet(nextRoomId, now) : inMayohiga(nextRoomId) ? this.mats.greet() : inShrine(nextRoomId) ? this.shrine.greet(now) : [];
     for (const ev of news) state.events.push(JSON.stringify({ t: "play", ...ev } satisfies ServerJsonMsg));
 
     const activity = nextRoomId !== OUTSIDE ? this.interiorActivities.get(nextRoomId) : undefined;
@@ -1978,6 +1980,7 @@ export class TownRoomEngine {
     if (inNether(state.roomId)) this.nether.left(state.id);
     if (inHouse(state.roomId)) this.household.left(state.id, state.roomId, OUTSIDE);
     this.mats.left(state.id);
+    this.shrine.left(state.id, this.nowFn());
     if (inMansion(state.roomId)) this.mansion.left(state.id, state.roomId, OUTSIDE);
     this.mansion.gone(state.id);
     this.spring.left(state.id);
@@ -2059,6 +2062,10 @@ export class TownRoomEngine {
     }
     if (MANSION_KINDS.has(msg.k)) {
       if (!state.spectating && inMansion(state.roomId)) this.mansion.ask(state, msg, (now - this.startTime) / 1000, now);
+      return;
+    }
+    if (SHRINE_KINDS.has(msg.k)) {
+      if (!state.spectating && inShrine(state.roomId)) this.shrine.ask(state, msg, now);
       return;
     }
     if (msg.k === "jizo") return this.offer(state, msg.a !== 0, now);
@@ -2412,6 +2419,15 @@ export class TownRoomEngine {
   private readonly mats = new Mats({
     souls: (roomId) => this.soulsIn(roomId),
     tell: (roomId, ev) => this.tellRoom(roomId, ev),
+  });
+
+  // ── The hall of the Hakurei Shrine ──
+
+  private readonly shrine = new Shrine({
+    souls: () => this.soulsIn(HALL),
+    tell: (ev) => this.tellRoom(HALL, ev),
+    her: () => this.atHome(HALL, "reimu"),
+    open: (x, y) => this.gridFor(HALL).isWalkable(x, y),
   });
 
   // ── The Scarlet Devil Mansion ──
@@ -2998,6 +3014,7 @@ export class TownRoomEngine {
     this.mansion.tick((now - this.startTime) / 1000);
     this.household.tick(dt, (now - this.startTime) / 1000, now);
     this.mats.tick(now);
+    this.shrine.tick(dt, now);
     this.spring.tick((now - this.startTime) / 1000, now);
     this.games.tick(dt, (now - this.startTime) / 1000, now);
     for (const [id, j] of this.jizo) if (now >= j.until || !this.stateAt(id)) this.jizoHome(id);

@@ -44,6 +44,8 @@ export interface RoomView {
   size?(id: number, now: number): number;
   /** And how fast, against walking. */
   pace?(): number;
+  /** Shift and X. */
+  quit?(): boolean;
   collect(now: number): void;
 }
 
@@ -68,6 +70,8 @@ export interface Part {
   look?(): number;
   size?(id: number, now: number): number;
   pace?(): number;
+  /** Out of whatever we have got into. */
+  quit?(): boolean;
 }
 
 /** One push, given as soon as our own feet have been told to slide. */
@@ -276,6 +280,11 @@ export class HouseView implements RoomView {
     let k = 1;
     for (const p of this.here()) k *= p.pace?.() ?? 1;
     return k;
+  }
+
+  quit(): boolean {
+    for (const p of this.here()) if (p.quit?.()) return true;
+    return false;
   }
 
   collect(now: number): void {
