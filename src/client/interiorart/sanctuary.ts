@@ -10,7 +10,9 @@
  */
 import type { InteriorDef, InteriorProp } from "../../shared/interiors";
 import type { ArtObject, ArtPack, BakedZone, ViewRect } from "./types";
+import { FLOOR, FLOOR_MATS } from "../../shared/prayer";
 import { paintPlanks, paintTatamiMat } from "./floors";
+import { mood } from "./mood";
 
 const T = 32;
 
@@ -33,6 +35,8 @@ function makeCanvas(w: number, h: number): [HTMLCanvasElement, CanvasRenderingCo
 }
 
 const HINOKI = { tones: ["#c8935c", "#bd8852", "#b88450", "#a67342"], seam: "#7a4e28", grain: "#9c6a3c" };
+/** Nobody has seen this side since the place was built. */
+const UNDERSIDE = { rush: "#a9c46c", weave: "#98b45c", cloth: "#2d5486", thread: "#e2bc64" };
 const SHRINE_TATAMI = { rush: "#c9ba83", weave: "#bfb07a", cloth: "#98272b", thread: "#e2bc64" };
 
 
@@ -469,6 +473,30 @@ export function createArtPack(): ArtPack {
         objects.push({ img: spr, x, y: baseY - spr.height, w: spr.width, h: spr.height, baseY: baseY - 2 });
       }
 
+      // Each mat from below, for when somebody has rolled over it
+      const [under, u] = makeCanvas(FLOOR.w * T, FLOOR.h * T);
+      for (let i = 0; i < FLOOR_MATS; i++) {
+        const c = i % FLOOR.w, r = Math.floor(i / FLOOR.w);
+        paintTatamiMat(u, c * T, (FLOOR.h - 1 - r) * T, FLOOR.x + c, FLOOR.y + r, UNDERSIDE);
+      }
+      const drawUnder = (ctx: CanvasRenderingContext2D, now: number): void => {
+        for (let i = 0; i < FLOOR_MATS; i++) {
+          const at = mood.turned[i]!;
+          if (at === 0) continue;
+          const over = Math.min(1, (now - Math.abs(at)) / 340), up = at > 0;
+          if (!up && over >= 1) continue;
+          const c = i % FLOOR.w, row = FLOOR.h - 1 - Math.floor(i / FLOOR.w);
+          const x = (FLOOR.x + c) * T, y = (h - 1 - FLOOR.y - (FLOOR.h - 1) + row) * T;
+          const fresh = up === over > 0.5, wide = Math.abs(Math.cos(over * Math.PI)) * T, hop = Math.sin(over * Math.PI) * 9;
+          if (over < 1) {
+            ctx.fillStyle = "#4a2c1a";
+            ctx.fillRect(x, y, T, T);
+          }
+          if (fresh) ctx.drawImage(under, c * T, row * T, T, T, x + (T - wide) / 2, y - hop, wide, T);
+          else ctx.drawImage(bg, x, y, T, T, x + (T - wide) / 2, y - hop, wide, T);
+        }
+      };
+
       const drawOver = (ctx: CanvasRenderingContext2D, now: number, _view: ViewRect): void => {
         const t = now * 0.001;
         ctx.save();
@@ -520,7 +548,7 @@ export function createArtPack(): ArtPack {
         ctx.restore();
       };
 
-      return { background: bg, objects, bgColor: "#1f120c", drawOver };
+      return { background: bg, objects, bgColor: "#1f120c", drawUnder, drawOver };
     },
   };
 }

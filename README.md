@@ -125,6 +125,15 @@ The moon goes in threes: a false one, a full one, and one that is only the moon.
 - **Hakugyokurou:** hold still near Youmu and get a haircut, or strike a pose and be praised as a shrub. Keep Yuyuko's table supplied, because when it runs out she looks at whoever sits closest. Catch Myon, or let it catch you. Be thrown into the blossom from a picnic sheet.
 - **The Spring That Was Taken (春雪異変):** one day in three the campus is white. Carry the bits of spring that are lying about, and the snow melts under your feet; a bump, and they are everywhere. Enough of them at the shrine and it is spring again. Enough of them at the old cherry tree, and it is ninety-nine per cent open.
 
+### The Hakurei Shrine
+- **Fishing for Reimu:** there is a rod by the donation box, with a five-yen coin on the string. She walks straight at it, through whoever is in the way. Climb on her back, hold it in front of her nose, and she goes wherever you like, except slowly.
+- **A hunch:** ask her whether there is an incident. There is. She does not know what it is, so she beats up everybody she meets, because that is how it is done, and you go round her and fire. In the end she finds out who it was.
+- **The eleventh pot:** the tea on the shrine's veranda has been brewed ten times before. After a cup of it nothing has anything to do with you: not walls, not buses, and not the ground. Do not think of money.
+- **Spring cleaning:** curl up in the big orb, and everybody else gets a stick. Every mat you roll over is turned.
+- **The pillar in the corner is not straight.** Leave it.
+- **Clap twice in front of the altar** and somebody comes. Everybody can see who, except you. A friend can see them out again, if the friend has any sense of rhythm.
+- **The morning after:** early in the day there are dishes, and there are guests. The dishes go into the tub. For the guests there is a broom.
+
 ### University Life
 - **Answering for the absent:** straight after homeroom Keine calls the names of everybody who is not there. Kneel on the right cushion and say "Here!" while she is writing on the board. If she turns round, the whole row goes down.
 - **The borrowing race:** Tewi has a box of slips by the drum tower. "Somebody who has died." "A vampire (check the sun first)." Take one by the sleeve, by barrow or by bus, and bring them back before the time is up.

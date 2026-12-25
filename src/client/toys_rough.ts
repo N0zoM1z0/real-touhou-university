@@ -73,7 +73,7 @@ export class RoughToys {
 
   /** Cirno's offer. */
   offer(charId: string): DialogueOption | null {
-    if (charId !== "cirno" || !this.l.host.onFoot() || this.frozen.has(0)) return null;
+    if (charId !== "cirno" || this.l.host.room() !== "outside" || !this.l.host.onFoot() || this.frozen.has(0)) return null;
     return { prompt: "Freeze me. I dare you.", answer: "", onSelect: () => this.freeze(performance.now()) };
   }
 

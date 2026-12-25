@@ -53,6 +53,7 @@ import { PATCH } from "../shared/puffball";
 import { BEAN_STAND } from "../shared/setsubun";
 import { TRAY } from "../shared/digits";
 import { STAND } from "../shared/daruma";
+import { RODS } from "../shared/lure";
 import type { Threat } from "../shared/brink";
 import type { Dir } from "../shared/protocol";
 import type { Riding } from "./riding";
@@ -116,6 +117,10 @@ export interface Outing {
   clutches?(): boolean;
   /** Something to stand on where there is only water. */
   bears?(x: number, y: number): boolean;
+  /** Hardly any weight on our feet. */
+  weightless?(): boolean;
+  /** How much of them there is to see. */
+  faint?(id: number, now: number): number;
   /** Something has hold of us, and our feet slide. */
   pulls?(): boolean;
   /** We have had a fright. */
@@ -194,6 +199,9 @@ interface Entry {
   when?(l: OutingLender, clock: number): boolean;
 }
 
+/** Whoever says yes to this indoors would find that it is parked, tied up or perched outside. */
+const abroad = (l: OutingLender): boolean => l.host.room() === "outside";
+
 const ENTRIES: readonly Entry[] = [
   { kinds: ["brink"], near: () => true, load: (l) => import("./brink").then((m) => new m.BrinkView(l)) },
   // Once a year, and then nothing else matters
@@ -202,6 +210,10 @@ const ENTRIES: readonly Entry[] = [
   { kinds: ["clonk"], near: (_x, _y, clock) => moonUp(clock), load: (l) => import("./clonk").then((m) => new m.ClonkView(l)) },
   { kinds: ["needle", "eleven"], near: (x, y, clock) => clockWaits(clock + 20) && Math.hypot(x - TOWER.x, y - TOWER.y) < 32, load: (l) => import("./needle").then((m) => new m.NeedleView(l)) },
   { kinds: ["duo"], near: (x, y) => Math.hypot(x - POST.x, y - POST.y) < 28, load: (l) => import("./duo").then((m) => new m.DuoView(l)) },
+  { kinds: ["lure"], near: (x, y) => Math.hypot(x - RODS.x, y - RODS.y) < 28, load: (l) => import("./lure").then((m) => new m.LureView(l)) },
+  { kinds: ["hunch"], near: () => false, load: (l) => import("./hunch").then((m) => new m.HunchView(l)), who: "reimu", prompt: "Is there an incident?", when: abroad },
+  { kinds: ["aloof"], near: () => false, load: (l) => import("./aloof").then((m) => new m.AloofView(l)) },
+  { kinds: ["thatch"], near: () => false, load: (l) => import("./thatch").then((m) => new m.ThatchView(l)) },
   // Whoever is standing on a house wants to get down before anything else
   { kinds: ["mark"], near: (x, y, clock) => hornsAt(clock) !== null && Math.hypot(x - KEINE.x, y - KEINE.y) < 32, load: (l) => import("./hakutaku").then((m) => new m.HakutakuView(l)) },
   { kinds: ["knock"], near: (x, y, clock) => villageGone(clock + 20) && Math.hypot(x - 4, y + 17) < 40, load: (l) => import("./village").then((m) => new m.VillageView(l)) },
@@ -228,11 +240,11 @@ const ENTRIES: readonly Entry[] = [
   { kinds: ["tty", "report"], near: () => false, load: (l) => import("./report").then((m) => new m.ReportView(l)) },
   { kinds: ["quake"], near: () => false, load: (l) => import("./quake").then((m) => new m.QuakeView(l)) },
   // Nothing else matters while one is falling into the sky
-  { kinds: ["carpet"], near: (x, y) => Math.hypot(x - ROLL.x, y - ROLL.y) < 28, load: (l) => import("./carpet").then((m) => new m.CarpetView(l)), who: "remilia", prompt: "Do you know where I am going?" },
-  { kinds: ["crow"], near: (x, y) => Math.hypot(x - PERCH.x, y - PERCH.y) < 28, load: (l) => import("./crows").then((m) => new m.CrowsView(l)), who: "aya", prompt: "Could your crows take me?" },
-  { kinds: ["tea"], near: (x, y) => Math.hypot(x - TEA_BELL.x, y - TEA_BELL.y) < 28, load: (l) => import("./teatime").then((m) => new m.TeaTimeView(l)), who: "rinnosuke", prompt: "One cup of tea, please." },
+  { kinds: ["carpet"], near: (x, y) => Math.hypot(x - ROLL.x, y - ROLL.y) < 28, load: (l) => import("./carpet").then((m) => new m.CarpetView(l)), who: "remilia", prompt: "Do you know where I am going?", when: abroad },
+  { kinds: ["crow"], near: (x, y) => Math.hypot(x - PERCH.x, y - PERCH.y) < 28, load: (l) => import("./crows").then((m) => new m.CrowsView(l)), who: "aya", prompt: "Could your crows take me?", when: abroad },
+  { kinds: ["tea"], near: (x, y) => Math.hypot(x - TEA_BELL.x, y - TEA_BELL.y) < 28, load: (l) => import("./teatime").then((m) => new m.TeaTimeView(l)), who: "rinnosuke", prompt: "One cup of tea, please.", when: abroad },
   { kinds: [], near: (x, y) => Math.hypot(x - LOOSE_MAT.x, y - LOOSE_MAT.y) < 28, load: (l) => import("./loosemat").then((m) => new m.LooseMat(l)), who: "yukari", prompt: "Where do you live?" },
-  { kinds: ["knife"], near: (x, y) => Math.hypot(x - KNIVES.x, y - KNIVES.y) < 28, load: (l) => import("./knife").then((m) => new m.KnifeView(l)), who: "sakuya", prompt: "Could I borrow the red one?" },
+  { kinds: ["knife"], near: (x, y) => Math.hypot(x - KNIVES.x, y - KNIVES.y) < 28, load: (l) => import("./knife").then((m) => new m.KnifeView(l)), who: "sakuya", prompt: "Could I borrow the red one?", when: abroad },
   { kinds: ["kotatsu"], near: (x, y) => festive(seasonNow()) && Math.hypot(x - KOTATSU.x, y - KOTATSU.y) < 30, load: (l) => import("./kotatsu").then((m) => new m.KotatsuView(l)) },
   { kinds: ["back"], near: () => false, load: (l) => import("./backdoor").then((m) => new m.BackdoorView(l)) },
   { kinds: ["panic"], near: () => false, load: (l) => import("./panic").then((m) => new m.PanicView(l)) },
@@ -414,6 +426,16 @@ export class Outings {
 
   bears(x: number, y: number): boolean {
     return this.up.some((o) => o?.bears?.(x, y));
+  }
+
+  weightless(): boolean {
+    return this.up.some((o) => o?.weightless?.());
+  }
+
+  faint(id: number, now: number): number {
+    let k = 1;
+    for (const o of this.up) k = Math.min(k, o?.faint?.(id, now) ?? 1);
+    return k;
   }
 
   pulls(): boolean {

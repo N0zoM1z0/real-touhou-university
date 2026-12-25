@@ -20,14 +20,16 @@ For whoever works on **Real Touhou University** next: where things stand, what m
 | Walking houses, the terminal, paths, the ferry, Seija | #39, closed | #40 to #45 |
 | `tmux` and the rest, slips, the sled, Orin, Yukari's house, the morning when it all stops | #46, closed | #47 |
 | The turn of the year | #48, closed | #49 |
+| The Hakurei Shrine | #51, closed | #52 |
 
 - **Still to do, if anybody wants to:** only the "Later" list of issue #24, which is why it is open: the kotatsu snail (the New Year kotatsu is a different thing, but has a quilt to borrow), Reisen's eyes, a hairy night, running through the night.
+- **Where it is thinnest now,** if anybody looks for the next thing: Suzunaan with the Hieda hall, and the Garden of the Sun with Yuuka. The shrine was the first of the old halls to get toys of its own, and `shared/shrine.ts` is made to be copied.
 - **Not confirmed by a person:** section 5. Mostly sound, real phones, and more than two players at once.
 - **By the calendar,** all by itself: Christmas (24 to 26 December, UTC), the end of the year (30 December), New Year (31 December to 3 January), Setsubun (2 to 4 February). To see them on another day: `?solo=1&date=12-25`, `12-30`, `12-31` (add `&midnight=60` for the real midnight), `2-3`.
 
 **How work has been done here:** an issue in English with small batches, one branch and pull request for each, `feat` / `fix` / `docs` / `build` commits, and the boxes ticked after the merge. If a pull request is based on another one, change its base to `main` before merging it; `gh pr edit --base` fails on this repository, `gh api -X PATCH repos/OWNER/REPO/pulls/N -f base=main` works. A push to `main` deploys, so watch the run until it is green: a failed one leaves the old site up and tells nobody.
 
-**Where to begin:** a new thing outdoors is an `Outing`; the first part of [`docs/TOYS.md`](docs/TOYS.md) goes through it step by step. A new thing in Eientei or the mansion is a `Part` (`client/parts.ts`) with its rules handed out by `household.ts` or `mansion.ts`. A new room is written by one of the three scripts that make `interiors.json`, painted by an art pack in `client/interiorart/` and listed in its `loader.ts`.
+**Where to begin:** a new thing outdoors is an `Outing`; the first part of [`docs/TOYS.md`](docs/TOYS.md) goes through it step by step. A new thing in Eientei, the mansion or the shrine is a `Part` (`client/parts.ts`) with its rules handed out by `household.ts`, `mansion.ts` or `shrine.ts`. A new room is written by one of the three scripts that make `interiors.json`, painted by an art pack in `client/interiorart/` and listed in its `loader.ts`.
 
 ---
 

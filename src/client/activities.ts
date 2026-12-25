@@ -11,6 +11,7 @@
  */
 import { sealLabel } from "./seal";
 import { InteriorDef, InteriorStation, RoomActivityState } from "../shared/interiors";
+import { HALL } from "../shared/shrine";
 import { buzz } from "./haptics";
 import { parseMarkdownLines, renderMarkdownToDom } from "./markdown";
 import { getSharedAudioContext, suspendAudioIfIdle } from "./sfx";
@@ -20,6 +21,8 @@ export interface ActivityCallbacks {
   sendNote(text: string): void;
   sendScore(score: number): void;
   sendCounter(): void;
+  /** What there is in the shrine. */
+  floatAway(): void;
   sayBubble(text: string): void;
   grantSpeedBoost(durationMs: number, label: string): void;
   openThesisOffice(): void;
@@ -404,6 +407,13 @@ export class ActivityController {
     // Instant non-modal stations (Hourai Tea / Mystia Lamprey / Jukebox)
     if (station.kind === "coffee" || station.kind === "banana") {
       this.cb.sendCounter();
+      if (room.id === HALL) {
+        this.cb.floatAway();
+        this.cb.sayBubble("(It tastes of cup.)");
+        buzz("selection");
+        this.showSimpleNotice(station.label, "Reimu pours. It is the eleventh pot from the same leaves, and there is nothing left in it: no colour, no taste, no reason to be anywhere in particular.\n\nYou feel a little light. It would be a good idea to be out of doors when it works.");
+        return;
+      }
       const isMystia = room.id === "mystia_izakaya";
       const label = isMystia ? "Lamprey Power" : "Hourai Tea Boost";
       const toast = isMystia

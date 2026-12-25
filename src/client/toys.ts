@@ -18,6 +18,7 @@ import { LEAP, MOON } from "../shared/moon";
 import { HOUSE_KINDS, inHouse } from "../shared/household";
 import { inMayohiga, MAT_KINDS } from "../shared/mats";
 import { inNether } from "../shared/nether";
+import { inShrine, SHRINE_KINDS } from "../shared/shrine";
 import { inMansion, MANSION_KINDS } from "../shared/mansion";
 import type { HouseLender, RoomView } from "./parts";
 import { fakeMoonOn, longNight } from "../shared/imperishable";
@@ -542,6 +543,7 @@ export class ToyBox {
     new Wing(HOUSE_KINDS, inHouse, () => import("./house").then((m) => m.open(this.houseLender))),
     new Wing(MAT_KINDS, inMayohiga, () => import("./mayohiga").then((m) => m.open(this.houseLender))),
     new Wing(MANSION_KINDS, inMansion, () => import("./mansion").then((m) => m.open(this.houseLender))),
+    new Wing(SHRINE_KINDS, inShrine, () => import("./shrine").then((m) => m.open(this.houseLender))),
   ];
 
   private get houseLender(): HouseLender {
@@ -614,7 +616,7 @@ export class ToyBox {
 
   /** For Cirno. Stays in the conversation, since once is not going to be enough. */
   praise(charId: string): DialogueOption | null {
-    if (charId !== "cirno") return null;
+    if (charId !== "cirno" || this.host.room() !== "outside") return null;
     this.onFrost(null, 0);
     const box = this;
     return {
@@ -805,7 +807,7 @@ export class ToyBox {
   /** How solid somebody looks. */
   alphaOf(id: number, now: number): number {
     if (this.outings.hides(id) || this.outings.inside(id)) return 0;
-    const hidden = Math.min(this.long?.alpha(id) ?? 1, this.grove?.alpha(id) ?? 1, this.trial?.alpha(id) ?? 1, this.room?.alpha(id) ?? 1);
+    const hidden = Math.min(this.long?.alpha(id) ?? 1, this.grove?.alpha(id) ?? 1, this.trial?.alpha(id) ?? 1, this.room?.alpha(id) ?? 1, this.outings.faint(id, now));
     if (hidden < 1) return hidden;
     const f = this.fades.get(id);
     if (!f) return 1;
@@ -1257,7 +1259,7 @@ export class ToyBox {
 
   /** Shift+X, or holding the button. */
   letGo(): void {
-    if (this.outings.drop()) return;
+    if (this.room?.quit?.() || this.outings.drop()) return;
     if (this.umbrella) {
       this.umbrella = false;
       this.host.toast("The umbrella hops home by itself. On one leg, obviously.", 2800);

@@ -3,6 +3,7 @@ import { BOARDS, VASES } from "../../shared/cloth";
 import type { Side } from "../../shared/lost";
 import { MATS } from "../../shared/mats";
 import { Hush } from "../../shared/pillows";
+import { FLOOR_MATS } from "../../shared/prayer";
 
 export const mood = {
   /** Campus minute of the day, and the day. */
@@ -43,6 +44,8 @@ export const mood = {
   shore: 0,
   /** In Yukari's house: which room each mat is in (-1: up on somebody's head), and since when. */
   mats: Array.from({ length: MATS }, () => ({ room: -1, at: 0 })),
+  /** In the Hakurei Shrine: when each mat was turned (below 0: when it was turned back; 0: long ago). */
+  turned: new Float64Array(FLOOR_MATS),
   /** Behind the paper after lights out. */
   hush: { state: Hush.Fight as Hush, at: 0, ms: 0, left: false },
 };

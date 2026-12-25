@@ -1,3 +1,4 @@
+import { Aloof } from "../shared/aloof";
 import { cleanKit } from "../shared/kit";
 import { Ride, RIDE_COUNT, RIDES, rideSpec } from "../shared/rides";
 import { HANDS, inHand, onPress } from "./touch";
@@ -1247,6 +1248,7 @@ async function boot(): Promise<void> {
           sendNote: (text) => net.sendRoomAction("note", { text }),
           sendScore: (value) => net.sendRoomAction("score", { value }),
           sendCounter: () => net.sendRoomAction("counter"),
+          floatAway: () => net.sendToy({ k: "aloof", x: player.x, y: player.y, a: Aloof.Cup }),
           sayBubble: (text) => {
             player.chatText = text;
             player.chatUntil = performance.now() + 5000;
@@ -3519,6 +3521,7 @@ async function boot(): Promise<void> {
     person: (sheet, x, y, z) => toys.passing(sheet, x, y, z, Dir.Right),
     ice: (x, y) => toys.ice(x, y),
     slick: (x, y) => toys.slick(x, y),
+    light: () => toys.outings.weightless(),
     engaged: (id) => activeInterior?.id === MOON || Boolean(toys.brawl?.engaged(id)),
     loose: () => Boolean(net.myId) && !activeInterior && !dialogue.isOpen && !isAnyUiBusy() && !transport.isActive() && !busSystem.isRiding() && !mySitting && !editor?.enabled && !toys.holdsStill(),
     hail: (line) => {

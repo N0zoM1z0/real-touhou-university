@@ -26,7 +26,8 @@ export type Deed =
   | "aged" | "beard" | "kept" | "monk"
   | "notmoney" | "overroof" | "firstvisit" | "bonked" | "tasted"
   | "sunpush" | "tanned" | "ebisu" | "ballast"
-  | "sheepyear" | "horseyear" | "roped" | "peeled" | "tablegap";
+  | "sheepyear" | "horseyear" | "roped" | "peeled" | "tablegap"
+  | "lure" | "prayer" | "hunch" | "aloof" | "roof" | "kami" | "dishes";
 
 export type Diary = Partial<Record<Deed, number>>;
 
@@ -44,6 +45,34 @@ const times = (n: number) => (n === 1 ? "once" : n === 2 ? "twice" : `${n} times
 const s = (n: number) => (n === 1 ? "" : "s");
 
 const SLANDERS: ReadonlyArray<Slander> = [
+  { deed: "dishes", weight: 62, kicker: "HOUSEHOLD",
+    headline: (n) => `${n.toUpperCase()} DOES THE DISHES; NOBODY KNOWS WHAT THEY WANT`,
+    subhead: (n, k) => `${n} was seen in the Hakurei Shrine ${times(k)}, early, tidying up after a party. Several guests woke up on the gravel. Our reporter was one of them.`,
+    brief: (n) => `Whoever has lost a shoe, a gourd or an anchor in the shrine is asked to talk to ${n}.` },
+  { deed: "kami", weight: 78, kicker: "VISITORS",
+    headline: (n) => `SOMEBODY ELSE SEEN IN ${n.toUpperCase()}`,
+    subhead: (n, k) => `${n} clapped in front of the altar ${times(k)} and was not alone afterwards. ${n} was the last to hear of it. The visitor's comment was in ${n}'s voice.`,
+    brief: (n) => `Lost at the shrine: ${n}, for about forty seconds. Found: ${n}.` },
+  { deed: "roof", weight: 80, kicker: "BUILDINGS",
+    headline: (n) => `${n.toUpperCase()} "ONLY HOLDING IT"`,
+    subhead: (n, k) => `${n} was under the ceiling of the Hakurei Shrine ${times(k)} when something happened to it. One of the patches on the roof is a page of this newspaper.`,
+    brief: (n) => `The pillar in the shrine was perfectly crooked, says Miss Hakurei, until ${n} came.` },
+  { deed: "aloof", weight: 74, kicker: "TEA",
+    headline: (n) => `${n.toUpperCase()} HAS NOTHING TO DO WITH IT`,
+    subhead: (n, k) => `${n} was seen ${times(k)} going through a wall and out at the other side, and then coming down. Miss Hakurei asks whoever it was to give back her spell.`,
+    brief: (n) => `The people whose kitchen ${n} came through would like to know what the smell of tea was.` },
+  { deed: "hunch", weight: 88, kicker: "INCIDENTS",
+    headline: (n) => `INCIDENT SOLVED; ${n.toUpperCase()} HELPS WITH EVERYBODY ELSE FIRST`,
+    subhead: (n, k) => `${n} went round Miss Hakurei ${times(k)} while she asked people about it. She asks with a stick. Nobody has been told what the incident was.`,
+    brief: (n) => `Everybody who met ${n} on the way to the incident is asked to send in their bill.` },
+  { deed: "prayer", weight: 68, kicker: "RELIGION",
+    headline: () => "SACRED ORB USED FOR SPRING CLEANING, WITH STUDENT IN IT",
+    subhead: (n, k) => `${n} has been seen at it ${times(k)}, on one end of the stick or the other. The mats have never looked so well, and nobody has ever felt so ill.`,
+    brief: (n) => `${n} is highly responsive to prayers, and to being hit with them.` },
+  { deed: "lure", weight: 86, kicker: "RELIGION",
+    headline: () => "SHRINE MAIDEN CAUGHT WITH ROD AND LINE",
+    subhead: (n, k) => `${n} has landed her ${times(k)}, on five yen and a piece of string. "I was let go again," says Miss Hakurei. "I kept the bait."`,
+    brief: (n) => `Would ${n} please say how much was on the string. Several of our readers have been run over by it.` },
   { deed: "restart", weight: 93, kicker: "MAINTENANCE",
     headline: (n) => `GENSOKYO SWITCHED OFF AND ON AGAIN BY ${n.toUpperCase()}`,
     subhead: (n) => `Ground, gravity, sun, shrine maiden: in that order. ${n} knew the order. Miss Yakumo asks that nobody mention what time it was.`,
