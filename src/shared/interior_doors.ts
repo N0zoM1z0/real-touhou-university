@@ -27,6 +27,7 @@ export const INTERIOR_DOORS: InteriorDoorDef[] = [
   { id: "phantasm_hall", buildingId: "bldg_phantasm_gate", title: "Ninth Period — Phantasm Dream Lecture Hall", doorLabel: "Phantasm Dream Gate", returnDoor: { x: -3, y: 20 } },
   { id: "lost_1", buildingId: "bldg_bamboo_mouth", title: "The First Clearing", doorLabel: "Bamboo Forest of the Lost", returnDoor: { x: 29, y: -21 } },
   { id: "sdm_hall", buildingId: "bldg_2", title: "The Scarlet Devil Mansion (紅魔館)", doorLabel: "The Scarlet Devil Mansion", returnDoor: { x: -33, y: 7 } },
+  { id: "suzunaan", buildingId: "bldg_16", title: "Suzunaan — Books Lent, Bound and Printed (鈴奈庵)", doorLabel: "Suzunaan Bookshop", returnDoor: { x: 8, y: -21 } },
 ];
 
 const DOOR_BY_BUILDING = new Map(INTERIOR_DOORS.map((d) => [d.buildingId, d]));

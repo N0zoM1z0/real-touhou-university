@@ -6,7 +6,7 @@ For whoever works on **Real Touhou University** next: where things stand, what m
 
 ## 0. Where Things Stand (25 December 2026)
 
-- **Everything built is on `main` and live** at https://n0zom1z0.github.io/real-touhou-university/. No branch holds unmerged work.
+- **Everything built is on `main` and live** at https://n0zom1z0.github.io/real-touhou-university/, except Suzunaan and the Hieda house, which are finished on `feat/books`.
 - **The big rounds, oldest first:**
 
 | Round | Issue | Pull requests |
@@ -21,15 +21,16 @@ For whoever works on **Real Touhou University** next: where things stand, what m
 | `tmux` and the rest, slips, the sled, Orin, Yukari's house, the morning when it all stops | #46, closed | #47 |
 | The turn of the year | #48, closed | #49 |
 | The Hakurei Shrine | #51, closed | #52 |
+| Suzunaan and the Hieda house | #53 | not yet, branch `feat/books` |
 
 - **Still to do, if anybody wants to:** only the "Later" list of issue #24, which is why it is open: the kotatsu snail (the New Year kotatsu is a different thing, but has a quilt to borrow), Reisen's eyes, a hairy night, running through the night.
-- **Where it is thinnest now,** if anybody looks for the next thing: Suzunaan with the Hieda hall, and the Garden of the Sun with Yuuka. The shrine was the first of the old halls to get toys of its own, and `shared/shrine.ts` is made to be copied.
+- **Where it is thinnest now,** if anybody looks for the next thing: the Garden of the Sun with Yuuka. Of the old halls, the shrine, Suzunaan and the Hieda hall have toys of their own; Kourindou, the izakaya, the workshops and the library have not, and `shared/oldhall.ts` is there for them.
 - **Not confirmed by a person:** section 5. Mostly sound, real phones, and more than two players at once.
 - **By the calendar,** all by itself: Christmas (24 to 26 December, UTC), the end of the year (30 December), New Year (31 December to 3 January), Setsubun (2 to 4 February). To see them on another day: `?solo=1&date=12-25`, `12-30`, `12-31` (add `&midnight=60` for the real midnight), `2-3`.
 
 **How work has been done here:** an issue in English with small batches, one branch and pull request for each, `feat` / `fix` / `docs` / `build` commits, and the boxes ticked after the merge. If a pull request is based on another one, change its base to `main` before merging it; `gh pr edit --base` fails on this repository, `gh api -X PATCH repos/OWNER/REPO/pulls/N -f base=main` works. A push to `main` deploys, so watch the run until it is green: a failed one leaves the old site up and tells nobody.
 
-**Where to begin:** a new thing outdoors is an `Outing`; the first part of [`docs/TOYS.md`](docs/TOYS.md) goes through it step by step. A new thing in Eientei, the mansion or the shrine is a `Part` (`client/parts.ts`) with its rules handed out by `household.ts`, `mansion.ts` or `shrine.ts`. A new room is written by one of the three scripts that make `interiors.json`, painted by an art pack in `client/interiorart/` and listed in its `loader.ts`.
+**Where to begin:** a new thing outdoors is an `Outing`; the first part of [`docs/TOYS.md`](docs/TOYS.md) goes through it step by step. A new thing in Eientei, the mansion or an old hall is a `Part` (`client/parts.ts`) with its rules handed out by `household.ts`, `mansion.ts`, or an `OldHall` such as `shrine.ts`. A new room is written by one of the four scripts that make `interiors.json`, painted by an art pack in `client/interiorart/` and listed in its `loader.ts`.
 
 ---
 
@@ -74,7 +75,7 @@ src/
 │   ├── presence.ts             # Duty hours of everybody with an indoor post: one copy of each character at a time
 │   ├── indoorNpc.ts            # Indoor NPC patrol & ambient chat simulation
 │   ├── grid.ts                 # TownGrid walkability, occupancy claims & bounded A* pathfinding
-│   ├── interiors.ts            # Interior zone schemas (34 rooms: 13 halls, 8 beyond the bamboo, 2 in the Netherworld, 10 in the mansion, Yukari's house) + runtime loader (`registerInteriors`)
+│   ├── interiors.ts            # Interior zone schemas (35 rooms: 14 halls, 8 beyond the bamboo, 2 in the Netherworld, 10 in the mansion, Yukari's house) + runtime loader (`registerInteriors`)
 │   ├── interior_doors.ts       # Cold-start manifest of the 13 doors on the ground: 12 buildings (the mansion is `bldg_2`) and the bamboo
 │   ├── spatial.ts              # O(1) spatial hash for AOI & seat cap queries
 │   ├── ecs.ts                  # Typed-array entity pose store & dirty epoch tracking
@@ -142,6 +143,7 @@ src/
 │   │   ├── eientei.ts          # Eientei Lunar Clinic
 │   │   ├── village_halls.ts    # Mystia's Izakaya, Hieda History Hall, Kourindou
 │   │   ├── sanctuary.ts        # Hakurei Shrine
+│   │   ├── bookshop.ts         # Suzunaan
 │   │   ├── workshops.ts        # Seven-Day Lab, Kappa Workshop, Bunbunmaru Tengu Press
 │   │   ├── phantasm.ts         # Phantasm Hall
 │   │   ├── bamboo.ts / bamboo_art.ts / garden.ts / corridor.ts / futons.ts / moon.ts   # Beyond the bamboo

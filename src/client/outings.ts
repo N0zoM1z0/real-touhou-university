@@ -283,11 +283,15 @@ const ENTRIES: readonly Entry[] = [
   { kinds: ["spring"], near: (_x, _y, clock) => springAt(clock) !== null, load: (l) => import("./spring").then((m) => new m.SpringView(l)) },
   { kinds: ["sun"], near: () => seasonNow() === Season.NewYear, load: (l) => import("./sunball").then((m) => new m.SunView(l)) },
   { kinds: ["ship"], near: () => seasonNow() === Season.NewYear, load: (l) => import("./takarabune").then((m) => new m.ShipView(l)) },
+  { kinds: ["scroll"], near: () => false, load: (l) => import("./scroll").then((m) => new m.ScrollView(l)) },
+  { kinds: ["card"], near: () => false, load: (l) => import("./card").then((m) => new m.CardView(l)) },
+  { kinds: ["ink", "hung"], near: () => false, load: (l) => import("./ink").then((m) => new m.InkView(l)) },
   // Under everything else that lies on the ground
   { kinds: ["trail"], near: () => false, load: (l) => import("./trails").then((m) => new m.TrailsView(l)) },
   { kinds: ["digits"], near: (x, y) => festive(seasonNow()) && Math.hypot(x - TRAY.x, y - TRAY.y) < 28, load: (l) => import("./digits").then((m) => new m.DigitsView(l)) },
   { kinds: ["daruma"], near: (x, y) => festive(seasonNow()) && (kept("rtu.vow") || Math.hypot(x - STAND.x, y - STAND.y) < 28), load: (l) => import("./daruma").then((m) => new m.DarumaView(l)) },
   // Good anywhere, so everything else comes first
+  { kinds: ["tale"], near: () => false, load: (l) => import("./tale").then((m) => new m.TaleView(l)) },
   {
     kinds: ["still"], near: () => false, load: (l) => import("./instant").then((m) => new m.InstantView(l)),
     who: "kaguya", prompt: "Could I borrow an instant?", when: (_l, clock) => nightNumber(clock) !== null,

@@ -6,7 +6,7 @@
 import { campusDay, campusMinute } from "./campus_clock";
 import { hash, tenth } from "./field";
 import type { Tenant } from "./household";
-import type { HallField, Rite } from "./shrine";
+import type { Rite, RoomField } from "./oldhall";
 import type { ToyAsk, ToyEvent } from "./toys";
 
 /** From when it is light until she is back with the broom. */
@@ -99,7 +99,7 @@ export class Dishes implements Rite {
   private toldAt = 0;
   private readonly shoveAt = new Map<number, number>();
 
-  constructor(private readonly f: HallField) {}
+  constructor(private readonly f: RoomField) {}
 
   private ev(a: Dish, id = 0, skin = 0, more: Partial<ToyEvent> = {}): ToyEvent {
     return { k: "dishes", id, skin, x: 0, y: 0, a, ...more };

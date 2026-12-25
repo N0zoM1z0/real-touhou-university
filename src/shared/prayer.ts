@@ -6,7 +6,7 @@
 import { tenth } from "./field";
 import type { Tenant } from "./household";
 import { compass } from "./project";
-import type { HallField, Rite } from "./shrine";
+import type { Rite, RoomField } from "./oldhall";
 import type { ToyAsk, ToyEvent } from "./toys";
 
 /** East of the altar, on its cushion. */
@@ -69,7 +69,7 @@ export class Prayer implements Rite {
   private readonly hitAt = new Map<number, number>();
   private readonly bonkAt = new Map<number, number>();
 
-  constructor(private readonly f: HallField, private readonly quiet: () => boolean) {}
+  constructor(private readonly f: RoomField, private readonly quiet: () => boolean) {}
 
   get busy(): boolean {
     return this.rider !== 0;
@@ -166,7 +166,7 @@ export class Prayer implements Rite {
   }
 
   private her(now: number): void {
-    const p = this.f.her();
+    const p = this.f.at("reimu");
     if (!p || now - (this.hitAt.get(0) ?? -Infinity) < HER_REST_MS) return;
     const dx = this.x - p.x, dy = this.y - p.y, d = Math.hypot(dx, dy);
     if (d > 1.5) return;

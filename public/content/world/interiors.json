@@ -2505,30 +2505,30 @@
     "id": "hieda_history_hall",
     "title": "Hieda History Hall & Terakoya",
     "doorLabel": "Hieda History Hall",
-    "subtitle": "Edo Terakoya Classroom · Hanging Chronicle Scrolls · Touhou University Entrance Exam",
+    "subtitle": "Edo Terakoya Classroom · Desks against the wall, please · Touhou University Entrance Exam",
     "theme": "amphitheater",
     "art": "villagehalls",
-    "width": 18,
-    "height": 12,
+    "width": 22,
+    "height": 14,
     "spawn": {
-      "x": 9,
+      "x": 11,
       "y": 2
     },
     "exitTiles": [
-      {
-        "x": 7,
-        "y": 0
-      },
-      {
-        "x": 8,
-        "y": 0
-      },
       {
         "x": 9,
         "y": 0
       },
       {
         "x": 10,
+        "y": 0
+      },
+      {
+        "x": 11,
+        "y": 0
+      },
+      {
+        "x": 12,
         "y": 0
       }
     ],
@@ -2537,25 +2537,27 @@
       "y": -13
     },
     "layout": [
-      "##################",
-      "##################",
-      "#RRRRRRRRRRRRRRRR#",
-      "#..X....XX....X..#",
-      "#................#",
-      "#..XX...XX...XX..#",
-      "#................#",
-      "#..XX...XX...XX..#",
-      "#................#",
-      "#.X............X.#",
-      "#................#",
-      "#######DDDD#######"
+      "######################",
+      "######################",
+      "#RRRRRRRRRRRRRRRRRRRR#",
+      "#..X......XX......X..#",
+      "#....................#",
+      "#.XX..............XX.#",
+      "#....................#",
+      "#.XX..............XX.#",
+      "#....................#",
+      "#.XX..............XX.#",
+      "#....................#",
+      "#.X................X.#",
+      "#....................#",
+      "#########DDDD#########"
     ],
     "props": [
       {
         "id": "hh_pinboard",
         "sprite": "incident_pinboard",
         "x": 3,
-        "y": 8,
+        "y": 10,
         "w": 1,
         "h": 1,
         "blocks": true,
@@ -2569,8 +2571,8 @@
       {
         "id": "hh_lectern",
         "sprite": "terakoya_lectern",
-        "x": 8,
-        "y": 8,
+        "x": 10,
+        "y": 10,
         "w": 2,
         "h": 1,
         "blocks": true,
@@ -2584,8 +2586,8 @@
       {
         "id": "hh_rack_ne",
         "sprite": "hieda_scroll_rack",
-        "x": 14,
-        "y": 8,
+        "x": 18,
+        "y": 10,
         "w": 1,
         "h": 1,
         "blocks": true
@@ -2593,26 +2595,8 @@
       {
         "id": "hh_desk_1",
         "sprite": "terakoya_desk",
-        "x": 3,
-        "y": 6,
-        "w": 2,
-        "h": 1,
-        "blocks": true
-      },
-      {
-        "id": "hh_desk_2",
-        "sprite": "terakoya_desk",
-        "x": 8,
-        "y": 6,
-        "w": 2,
-        "h": 1,
-        "blocks": true
-      },
-      {
-        "id": "hh_desk_3",
-        "sprite": "terakoya_desk",
-        "x": 13,
-        "y": 6,
+        "x": 2,
+        "y": 8,
         "w": 2,
         "h": 1,
         "blocks": true
@@ -2620,65 +2604,71 @@
       {
         "id": "hh_bench_1",
         "sprite": "terakoya_bench",
-        "x": 3,
-        "y": 4,
+        "x": 2,
+        "y": 6,
         "w": 2,
         "h": 1,
         "blocks": true,
         "seats": [
           {
-            "x": 3.15,
-            "y": 4,
-            "dir": 3
+            "x": 2.15,
+            "y": 6,
+            "dir": 2
           },
           {
-            "x": 4.15,
-            "y": 4,
-            "dir": 3
+            "x": 3.15,
+            "y": 6,
+            "dir": 2
           }
         ]
+      },
+      {
+        "id": "hh_desk_2",
+        "sprite": "terakoya_desk",
+        "x": 2,
+        "y": 4,
+        "w": 2,
+        "h": 1,
+        "blocks": true
+      },
+      {
+        "id": "hh_desk_3",
+        "sprite": "terakoya_desk",
+        "x": 18,
+        "y": 8,
+        "w": 2,
+        "h": 1,
+        "blocks": true
       },
       {
         "id": "hh_bench_2",
         "sprite": "terakoya_bench",
-        "x": 8,
-        "y": 4,
+        "x": 18,
+        "y": 6,
         "w": 2,
         "h": 1,
         "blocks": true,
         "seats": [
           {
-            "x": 8.15,
-            "y": 4,
-            "dir": 3
+            "x": 18.15,
+            "y": 6,
+            "dir": 1
           },
           {
-            "x": 9.15,
-            "y": 4,
-            "dir": 3
+            "x": 19.15,
+            "y": 6,
+            "dir": 1
           }
         ]
       },
       {
-        "id": "hh_bench_3",
-        "sprite": "terakoya_bench",
-        "x": 13,
+        "id": "hh_desk_4",
+        "sprite": "terakoya_desk",
+        "x": 18,
         "y": 4,
         "w": 2,
         "h": 1,
-        "blocks": true,
-        "seats": [
-          {
-            "x": 13.15,
-            "y": 4,
-            "dir": 3
-          },
-          {
-            "x": 14.15,
-            "y": 4,
-            "dir": 3
-          }
-        ]
+        "blocks": true
       },
       {
         "id": "hh_rack_sw",
@@ -2687,12 +2677,19 @@
         "y": 2,
         "w": 1,
         "h": 1,
-        "blocks": true
+        "blocks": true,
+        "interact": {
+          "speaker": "The Long One",
+          "facts": [
+            "It is the only scroll in the rack with a lock on it. The lock is on the outside of the rack.",
+            "The label says how long it is. The label is also rather long."
+          ]
+        }
       },
       {
         "id": "hh_rack_se",
         "sprite": "hieda_scroll_rack",
-        "x": 15,
+        "x": 19,
         "y": 2,
         "w": 1,
         "h": 1,
@@ -2702,8 +2699,8 @@
     "stations": [
       {
         "id": "hieda_exam",
-        "x": 8,
-        "y": 7,
+        "x": 10,
+        "y": 9,
         "kind": "hbs_quiz",
         "label": "Touhou University Entrance Exam",
         "icon": "🎓",
@@ -2712,7 +2709,7 @@
       {
         "id": "hieda_incidents",
         "x": 4,
-        "y": 8,
+        "y": 10,
         "kind": "incidents",
         "label": "Roll-Book Incident Audit (TU-IR-142)",
         "icon": "🔔",
@@ -2720,8 +2717,8 @@
       },
       {
         "id": "hieda_chronicle",
-        "x": 13,
-        "y": 8,
+        "x": 17,
+        "y": 10,
         "kind": "guestbook",
         "label": "Hieda Campus Chronicle",
         "icon": "📜",
@@ -2748,8 +2745,8 @@
         "name": "Akyuu",
         "sprite": "characters/akyuu.png",
         "dialogue": "akyuu.json",
-        "x": 14,
-        "y": 5,
+        "x": 17,
+        "y": 6,
         "dir": 1,
         "lines": [
           "The exam is at the middle lectern. I will remember how you do.",
@@ -2761,8 +2758,8 @@
         "name": "Prof. Keine",
         "sprite": "characters/keine.png",
         "dialogue": "keine.json",
-        "x": 9,
-        "y": 9,
+        "x": 11,
+        "y": 11,
         "dir": 0,
         "lines": [
           "Sit anywhere. Today is the founding of the barrier.",
@@ -2774,9 +2771,9 @@
         "name": "Kosuzu",
         "sprite": "characters/kosuzu.png",
         "dialogue": "kosuzu.json",
-        "x": 6,
-        "y": 5,
-        "dir": 3,
+        "x": 4,
+        "y": 7,
+        "dir": 2,
         "lines": [
           "I brought three volumes to compare with Akyuu's. Only one of them is ticking.",
           "None of these bite any more. Keine checked."
@@ -7044,5 +7041,196 @@
     ],
     "npcs": [],
     "ambient": "roof"
+  },
+  {
+    "id": "suzunaan",
+    "title": "Suzunaan — Books Lent, Bound and Printed (鈴奈庵)",
+    "doorLabel": "Suzunaan Bookshop",
+    "subtitle": "Kosuzu's Lending Library · Please do not read the top shelf aloud",
+    "theme": "bookshop",
+    "art": "bookshop",
+    "width": 20,
+    "height": 14,
+    "spawn": {
+      "x": 10,
+      "y": 2
+    },
+    "exitTiles": [
+      {
+        "x": 8,
+        "y": 0
+      },
+      {
+        "x": 9,
+        "y": 0
+      },
+      {
+        "x": 10,
+        "y": 0
+      },
+      {
+        "x": 11,
+        "y": 0
+      }
+    ],
+    "returnDoor": {
+      "x": 8,
+      "y": -21
+    },
+    "layout": [
+      "####################",
+      "####################",
+      "#..................#",
+      "#....XXX.......XXX.#",
+      "#..................#",
+      "#.XX.....RRRRRRR...#",
+      "#........RRRRRRR...#",
+      "#.....X..RRRRRRR...#",
+      "#.XX.....RRRRRRR...#",
+      "#........RRRRRRR...#",
+      "#..................#",
+      "#.XX...............#",
+      "#..................#",
+      "########DDDD########"
+    ],
+    "props": [
+      {
+        "id": "sz_counter",
+        "sprite": "suzu_counter",
+        "x": 5,
+        "y": 10,
+        "w": 3,
+        "h": 1,
+        "blocks": true,
+        "interact": {
+          "speaker": "The Counter",
+          "facts": [
+            "A bell, a ledger, and a jar of paste that somebody has been eating.",
+            "“Lending: three days. Returning: *please*.”"
+          ]
+        }
+      },
+      {
+        "id": "sz_shelf_1",
+        "sprite": "suzu_shelf",
+        "x": 2,
+        "y": 8,
+        "w": 2,
+        "h": 1,
+        "blocks": true,
+        "interact": {
+          "speaker": "Shelf: Outside",
+          "facts": [
+            "Four hundred years of the outside world, in the order in which it fell into Gensokyo.",
+            "Volume two of everything. Nobody has ever found a volume one."
+          ]
+        }
+      },
+      {
+        "id": "sz_shelf_2",
+        "sprite": "suzu_shelf",
+        "x": 2,
+        "y": 5,
+        "w": 2,
+        "h": 1,
+        "blocks": true,
+        "interact": {
+          "speaker": "Shelf: Do Not",
+          "facts": [
+            "It does not say what. It only says *do not*.",
+            "One of them is breathing. The others are pretending that they have not noticed."
+          ]
+        }
+      },
+      {
+        "id": "sz_shelf_3",
+        "sprite": "suzu_shelf",
+        "x": 2,
+        "y": 2,
+        "w": 2,
+        "h": 1,
+        "blocks": true,
+        "interact": {
+          "speaker": "Shelf: Returned",
+          "facts": [
+            "Bitten, by the look of it. It is not clear which of them was bitten first.",
+            "“Agatha Chris Q: *The Butler Did Not*.” There is a waiting list, and Akyuu asks about it rather often."
+          ]
+        }
+      },
+      {
+        "id": "sz_novels",
+        "sprite": "suzu_table",
+        "x": 6,
+        "y": 6,
+        "w": 1,
+        "h": 1,
+        "blocks": true,
+        "interact": {
+          "speaker": "New This Week",
+          "facts": [
+            "Novels in which everything has been written down already. Yours is on top.",
+            "The bookmark is where you are standing."
+          ]
+        }
+      },
+      {
+        "id": "sz_press",
+        "sprite": "suzu_press",
+        "x": 15,
+        "y": 10,
+        "w": 3,
+        "h": 1,
+        "blocks": true,
+        "interact": {
+          "speaker": "The Press",
+          "facts": [
+            "It prints anything that lies still for long enough.",
+            "In the tray it says YADNUS NO DESOLC. It will be right in the end."
+          ]
+        }
+      }
+    ],
+    "stations": [
+      {
+        "id": "suzunaan_register",
+        "x": 8,
+        "y": 9,
+        "kind": "guestbook",
+        "label": "Lending Register",
+        "icon": "📒",
+        "accent": "#d97706"
+      }
+    ],
+    "initialActivity": {
+      "notes": [
+        {
+          "author": "Kosuzu Motoori",
+          "text": "Overdue: one night parade, illustrated. If it comes past your house, please send it home."
+        }
+      ],
+      "highScore": 0,
+      "highScoreBy": "",
+      "counter": 9,
+      "counterLabel": "Books out"
+    },
+    "buildingId": "bldg_16",
+    "ambient": "library",
+    "npcs": [
+      {
+        "id": "in_kosuzu_shop",
+        "name": "Kosuzu",
+        "sprite": "characters/kosuzu.png",
+        "dialogue": "kosuzu.json",
+        "x": 6,
+        "y": 11,
+        "dir": 0,
+        "lines": [
+          "Take anything you like. If it takes you, that is three days as well.",
+          "I can read all of them. That is not always a good thing at night.",
+          "The big sheet is for printing. You lie on it. Yes, *you*."
+        ]
+      }
+    ]
   }
 ]

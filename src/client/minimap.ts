@@ -42,6 +42,7 @@ const SHORT_INTERIOR_LABELS: Record<string, { label: string; dy?: number }> = {
   hieda_history_hall: { label: "Hieda Hall", dy: 11 },
   hakurei_shrine: { label: "Hakurei Shrine", dy: 11 },
   kourindou: { label: "Kourindou", dy: 11 },
+  suzunaan: { label: "Suzunaan", dy: 11 },
   phantasm_hall: { label: "Phantasm Gate", dy: -8 },
   sdm_hall: { label: "Scarlet Mansion", dy: -8 },
 };

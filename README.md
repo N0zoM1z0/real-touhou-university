@@ -18,15 +18,16 @@ Six themed districts radiating from **Vermilion Shrine Bridge `(0, 0)`** across 
 | **North-Center** | **Boundary Hall & Phantasm Mist** | **Boundary Hall** *(3-zone enterable complex: Atrium → Sage's Gap Mezzanine → Spire Overlook)*, **Phantasm Dream Gate** *(enterable)*, Myouren Temple Bronze Bell Pavilion *(ringable!)*, Palanquin Ship Anchor Monument |
 | **North-East** | **Youkai Mountain & Genbu Ravine** | **Kappa Joint Engineering Workshop** *(enterable)*, **Bunbunmaru Tengu Press** *(enterable)*, Moriya Shrine Sanctuary, Hisoutensoku Monument *(pump it up)*, Aki Sisters' Autumn Bonfire, Kappa Waterwheel & Yakumo Gap Station |
 | **South-West** | **Hakurei Gate & Shrine Sanctuary** | **Hakurei Shrine** *(enterable)*, Hakurei Rear Hot Spring & Former Hell Geyser Shaft, Hakurei Donation Box & Omikuji, Saigyou Sakura Gazebo *(with a gap to the stairs of Hakugyokurou beside it)*, Torii Sandō, Drifted Outside-World Vending Machine, Yakumo Gap Station |
-| **South-Center** | **Human Village & History Quarter** | **Mystia's Night Sparrow Dining Hall** *(enterable)*, **Hieda History Hall & Terakoya** *(enterable)*, **Kourindou Appraisal** *(enterable)*, Village Festival Yagura Drum Stage, Kingyo-Sukui Goldfish Stall, Suzunaan Bookstall, Terakoya Desk, Dragon God Square |
+| **South-Center** | **Human Village & History Quarter** | **Mystia's Night Sparrow Dining Hall** *(enterable)*, **Hieda History Hall & Terakoya** *(enterable)*, **Kourindou Appraisal** *(enterable)*, **Suzunaan** *(enterable)*, Village Festival Yagura Drum Stage, Kingyo-Sukui Goldfish Stall, Suzunaan Bookstall, Terakoya Desk, Dragon God Square |
 | **South-East** | **Bamboo Forest of the Lost & Eientei** | **Eientei Lunar Clinic & Pharmacy** *(enterable)*, **the Bamboo Forest of the Lost** *(enterable, and larger inside)*, Yuuka Kazami's Garden of the Sun, Eientei Lunar Mochi Mortars *(rhythm game!)*, Tewi's Secret Bamboo Pitfalls, Bamboo Dormitory, Rabbit Stop & Yakumo Gap Station |
 
-### 12 Enterable Buildings · 23 Bespoke 16-Bit Interior Zones
+### 13 Enterable Buildings · 24 Bespoke 16-Bit Interior Zones
 Every interior features hand-crafted 16-bit Touhou pixel-art packs (`src/client/interiorart/`):
 - **Boundary Hall Complex (3 zones):** `boundary_hall` → `boundary_mezzanine` → `boundary_roof` (`boundaryhall.ts`)
 - **Misty Lake Library:** `misty_lake_library` (`mistylibrary.ts`)
 - **Eientei Lunar Clinic:** `eientei_clinic` (`eientei.ts`)
 - **Human Village Halls:** `mystia_izakaya`, `hieda_history_hall`, `kourindou` (`village_halls.ts`)
+- **Suzunaan:** `suzunaan` (`bookshop.ts`)
 - **Hakurei Sanctuary:** `hakurei_shrine` (`sanctuary.ts`)
 - **Arcane & Engineering Workshops:** `seven_day_lab`, `kappa_workshop`, `tengu_press` (`workshops.ts`)
 - **Phantasm Dream Hall:** `phantasm_hall` (`phantasm.ts`)
@@ -35,7 +36,7 @@ Every interior features hand-crafted 16-bit Touhou pixel-art packs (`src/client/
 - **The sisters (2 rooms):** `sdm_salon` and `sdm_cellar` (`sisters.ts`)
 - **Upstairs (2 rooms):** `sdm_ballroom`, and `sdm_over`, which is not indoors (`ballroom.ts`)
 
-Eleven more places are not in any of these buildings (34 rooms in all): Yukari's house, under a mat (`mayohiga.ts`), and beyond the bamboo, four clearings, Eientei's garden, its corridor, the room at lights out and the moon (`bamboo.ts`, `garden.ts`, `corridor.ts`, `futons.ts`, `moon.ts`), and past the cherry gazebo, the stairs and Hakugyokurou (`nether.ts`).
+Eleven more places are not in any of these buildings (35 rooms in all): Yukari's house, under a mat (`mayohiga.ts`), and beyond the bamboo, four clearings, Eientei's garden, its corridor, the room at lights out and the moon (`bamboo.ts`, `garden.ts`, `corridor.ts`, `futons.ts`, `moon.ts`), and past the cherry gazebo, the stairs and Hakugyokurou (`nether.ts`).
 
 ### Sea-Land-Air Gensokyo Transport Network
 - **Grand Campus Loop Bus (`Hakurei #1 · はくれい号` & `Kappa #2 · かっぱ号`):**
@@ -133,6 +134,13 @@ The moon goes in threes: a false one, a full one, and one that is only the moon.
 - **The pillar in the corner is not straight.** Leave it.
 - **Clap twice in front of the altar** and somebody comes. Everybody can see who, except you. A friend can see them out again, if the friend has any sense of rhythm.
 - **The morning after:** early in the day there are dishes, and there are guests. The dishes go into the tub. For the guests there is a broom.
+
+### Suzunaan and the Hieda House
+- **A novel in which it is all written down already.** Borrow it from the little table in Suzunaan and open it outside, on yourself or on a friend. It says what you do while you do it. Then it says what happens.
+- **A print in four colours:** four tubs of ink, a sheet of paper as large as a room, and nothing to print with except people. If all four come down on the same spot it is a portrait. It hangs outside the shop either way. Mind the walls on your way home.
+- **Karuta:** twelve cards the size of a door on a polished floor, and a book that reads itself out. Whoever says the line is on one of them. So is Akyuu's pointer, if you think about it for too long.
+- **The Long One** is in the rack in the corner of the Hieda hall, and is to be taken out with both hands. It is a picture scroll. Nobody has seen the end of it. Do not stand on it when somebody begins to tidy up.
+- **Agatha Chris Q:** read the manuscript on the desk. The lamp goes out, somebody is lying there, and whoever you point at confesses. All of them do. One of them is right.
 
 ### University Life
 - **Answering for the absent:** straight after homeroom Keine calls the names of everybody who is not there. Kneel on the right cushion and say "Here!" while she is writing on the board. If she turns round, the whole row goes down.
@@ -327,7 +335,7 @@ Handy while trying things out: `?solo=1` runs the whole campus in the tab, `?tim
 python3 scripts/derive_walkable.py             # After moving anything: walkability and water from tiles + footprints
 python3 scripts/pack_atlases.py                # After changing a sprite: two-tier lossless WebP atlases
 python3 scripts/render_map_qa.py               # Offline QA preview & doorway overlap audit
-python3 scripts/generate_touhou_interiors.py && python3 scripts/build_lost.py && python3 scripts/build_mansion.py   # interiors.json: the halls, the bamboo, the mansion. Always all three
+python3 scripts/generate_touhou_interiors.py && python3 scripts/build_lost.py && python3 scripts/build_mansion.py && python3 scripts/build_books.py   # interiors.json: the halls, the bamboo, the mansion, Suzunaan. Always all four
 ```
 
 The `draw_*.py` scripts paint individual sprites; each says at the top what it writes. `generate_touhou_world.py`, `generate_touhou_characters.py` and `generate_touhou_dialogues.py` are first drafts, kept for the record: they would overwrite the campus, the sprites and the lines as they are now, and refuse to run without `--force`.

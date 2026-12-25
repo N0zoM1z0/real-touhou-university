@@ -1,0 +1,2 @@
+import{hi as b,ji as j}from"./main-hk2pfkz7.js";import{Di as q}from"./main-mdan6ag3.js";import{Xs as k}from"./main-wkght7g0.js";var I={minute:720,day:0,clock:0,px:0,py:0,moving:!1,way:null,clue:0,rounds:0,lift:0,climbed:0,curtain:"#0c0a09",shine:new Float64Array(b),broken:new Float64Array(j.length),marks:[],dark:0,eyes:[],orb:{x:0,y:0,r:0,inside:!1},stares:[],scarlet:0,spun:0,shore:0,mats:Array.from({length:k},()=>({room:-1,at:0})),turned:new Float64Array(q),sheet:null,lent:!1,gloom:0,hush:{state:0,at:0,ms:0,left:!1}};
+export{I as Uh};

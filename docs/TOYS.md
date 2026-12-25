@@ -6,7 +6,7 @@ The companion of [`HANDOFF.md`](../HANDOFF.md), for everything on the campus one
 
 Rules are in `src/shared/X.ts` and pictures, sounds and keys in `src/client/X.ts`. The server (or the room in the tab) decides who is in it and when it begins; whatever can be worked out from the server clock is worked out by everybody and not sent.
 
-- `{ t: "play", k, … }` is the only message toys use. `TownRoomEngine.relayToy` first hands a kind to its referee, if it has one (`GAME_KINDS`, `HOUSE_KINDS`, `MAT_KINDS`, `MANSION_KINDS`, the Netherworld and a few single ones). **A referee checks every number and limits the rate itself:** nothing has looked at them before. The other kinds in `TOY_KINDS` are checked and rounded there, allowed once per 250 ms (a signature once per 2.5 s) and passed to whoever is in view; anything but a flight happens where the server says the player is. Text only ever goes as code points, in `list`. The server may move residents; a player is only ever moved by their own browser.
+- `{ t: "play", k, … }` is the only message toys use. `TownRoomEngine.relayToy` first hands a kind to its referee, if it has one (`GAME_KINDS`, `HOUSE_KINDS`, `MAT_KINDS`, `MANSION_KINDS`, the old halls, the Netherworld and a few single ones). **A referee checks every number and limits the rate itself:** nothing has looked at them before. The other kinds in `TOY_KINDS` are checked and rounded there, allowed once per 250 ms (a signature once per 2.5 s) and passed to whoever is in view; anything but a flight happens where the server says the player is. Text only ever goes as code points, in `list`. The server may move residents; a player is only ever moved by their own browser.
 - What a toy *looks* like is decided on each screen from shared pure functions (`flightShape`, `geyserAt`, `napAt`), so an eruption or a nap is the same moment for everybody without a message.
 - `src/client/toys.ts` holds the state. `collect()` returns the frame's billboards (flyers, umbrellas, smoke, water) and both renderers draw that one list; add new effects there, not in a renderer.
 - A flight is a series of legs in `transport.ts` (`leg` / `endLeg`): a rift, a roof or water at the end starts another one. Only the last landing is sent as `transport`. Use `throwPlayer` to launch somebody (yourself only).
@@ -21,7 +21,7 @@ Rules are in `src/shared/X.ts` and pictures, sounds and keys in `src/client/X.ts
 - `CampusField.coax` is `send` for somebody with a post to keep, like Keine. Whoever uses it has to lead them home and then `dismiss` them.
 - `CampusField.lift(id, true)` also picks up somebody with a post, on the same terms as `coax`. `Instants` keeps their posts and walks them back.
 - `onTheWay` in `shared/sweep.ts` finds a resident for a game that needs one: somebody free whom nobody can see, or somebody indoors, set down just out of sight and sent. Every toy that needs residents uses it, because on an ordinary afternoon hardly anybody is free.
-- `shared/carrier.ts` is several people in one thing that moves: they gather, the server drives, a pose goes out every 120 ms, and everybody comes out by flight or on foot. Each subclass of `Carrier` (`CoatWalk`, `GreatToad`, `Snowball`, `AntTrain`, `PairFlight`, `EndlessNight`, `HouseWalk`, `Kotatsu`) fills in how it drives and how it ends. Riders use the ordinary hitch, to its id in `carrier.ts`, so R lets go; `isCarrier` has to let a new id in, and `CampusGames.carrier()` has to know it. The sled and the treasure ship have ids there too, but referees of their own. The client half is `CrowdView` in `client/crowd.ts`. The `Crowd` numbers in `a` are only for these kinds: a `fly` event has a flight style there.
+- `shared/carrier.ts` is several people in one thing that moves: they gather, the server drives, a pose goes out every 120 ms, and everybody comes out by flight or on foot. Each subclass of `Carrier` (`CoatWalk`, `GreatToad`, `Snowball`, `AntTrain`, `PairFlight`, `EndlessNight`, `HouseWalk`, `Kotatsu`, `LongScroll`) fills in how it drives and how it ends. Riders use the ordinary hitch, to its id in `carrier.ts`, so R lets go; `isCarrier` has to let a new id in, and `CampusGames.carrier()` has to know it. The sled and the treasure ship have ids there too, but referees of their own. The client half is `CrowdView` in `client/crowd.ts`. The `Crowd` numbers in `a` are only for these kinds: a `fly` event has a flight style there.
 - `CrowdView.tick`: a browser that has stood still for half a second itself does not take the silence for the end of the ride.
 
 ### The Browser Half
@@ -119,7 +119,7 @@ Rules are in `src/shared/X.ts` and pictures, sounds and keys in `src/client/X.ts
 
 There is one Reimu. Out of doors `OnLoan` (`shared/onloan.ts`) lends her to one toy at a time and walks her home; whoever asks second is told no. In the hall she only helps if `presence.ts` has her in.
 
-**In the hall** (`shared/shrine.ts`): the first of the old halls with toys of its own. `Shrine` hands `SHRINE_KINDS` to one `Rite` each (`ask`, `tick`, `greet`, `left`, `busy`), through a `HallField` that `room.ts` implements. `quiet()` lets one of them go on at a time; the dishes do not count, so that they never keep a party from happening. No rite moves a player. The pictures are `Part`s, as at Eientei, in the list in `client/shrine.ts`. `Shrine.said` hears the chat in there. For the next old hall, copy this and not the mansion: it is the smallest of the three. `tests/hall.ts` is a hall without a server.
+**In an old hall** (`shared/oldhall.ts`): `OldHall` hands each of its kinds to one `Rite` (`ask`, `tick`, `greet`, `left`, `busy`), through a `RoomField` that `room.ts` makes with `roomField(id)`. The shrine, Suzunaan and the Hieda hall are each one, in the list `halls` in `room.ts`. `quiet()` lets one of them go on at a time. No rite moves a player. The pictures are `Part`s, as at Eientei, in the list in `client/shrine.ts`, `client/bookshop.ts` or `client/terakoya.ts`; `ToyBox.wings` knows which kinds belong to which. The next old hall is one more of these, and a line in both lists. `tests/hall.ts` is a hall without a server. In the shrine (`shared/shrine.ts`) the dishes do not count for `quiet`, so that they never keep a party from happening, and `Shrine.said` hears the chat.
 
 - **Fishing for Reimu** (`shared/lure.ts`): a `Carrier` with her in it. She goes at the nearest coin in a straight line and through walls, and whoever is in between lands somewhere free. With somebody on her back the coin hangs where that rider looks (`dangles`), so steering is only turning round. The string has `JUMPS` in it, so it always ends.
 - **A hunch** (`shared/hunch.ts`): a `Carrier` too, twice a day by itself or when she is asked. The server picks her next one and the way there; who was behind it is worked out from what each rider's own browser says is on their conscience (`client/sins.ts`, the same as on the ferry), as a number for the sin and one for how much. Residents at a post are knocked flat where they are and not moved. After `EMPTY` looks with nobody in sight it ends early.
@@ -128,6 +128,17 @@ There is one Reimu. Out of doors `OnLoan` (`shared/onloan.ts`) lends her to one 
 - **The pillar** (`shared/roof.ts`): the ceiling is a plane with two leanings; everybody who holds it pushes where they stand, and somebody on top pushes the other way. Chat jolts it, however it was meant. Patches (`thatch`) are told to the whole campus and drawn on the building outside by `client/thatch.ts`, in front of it by `FRONT`, or the building covers them.
 - **Two claps** (`shared/kami.ts`): the server deals the gods from a shuffled bag and says whose is whose; `client/kami.ts` shows it to everybody but the one it is about. The five beats are timed in the browser of the friend, `BEAT_MS` apart and `OFF_MS` either way.
 - **The morning after** (`shared/dishes.ts`): between `MORNING` by the campus clock, once a day. A stack wobbles by how fast its bearer goes, how sharply they turn and how high it is, and settles when they stand. Guests slide and knock each other on as stones do, on the server; between messages each browser slides them by itself. The guests are only people who do not live on the campus, or they would be in two places. The door is `atDoor`, which is not a tile one can stand on.
+
+## Suzunaan and the Hieda House
+
+Suzunaan's room and the furniture of the Hieda hall are written by `scripts/build_books.py`, after the other three. The middle of the Hieda hall is empty on purpose: `cardAt`, `CAST` and `COUNT` are places on that floor, and the tests stand on them.
+
+- **The narrator** (`shared/tale.ts`): borrowed indoors, read outdoors, `LOAN_MS` at most in between. Sentences are numbers into `client/tale_lines.ts`, so nobody can put words into anybody's mouth, and the order of that list is part of the protocol. The browser of whoever it is about watches what they do and picks the sentence; what happens to them (`Twist`) only comes from whoever reads, which is themselves if Kosuzu does. They are “they” in every line. `write` paints a page once and uncovers its rows from the left, so that no picture is made again for each letter.
+- **The print** (`shared/print.ts`): feet stop on whole tiles, so on the sheet a wet player is on `Ride.Feet` and slides, and the browser says where they came down, which the server believes within `AWRY`. How good it is (`outBy`) is how far the plates are from each other and not from the mark. `client/print_art.ts` takes a portrait apart into four plates and lays them over each other with `multiply`; the sheet is `mood.sheet`, painted by `client/press.ts` and laid on the floor by the art pack. The last one is told to the whole campus (`hung`).
+- **Not dry yet** (`shared/ink.ts`): the shop tells the outdoor referee who has been in which tub, and it speaks up once they are out of the door. A stamp has to be on a tile nobody can stand on. `client/ink.ts` dresses people with `guise`, indoors as well.
+- **Karuta** (`shared/karuta.ts`): a dive is a line, and the first card on it, not behind the feet, is the one that is touched. A wrong one costs the rest of the line. About one line in six is on no card. Whoever of `POINTERS` is in takes a card nobody has taken, sooner towards the end. A card that is won leaves by the door: `ClassField.fling` finds whoever is nearest outside (kind `card`).
+- **The Long One** (`shared/scroll.ts`): a `Carrier` nobody can get into by asking. How much of it is out and what it is doing are one number (`gaugeOf`), and `along` turns that into a place on `WAY`; `tests/scroll.test.ts` walks all of it, so move `WAY` when the street changes. The kind is in `FAR_KINDS`: the paper is longer than anybody can see, and whoever stands at the house still has to hear where the roll is. Whoever is within `BITE` of the roll when it comes back is in it, residents by `lift`. Once a campus day, from `AIRING`, it goes by itself if anybody is near.
+- **The mystery** (`shared/novel.ts`): the server sends one seed, and `caseOf` gives the truth and what each of them will say, the same on both sides. Exactly one has both the weapon and the hour right. Living players are suspects only when there are two of them, because nobody can point at themselves. The four guests are people who do not live here, for the same reason as at the shrine. How dark it is, is `mood.gloom`.
 
 ## University Life
 
@@ -238,7 +249,10 @@ Only the files of single toys; the rest is in section 2 of [`HANDOFF.md`](../HAN
 - `yule.ts`: Christmas: the globe, the sleigh's timetable, who opened what
 - `setsubun.ts`: Beans, Suika, and eight of her
 - `lure.ts`, `hunch.ts`, `aloof.ts`, `onloan.ts`: Reimu out of doors: after a coin, after everybody, after nothing; and who has her
+- `oldhall.ts`: What the three old halls with toys have in common
 - `shrine.ts`: The shrine's referee: hands everything to prayer / roof / kami / dishes (.ts)
+- `bookshop.ts`, `terakoya.ts`: Suzunaan's: print (.ts); the Hieda hall's: karuta / novel (.ts)
+- `tale.ts`, `ink.ts`, `scroll.ts`: What comes out of those two: the narrator, wet faces, and the Long One
 
 **Pictures, sounds and keys (`src/client/`)**
 
@@ -260,6 +274,11 @@ Only the files of single toys; the rest is in section 2 of [`HANDOFF.md`](../HAN
 - `queue.ts`: Shoves, legs in a donation box, Reimu with somebody by the ankles
 - `noodle.ts`: The pot, the noodle and its curls, being reeled in, foreheads, Yuyuko with her mouth full
 - `slurps.ts`: What a noodle sounds like
+- `tale.ts`, `tale_lines.ts`: The page over somebody's head, and what is on it; the film ends in a circle
+- `press.ts`, `print_art.ts`, `ink.ts`: The tubs and the big sheet; how a person becomes four plates; who is yellow, and where they have been
+- `karuta.ts`, `karuta_art.ts`, `karuta_lines.ts`, `card.ts`: Dives and the pointer; a card; ninety lines; the one that got out
+- `scroll.ts`, `scroll_art.ts`: The roll and the feet in it; the procession, with Akyuu's notes
+- `novel.ts`, `novel_lines.ts`: The lamp, the chalk, the cliff; why, with what, and when
 - `tug.ts`: Both rows, the rope in straw, what is left of the numerals
 - `kotatsu.ts`: A quilt, heads round the edge of it, two feet in socks, and the way down
 - `sweep.ts`, `after.ts`, `tones.ts`: Arms, the flame, the barrow; the plank and Parsee; single notes for both
@@ -305,6 +324,7 @@ Only the files of single toys; the rest is in section 2 of [`HANDOFF.md`](../HAN
 - `noodle.test.ts`: Along the path and not across, foreheads, Yuyuko, bitten through, midnight, and that everybody is given back
 - `lure.test.ts`, `hunch.test.ts`, `aloof.test.ts`: That she gets it, that it was somebody, that nobody comes down inside a wall; and that she is walked home
 - `prayer.test.ts`, `roof.test.ts`, `kami.test.ts`, `dishes.test.ts`: The hall of the shrine, on a floor without a server (`hall.ts`)
+- `books.test.ts`, `terakoya.test.ts`, `scroll.test.ts`: The narrator, the print and wet ink; cards and confessions; the Long One, all the way
 - `missing.test.ts`: The river, who has said yes to Satori, and what wakes Sumireko
 - `tty.test.ts`: The shell's grammar, the pretend disk, every program with nothing and with nonsense
 - `newyear.test.ts`, `leap.test.ts`, `past.test.ts`: The two midnights, who is up there, and the jar
