@@ -8,6 +8,7 @@ import { PERCH } from "./crows";
 import { KNIVES } from "./knife";
 import { TEA_BELL } from "./teatime";
 import { LOOSE_MAT } from "./mats";
+import { ENDS, PARSEE } from "./after";
 import { ANT_PATH } from "./ants";
 import { BELL } from "./bell";
 import { CIRCLE } from "./bodies";
@@ -34,6 +35,7 @@ import { BEAN_STAND } from "./setsubun";
 import { GRILLS } from "./smells";
 import { RACK } from "./stilts";
 import { BENCHES, JIZO } from "./strays";
+import { BARROW, SWEEP_POST } from "./sweep";
 import { TOAD_HOME } from "./toad";
 import { CRANE_TABLE, Flight, type ToyAsk, type ToyEvent } from "./toys";
 import { TRAIN_Y } from "./train";
@@ -94,7 +96,7 @@ export const HAUNTS: ReadonlyArray<Spot & { readonly name: string }> = [
 
 const KEEP: ReadonlyArray<Spot> = [
   ...INTERIOR_DOORS.map((d) => d.returnDoor), ...BUS_STOPS, ...BENCHES, ...JIZO, ...ANT_PATH, ...CANDLES, ...GRILLS,
-  BELL, CIRCLE, BOX, COAT_HOOK, POST, HEAP, CAPE, FEAST, YARD, PATCH, ROOT, KEINE, BEAN_STAND, RACK, TOAD_HOME, CRANE_TABLE, KNIVES, ROLL, PERCH, TEA_BELL, LOOSE_MAT, SLIP_TABLE,
+  BELL, CIRCLE, BOX, COAT_HOOK, POST, HEAP, CAPE, FEAST, YARD, PATCH, ROOT, KEINE, BEAN_STAND, RACK, TOAD_HOME, CRANE_TABLE, KNIVES, ROLL, PERCH, TEA_BELL, LOOSE_MAT, SLIP_TABLE, SWEEP_POST, BARROW, ...ENDS, PARSEE,
 ];
 let road: Spot[] | null = null;
 

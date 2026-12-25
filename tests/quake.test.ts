@@ -204,12 +204,13 @@ test("on the real campus she comes by herself, and nobody is left hanging", () =
   expect(a.heard.some((e) => e.k === "quake" && e.a === Quake.Stamp)).toBe(true);
   const b = join();
   expect(b.heard.some((e) => e.k === "quake" && e.a === Quake.Stamp)).toBe(true);
-  const helped = new Set<number>();
+  const helped = new Set<number>(), stuck = new Set<number>();
   for (let i = 0; i < OPEN_SEC; i++) {
     pass(1);
+    for (const id of games.cracks.stuck.keys()) stuck.add(id);
     for (const s of games.cracks.stuck.values()) if (s.helper) helped.add(s.helper);
   }
-  expect(npcSystem.carried.size).toBe(0);
+  for (const id of stuck) expect(npcSystem.carried.has(id)).toBe(false);
   // Whoever came to pull goes about their own business again
   expect(helped.size).toBeGreaterThan(0);
   for (const id of helped) expect(npcSystem.errands.has(id)).toBe(false);

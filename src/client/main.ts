@@ -3355,6 +3355,11 @@ async function boot(): Promise<void> {
     },
     still: (on) => void (standstill = on),
     halt: (on) => void (halted = on),
+    hush: (on) => {
+      const quiet = on || (activities?.jukebox.mode ?? 0) !== 0;
+      hud.setMusicDucked(quiet);
+      music?.setDucked(quiet || document.hidden);
+    },
     elsewhere: (x, y) => {
       const at = grid.isWalkable(x, y) ? { x, y } : grid.findNearestWalkable(x, y, 2);
       if (!at) return false;

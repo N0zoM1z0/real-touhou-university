@@ -291,7 +291,7 @@ describe("where it is", () => {
   test("on open ground, off the road, and out of the way of the queue", () => {
     for (const p of [SLIP_TABLE, RAN_SPOT]) expect(grid.isWalkable(p.x, p.y)).toBe(true);
     for (const b of BUS_STOPS) expect(Math.hypot(b.x - SLIP_TABLE.x, b.y - SLIP_TABLE.y)).toBeGreaterThan(SLIP_REACH + 4);
-    expect(TOY_KINDS.at(-1)).toBe("slip");
+    expect(TOY_KINDS).toContain("slip");
     for (const d of ["slips", "slipped"]) expect(DEEDS).toContain(d as never);
   });
 

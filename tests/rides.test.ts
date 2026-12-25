@@ -602,9 +602,9 @@ describe("residents on rides", () => {
     }
     expect(desk).toBeGreaterThan(3);
     expect(marisa.absent || (marisa.x === marisa.homeX && marisa.y === marisa.homeY)).toBe(true);
-    // Somebody else may be out pulling a student from a crack at half past five
-    const out = [...npcSystem.errands.keys()].map((id) => npcSystem.npcs.get(id)!.charId);
-    for (const c of COMMUTES) expect(out).not.toContain(c.who);
+    // Whatever else they are up to by half past five, it is not that
+    const { commuters } = room as unknown as { commuters: { has(id: number): boolean } };
+    for (const c of COMMUTES) expect(npcSystem.byChar(c.who).some((n) => commuters.has(n.id))).toBe(false);
     // A whole day, on a machine that may be busy
   }, 30_000);
 });
