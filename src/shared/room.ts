@@ -27,7 +27,9 @@ import { Bookshop, inShop, SHOP } from "./bookshop";
 import type { OldHall, RoomField } from "./oldhall";
 import { Halves, MEZZANINE } from "./halves";
 import { Composing, PRESSROOM } from "./lead";
+import { Lecture, LECTURE } from "./late";
 import { OneRite } from "./onerite";
+import { ROOFTOP } from "./shout";
 import { CLASSROOM, inClassroom, LONG_ONE, LONG_REACH, Terakoya } from "./terakoya";
 import { HALL, inShrine, Shrine } from "./shrine";
 import { thatch } from "./roof";
@@ -2277,7 +2279,7 @@ export class TownRoomEngine {
 
   /** Ground, or ice, or a crocodile, which are ground for the time being. */
   private stands(x: number, y: number, now: number): boolean {
-    if (this.grid.isWalkable(x, y)) return true;
+    if (this.grid.isWalkable(x, y) || (this.games.ladle.high(now) && this.grid.isWater(x, y))) return true;
     const clock = (now - this.startTime) / 1000;
     return this.grid.isWater(x, y) && (this.frost.frozen(clock, THAW_GRACE_SEC) || (crocOn(x, y) >= 0 && crocsOut(clock, 5)));
   }
@@ -2408,7 +2410,7 @@ export class TownRoomEngine {
     },
     whisper: (id, ev) => void this.stateAt(id)?.events.push(JSON.stringify({ t: "play", ...ev } satisfies ServerJsonMsg)),
   };
-  private readonly games = new CampusGames(this.campusField, () => this.season(), () => this.grid);
+  private readonly games = new CampusGames(this.campusField, () => this.season(), () => this.grid, (ev) => this.tellRoom(ROOFTOP, ev));
 
   /** Where people keep walking. Whoever runs the room may keep it while nobody is here. */
   get trails(): Trails {
@@ -2503,6 +2505,8 @@ export class TownRoomEngine {
     this.shrine, this.shop, this.terakoya,
     new OneRite(PRESSROOM, "lead", new Composing(this.roomField(PRESSROOM))),
     new OneRite(MEZZANINE, "half", new Halves(this.roomField(MEZZANINE))),
+    new OneRite(ROOFTOP, "ahem", this.games.shouts.roof),
+    new OneRite(LECTURE, "late", new Lecture(this.roomField(LECTURE))),
   ];
 
   // ── The Scarlet Devil Mansion ──

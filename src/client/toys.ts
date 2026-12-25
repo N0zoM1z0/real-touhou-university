@@ -21,7 +21,9 @@ import { inNether } from "../shared/nether";
 import { inShrine, SHRINE_KINDS } from "../shared/shrine";
 import { inShop, SHOP_KINDS } from "../shared/bookshop";
 import { MEZZANINE } from "../shared/halves";
+import { LECTURE } from "../shared/late";
 import { PRESSROOM } from "../shared/lead";
+import { ROOFTOP } from "../shared/shout";
 import { CLASSROOM_KINDS, inClassroom } from "../shared/terakoya";
 import { inMansion, MANSION_KINDS } from "../shared/mansion";
 import type { HouseLender, RoomView } from "./parts";
@@ -553,6 +555,8 @@ export class ToyBox {
     new Wing(CLASSROOM_KINDS, inClassroom, () => import("./terakoya").then((m) => m.open(this.houseLender))),
     new Wing(new Set(["lead"]), (r) => r === PRESSROOM, () => import("./lead").then((m) => m.open(this.houseLender))),
     new Wing(new Set(["half"]), (r) => r === MEZZANINE, () => import("./halves").then((m) => m.open(this.houseLender))),
+    new Wing(new Set(["ahem"]), (r) => r === ROOFTOP, () => import("./rooftop").then((m) => m.open(this.houseLender))),
+    new Wing(new Set(["late"]), (r) => r === LECTURE, () => import("./late").then((m) => m.open(this.houseLender))),
     new Wing(SHOP_KINDS, inShop, () => import("./bookshop").then((m) => m.open(this.houseLender))),
   ];
 

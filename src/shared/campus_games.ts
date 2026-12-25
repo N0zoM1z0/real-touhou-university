@@ -66,14 +66,16 @@ import { Kotatsu, KOTATSU } from "./kotatsu";
 import { Trails } from "./trails";
 import { LANE, SIGN, Tug } from "./tug";
 import { Ensemble } from "./band";
+import { Ladle } from "./flood";
+import { Shouts } from "./shout";
 import { Parasols } from "./parasol";
 import { Seeds } from "./seeds";
 import { BED, PACE as WALK, Yuuka } from "./stroll";
 import { Yuletide } from "./yule";
 
-export const GAME_KINDS: ReadonlySet<string> = new Set(["borrow", "roll", "cheer", "project", "swap", "coat", "toad", "ball", "head", "puff", "bean", "stilt", "ants", "smell", "root", "eat", "knock", "mark", "duo", "brink", "clonk", "still", "needle", "yule", "qi", "legs", "tty", "hand", "quake", "ferry", "mind", "dream", "turn", "panic", "knife", "back", "carpet", "crow", "tea", "slip", "sled", "sweep", "after", "leap", "past", "digits", "daruma", "queue", "noodle", "sun", "ship", "rope", "kotatsu", "lure", "hunch", "aloof", "tale", "ink", "scroll", "stroll", "parasol", "seed", "band"]);
+export const GAME_KINDS: ReadonlySet<string> = new Set(["borrow", "roll", "cheer", "project", "swap", "coat", "toad", "ball", "head", "puff", "bean", "stilt", "ants", "smell", "root", "eat", "knock", "mark", "duo", "brink", "clonk", "still", "needle", "yule", "qi", "legs", "tty", "hand", "quake", "ferry", "mind", "dream", "turn", "panic", "knife", "back", "carpet", "crow", "tea", "slip", "sled", "sweep", "after", "leap", "past", "digits", "daruma", "queue", "noodle", "sun", "ship", "rope", "kotatsu", "lure", "hunch", "aloof", "tale", "ink", "scroll", "stroll", "parasol", "seed", "band", "shout", "flood"]);
 /** Heard all over the campus. The rest is only told to whoever can see it. */
-export const FAR_KINDS: ReadonlySet<string> = new Set(["borrow", "swap", "eat", "clonk", "eleven", "yule", "moved", "report", "hand", "trail", "quake", "ferry", "dream", "turn", "panic", "knife", "back", "carpet", "crow", "tea", "slip", "sled", "sweep", "after", "leap", "digits", "daruma", "noodle", "sun", "ship", "rope", "tale", "ink", "scroll", "stroll", "seed"]);
+export const FAR_KINDS: ReadonlySet<string> = new Set(["borrow", "swap", "eat", "clonk", "eleven", "yule", "moved", "report", "hand", "trail", "quake", "ferry", "dream", "turn", "panic", "knife", "back", "carpet", "crow", "tea", "slip", "sled", "sweep", "after", "leap", "digits", "daruma", "noodle", "sun", "ship", "rope", "tale", "ink", "scroll", "stroll", "seed", "flood"]);
 
 export class CampusGames {
   readonly bodies: Bodies;
@@ -145,8 +147,10 @@ export class CampusGames {
   readonly parasols: Parasols;
   readonly seeds: Seeds;
   readonly band: Ensemble;
+  readonly shouts: Shouts;
+  readonly ladle: Ladle;
 
-  constructor(field: CampusField, season: () => Season, grid: () => TownGrid) {
+  constructor(field: CampusField, season: () => Season, grid: () => TownGrid, roof: (ev: ToyEvent) => void) {
     this.bodies = new Bodies(field);
     this.register = new Register(field);
     this.cheers = new Cheers(field);
@@ -179,7 +183,7 @@ export class CampusGames {
     this.hands = new Hands(field);
     this.trails = new Trails(field, grid);
     // One thing at a time for the whole campus
-    const quiet = (...but: string[]) => () => Object.entries({ cracks: this.cracks, turnover: this.turnover, panic: this.panic, sweep: this.sweep, sun: this.sun, ship: this.ship, leaps: this.leaps, tug: this.tug }).every(([k, g]) => but.includes(k) || !g.busy);
+    const quiet = (...but: string[]) => () => Object.entries({ cracks: this.cracks, turnover: this.turnover, panic: this.panic, sweep: this.sweep, sun: this.sun, ship: this.ship, leaps: this.leaps, tug: this.tug, ladle: this.ladle }).every(([k, g]) => but.includes(k) || !g.busy);
     this.cracks = new Cracks(field, quiet("cracks"));
     this.ferry = new Crossing(field);
     this.minds = new Minds(field);
@@ -220,6 +224,8 @@ export class CampusGames {
     this.parasols = new Parasols(field);
     this.seeds = new Seeds(field, (x, y) => BED.some((b) => b.x === x && b.y === y));
     this.band = new Ensemble(field);
+    this.shouts = new Shouts(field, roof);
+    this.ladle = new Ladle(field, quiet("ladle"));
   }
 
   /** What people who hold on to `id` are in, if it is one of ours. */
@@ -242,6 +248,8 @@ export class CampusGames {
     else if (msg.k === "parasol") this.parasols.ask(w, msg, now);
     else if (msg.k === "seed") this.seeds.ask(w, msg, now);
     else if (msg.k === "band") this.band.ask(w, msg, now);
+    else if (msg.k === "shout") this.shouts.ask(w, msg);
+    else if (msg.k === "flood") this.ladle.ask(w, msg, now);
     else if (msg.k === "head") this.heads.ask(w, msg, now);
     else if (msg.k === "puff") this.puffs.ask(w, msg, now);
     else if (msg.k === "bean") this.setsubun.ask(w, msg, clockSec, now);
@@ -352,14 +360,16 @@ export class CampusGames {
     this.parasols.tick(now);
     this.seeds.tick(now);
     this.band.tick(dt, now);
+    this.shouts.tick(now);
+    this.ladle.tick(now);
   }
 
   greet(now: number, clockSec: number): ToyEvent[] {
-    return [...this.bodies.greet(now), ...this.toad.greet(), ...this.heads.greet(), ...this.puffs.greet(now), ...this.setsubun.greet(), ...this.stilts.greet(), ...this.root.greet(), ...this.appetite.greet(), ...this.marking.greet(), ...this.moon.greet(clockSec), ...this.yule.greet(clockSec), ...this.needle.greet(), ...this.legs.greet(), ...this.hands.greet(), ...this.trails.greet(), ...this.cracks.greet(), ...this.ferry.greet(), ...this.minds.greet(), ...this.dreamer.greet(), ...this.turnover.greet(), ...this.panic.greet(), ...this.knives.greet(), ...this.backdoor.greet(), ...this.carpets.greet(), ...this.crows.greet(), ...this.tea.greet(), ...this.slips.greet(clockSec, now), ...this.sled.greet(), ...this.sweep.greet(), ...this.manners.greet(now), ...this.leaps.greet(), ...this.leftovers.greet(), ...this.digits.greet(clockSec, now), ...this.daruma.greet(), ...this.queue.greet(), ...this.noodle.greet(), ...this.sun.greet(), ...this.ship.greet(), ...this.tug.greet(), ...this.lure.greet(), ...this.hunch.greet(), ...this.aloof.greet(now), ...this.library.greet(now), ...this.ink.greet(now), ...this.stroll.greet(), ...this.parasols.greet(), ...this.seeds.greet(), ...this.band.greet()];
+    return [...this.bodies.greet(now), ...this.toad.greet(), ...this.heads.greet(), ...this.puffs.greet(now), ...this.setsubun.greet(), ...this.stilts.greet(), ...this.root.greet(), ...this.appetite.greet(), ...this.marking.greet(), ...this.moon.greet(clockSec), ...this.yule.greet(clockSec), ...this.needle.greet(), ...this.legs.greet(), ...this.hands.greet(), ...this.trails.greet(), ...this.cracks.greet(), ...this.ferry.greet(), ...this.minds.greet(), ...this.dreamer.greet(), ...this.turnover.greet(), ...this.panic.greet(), ...this.knives.greet(), ...this.backdoor.greet(), ...this.carpets.greet(), ...this.crows.greet(), ...this.tea.greet(), ...this.slips.greet(clockSec, now), ...this.sled.greet(), ...this.sweep.greet(), ...this.manners.greet(now), ...this.leaps.greet(), ...this.leftovers.greet(), ...this.digits.greet(clockSec, now), ...this.daruma.greet(), ...this.queue.greet(), ...this.noodle.greet(), ...this.sun.greet(), ...this.ship.greet(), ...this.tug.greet(), ...this.lure.greet(), ...this.hunch.greet(), ...this.aloof.greet(now), ...this.library.greet(now), ...this.ink.greet(now), ...this.stroll.greet(), ...this.parasols.greet(), ...this.seeds.greet(), ...this.band.greet(), ...this.shouts.greet(), ...this.ladle.greet(now)];
   }
 
   emptied(): void {
-    for (const c of [this.coat, this.toad, this.ball, this.ants, this.duo, this.needle, this.legs, this.hands, this.cracks, this.ferry, this.minds, this.dreamer, this.turnover, this.panic, this.knives, this.backdoor, this.carpets, this.crows, this.tea, this.slips, this.sled, this.sweep, this.manners, this.leaps, this.leftovers, this.digits, this.daruma, this.queue, this.noodle, this.sun, this.ship, this.tug, this.kotatsu, this.lure, this.hunch, this.aloof, this.library, this.ink, this.scroll, this.stroll, this.parasols, this.seeds, this.band]) c.emptied();
+    for (const c of [this.coat, this.toad, this.ball, this.ants, this.duo, this.needle, this.legs, this.hands, this.cracks, this.ferry, this.minds, this.dreamer, this.turnover, this.panic, this.knives, this.backdoor, this.carpets, this.crows, this.tea, this.slips, this.sled, this.sweep, this.manners, this.leaps, this.leftovers, this.digits, this.daruma, this.queue, this.noodle, this.sun, this.ship, this.tug, this.kotatsu, this.lure, this.hunch, this.aloof, this.library, this.ink, this.scroll, this.stroll, this.parasols, this.seeds, this.band, this.shouts, this.ladle]) c.emptied();
   }
 
   left(id: number, now: number): void {
@@ -418,6 +428,8 @@ export class CampusGames {
     this.stroll.left(id);
     this.parasols.left(id);
     this.seeds.left(id);
+    this.shouts.left(id, now);
+    this.ladle.left(id);
     this.band.left(id);
   }
 }

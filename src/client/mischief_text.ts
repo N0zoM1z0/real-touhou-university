@@ -29,7 +29,7 @@ export type Deed =
   | "sheepyear" | "horseyear" | "roped" | "peeled" | "tablegap"
   | "lure" | "prayer" | "hunch" | "aloof" | "roof" | "kami" | "dishes" | "narrated" | "inked" | "karuta" | "scroll" | "confessed"
   | "flower" | "petal" | "parasol" | "encore" | "seeds"
-  | "printed" | "legs";
+  | "printed" | "legs" | "shout" | "late" | "ladle";
 
 export type Diary = Partial<Record<Deed, number>>;
 
@@ -59,6 +59,18 @@ const SLANDERS: ReadonlyArray<Slander> = [
     headline: (n) => `${n.toUpperCase()} NOT BESIDE THEMSELVES, BUT ABOVE SOMEBODY`,
     subhead: (n, k) => `${n} has lost everything below the belt ${times(k)}, in a gap. It was found again, further along, and out of breath.`,
     brief: (n) => `Found on the mezzanine: a lower half, answering to ${n}. It bites.` },
+  { deed: "ladle", weight: 92, kicker: "WEATHER",
+    headline: (n) => `${n.toUpperCase()} GAVE HER A LADLE`,
+    subhead: (n, k) => `${n} has lent a ladle to a ship's phantom ${times(k)}. It rose as far as the second floor. Everybody had been told. Everybody is told.`,
+    brief: (n) => `Lost, on the sea bed that is the campus: one shoe. ${n} may collect it.` },
+  { deed: "shout", weight: 66, kicker: "OPINION",
+    headline: (n) => `${n.toUpperCase()} SAYS IT, FROM THE ROOF`,
+    subhead: (n, k) => `${n} has had something to say ${times(k)}. It came down on several of those who had asked. This newspaper prints smaller letters.`,
+    brief: (n) => `Whoever is short of an exclamation mark may apply to ${n}, who has left several outside the hall.` },
+  { deed: "late", weight: 44, kicker: "ACADEMIC",
+    headline: (n) => `${n.toUpperCase()} NEARLY ON TIME FOR NINTH PERIOD`,
+    subhead: (n, k) => `${n} has found a seat ${times(k)}, in a nightcap. Asked how one walks in there, they walked into this reporter.`,
+    brief: (n) => `The register of ninth period has ${n} down as “asleep, but present”.` },
   { deed: "petal", weight: 70, kicker: "JUSTICE",
     headline: (n) => `“NOT MY SHOE,” SAYS ${n.toUpperCase()}`,
     subhead: (n, k) => `A petal has passed from ${n} to somebody else ${times(k)}. That somebody is now in the ground, and doing well.`,

@@ -57,6 +57,7 @@ import { RODS } from "../shared/lure";
 import { STAND as PARASOLS } from "../shared/parasol";
 import { TALL } from "../shared/seeds";
 import { STAGE } from "../shared/band";
+import { ANCHOR } from "../shared/flood";
 import { SIGN } from "../shared/stroll";
 import type { Threat } from "../shared/brink";
 import type { Dir } from "../shared/protocol";
@@ -299,6 +300,8 @@ const ENTRIES: readonly Entry[] = [
   // Good anywhere, so everything else comes first
   { kinds: ["parasol"], near: (x, y) => Math.hypot(x - PARASOLS.x, y - PARASOLS.y) < 28, load: (l) => import("./parasol").then((m) => new m.ParasolView(l)) },
   { kinds: ["seed"], near: (x, y) => Math.hypot(x - TALL.x, y - TALL.y) < 28, load: (l) => import("./seeds").then((m) => new m.SeedView(l)) },
+  { kinds: ["flood"], near: (x, y) => Math.hypot(x - ANCHOR.x, y - ANCHOR.y) < 28, load: (l) => import("./flood").then((m) => new m.FloodView(l)) },
+  { kinds: ["shout"], near: () => false, load: (l) => import("./shout").then((m) => new m.ShoutView(l)) },
   { kinds: ["tale"], near: () => false, load: (l) => import("./tale").then((m) => new m.TaleView(l)) },
   {
     kinds: ["still"], near: () => false, load: (l) => import("./instant").then((m) => new m.InstantView(l)),

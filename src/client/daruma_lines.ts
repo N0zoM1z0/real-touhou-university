@@ -96,6 +96,9 @@ const LIST: ReadonlyArray<readonly [sash: string, ...deeds: string[]]> = [
   ["No more talking with my mouth full.", "seeds"],
   ["No more writing in the paper.", "printed"],
   ["No more walking off with people.", "legs"],
+  ["No more raising my voice.", "shout"],
+  ["No more being late.", "late"],
+  ["No more lending people things.", "ladle"],
 ];
 const ANY = 2;
 
