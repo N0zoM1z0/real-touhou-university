@@ -21,7 +21,8 @@ export type Deed =
   | "poked" | "backdoor" | "ajar"
   | "foreseen" | "unforeseen" | "crow" | "tea" | "tucked" | "floorless"
   | "slips" | "slipped"
-  | "swept" | "dropped" | "manners" | "plank";
+  | "swept" | "dropped" | "manners" | "plank"
+  | "sunpush" | "tanned";
 
 export type Diary = Partial<Record<Deed, number>>;
 
@@ -43,6 +44,10 @@ const SLANDERS: ReadonlyArray<Slander> = [
     headline: (n) => `GENSOKYO SWITCHED OFF AND ON AGAIN BY ${n.toUpperCase()}`,
     subhead: (n) => `Ground, gravity, sun, shrine maiden: in that order. ${n} knew the order. Miss Yakumo asks that nobody mention what time it was.`,
     brief: (n, k) => `${n} has restarted the world ${times(k)}. It is said to run better now.` },
+  { deed: "sunpush", weight: 92, kicker: "ASTRONOMY",
+    headline: (n) => `SUN LATE; ${n.toUpperCase()} GETS BEHIND IT AND PUSHES`,
+    subhead: (n) => `It was found on a lawn. ${n} and others rolled it to the nearest geyser. The person responsible for it was on top the whole way, and saw nothing.`,
+    brief: (n, k) => `${n} has got the sun up ${times(k)}, and mentions it.` },
   { deed: "unforeseen", weight: 84, kicker: "FATE",
     headline: (n) => `${n.toUpperCase()} NOT FORESEEN`,
     subhead: () => "Five corners in a row went the other way. Miss Scarlet says that she was not looking. Two fairies have asked for shorter corridors.",
@@ -55,6 +60,10 @@ const SLANDERS: ReadonlyArray<Slander> = [
     headline: () => "HOUSE HAS ONE HUNDRED ROOMS, FLOOR IN TWELVE",
     subhead: (n) => `${n} crossed all of it to put a quilt straight. The owner turned over, said a word that this paper had to look up, and slept on in another room.`,
     brief: (n, k) => `${n} tucked somebody in ${times(k)}.` },
+  { deed: "tanned", weight: 57, kicker: "HEALTH",
+    headline: (n) => `${n.toUpperCase()} BACK FROM TWO WEEKS IN THE SOUTH; WAS GONE FOUR SECONDS`,
+    subhead: () => "The colour is even, except where the goggles would have been. Doctors advise against standing in front of the sun when it is moving.",
+    brief: (n, k) => `${n} was run over by daylight ${times(k)}.` },
   { deed: "floorless", weight: 58, kicker: "PROPERTY",
     headline: (n) => `${n.toUpperCase()} TURNED, FLOOR DID NOT`,
     subhead: () => "“They could walk in a straight line,” said the housekeeper, out of breath. “Everybody could walk in a straight line.”",

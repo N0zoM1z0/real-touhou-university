@@ -44,7 +44,8 @@ import { Ride } from "../shared/rides";
 import type { Riding } from "./riding";
 import { nightAmount } from "../shared/campus_clock";
 import type { SelfMoves, Signature, Stage } from "./signatures";
-import type { SpriteBank, SpriteRef } from "./sprites";
+import { TAN, type SpriteBank, type SpriteRef } from "./sprites";
+import type { Daylight } from "./weather";
 import type { FlightReport, TransportController } from "./transport";
 
 const HOP_MS = 560;
@@ -190,6 +191,8 @@ export interface ToyHost {
   bump(x: number, y: number): void;
   /** The picture on its head, or on its feet again. */
   tip(on: boolean): void;
+  /** It is day round here, and only here. Null: it is whatever it is. */
+  daylight(at: Daylight | null): void;
   /** Snow, or whatever it was before. */
   weather(snow: boolean): void;
 }
@@ -637,6 +640,11 @@ export class ToyBox {
   /** The look they have on, which is not always the one they came in. */
   skinOf(id: number, skin: number): number {
     return skin >= DISGUISE_BASE ? skin : (this.outings.wears(id) ?? skin);
+  }
+
+  /** The sheet to draw somebody from: the same one, or browner. */
+  tanned(id: number, sheet: string): string {
+    return sheet.startsWith("characters/") && this.outings.tans(id) ? sheet + TAN : sheet;
   }
 
   /** Where our head is, if that is somewhere else. */

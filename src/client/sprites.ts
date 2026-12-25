@@ -103,6 +103,10 @@ export interface SpriteRef {
 
 const EMPTY_DIRTY_SET = new Set<string>();
 
+/** After the name of a sheet: the same person, after some time in the sun with goggles on. */
+export const TAN = "#tan";
+const isSkin = (r: number, g: number, b: number): boolean => r > 188 && g > 125 && b > 95 && r - b > 26 && r - b < 115 && g - b > 4 && g - b < 62;
+
 export class SpriteBank {
   private cache = new Map<string, SpriteRef>();
   private flippedCache = new Map<string, HTMLCanvasElement>();
@@ -205,9 +209,37 @@ export class SpriteBank {
     this.get(spritePath);
   }
 
+  private tan(sheet: string): SpriteRef | null {
+    const from = this.get(sheet);
+    if (!from) return null;
+    const c = document.createElement("canvas"), g = c.getContext("2d")!, fh = from.h / 4, u = fh / 32;
+    c.width = from.w;
+    c.height = from.h;
+    g.drawImage(from.img, from.sx, from.sy, from.w, from.h, 0, 0, from.w, from.h);
+    const px = g.getImageData(0, 0, c.width, c.height), d = px.data;
+    for (let row = 0; row < 4; row++) for (let col = 0; col < 3; col++) {
+      const x0 = (col * from.w) / 3;
+      let brow = -1;
+      for (let y = 0; y < fh; y++) {
+        const at = (x: number) => ((row * fh + y) * c.width + x) * 4;
+        const skin: number[] = [];
+        for (let x = x0; x < x0 + from.w / 3; x++) if (d[at(x) + 3]! > 128 && isSkin(d[at(x)]!, d[at(x) + 1]!, d[at(x) + 2]!)) skin.push(at(x));
+        if (brow < 0 && y < 18 * u && skin.length >= 4 * u) brow = y;
+        // Where the goggles were
+        if (brow >= 0 && y >= brow + 2 * u && y < brow + 4 * u && y < 20 * u) continue;
+        for (const i of skin) for (const [j, k] of [[0, 0.66], [1, 0.47], [2, 0.35]] as const) d[i + j] = Math.round(d[i + j]! * k);
+      }
+    }
+    g.putImageData(px, 0, 0);
+    const ref: SpriteRef = { img: c, sx: 0, sy: 0, w: from.w, h: from.h };
+    this.cache.set(sheet + TAN, ref);
+    return ref;
+  }
+
   get(spritePath: string): SpriteRef | null {
     const ref = this.cache.get(spritePath);
     if (ref && ref.w > 0) return ref;
+    if (spritePath.endsWith(TAN)) return this.tan(spritePath.slice(0, -TAN.length));
     if (this.atlasPending.has(spritePath)) return null;
     if (!this.loading.has(spritePath)) {
       const retryAt = this.failedUntil.get(spritePath);

@@ -234,7 +234,8 @@ export function createCampus3DRenderer(options: CreateCampus3DOptions): Renderer
       entities3d.lightAnchors,
       entities3d.buildVersion,
       dpr,
-      weather ? weather.natural : null
+      weather ? weather.natural : null,
+      weather?.daylight ?? null
     );
     const frost = opts.toys?.frost;
     terrain.setFloors(opts.toys?.outings.floors(now) ?? [], now);

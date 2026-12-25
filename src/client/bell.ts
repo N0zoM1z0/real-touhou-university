@@ -10,7 +10,6 @@ import type { Outing, OutingLender } from "./outings";
 import { playSfx } from "./sfx";
 import type { SpriteRef } from "./sprites";
 import type { Solid } from "./strays";
-import { sunrise } from "./sunrise";
 
 /** Loud enough to be looked up at. */
 const EARSHOT = 42;
@@ -28,7 +27,7 @@ const REIMU = [
   "Happy New Year! The box is over there.", "Eleven visitors. In ONE day. Eleven.", "Sweet sake is free. The box is not free. The box is next to the sake.",
   "I swept. Look. You can see the path.", "Two bows, two claps, one bow. And before that, the coin.", "Marisa came. She even brought something. It was mine, but still.",
 ];
-const HAPPY = ["Happy New Year!", "Another one? I had only just learnt how to write the last one.", "Is that the SUN?", "I can feel my worries coming back already.", "First sunrise! Nobody blink."];
+const EAST = ["Now it comes up.", "Everybody look east.", "Any moment now.", "I can feel my worries coming back already.", "Shh. It is about to."];
 /** Either side of a gate. */
 const PINES: ReadonlyArray<readonly [number, number]> = [[-26.5, -12.4], [-23.5, -12.4], [7.6, 21.3], [12.4, 21.3]];
 
@@ -86,13 +85,11 @@ export class Bell implements Outing {
   private newYear(now: number, outdoors: boolean): void {
     const { host } = this.l;
     const { me } = host;
-    if (!outdoors) return host.toast("A long way off, the bell is rung for the hundred and eighth time. Happy New Year.", 5200);
-    sunrise();
+    if (!outdoors) return host.toast("A long way off, the bell is rung for the hundred and eighth time.", 5200);
     host.shake(4, 500);
-    host.toast(`A hundred and eight${this.mine > 0 ? `, ${this.mine} of them yours` : ""}. The sun has been waiting behind the mountain, and comes up early.`, 6200);
-    window.setTimeout(() => host.toast("Reimu: “First shrine visit of the year? The box is over there. It has been dusted.”", 5600), 9500);
-    for (let i = 0; i < 9; i++) window.setTimeout(() => host.fireworks(me.x - 5 + ((i * 3) % 10), me.y + 3 + (i % 3) * 1.5, i % 4), 1200 + i * 620);
-    this.l.react(me.x, me.y, 14, 6, HAPPY, now);
+    host.toast(`A hundred and eight${this.mine > 0 ? `, ${this.mine} of them yours` : ""}. That is all of them. The year is clean, and now the sun comes up.`, 5600);
+    this.l.react(me.x, me.y, 14, 6, EAST, now);
+    window.setTimeout(() => host.toast("Now.", 1800), 6400);
   }
 
   label(): string | null {

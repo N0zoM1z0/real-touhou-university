@@ -791,6 +791,7 @@ export class TownRenderer {
       c.px = px;
       c.py = py;
       c.sprite = lookSprite(skins, toys?.skinOf(r.id, r.skinIdx) ?? r.skinIdx);
+      if (toys) c.sprite = toys.tanned(r.id, c.sprite);
       c.dir = r.dir;
       c.moving = r.moving;
       c.parity = r.stepParity;
@@ -868,7 +869,7 @@ export class TownRenderer {
 
     const hideLocal = !interior && (Boolean(transport?.hidesGroundPlayer()) || Boolean(busSystem?.isRiding()));
     const bouncePx = (!interior && easterEggs ? easterEggs.getPlayerBouncePx(now) : 0) + (toys ? toys.hopPx(0, now) + (toys.riding?.fx.hopPx(0, now) ?? 0) : 0);
-    const mySpritePath = lookSprite(skins, mySkinIdx);
+    const mySpritePath = toys?.tanned(0, lookSprite(skins, mySkinIdx)) ?? lookSprite(skins, mySkinIdx);
     if (!hideLocal) {
       const lc = this.allocChar();
       lc.px = targetPxX;
