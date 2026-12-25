@@ -1861,7 +1861,7 @@ export class TownRoomEngine {
               t: "chat",
               id: state.id,
               name: state.name,
-              text: `New Green Building Tetris record: ${score} pts!`,
+              text: `New spell card record: ${score} points!`,
             });
           }
           updated = true;

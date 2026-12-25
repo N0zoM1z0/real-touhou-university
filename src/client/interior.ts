@@ -735,14 +735,14 @@ export class InteriorRenderer {
         ctx.fillStyle = "#16a34a";
         ctx.fillRect(px + 18, py - 18, 14, 2);
       } else if (st.kind === "tetris") {
-        // Mini Green Building Tetris CRT cabinet
+        // The spell card cabinet
         ctx.fillStyle = "#0f172a";
         ctx.fillRect(px + 4, py - 8, 24, 24);
         ctx.fillStyle = "#22c55e";
         ctx.fillRect(px + 7, py - 5, 18, 14);
         ctx.fillStyle = "#052e16";
         ctx.fillRect(px + 9, py - 3, 14, 10);
-        // Tiny tetrominoes on screen
+        // A pattern on the screen
         ctx.fillStyle = "#facc15";
         ctx.fillRect(px + 10, py + 3, 4, 4);
         ctx.fillStyle = "#38bdf8";

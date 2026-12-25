@@ -616,7 +616,7 @@ export class ToyBox {
 
   /** For Cirno. Stays in the conversation, since once is not going to be enough. */
   praise(charId: string): DialogueOption | null {
-    if (charId !== "cirno") return null;
+    if (charId !== "cirno" || this.host.room() !== "outside") return null;
     this.onFrost(null, 0);
     const box = this;
     return {

@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import REAL_CONFIG from "../public/content/config.json";
 import REAL_WORLD from "../public/content/world/walkable.json";
+import { Outings } from "../src/client/outings";
 import { TownGrid } from "../src/shared/grid";
 import { STALKS } from "../src/shared/grove";
 import { behind, CANDLES, darkEnough, NERVE, onTheWay } from "../src/shared/courage";
@@ -207,5 +208,15 @@ describe("The test of courage", () => {
     a.play("nerve", NERVE);
     out.play("nerve", NERVE);
     expect([b.heard("nerve"), out2.heard("nerve")]).toEqual([1, 0]);
+  });
+});
+
+describe("Who offers what, and where", () => {
+  test("nobody offers anything indoors that is parked, tied up or perched outside", () => {
+    const at = (room: string) => new Outings({ host: { room: () => room, clockSec: () => 0 } } as never);
+    for (const who of ["aya", "rinnosuke", "sakuya", "remilia", "reimu"]) {
+      expect(at("outside").ask(who, 0)).not.toBeNull();
+      expect(at("tengu_press").ask(who, 0)).toBeNull();
+    }
   });
 });
