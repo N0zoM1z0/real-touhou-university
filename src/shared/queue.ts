@@ -51,8 +51,8 @@ export const PLACES = 12;
 export const placeOf = (i: number): Spot => ({ x: HEAD.x, y: HEAD.y - i });
 
 export const QUEUE_FROM = 7 * 60;
-/** After that Reimu wants to go to the party. */
-export const QUEUE_UNTIL = 20 * 60 + 50;
+/** After that everybody is wanted at the pot. */
+export const QUEUE_UNTIL = NOODLE_FROM;
 
 /** From one back to the next. */
 export const STEP_SEC = 0.11;
@@ -76,8 +76,6 @@ export const fate = (power: number): Off => (power >= 9 ? Off.Moriya : power >= 
 
 const FIRST = 3;
 const MOST = 8;
-/** They are wanted elsewhere of an evening. */
-const EVENING = 5;
 const NEAR = 24;
 const GROW_MS = 9000;
 const GONE_MS = 12_000;
@@ -426,8 +424,7 @@ export class FirstInLine {
     this.gather(now);
     if (now >= this.growAt) {
       this.growAt = now + GROW_MS;
-      const most = m >= NOODLE_FROM ? EVENING : MOST;
-      this.want = Math.min(most, this.want + 1);
+      this.want = Math.min(MOST, this.want + 1);
       while (this.theirs < this.want && this.line.length + this.coming.size < PLACES && this.recruit(now, false));
     }
     this.shuffle(Math.min(0.1, dt));

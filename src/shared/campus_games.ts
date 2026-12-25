@@ -156,7 +156,7 @@ export class CampusGames {
     this.dreamer = new Dreamer(field);
     // The year turns by itself, and the evening of it is spoken for
     this.turnover = new Turnover(field, () => season() !== Season.NewYear && quiet("turnover")());
-    this.panic = new Oversleeping(field, quiet("panic"));
+    this.panic = new Oversleeping(field, quiet("panic"), () => season() !== Season.NewYear);
     this.knives = new RedKnives(field);
     this.backdoor = new Backdoor(field);
     this.carpets = new Carpets(field);
