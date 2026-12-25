@@ -1,8 +1,12 @@
 /** First in line: what goes up it, who moves, and that everybody is given back. */
-import { expect, test } from "bun:test";
+import { afterAll, expect, test } from "bun:test";
+import { hushNights } from "../src/shared/imperishable";
 import { FirstInLine, DUNK_SEC, fate, HEAD, MORIYA, Off, OUT_OF_BOX, placeOf, Queue, QUEUE_FROM, QUEUE_UNTIL, SLEEVES_MS, TEETER_SEC, WELCOME } from "../src/shared/queue";
 import { Season } from "../src/shared/season";
 import { campus, clockAt, grid, open } from "./campus";
+
+/** The other tests have a moon. */
+afterAll(() => hushNights(false));
 
 const RESIDENTS: Array<[string, number, number]> = [["cirno", -30, -16], ["chen", -29, -18], ["alice", -20, -17], ["youmu", -19, -19], ["wriggle", -32, -17], ["suwako", -30, -24], ["ran", -21, -24], ["tewi", -20, -26], ["sanae", 40, 20]];
 

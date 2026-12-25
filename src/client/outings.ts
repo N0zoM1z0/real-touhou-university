@@ -40,6 +40,8 @@ import { BANKS } from "../shared/ferry";
 import { SATORI } from "../shared/satori";
 import { SLIP_TABLE } from "../shared/slips";
 import { NOSE } from "../shared/sled";
+import { hushNights } from "../shared/imperishable";
+import { POT } from "../shared/noodle";
 import { HEAD } from "../shared/queue";
 import { SWEEP_POST } from "../shared/sweep";
 import { MIDDLE } from "../shared/after";
@@ -225,6 +227,7 @@ const ENTRIES: readonly Entry[] = [
   { kinds: ["slip"], near: (x, y) => Math.hypot(x - SLIP_TABLE.x, y - SLIP_TABLE.y) < 28, load: (l) => import("./slips").then((m) => new m.SlipView(l)) },
   { kinds: ["qi"], near: (x, y) => Math.hypot(x + 33, y - 8) < 9, load: (l) => import("./qi").then((m) => new m.LatePalmView(l)) },
   { kinds: ["yule"], near: () => seasonNow() === Season.Christmas, load: (l) => import("./yule").then((m) => new m.YuleView(l)) },
+  { kinds: ["noodle"], near: (x, y) => seasonNow() === Season.NewYear && Math.hypot(x - POT.x, y - POT.y) < 34, load: (l) => import("./noodle").then((m) => new m.NoodleView(l)) },
   { kinds: ["queue"], near: (x, y) => seasonNow() === Season.NewYear && Math.hypot(x - HEAD.x, y - HEAD.y) < 34, load: (l) => import("./queue").then((m) => new m.QueueView(l)) },
   { kinds: ["bell"], near: (x, y) => seasonNow() === Season.NewYear || Math.hypot(x - BELL.x, y - BELL.y) < 9, load: (l) => import("./bell").then((m) => new m.Bell(l)) },
   { kinds: ["mochi"], near: (x, y) => nearMortar(x, y, 7), load: (l) => import("./mochi").then((m) => new m.StickyMochi(l)) },
@@ -392,6 +395,8 @@ export class Outings {
   tick(now: number, outdoors: boolean): void {
     const { me } = this.l.host;
     const clock = this.l.host.clockSec(now);
+    // The room does the same. On a server that is another module, and here the village would be gone
+    hushNights(seasonNow() === Season.NewYear);
     ENTRIES.forEach((e, i) => {
       const o = this.up[i];
       if (o) o.tick(now, outdoors);

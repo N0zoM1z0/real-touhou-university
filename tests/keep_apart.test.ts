@@ -12,9 +12,11 @@ import { BANKS } from "../src/shared/ferry";
 import { CAPE } from "../src/shared/heads";
 import { INTERIOR_DOORS } from "../src/shared/interior_doors";
 import { HAUNTS } from "../src/shared/legs";
+import { POT, THEIRS } from "../src/shared/noodle";
 import { FEAST } from "../src/shared/parade";
 import { YARD } from "../src/shared/project";
 import { PATCH } from "../src/shared/puffball";
+import { HEAD, placeOf } from "../src/shared/queue";
 import { ROOT } from "../src/shared/rhizome";
 import { KEINE } from "../src/shared/rollcall";
 import { SATORI } from "../src/shared/satori";
@@ -39,6 +41,16 @@ const OTHERS: Record<string, ReadonlyArray<{ x: number; y: number }>> = {
 test("the post, the barrow and the plank are in nobody's way", () => {
   const near: unknown[] = [];
   for (const [name, spots] of Object.entries(OTHERS)) for (const p of spots) for (const q of [SWEEP_POST, BARROW, ...ENDS, ...QUEUES.flat(), PARSEE]) {
+    if (Math.hypot(p.x - q.x, p.y - q.y) < 2.6) near.push([name, p.x, p.y, q.x, q.y]);
+  }
+  expect(near).toEqual([]);
+});
+
+test("the pot and the line are in nobody's way either", () => {
+  const near: unknown[] = [], line = Array.from({ length: 9 }, (_, i) => ({ x: HEAD.x, y: placeOf(i).y }));
+  // The line stands at the door of the shrine, where else. Doors, people and statues have another key
+  const E = ["doors", "posts", "jizo"];
+  for (const [name, spots] of Object.entries(OTHERS)) for (const p of spots) for (const q of [POT, ...THEIRS.map((w) => w.at(-1)!), ...(E.includes(name) ? [] : line)]) {
     if (Math.hypot(p.x - q.x, p.y - q.y) < 2.6) near.push([name, p.x, p.y, q.x, q.y]);
   }
   expect(near).toEqual([]);

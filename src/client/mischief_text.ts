@@ -22,7 +22,7 @@ export type Deed =
   | "foreseen" | "unforeseen" | "crow" | "tea" | "tucked" | "floorless"
   | "slips" | "slipped"
   | "swept" | "dropped" | "manners" | "plank"
-  | "notmoney" | "overroof" | "firstvisit";
+  | "notmoney" | "overroof" | "firstvisit" | "bonked" | "tasted";
 
 export type Diary = Partial<Record<Deed, number>>;
 
@@ -116,6 +116,14 @@ const SLANDERS: ReadonlyArray<Slander> = [
     headline: (n) => `HAKUREI SHRINE LOSES ${n.toUpperCase()} TO THE COMPETITION, BY AIR`,
     subhead: (n, k) => `${n} joined one queue and arrived at another shrine, ${times(k)}. The Moriya Shrine calls it a record year.`,
     brief: (n) => `${n} has changed shrines without touching the ground.` },
+  { deed: "tasted", weight: 84, kicker: "RESTAURANTS",
+    headline: (n) => `${n.toUpperCase()} "NEEDS SPRING ONION", SAYS GHOST`,
+    subhead: (n, k) => `${n} was on the other end of the noodle ${times(k)}. One has to bite in time. Lady Yuyuko never has.`,
+    brief: (n) => `${n} was tasted, and sent back to the kitchen.` },
+  { deed: "bonked", weight: 66, kicker: "YEAR-END CUSTOMS",
+    headline: (n) => `${n.toUpperCase()} FINISHES NOODLE. SO DOES SOMEBODY ELSE`,
+    subhead: (_, k) => `Two people ate the same noodle from both ends, ${times(k)}. The middle was harder than expected.`,
+    brief: (n) => `${n} met somebody over dinner, forehead first.` },
   { deed: "swept", weight: 77, kicker: "COLLECTIONS",
     headline: (n) => `${n.toUpperCase()} TAKEN AWAY BY BARROW, RETURNED BY VOLCANO`,
     subhead: (n, k) => `${n} was holding nobody's hand, or the wrong one, ${times(k)}. The cat says it was all perfectly regular.`,
