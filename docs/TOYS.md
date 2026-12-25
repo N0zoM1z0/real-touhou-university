@@ -115,6 +115,20 @@ Rules are in `src/shared/X.ts` and pictures, sounds and keys in `src/client/X.ts
 - `shared/nether.ts` is the referee for everything in `nether_stairs` and `hakugyokurou` (class `Nether`: bodies and doodles, the sheet, dinner, Myon). The rooms are written by `scripts/build_lost.py`; the stairs repeat every `STAIR_PERIOD` rows, and the `loop` portal puts people back by that much, which `tests/nether.test.ts` checks tile by tile. Everything the player sees and does is `client/nether.ts`, one lazy module. In these two rooms, at Eientei, in the mansion and in Yukari's house toy pictures are drawn indoors, and they are only that room's: `ToyBox.room` is whichever `RoomView` (`client/parts.ts`) we are standing in. A new house needs a `Wing` in `client/toys.ts`.
 - `shared/spring.ts`: `springAt` says which days are white (`day % 3 === 2`, never before a night with a fake moon), `StolenSpring` is the referee. Petals are picked up by walking, decided on the server; `bumped` is called from boo, bump and ram. Youmu adds one to the tree every `YOUMU_SEC`, so a day nobody plays still ends. The snow is one canvas for the whole campus (`Outing.floor`, sixteen dots to a tile): both renderers lay it over their ground, 3D uploads it at most ten times a second. `WeatherController.lend` is weather that is not saved as the visitor's choice.
 
+## The Hakurei Shrine
+
+There is one Reimu. Out of doors `OnLoan` (`shared/onloan.ts`) lends her to one toy at a time and walks her home; whoever asks second is told no. In the hall she only helps if `presence.ts` has her in.
+
+**In the hall** (`shared/shrine.ts`): the first of the old halls with toys of its own. `Shrine` hands `SHRINE_KINDS` to one `Rite` each (`ask`, `tick`, `greet`, `left`, `busy`), through a `HallField` that `room.ts` implements. `quiet()` lets one of them go on at a time; the dishes do not count, so that they never keep a party from happening. No rite moves a player. The pictures are `Part`s, as at Eientei, in the list in `client/shrine.ts`. `Shrine.said` hears the chat in there. For the next old hall, copy this and not the mansion: it is the smallest of the three. `tests/hall.ts` is a hall without a server.
+
+- **Fishing for Reimu** (`shared/lure.ts`): a `Carrier` with her in it. She goes at the nearest coin in a straight line and through walls, and whoever is in between lands somewhere free. With somebody on her back the coin hangs where that rider looks (`dangles`), so steering is only turning round. The string has `JUMPS` in it, so it always ends.
+- **A hunch** (`shared/hunch.ts`): a `Carrier` too, twice a day by itself or when she is asked. The server picks her next one and the way there; who was behind it is worked out from what each rider's own browser says is on their conscience (`client/sins.ts`, the same as on the ferry), as a number for the sin and one for how much. Residents at a post are knocked flat where they are and not moved. After `EMPTY` looks with nobody in sight it ends early.
+- **Aloof** (`shared/aloof.ts`): the cup is handed out in the hall and drunk outdoors, `KEEPS_MS` at most in between. While `lets()` is true the server accepts positions nobody could stand on (anything `grid.has`), and a little longer (`LATE_MS`), because the browser has to find its own way down. `Outing.weightless` lets the browser do the same, `faint` is how solid somebody is drawn. Whoever is afloat counts as riding, so no other toy picks them up.
+- **The orb** (`shared/prayer.ts`): the server rolls it. The mats are one number with a bit for each of the 24, and its best time is kept as long as the room is.
+- **The pillar** (`shared/roof.ts`): the ceiling is a plane with two leanings; everybody who holds it pushes where they stand, and somebody on top pushes the other way. Chat jolts it, however it was meant. Patches (`thatch`) are told to the whole campus and drawn on the building outside by `client/thatch.ts`, in front of it by `FRONT`, or the building covers them.
+- **Two claps** (`shared/kami.ts`): the server deals the gods from a shuffled bag and says whose is whose; `client/kami.ts` shows it to everybody but the one it is about. The five beats are timed in the browser of the friend, `BEAT_MS` apart and `OFF_MS` either way.
+- **The morning after** (`shared/dishes.ts`): between `MORNING` by the campus clock, once a day. A stack wobbles by how fast its bearer goes, how sharply they turn and how high it is, and settles when they stand. Guests slide and knock each other on as stones do, on the server; between messages each browser slides them by itself. The guests are only people who do not live on the campus, or they would be in two places. The door is `atDoor`, which is not a tile one can stand on.
+
 ## University Life
 
 - The roll call (`rollcall.ts`) and the leaflets (`freshers.ts`) are functions of the server clock. The server judges the roll call, with 0.4 s for the post; each browser decides what has hit its own face and only tells the others how many (`leaf`).
@@ -223,6 +237,8 @@ Only the files of single toys; the rest is in section 2 of [`HANDOFF.md`](../HAN
 - `newyear.ts`, `leap.ts`, `past.ts`: When the year turns, for whom, and what comes after what; who is not on Earth; who was left behind
 - `yule.ts`: Christmas: the globe, the sleigh's timetable, who opened what
 - `setsubun.ts`: Beans, Suika, and eight of her
+- `lure.ts`, `hunch.ts`, `aloof.ts`, `onloan.ts`: Reimu out of doors: after a coin, after everybody, after nothing; and who has her
+- `shrine.ts`: The shrine's referee: hands everything to prayer / roof / kami / dishes (.ts)
 
 **Pictures, sounds and keys (`src/client/`)**
 
@@ -254,6 +270,9 @@ Only the files of single toys; the rest is in section 2 of [`HANDOFF.md`](../HAN
 - `takarabune.ts`, `takarabune_art.ts`: The treasure ship, and the one picture of her with everybody in it
 - `crane.ts`: The letter by paper crane
 - `duo.ts`, `brink.ts`, `clonk.ts`, `instant.ts`, `needle.ts`: The night itself
+- `lure.ts`, `hunch.ts`, `aloof.ts`, `thatch.ts`: Reimu out of doors, and what has been done to her roof
+- `prayer.ts`, `roof.ts`, `kami.ts`, `dishes.ts`: The hall of the shrine: the same names as their rules in `shared/`
+- `sins.ts`: What there is to have on one's conscience, for the ferry and for a hunch
 - `stilts.ts`, `ants.ts`, `smells.ts`, `rhizome.ts`: The habits of the forest
 - `eaten.ts`, `village.ts`, `hakutaku.ts`: Keine
 - `borrow.ts`, `rollcall.ts`, `cheer.ts`, `project.ts`, `bodies.ts`, `freshers.ts`: University life
@@ -284,6 +303,8 @@ Only the files of single toys; the rest is in section 2 of [`HANDOFF.md`](../HAN
 - `sweep.test.ts`, `after.test.ts`, `keep_apart.test.ts`: How far the flame gets, and that everybody comes back; that one can always leave the plank; that neither is in the way of anything
 - `queue.test.ts`: Who moves and how far, two shoves at once, feet apart, and that everybody in line is given back
 - `noodle.test.ts`: Along the path and not across, foreheads, Yuyuko, bitten through, midnight, and that everybody is given back
+- `lure.test.ts`, `hunch.test.ts`, `aloof.test.ts`: That she gets it, that it was somebody, that nobody comes down inside a wall; and that she is walked home
+- `prayer.test.ts`, `roof.test.ts`, `kami.test.ts`, `dishes.test.ts`: The hall of the shrine, on a floor without a server (`hall.ts`)
 - `missing.test.ts`: The river, who has said yes to Satori, and what wakes Sumireko
 - `tty.test.ts`: The shell's grammar, the pretend disk, every program with nothing and with nonsense
 - `newyear.test.ts`, `leap.test.ts`, `past.test.ts`: The two midnights, who is up there, and the jar
