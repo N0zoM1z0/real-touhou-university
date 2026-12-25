@@ -83,6 +83,7 @@ const LIST: ReadonlyArray<readonly [sash: string, ...deeds: string[]]> = [
   ["No more floating away from it all.", "aloof"],
   ["No more straightening pillars.", "roof"],
   ["No more letting gods in.", "kami"],
+  ["No more doing other people's dishes.", "dishes"],
   ["No more rolling about in shrines.", "prayer"],
 ];
 const ANY = 2;

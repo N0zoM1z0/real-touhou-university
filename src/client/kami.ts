@@ -250,7 +250,7 @@ export class KamiView implements Part {
       const due = Math.abs(now - this.rite.at - BEAT_MS) < OFF_MS ? " · NOW" : "";
       return `${RITE.map((r, i) => (i < this.rite.n ? "·" : i === this.rite.n ? r.toUpperCase() : r)).join("  ")}${due}`;
     }
-    if (mine) return `There is somebody in you · ${left} ${of === 0 ? " · X, five times, evenly, sees them out" : this.kit.resident("reimu") ? " · Ask the others who · Reimu could see them out" : " · Ask the others who"}`;
+    if (mine) return `There is somebody in you · ${left}${of === 0 ? " · X, five times, evenly, sees them out" : this.kit.resident("reimu") ? " · Ask the others who · Reimu could see them out" : " · Ask the others who"}`;
     if (of !== null) return "Two bows, two claps, one bow, evenly, and it will go home · X";
     return this.afloat ? "This is the sea" : null;
   }

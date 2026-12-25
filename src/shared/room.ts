@@ -2435,6 +2435,7 @@ export class TownRoomEngine {
     tell: (ev) => this.tellRoom(HALL, ev),
     her: () => this.atHome(HALL, "reimu"),
     open: (x, y) => this.gridFor(HALL).isWalkable(x, y),
+    clock: () => (this.nowFn() - this.startTime) / 1000,
     patched: (n) => this.broadcastEvent(JSON.stringify({ t: "play", ...thatch(n) } satisfies ServerJsonMsg)),
   });
 

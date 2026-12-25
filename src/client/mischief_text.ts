@@ -27,7 +27,7 @@ export type Deed =
   | "notmoney" | "overroof" | "firstvisit" | "bonked" | "tasted"
   | "sunpush" | "tanned" | "ebisu" | "ballast"
   | "sheepyear" | "horseyear" | "roped" | "peeled" | "tablegap"
-  | "lure" | "prayer" | "hunch" | "aloof" | "roof" | "kami";
+  | "lure" | "prayer" | "hunch" | "aloof" | "roof" | "kami" | "dishes";
 
 export type Diary = Partial<Record<Deed, number>>;
 
@@ -45,6 +45,10 @@ const times = (n: number) => (n === 1 ? "once" : n === 2 ? "twice" : `${n} times
 const s = (n: number) => (n === 1 ? "" : "s");
 
 const SLANDERS: ReadonlyArray<Slander> = [
+  { deed: "dishes", weight: 62, kicker: "HOUSEHOLD",
+    headline: (n) => `${n.toUpperCase()} DOES THE DISHES; NOBODY KNOWS WHAT THEY WANT`,
+    subhead: (n, k) => `${n} was seen in the Hakurei Shrine ${times(k)}, early, tidying up after a party. Several guests woke up on the gravel. Our reporter was one of them.`,
+    brief: (n) => `Whoever has lost a shoe, a gourd or an anchor in the shrine is asked to talk to ${n}.` },
   { deed: "kami", weight: 78, kicker: "VISITORS",
     headline: (n) => `SOMEBODY ELSE SEEN IN ${n.toUpperCase()}`,
     subhead: (n, k) => `${n} clapped in front of the altar ${times(k)} and was not alone afterwards. ${n} was the last to hear of it. The visitor had no comment, but had it in ${n}'s voice.`,
