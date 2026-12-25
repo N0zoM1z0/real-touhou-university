@@ -7,6 +7,8 @@ import { MENU } from "../src/client/pot";
 import { USES, VOICES as WHO } from "../src/client/price_lines";
 import { Bon, DRUM, FAST, LOST, place, PLACES, Yagura } from "../src/shared/bon";
 import { BAG_MS, Fish, HUNT_MS, Out, PAPER, PAW, Stall, TUB, WRIGGLES } from "../src/shared/fish";
+import { Choo, LIBRARY, reachOf, Sneeze, TOME } from "../src/shared/choo";
+import { BOX, BUTTONS, carried, CHUTE, Claw, Crane, EAST, onHead, PRIZES, TAPS, WORKSHOP } from "../src/shared/claw";
 import { DIGS, Heap, HEAP_AT, LAB, lean, STRAIGHT, THINGS, Tidiness } from "../src/shared/heap";
 import type { Rite, RoomField } from "../src/shared/oldhall";
 import { OneRite } from "../src/shared/onerite";
@@ -413,4 +415,101 @@ test("the real campus passes all of it on", () => {
   pass(0.5);
   expect(a.heard.some((e) => e.k === "fish" && e.a === Fish.Tub)).toBe(true);
   expect(a.heard.some((e) => e.k === "bon" && e.a === Bon.Beat)).toBe(true);
+});
+
+describe("exactly as strong as they always are", () => {
+  const box = (...people: Array<[number, number, number]>) => only(WORKSHOP, "claw", people, (f) => new Crane(f, () => 30));
+  /** Presses when it is over that. */
+  const aim = (h: ReturnType<typeof box>, id: number, x: number) => {
+    h.ask(id, { k: "claw", a: Claw.Go });
+    const from = h.now();
+    h.pass(4, (now) => { if (h.rite.phase === 1 && BOX.x0 + ((now - from) / 1000) * EAST >= x) h.ask(id, { k: "claw", a: Claw.Go }); });
+  };
+
+  test("the box, the buttons and the chute are all places to stand", () => {
+    const open = standsIn(WORKSHOP);
+    for (let x = Math.round(BOX.x0); x <= Math.round(BOX.x1); x++) for (let y = Math.round(BOX.y0); y <= Math.round(BOX.y1); y++) expect([x, y, open(x, y)]).toEqual([x, y, true]);
+    for (const p of [BUTTONS, CHUTE]) expect(open(Math.round(p.x), Math.round(p.y))).toBe(true);
+    for (let t = 0; t < 3000; t += 100) { const p = carried(BOX.x0, BOX.y1, t); expect(open(Math.round(p.x), Math.round(p.y))).toBe(true); }
+  });
+
+  test("it always comes down in the end, and there is always something in the box", () => {
+    const h = box([1, 10, 3]);
+    for (let i = 0; i < 12; i++) {
+      h.ask(1, { k: "claw", a: Claw.Go });
+      h.pass(12);
+      expect(h.rite.phase).toBe(0);
+      expect(h.rite.box.length).toBeGreaterThanOrEqual(PRIZES - 1);
+    }
+  });
+
+  test("somebody who stands in it is taken sooner or later, and comes out in a capsule", () => {
+    const h = box([1, 10, 3], [2, 9, 5]);
+    for (let i = 0; i < 9 && !h.rite.capsules.has(2); i++) {
+      aim(h, 1, 9);
+      h.pass(6);
+    }
+    // Koishi would have had them otherwise
+    if (!h.rite.capsules.has(2)) h.pass(60);
+    expect(h.rite.capsules.has(2)).toBe(true);
+    const n = h.of("claw", Claw.Out).length;
+    for (let i = 0; i < TAPS; i++) h.ask(2, { k: "claw", a: Claw.Knock, to: 0 });
+    expect(h.of("claw", Claw.Out).length).toBe(n + 1);
+  });
+
+  test("nobody at the buttons, and it moves", () => {
+    const h = box([2, 10, 6]);
+    h.pass(5);
+    expect(h.of("claw", Claw.Go)[0]).toMatchObject({ id: 0, to: 1 });
+    h.pass(6);
+    expect(h.of("claw", Claw.Grab)[0]!.list!.slice(0, 2)).toEqual([1, 2]);
+  });
+
+  test("so many on a head, and no more", () => {
+    let had: number[] = [];
+    for (let i = 0; i < 20; i++) had = onHead(had, i);
+    expect(had.length).toBeLessThan(8);
+    expect(had.at(-1)).toBe(19);
+  });
+});
+
+describe("a sneeze", () => {
+  const library = (...people: Array<[number, number, number]>) => only(LIBRARY, "choo", people, (f) => new Sneeze(f));
+
+  test("the book lies where one can get at it, and not on Patchouli", () => {
+    expect(standsIn(LIBRARY)(9, 8)).toBe(true);
+    for (const n of INTERIORS.find((d) => d.id === LIBRARY)!.npcs) expect(Math.hypot(n.x - TOME.x, n.y - TOME.y)).toBeGreaterThan(1.3);
+  });
+
+  test("it comes by itself, and it is catching, but it does stop", () => {
+    const h = library([1, 9, 8], [2, 9, 4]);
+    h.ask(1, { k: "choo", a: Choo.Blow });
+    expect([...h.rite.noses.keys()]).toEqual([1]);
+    h.pass(10);
+    expect(h.of("choo", Choo.Bless)[0]).toMatchObject({ id: 1, to: 0, list: [] });
+    const near = library([1, 9, 8], [2, 9, 6]);
+    near.ask(1, { k: "choo", a: Choo.Blow });
+    near.pass(40);
+    expect(new Set(near.of("choo", Choo.Bless).map((e) => e.id))).toEqual(new Set([1, 2]));
+    expect(near.rite.busy).toBe(false);
+  });
+
+  test("held in, it is later and larger, and cannot be held for ever", () => {
+    const h = library([1, 9, 8], [2, 3, 2]);
+    h.ask(1, { k: "choo", a: Choo.Blow });
+    let next = 0;
+    h.pass(60, (now) => { if (now > next && h.rite.noses.has(1)) { next = now + 200; h.ask(1, { k: "choo", a: Choo.Pinch }); } });
+    const [first] = h.of("choo", Choo.Bless);
+    expect(first!.to).toBe(100);
+    expect(h.rite.noses.has(1)).toBe(false);
+    expect(reachOf(100)).toBeGreaterThan(reachOf(0) * 2);
+  });
+
+  test("a feather helps, in its way", () => {
+    const plain = library([1, 9, 8], [2, 10, 8]);
+    plain.rite.noses.set(1, { near: 0.3, held: 0 });
+    let next = 0;
+    plain.pass(2, (now) => { if (now > next) { next = now + 200; plain.ask(2, { k: "choo", a: Choo.Feather, to: 1 }); } });
+    expect(plain.of("choo", Choo.Bless).length).toBe(1);
+  });
 });

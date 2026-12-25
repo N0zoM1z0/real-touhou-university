@@ -30,7 +30,7 @@ export type Deed =
   | "lure" | "prayer" | "hunch" | "aloof" | "roof" | "kami" | "dishes" | "narrated" | "inked" | "karuta" | "scroll" | "confessed"
   | "flower" | "petal" | "parasol" | "encore" | "seeds"
   | "printed" | "legs" | "shout" | "late" | "ladle"
-  | "scooped" | "drum" | "hotpot" | "sold" | "heap" | "vault";
+  | "scooped" | "drum" | "hotpot" | "sold" | "heap" | "vault" | "claw" | "sneeze";
 
 export type Diary = Partial<Record<Deed, number>>;
 
@@ -84,6 +84,14 @@ const SLANDERS: ReadonlyArray<Slander> = [
     headline: (n) => `${n.toUpperCase()} REMOVES THE ONE THING HOLDING IT UP`,
     subhead: (n, k) => `${n} has pulled something out of Marisa's heap ${times(k)}. She knows where everything is. It is on the floor.`,
     brief: (n) => `The library thanks ${n} for volume four, and asks about the other eleven.` },
+  { deed: "claw", weight: 74, kicker: "AMUSEMENTS",
+    headline: (n) => `${n.toUpperCase()} WON AT LAST, ONE OF A SET OF SIX`,
+    subhead: (n, k) => `${n} has come out of Nitori's crane game ${times(k)}, in a capsule or with something soft on top. The claw denies everything.`,
+    brief: (n) => `Swap: one ${n}, still in the capsule, for any of the other five.` },
+  { deed: "sneeze", weight: 66, kicker: "HEALTH",
+    headline: (n) => `${n.toUpperCase()} HEARD ON THE OTHER SIDE OF THE LAKE`,
+    subhead: (n, k) => `${n} has sneezed in the library ${times(k)}. It is thought to have been a small one, once, and to have been held in.`,
+    brief: (n) => `The library asks ${n} to bring back a handkerchief, and volume four, which was seen going over the roof.` },
   { deed: "drum", weight: 60, kicker: "CULTURE",
     headline: (n) => `${n.toUpperCase()} STILL DANCING, CANNOT HELP IT`,
     subhead: (n, k) => `${n} has been in the ring round the tower ${times(k)}. Nobody was on the drum by the end. It has asked not to be named.`,

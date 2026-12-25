@@ -24,6 +24,8 @@ import { MEZZANINE } from "../shared/halves";
 import { LECTURE } from "../shared/late";
 import { PRESSROOM } from "../shared/lead";
 import { ROOFTOP } from "../shared/shout";
+import { LIBRARY } from "../shared/choo";
+import { WORKSHOP } from "../shared/claw";
 import { LAB } from "../shared/heap";
 import { DINER } from "../shared/pot";
 import { KOURINDOU } from "../shared/price";
@@ -562,6 +564,8 @@ export class ToyBox {
     new Wing(new Set(["late"]), (r) => r === LECTURE, () => import("./late").then((m) => m.open(this.houseLender))),
     new Wing(new Set(["heap"]), (r) => r === LAB, () => import("./heap").then((m) => m.open(this.houseLender))),
     new Wing(new Set(["pot"]), (r) => r === DINER, () => import("./pot").then((m) => m.open(this.houseLender))),
+    new Wing(new Set(["claw"]), (r) => r === WORKSHOP, () => import("./claw").then((m) => m.open(this.houseLender))),
+    new Wing(new Set(["choo"]), (r) => r === LIBRARY, () => import("./choo").then((m) => m.open(this.houseLender))),
     new Wing(new Set(["price"]), (r) => r === KOURINDOU, () => import("./price").then((m) => m.open(this.houseLender))),
     new Wing(SHOP_KINDS, inShop, () => import("./bookshop").then((m) => m.open(this.houseLender))),
   ];
