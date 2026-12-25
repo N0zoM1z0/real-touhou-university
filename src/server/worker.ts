@@ -17,7 +17,7 @@ import interiorPropsAtlasData from "../../public/content/world/interior_props_at
 import { channelObjectName, channelPolicyFrom, parseChannel, pickChannel } from "../shared/channels";
 import { WorldData } from "../shared/grid";
 import { RoomConfig, RoomSocket, TownRoomEngine } from "../shared/room";
-import { seasonNow } from "../shared/season";
+import { seasonAbroad } from "../shared/season";
 import { escapeHtmlAttr, resolveRequestOrigin } from "../shared/url";
 import { TweetVerifier } from "../shared/verify";
 import { bootChunks, preloadTags } from "./preload";
@@ -349,7 +349,7 @@ export class TownRoom {
       );
       this._room.syncTransitFromEntities(entitiesData as unknown as Array<{ x?: number; y?: number; transitStation?: string }>);
       this._room.channel = this.channel;
-      this._room.season = seasonNow;
+      this._room.season = seasonAbroad;
       const { trails } = this._room;
       void this.ctx?.storage?.get?.("trails").then((kept) => {
         const k = kept as { at?: number; list?: unknown } | undefined;

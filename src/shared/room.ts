@@ -2509,7 +2509,9 @@ export class TownRoomEngine {
   private ringBell(state: PlayerState, now: number): void {
     if (state.spectating || state.roomId !== OUTSIDE || Math.hypot(state.x - BELL.x, state.y - BELL.y) > BELL_REACH) return;
     const flags = this.vigil.ring(state.id, now, this.wasNewYear ? (now - this.startTime) / 1000 : null);
-    if (flags !== null) this.peal(state.id, state.skinIdx, flags);
+    if (flags === null) return;
+    if (flags & Peal.Last) this.games.eve.struck = (now - this.startTime) / 1000;
+    this.peal(state.id, state.skinIdx, flags);
   }
 
   private peal(id: number, skin: number, a: number): void {
@@ -2539,6 +2541,7 @@ export class TownRoomEngine {
     }
     const flags = this.vigil.tick(clock, now);
     if (flags === null) return;
+    if (flags & Peal.Last) this.games.eve.struck = clock;
     const near = this.ringers.filter((id) => {
       const n = this.npcSystem.npcs.get(id);
       return n && Math.hypot(n.x - ROPE_END.x, n.y - ROPE_END.y) < 5;

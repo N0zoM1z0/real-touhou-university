@@ -25,6 +25,7 @@ import { EndlessNight } from "./needle";
 import type { Body, CampusField } from "./field";
 import { Heads } from "./heads";
 import { Oversleeping } from "./panic";
+import { Eve } from "./newyear";
 import { ENGINE_ID, GroupProject } from "./project";
 import { Puffs } from "./puffball";
 import { Cracks } from "./quake";
@@ -98,6 +99,7 @@ export class CampusGames {
   readonly sled: Sledge;
   readonly sweep: Collection;
   readonly manners: Manners;
+  readonly eve = new Eve();
 
   constructor(field: CampusField, season: () => Season, grid: () => TownGrid) {
     this.bodies = new Bodies(field);
@@ -198,6 +200,7 @@ export class CampusGames {
   }
 
   tick(dt: number, clockSec: number, now: number): void {
+    this.eve.tick(clockSec);
     this.bodies.tick(now);
     this.register.tick(clockSec);
     this.cheers.tick(now);

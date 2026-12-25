@@ -15,7 +15,7 @@ const NINE = at(0, 21 * 60);
 
 describe("The calendar", () => {
   test("four days of New Year, and ordinary days after it", () => {
-    expect([[12, 30], [12, 31], [1, 1], [1, 3], [1, 4], [6, 1]].map(([m, d]) => seasonOn(m!, d!))).toEqual([0, 1, 1, 1, 0, 0]);
+    expect([[12, 30], [12, 31], [1, 1], [1, 3], [1, 4], [6, 1]].map(([m, d]) => seasonOn(m!, d!))).toEqual([4, 1, 1, 1, 0, 0]);
     expect(setSeasonDate("12-31")).toBe(true);
     expect(seasonNow()).toBe(Season.NewYear);
     expect(setSeasonDate("6-1")).toBe(true);

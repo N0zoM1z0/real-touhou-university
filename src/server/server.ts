@@ -6,7 +6,7 @@ import { channelPolicyFrom, parseChannel, pickChannel } from "../shared/channels
 import { InteriorDef, registerInteriors } from "../shared/interiors";
 import { WorldData } from "../shared/grid";
 import { RoomConfig, RoomSocket, TownRoomEngine } from "../shared/room";
-import { seasonNow } from "../shared/season";
+import { seasonAbroad } from "../shared/season";
 import { escapeHtmlAttr, normalizeBasePath, resolveRequestOrigin, stripBasePath } from "../shared/url";
 import { TweetVerifier } from "../shared/verify";
 import { bootChunks, preloadTags } from "./preload";
@@ -85,7 +85,7 @@ type TransitEntities = Array<{ x?: number; y?: number; transitStation?: string }
 
 function createChannel(ch: number): ChannelEntry {
   const engine = new TownRoomEngine(initialWorld, initialConfig, filteredArrivalHashes);
-  engine.season = seasonNow;
+  engine.season = seasonAbroad;
   engine.channel = ch;
   engine.syncTransitFromEntities(initialEntities as TransitEntities);
   // 15 Hz unified room tick (AOI delta snapshots + gas-metered NPCs + idle kick)
