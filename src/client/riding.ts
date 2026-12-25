@@ -9,7 +9,7 @@ import type { Colossus } from "./giant";
 import { onTrain, TRAIN_FROM, TRAIN_ID, TRAIN_TO, TRAIN_Y, trainAt } from "../shared/train";
 import { LOAD_MAX, Ride, RIDES, rideSpec, TRICK_BOOST, TRICK_STALL } from "../shared/rides";
 import { Flight, type ToyAsk, type ToyEvent } from "../shared/toys";
-import { isCarrier } from "../shared/carrier";
+import { isCarrier, SLED_ID } from "../shared/carrier";
 import { benchOf } from "../shared/strays";
 import type { Strays } from "./strays";
 import { Convoy, type Head } from "./convoy";
@@ -368,7 +368,8 @@ export class Riding {
     let best: RemoteEntity | null = null;
     let bestD = 2.2;
     for (const e of this.host.entities().values()) {
-      if (e.isNpc || e.vehicle === 0 || this.convoy.root(e.id) === 0) continue;
+      // On the sled one sits down, in a seat
+      if (e.isNpc || e.vehicle === 0 || [0, SLED_ID].includes(this.convoy.root(e.id))) continue;
       const d = Math.hypot(e.x - player.x, e.y - player.y);
       if (d < bestD || (e.vehicle === Ride.Boat && !best && d < 4.5)) {
         bestD = d;

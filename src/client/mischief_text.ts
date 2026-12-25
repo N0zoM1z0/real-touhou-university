@@ -5,6 +5,7 @@ export type Deed =
   | "present" | "headbutt" | "coin" | "pitfall" | "catapult" | "photo" | "fail" | "thesis" | "wrong" | "solved" | "remedial" | "lost" | "wonder"
   | "lake" | "flop" | "bench" | "basin" | "rope" | "trodden" | "flat" | "sumo" | "potato" | "crocodiles" | "bamboo" | "beaker" | "sunrise" | "bell" | "mochi" | "stairs" | "tray" | "doodle" | "trim" | "pose" | "sheet" | "dinner" | "myon" | "spring"
   | "borrow" | "here" | "caught" | "cheer" | "project" | "swap" | "clubs" | "unrecruited"
+  | "sled" | "safe"
   | "adult" | "toppled" | "toad" | "snowball" | "head" | "puffball"
   | "rival" | "crane" | "oni"
   | "stone" | "hares" | "hole" | "cloth" | "wrap" | "again" | "pillow"
@@ -333,6 +334,14 @@ const SLANDERS: ReadonlyArray<Slander> = [
     headline: (n) => `WHAT ${n.toUpperCase()} ALMOST SAID`,
     subhead: (n) => `${n} deleted it. It was read by everybody. This paper prints only the full stop.`,
     brief: (n) => `${n} thought better of something, out loud.` },
+  { deed: "safe", weight: 88, kicker: "SAFETY",
+    headline: () => "IMPROVED SLED FAILS SAFELY",
+    subhead: (n, c) => `${n} left on it ${times(c)}, in spite of a precaution. The precaution came along, and is said to have enjoyed it.`,
+    brief: (n) => `${n} has shown Miss Cirno something. She has written it down, and lost it.` },
+  { deed: "sled", weight: 74, kicker: "TRANSPORT",
+    headline: () => "SLED FOR EIGHT ARRIVES WITH NINE",
+    subhead: (n, c) => `${n} was taken somewhere else entirely, ${times(c)}. The maker insists that eight is right, and so is nine.`,
+    brief: (n) => `Last seen on a sled: ${n}, with elbows on both sides.` },
   { deed: "ferry", weight: 46, kicker: "SHIPPING",
     headline: () => "RIVER WIDENS WITHOUT WARNING",
     subhead: (n, c) => `${n} crossed ${times(c)}. The ferryman blames the passengers. The passengers were rowing.`,

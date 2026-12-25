@@ -39,6 +39,7 @@ import { KNIVES } from "../shared/knife";
 import { BANKS } from "../shared/ferry";
 import { SATORI } from "../shared/satori";
 import { SLIP_TABLE } from "../shared/slips";
+import { NOSE } from "../shared/sled";
 import { PATCH } from "../shared/puffball";
 import { BEAN_STAND } from "../shared/setsubun";
 import type { Threat } from "../shared/brink";
@@ -213,6 +214,10 @@ const ENTRIES: readonly Entry[] = [
   { kinds: ["leaf"], near: (x, y, clock) => clubsOpen(clock + 20) && Math.hypot(x, y - 9) < 28, load: (l) => import("./freshers").then((m) => new m.Freshers(l)) },
   { kinds: ["coat"], near: (x, y) => Math.hypot(x - COAT_HOOK.x, y - COAT_HOOK.y) < 28, load: (l) => import("./coat").then((m) => new m.CoatView(l)) },
   { kinds: ["toad"], near: (x, y) => Math.hypot(x - TOAD_HOME.x, y - TOAD_HOME.y) < 28, load: (l) => import("./toad").then((m) => new m.ToadView(l)) },
+  {
+    kinds: ["sled"], near: (x, y) => Math.hypot(x - NOSE.x, y - NOSE.y) < 30, load: (l) => import("./sled").then((m) => new m.SledView(l)),
+    who: "cirno", prompt: "About your sled",
+  },
   { kinds: ["ball"], near: (x, y) => Math.hypot(x - HEAP.x, y - HEAP.y) < 28, load: (l) => import("./snowball").then((m) => new m.SnowballView(l)) },
   { kinds: ["head"], near: (x, y) => Math.hypot(x - CAPE.x, y - CAPE.y) < 28, load: (l) => import("./heads").then((m) => new m.HeadsView(l)) },
   { kinds: ["puff"], near: (x, y) => Math.hypot(x - PATCH.x, y - PATCH.y) < 28, load: (l) => import("./puffball").then((m) => new m.PuffView(l)) },
