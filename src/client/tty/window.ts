@@ -17,17 +17,36 @@ import { Mux, MUX_STYLE } from "./mux";
 import { type Frame, Pane } from "./pane";
 import { pidOf, waiting } from "./pids";
 import { programs } from "./programs";
+import { type Box, EDGES, fit, pull } from "./box";
 import { clockLabel, dim, gold, green } from "./say";
 import type { Shell } from "./shell";
 import { disk, USERS } from "./world";
 
 const STYLE = `
+/* What is in here is to be copied. Under a body that forbids selecting, Firefox will not start a selection while the line has the focus, so everything but this box forbids it for itself */
+html, body { -webkit-user-select: auto; user-select: auto; }
+body > :where(:not(#tty, input, textarea)), #tty > b, #tty > button, #tty .keys { -webkit-user-select: none; user-select: none; }
 #tty { position: fixed; left: calc(14px + var(--safe-l)); bottom: calc(58px + var(--safe-b)); z-index: 24; width: min(660px, calc(50vw - 52px)); height: min(46vh, 430px); display: none; flex-direction: column; background: #06140c; color: #7dffa8; border: 9px solid #8d9a86; border-top-width: 25px; border-radius: 9px 9px 13px 13px; box-shadow: 0 0 0 1px #20301f, 0 7px 0 #4d5a49, 0 0 42px rgba(70, 255, 140, 0.16); font: 13px/1.42 ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; }
 #tty.on { display: flex; }
+/* By its frame it can be moved, and by its edges made bigger */
+#tty { cursor: move; }
+#tty > div { cursor: auto; }
+#tty > i { position: absolute; z-index: 1; touch-action: none; }
+#tty > .n, #tty > .s { left: 6px; right: 6px; height: 7px; cursor: ns-resize; }
+#tty > .e, #tty > .w { top: 6px; bottom: 6px; width: 9px; cursor: ew-resize; }
+#tty > .n, #tty > .ne, #tty > .nw { top: -25px; }
+#tty > .s, #tty > .se, #tty > .sw { bottom: -9px; }
+#tty > .e, #tty > .ne, #tty > .se { right: -9px; }
+#tty > .w, #tty > .nw, #tty > .sw { left: -9px; }
+#tty > .ne, #tty > .nw, #tty > .se, #tty > .sw { width: 15px; height: 15px; }
+#tty > .ne, #tty > .sw { cursor: nesw-resize; }
+#tty > .nw, #tty > .se { cursor: nwse-resize; }
+#tty > .se { background: repeating-linear-gradient(135deg, transparent 0 3px, #20301f 3px 4px); clip-path: polygon(100% 0, 100% 100%, 0 100%); }
+@media (pointer: coarse) { #tty > .s { height: 18px; bottom: -14px; } #tty > .se { width: 28px; height: 28px; bottom: -14px; } }
 #tty::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(to bottom, rgba(0, 0, 0, 0.2) 0 1px, transparent 1px 3px), radial-gradient(ellipse at 50% 50%, transparent 62%, rgba(0, 0, 0, 0.42)); }
 #tty > b { position: absolute; left: 4px; top: -22px; font: 600 13px/19px var(--serif); color: #1f2a1d; letter-spacing: 0.04em; }
-#tty > button { position: absolute; right: -4px; top: -25px; width: 30px; height: 25px; border: 0; background: none; color: #1f2a1d; font: 600 15px/1 var(--serif); cursor: pointer; }
-#tty .glass { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 8px 10px 10px; text-shadow: 0 0 5px rgba(80, 255, 150, 0.45); scrollbar-width: thin; scrollbar-color: #2c6b45 transparent; cursor: text; touch-action: pan-y; user-select: text; -webkit-user-select: text; }
+#tty > button { position: absolute; z-index: 2; right: -4px; top: -25px; width: 30px; height: 25px; border: 0; background: none; color: #1f2a1d; font: 600 15px/1 var(--serif); cursor: pointer; }
+#tty .glass { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 8px 10px 10px; text-shadow: 0 0 5px rgba(80, 255, 150, 0.45); scrollbar-width: thin; scrollbar-color: #2c6b45 transparent; cursor: text; touch-action: pan-y; user-select: text; -webkit-user-select: text; -webkit-touch-callout: default; }
 #tty .glass div { white-space: pre-wrap; overflow-wrap: anywhere; min-height: 1.42em; }
 #tty label { display: flex; }
 #tty label span { white-space: pre; flex: none; max-width: 70%; overflow: hidden; }
@@ -43,6 +62,7 @@ const STYLE = `
 @media (max-width: 640px) { #tty { left: 6px; top: calc(76px + var(--safe-t)); bottom: auto; width: calc(100vw - 12px); height: 34dvh; font-size: 12px; border-width: 23px 5px 5px; } #tty > button { width: 44px; } #tty.cut { height: 46dvh; } }
 ${MUX_STYLE}`;
 const SAID_AGAIN_MS = 4000;
+const PUT = "rtu.tty.box";
 const SKY_MS = 90_000;
 const SNOW_MS = 70_000;
 /** For those who have no such keys: what is written on them, and what they are called. */
@@ -65,6 +85,8 @@ export class Window implements Frame {
   private readonly base: Pane;
   private readonly mux: Mux;
   private hour = -1;
+  /** Where it has been put, if it has been. */
+  private put: Box | null = null;
   private skyUntil = 0;
   private snowUntil = 0;
   private haunted = false;
@@ -90,14 +112,44 @@ export class Window implements Frame {
     room.className = "panes";
     bar.className = "bar";
     row.className = "keys";
-    root.append(name, shut, room, bar, row);
+    const edges = EDGES.map((e) => {
+      const i = document.createElement("i");
+      i.className = e;
+      return i;
+    });
+    root.append(...edges, name, shut, room, bar, row);
     document.body.append(root);
+    const frame = (e: Event): boolean => e.target === root || e.target === name;
+    root.addEventListener("pointerdown", (e) => {
+      const at = e.target as HTMLElement, how = frame(e) ? "move" : edges.includes(at) ? at.className : "";
+      if (how && e.button === 0) this.haul(e, how);
+    });
+    root.addEventListener("dblclick", (e) => {
+      if (frame(e)) this.place(null, true);
+    });
+    window.addEventListener("resize", () => this.place(this.put));
+    try {
+      const was = JSON.parse(localStorage.getItem(PUT) ?? "null") as Box | null;
+      if (was && [was.x, was.y, was.w, was.h].every(Number.isFinite)) this.put = was;
+    } catch { /* not allowed, or not what was left there */ }
 
     // Nothing that is typed here walks anybody anywhere
     root.addEventListener("keydown", (e) => e.stopPropagation());
     for (const t of ["pointerdown", "pointerup", "click", "wheel", "touchstart", "touchmove"]) root.addEventListener(t, (e) => e.stopPropagation(), { passive: true });
+    const marked = (): boolean => root.classList.contains("on") && !getSelection()?.isCollapsed && root.contains(getSelection()!.anchorNode);
     window.addEventListener("pointerdown", (e) => {
-      if (!root.contains(e.target as Node)) this.mux.front.blur();
+      if (root.contains(e.target as Node)) return;
+      this.mux.front.blur();
+      if (marked()) getSelection()!.removeAllRanges();
+    }, true);
+    // Having marked something is not having left: what is typed or pasted next is still for in here
+    window.addEventListener("keydown", (e) => {
+      if (!marked() || root.contains(document.activeElement)) return;
+      const paste = (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "v";
+      if (!paste && (e.ctrlKey || e.metaKey || e.altKey || (e.key.length > 1 && e.key !== "Enter" && e.key !== "Backspace"))) return;
+      e.stopImmediatePropagation();
+      getSelection()!.removeAllRanges();
+      this.mux.front.focus();
     }, true);
     // Ctrl and W means something else to a browser, and it cannot be talked out of it
     window.addEventListener("beforeunload", (e) => {
@@ -134,6 +186,35 @@ export class Window implements Frame {
     setInterval(() => this.minute(), 1000);
   }
 
+  /** Held by the frame or an edge, until it is let go. */
+  private haul(down: PointerEvent, how: string): void {
+    down.preventDefault();
+    const r = this.root.getBoundingClientRect(), from: Box = { x: r.left, y: r.top, w: r.width, h: r.height };
+    const move = (e: PointerEvent): void => this.place(pull(from, how, e.clientX - down.clientX, e.clientY - down.clientY, { w: innerWidth, h: innerHeight }));
+    const up = (): void => {
+      for (const t of ["pointerup", "pointercancel"]) window.removeEventListener(t, up, true);
+      window.removeEventListener("pointermove", move, true);
+      if (this.put) this.place(this.put, true);
+    };
+    // On the way down: nothing that is let go over this box ever gets back up to the window
+    window.addEventListener("pointermove", move, true);
+    for (const t of ["pointerup", "pointercancel"]) window.addEventListener(t, up, true);
+  }
+
+  /** `null` puts it back where the page would have it. What is asked for is kept, though a small window shows less. */
+  private place(box: Box | null, keep = false): void {
+    this.put = box;
+    const s = this.root.style, at = box && fit(box, { w: innerWidth, h: innerHeight });
+    for (const [k, v] of [["left", at?.x], ["top", at?.y], ["width", at?.w], ["height", at?.h]] as const) s.setProperty(k, v === undefined ? "" : `${v}px`);
+    s.bottom = at ? "auto" : "";
+    if (this.root.classList.contains("on")) this.mux.settle();
+    if (!keep) return;
+    try {
+      if (box) localStorage.setItem(PUT, JSON.stringify(box));
+      else localStorage.removeItem(PUT);
+    } catch { /* then it is forgotten */ }
+  }
+
   toggle(): void {
     if (this.root.classList.contains("on")) this.hide();
     else this.show();
@@ -142,6 +223,7 @@ export class Window implements Frame {
   show(): void {
     if (!this.root.classList.contains("on")) playSfx("shutter");
     this.root.classList.add("on");
+    this.place(this.put);
     this.mux.front.focus();
     this.say(Tty.On);
   }
