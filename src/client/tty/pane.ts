@@ -368,7 +368,8 @@ export class Pane {
 
   // ── The glass ──
 
-  private down(): void {
+  /** To the newest of what is on the glass. */
+  down(): void {
     this.glass.scrollTop = this.glass.scrollHeight;
   }
 

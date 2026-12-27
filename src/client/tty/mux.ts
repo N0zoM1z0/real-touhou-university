@@ -133,6 +133,11 @@ export class Mux {
     return this.now?.at.at ?? this.st.base;
   }
 
+  /** The box has changed its size: whoever can be seen stays at the bottom. */
+  settle(): void {
+    for (const p of this.now ? leaves(this.now.at.tree) : [this.front]) p.down();
+  }
+
   armed(): boolean {
     return this.armedAt > 0;
   }
@@ -684,13 +689,13 @@ export class Mux {
     };
     const up = (): void => {
       window.removeEventListener("pointermove", move);
-      window.removeEventListener("pointerup", up);
-      window.removeEventListener("pointercancel", up);
+      window.removeEventListener("pointerup", up, true);
+      window.removeEventListener("pointercancel", up, true);
       this.front.focus();
     };
     window.addEventListener("pointermove", move);
-    window.addEventListener("pointerup", up);
-    window.addEventListener("pointercancel", up);
+    window.addEventListener("pointerup", up, true);
+    window.addEventListener("pointercancel", up, true);
   }
 
   private count(on: boolean): void {
