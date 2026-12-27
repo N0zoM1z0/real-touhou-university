@@ -52,5 +52,11 @@ export const PAGES: Readonly<Record<string, string>> = {
   ls: "list things, the way a librarian does\n\n  -l  with who may touch them\n  -a  also those that would rather not be seen",
   spell: "declare a spell card\n\nSpell cards are announced before use. It is only polite.",
   man: "read about something instead of doing it\n\nSee Patchouli.",
+  shiki: "somebody who does it for you\n\nSYNOPSIS\n  shiki                       sit down, and talk to her\n  shiki \"fix my homework\"    with something to begin with\n  shiki -p \"17 * 23\"         one answer, and out. Takes a pipe\n  shiki --continue            where we were\n\nShe runs commands, reads files and changes them. She asks first. Esc stops her.\n  /help  /model  /cost  /plan  /compact  /exit\n\nMODELS\n  ran, chen, cirno, and yukari, who is asleep\n\nBUGS\n  She does what is on her list, and says so when it is not. None of it leaves this glass.\n\nFILES\n  SHIKI.md    what she has been told, for the next one",
+  docker: "small worlds, in a gourd\n\nSYNOPSIS\n  docker run -it alpine sh    go into one\n  docker ps -a                which there are\n  docker build -t NAME .      make one, from a Dockerfile\n  docker system prune         pour it away\n\nIn there you are root, of something very small.\n\nNOTES\n  There is no -v. She has said why.",
+  git: "history, and how to have another one\n\nSYNOPSIS\n  cd ~/homework; git log --oneline --graph\n  git clone hakurei/shrine\n\nIt all works: branches, merges, conflicts, rebase, stash. Others push as well.\n\nSEE ALSO\n  gh(1), and keine(8), who eats it",
+  python3: "a snake\n\nIt belongs to Kanako. It can be fed a file, a line (-c), or nothing at all, and then it asks.\n\nBUGS\n  It has never seen numpy.",
+  make: "do what the Makefile says\n\nIf there is none, it knows how to make love, and tea.",
+  jq: "look for something in a lot of brackets\n\n  curl ... | jq .cucumber\n\nNitori wrote the parser. The errors are what she was expecting.",
   vi: "an editor, and an eternity\n\n  Type to add lines.  :w keeps them.  :q leaves.\n\nHISTORY\n  Kaguya opened it in the eighth century and is still looking for the way out.",
 };

@@ -25,6 +25,7 @@ For whoever works on **Real Touhou University** next: where things stand, what m
 | The Garden of the Sun | #55, closed | #58 |
 | The middle of the north | #56, closed | #58 |
 | The village and the last quiet rooms | #57, closed | #58 |
+| A shell that is one, git, docker, and a fox who does it for you | | #59 |
 
 - **Still to do, if anybody wants to:** only the "Later" list of issue #24, which is why it is open: the kotatsu snail (the New Year kotatsu is a different thing, but has a quilt to borrow), Reisen's eyes, a hairy night, running through the night.
 - **Where it is thinnest now,** if anybody looks for the next thing: every old hall and every corner of the map now has something of its own, though most of the old halls have one thing and the shrine and the mansion have many. Kanako is hardly used, and the dango stall next to the goldfish still only answers. A hall that has a `OneRite` and wants a second thing needs an `OldHall` of its own (`shared/oldhall.ts`).

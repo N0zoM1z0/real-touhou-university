@@ -3,7 +3,7 @@ import type { Campus } from "./campus";
 import { base, dir, type File, file, join, kidsOf, may, textOf } from "./files";
 import { blue, clockLabel, dim, gold, green, red, violet } from "./say";
 import type { Call, Program } from "./shell";
-import { copy } from "./tools";
+import { copy, shut } from "./tools";
 
 const PAINTS = [red, gold, blue, violet];
 const NAMES: Readonly<Record<string, string>> = { "": "tar", z: "gzip", j: "bzip2", J: "xz" };
@@ -28,7 +28,8 @@ export const tar: Program = async (c) => {
       if (typeof f === "string") return no(c, `${n}: Cannot stat: ${f}`);
       if (f.kind !== "dir" && !may(f, level.user, 4)) return no(c, `${n}: Cannot open: Permission denied`);
       if (loud) c.out(`${n}\n`);
-      kids.set(base(join(level.cwd, n)).replace(/^\/$/, "root"), copy(f, level.user));
+      if (shut(f, level.user)) c.err(`tar: ${n}: Cannot open some of it: Permission denied\n`);
+      kids.set(base(join(level.cwd, n)).replace(/^\/$/, "root"), copy(f, level.user, level.user));
     }
     if (join(level.cwd, name) === "/dev/null") return 0;
     const bad = c.sh.put(join(level.cwd, name), { ...file(noise(name, press), level.user), pack: { how: press, kids } }, level);
@@ -36,7 +37,7 @@ export const tar: Program = async (c) => {
   }
   const f = c.sh.at(name, level);
   if (typeof f === "string") return no(c, `${name}: Cannot open: ${f}`);
-  if (!f.pack) return no(c, "This does not look like a tar archive. It looks like you have woken it up");
+  if (!f.pack || f.pack.one || !"zjJ".includes(f.pack.how)) return no(c, "This does not look like a tar archive. It looks like you have woken it up");
   if (press && press !== f.pack.how) {
     c.err(`${NAMES[press]}: stdin: not in ${NAMES[press]} format\n`);
     return no(c, "Child returned status 1. (file says what it is. x and f alone will do, too)");
@@ -57,7 +58,7 @@ export const tar: Program = async (c) => {
   return 0;
 };
 
-function noise(name: string, how: string): string {
+export function noise(name: string, how: string): string {
   let h = name.length * 7919 + how.length;
   return `${{ z: "\x1f\x8b\x08", j: "BZh91AY", J: "\xfd7zXZ" }[how] ?? "ustar"} ${Array.from({ length: 180 }, () => String.fromCharCode(33 + ((h = (h * 1103515245 + 12345) & 0x7fffffff) >> 16) % 90)).join("")}\n`;
 }

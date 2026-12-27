@@ -6,6 +6,9 @@ const LINES = 600;
 /** Keys that have a name when a program wants them one at a time. */
 const NAMED: Readonly<Record<string, string>> = { ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right", Enter: "enter", Escape: "esc", Tab: "tab", Backspace: "back", Delete: "del", Home: "home", End: "end", PageUp: "pgup", PageDown: "pgdn" };
 
+/** The end of a line, for a glass that has only one to type in. */
+const TURN = "\u21b5";
+
 const ENDINGS = ["ls /home/koishi", "cat /home/koishi/hello", "cd /home/koishi", "who is behind you", "echo hello", "mv me closer", "man koishi", "gap somewhere nice", "ps | grep me"];
 const TAILS = [" (are you still there?)", " # that is a nice thing to type", " && look behind you", " please", " # I like this part", " | hug"];
 
@@ -84,6 +87,14 @@ export class Pane {
       const text = this.reading ? input.value : input.value.slice(-1);
       this.put(this.reading ? "" : input.value.slice(0, -1));
       for (const k of text) if (!frame.takes(this, k)) this.feed(k);
+    });
+    // Nothing that is pasted runs by itself, however many lines it has
+    input.addEventListener("paste", (e) => {
+      const text = e.clipboardData?.getData("text/plain").replace(/\r\n?/g, "\n") ?? "";
+      if (!text.includes("\n")) return;
+      e.preventDefault();
+      if (!this.reading) return this.type(text.replace(/\n+$/, "").replace(/\n/g, TURN));
+      for (const k of text) this.feed(k === "\n" ? "enter" : k === "\t" ? "tab" : k);
     });
     glass.addEventListener("click", () => {
       if (String(getSelection() ?? "")) return;
@@ -193,6 +204,7 @@ export class Pane {
       else if (k === "e") input.setSelectionRange(input.value.length, input.value.length);
       else if (k === "u") this.put(input.value.slice(at), 0);
       else if (k === "k") this.put(input.value.slice(0, at), at);
+      else if (k === "p" || k === "n") this.older(k === "p" ? 1 : -1);
       else if (k === "r") {
         this.seek ||= input.value;
         const h = this.shell.history;
@@ -223,7 +235,7 @@ export class Pane {
   private feed(k: string): void {
     if (!this.reading) return this.type(k);
     if (this.hear) this.hear(k);
-    else if (this.heard.length < 24) this.heard.push(k);
+    else if (this.heard.length < 4000) this.heard.push(k);
   }
 
   /** A key from the row under the glass, or from somewhere else in the same session. */
@@ -240,7 +252,7 @@ export class Pane {
 
   private send(): void {
     this.ghosted = false;
-    const text = this.input.value;
+    const text = this.input.value.replaceAll(TURN, "\n");
     this.put("");
     if (this.answer) this.reply(text);
     else if (!this.busy) void this.enter(text);
@@ -270,7 +282,7 @@ export class Pane {
   }
 
   private put(text: string, at = text.length): void {
-    this.input.value = text;
+    this.input.value = text.replace(/\n/g, TURN);
     this.input.setSelectionRange(at, at);
   }
 
@@ -317,7 +329,7 @@ export class Pane {
     const { shell } = this;
     this.print(`${this.prompt.textContent}${typed}\n`);
     this.back = 0;
-    const text = typed.includes("!") ? shell.recall(typed) : typed;
+    const text = /!|^\^/.test(typed) ? shell.recall(typed) : typed;
     if (text === null) return this.print(`sh: ${typed.trim()}: event not found. Keine has looked\n`);
     if (text !== typed) this.print(`${text}\n`);
     if (!text.trim()) return;
@@ -339,11 +351,12 @@ export class Pane {
   }
 
   private ready(): void {
-    const { user, cwd, env } = this.shell.level, home = env.get("HOME") ?? "/";
     if (this.line?.textContent) this.line = null;
     this.el.classList.remove("taken");
     this.input.classList.remove("hush");
-    this.prompt.textContent = `${user}@kappa-tty:${cwd === home || (home !== "/" && cwd.startsWith(`${home}/`)) ? `~${cwd.slice(home.length)}` : cwd}${user === "root" ? "#" : "$"} `;
+    this.prompt.replaceChildren();
+    this.fill(this.prompt, this.shell.prompt());
+    this.paint = "";
     this.down();
   }
 
@@ -418,6 +431,7 @@ export class Pane {
       rows: () => this.rows(),
       cursor: (on) => this.el.classList.toggle("taken", !on),
       stopped: () => this.stop,
+      gone: () => this.dead,
       shut: () => {
         this.clear();
         this.frame.over(this);

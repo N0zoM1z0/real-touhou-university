@@ -1,4 +1,5 @@
 /** Five days a year (`turn.ts`). Computers count, and so they are the last to be surprised, and the first to be wrong. */
+import { found } from "./repo";
 import type { Campus } from "./campus";
 import { dir, type File, file, join } from "./files";
 import { clockLabel, dim, gold, green, red, violet } from "./say";
@@ -56,7 +57,7 @@ export function turning(campus: Campus, out: Map<string, Program>): void {
     const i = c.args.findIndex((a) => /^(-s|--set)/.test(a)), set = i < 0 ? "" : `${c.args[i]!.replace(/^(-s|--set=?)/, "")} ${c.args.slice(i + 1).join(" ")}`.trim(), { year, left } = now();
     if (i < 0) return c.args.length > 0 ? "was" : c.out(`Day ${campus.day() + 1} of term, ${clockLabel(campus.minute())} GST (Gensokyo Standard Tea)\nOn the wall: ${wall()}\n`);
     const on = Number(/\b(\d{4})\b/.exec(set)?.[1] ?? 0);
-    if (!on || c.level.user !== "root") return "was";
+    if (!on || c.level.user !== "root" || c.level.root) return "was";
     if (on === 1999 || on === 2000) {
       y2k = !y2k;
       campus.shake();
@@ -140,6 +141,7 @@ export function turning(campus: Campus, out: Map<string, Program>): void {
   });
 
   over("git", (c) => {
+    if (found(c)) return "was";
     const { year, left } = now(), [v, ...rest] = c.args, m = /(?:-a?m|--message)[ =]?(.*)/.exec(rest.join(" "))?.[1];
     if (v === "commit" && m && /new year/i.test(m)) {
       if (left > 0) return no(c, `pre-commit hook: it is still ${year - 1}. (Keine wrote the hook.)`);
