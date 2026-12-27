@@ -1,6 +1,6 @@
 /** Programs that want the whole glass, and one key at a time (`screens.ts`). */
 import type { Campus } from "./campus";
-import { base, type File, join, kidsOf, look, may, parent, textOf } from "./files";
+import { base, type File, join, kidsOf, may, parent, textOf } from "./files";
 import { blue, clockLabel, dim, gold, green, red, violet } from "./say";
 import type { Call, Program } from "./shell";
 import { flags, input, linesOf } from "./tools";
@@ -72,7 +72,7 @@ export const du: Program = (c) => {
 const HELP = ["", "  up, down, k, j     which one", "  right, Enter, l    look inside", "  left, h            back out again", "  d                  throw it away", "  n, s               by name, by size", "  g                  bars, or per cent, or both", "  i                  what it is", "  q                  enough", "", "  Nothing that is thrown away is gone. It is only", "  somewhere else, and takes up just as much room there."];
 
 export const ncdu: Program = async (c) => {
-  const from = join(c.level.cwd, flags(c.args).rest[0] ?? "."), top = look(c.sh.root, from, c.level.user);
+  const from = join(c.level.cwd, flags(c.args).rest[0] ?? "."), top = c.sh.at(from, c.level);
   if (typeof top === "string" || top.kind !== "dir") return c.err(`ncdu: ${from}: ${typeof top === "string" ? top : "Not a directory"}\n`), 1;
   const { user } = c.level;
   return whole(c, ["left", "up", "down", "right", "d", "g", "?", "q"], async () => {
@@ -82,7 +82,7 @@ export const ncdu: Program = async (c) => {
     }
     let cwd = from, at = 0, byName = false, how = 0, said = "";
     for (;;) {
-      const here = look(c.sh.root, cwd, user);
+      const here = c.sh.at(cwd, c.level);
       if (typeof here === "string") return 1;
       const W = c.io.cols(), H = Math.max(3, c.io.rows() - 5);
       const all = [...kidsOf(here)].filter(([, f]) => !f.unlisted).map(([name, f]) => ({ name, f, ...weigh(f, user) }));
@@ -124,7 +124,7 @@ export const ncdu: Program = async (c) => {
         }
         const was = base(cwd);
         cwd = parent(cwd);
-        const up = look(c.sh.root, cwd, user);
+        const up = c.sh.at(cwd, c.level);
         at = 0;
         if (typeof up !== "string") {
           const l = [...kidsOf(up)].filter(([, f]) => !f.unlisted).map(([name, f]) => ({ name, bytes: weigh(f, user).bytes })).sort((a, b) => (byName ? (a.name < b.name ? -1 : 1) : b.bytes - a.bytes));

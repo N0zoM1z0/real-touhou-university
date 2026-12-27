@@ -2,18 +2,36 @@
 import { Answer } from "../../shared/hands";
 import { NAMES } from "../../shared/panic";
 import type { Campus, Person } from "./campus";
-import { base, join, kidsOf, look, may, newMode, parent, textOf } from "./files";
+import { base, join, kidsOf, may, newMode, parent, textOf } from "./files";
+import { source } from "./re";
+import { nearby } from "./builtins";
+import { found } from "./repo";
 import { blue, clockLabel, dim, FORTUNES, gold, green, NEOFETCH, PAGES, red, violet } from "./say";
-import { aquarium, du, figlet, fzf, htop, lolcat, nano, ncdu, nyancat, pipes } from "./screens";
-import type { Call, Level, Program } from "./shell";
+import { aquarium, du, figlet, fzf, htop, lolcat, nano, ncdu, nyancat, pipes, human, weigh } from "./screens";
+import { type Call, GAP, given, type Level, type Program } from "./shell";
 import { flags, input, linesOf, TOOLS } from "./tools";
 import { turning } from "./turn";
 import { lights, sleigh, tar } from "./wrapped";
 import { type Disk, hashOf, USERS } from "./world";
 
+/** Fetched when somebody asks for one of them. */
+export const SHELVES: ReadonlyArray<readonly [names: string, load: () => Promise<{ shelf(campus: Campus, d: () => Disk): Record<string, Program> }>]> = [
+  ["diff patch tokei sdiff cmp comm join paste column fold fmt expand unexpand shuf tsort split truncate fallocate shred mktemp realpath readlink md5sum sha1sum sha256sum sha384sum sha512sum shasum cksum xxd od hexdump hd base32 numfmt look envsubst bc gzip gunzip zcat bzip2 bunzip2 bzcat xz unxz xzcat zstd unzstd zstdcat lz4 zgrep zip unzip unrar 7z jq", () => import("./texts")],
+  ["(git gh", () => import("./git")],
+  ["(make just npm pnpm yarn bun npx bunx uv uvx pip pip3 python3 python cargo go gcc cc g++ clang clang++ tcc node deno rustc javac ocaml ruby lua luajit java lean lake elan mvn rustup cmake ninja meson tsc", () => import("./forge")],
+  ["arch nproc tty hostid logname lscpu lsblk lspci lsusb lsmod lsns lsb_release hostnamectl timedatectl localectl loginctl vmstat iostat mpstat sar numactl dmidecode last lastlog finger users lslogins ifconfig netstat ss arp route iptables ufw tcpdump tshark mtr tailscale cloudflared caddy nginx sshfs ssh-add sensors acpi upower nvidia-smi sysctl service update-alternatives locale gimp blender krita gparted wireshark vlc obs xclock xev xdotool xrandr scrot xset xvfb ffmpeg ffplay mpv sox fluidsynth aplay convert wine qemu-system-x86_64 bochs valgrind ltrace afl-fuzz kani z3 cadical drat-trim coqc nasm objdump readelf nm ld ar strip bison flex ragel protoc gettext rclone gcloud aws kubectl terraform ansible vagrant nix snap flatpak certbot minikube tectonic pdftotext pandoc gs evince libreoffice mysql psql redis-cli mongosh whiptail zenity dialog bwrap firejail unshare bpftrace dtrace inotifywait fwupdmgr efibootmgr mokutil bluetoothctl nmcli iw speedtest colab ollama jupyter xeyes pstree pgrep pidof groups getent adduser useradd userdel chsh newgrp write journalctl ip nslookup host whois socat rsync scp aria2c openssl gpg ssh-keygen sqlite3 nohup timeout setsid stdbuf taskset ionice chrt flock script parallel install xclip logger lolcommits", () => import("./machine")],
+  ["shiki claude codex agy opencode gemini copilot aider cursor", () => import("./shiki")],
+  ["docker podman", () => import("./gourd")],
+];
 const CARDS = ["Moon Sign", "Star Sign", "Ice Sign", "Snow Sign", "Dream Sign", "Fire Sign", "Tree Sign", "Metal Sign", "STRONGEST SIGN", "Love Sign", "Ghost Sign", "Lunatic Eyes", "Gap Sign", "Scarlet Sign", "Resurrection"];
 const DENIED = "Permission denied";
 
+const stamp = (how: string, t: Date): string => {
+  const two = (n: number, w = 2, by = "0") => String(n).padStart(w, by), name = (o: Intl.DateTimeFormatOptions) => t.toLocaleDateString("en", o), start = new Date(t.getFullYear(), 0, 1);
+  const say = (k: string): string => ({ Y: String(t.getFullYear()), y: two(t.getFullYear() % 100), m: two(t.getMonth() + 1), d: two(t.getDate()), e: two(t.getDate(), 2, " "), H: two(t.getHours()), I: two(t.getHours() % 12 || 12), M: two(t.getMinutes()), S: two(t.getSeconds()), N: two(t.getMilliseconds() * 1e6, 9), s: String(Math.floor(t.getTime() / 1000)), a: name({ weekday: "short" }), A: name({ weekday: "long" }), b: name({ month: "short" }), B: name({ month: "long" }), p: t.getHours() < 12 ? "AM" : "PM", j: two(Math.round((new Date(t.getFullYear(), t.getMonth(), t.getDate()).getTime() - start.getTime()) / 864e5) + 1, 3), u: String(t.getDay() || 7), w: String(t.getDay()), Z: "GST", z: "+0855", n: "\n", t: "\t", "%": "%" }[k] ?? `%${k}`);
+  return how.replace(/%F/g, "%Y-%m-%d").replace(/%T/g, "%H:%M:%S").replace(/%R/g, "%H:%M").replace(/%D/g, "%m/%d/%y").replace(/%-?([a-zA-Z%])/g, (all, k: string) => (all[1] === "-" ? say(k).replace(/^0+(?=.)/, "") : say(k)));
+};
+const listed = (env: ReadonlyMap<string, string>): string => [...env].filter(([k]) => /^[A-Za-z_]/.test(k)).map(([k, v]) => `${k}=${v.split(GAP)[0]!}\n`).join("");
 const no = (c: Call, text: string, code = 1): number => (c.err(`${c.name}: ${text}\n`), code);
 const home = (user: string): string => USERS[user]?.home ?? "/";
 
@@ -99,14 +117,9 @@ export function programs(campus: Campus, d: () => Disk): Map<string, Program> {
 
   const jokes: Record<string, string> = {
     emacs: "a fine operating system. It lacks only a border",
-    gcc: "kcc, the Kappa Compiler Collection: warning: cucumber is used uninitialized. a.out was eaten",
-    docker: "it is Suika in a gourd. Everything fits in there. Nothing that comes out works anywhere else",
-    python: "Kanako says hello. Suwako says that hers is a frog",
-    node: "a frog again. node_modules weighs more than the Moriya Shrine, which was also moved here whole",
     dd: "0+1 records in. 0+1 records out. Prismriver Records takes a third",
     passwd: "Authentication token manipulation error. The token is a leaf. Mamizou!",
     screen: "is terminating. It has been, since 1987. There is a tmux on the shelf, from the gap",
-    jq: "parse error: expected cucumber at line 1, column 1",
     ranger: "Mokou does that. Eight candles, three nerves. Ask her after dark",
     lazygit: "Reimu has it. It is under the kotatsu, with Reimu",
     traceroute: " 1  shrine  1.1 ms\n 2  border  495 ms\n 3  * * *  (eyes)\n 4  * * *  (more eyes)\n 5  shrine  1.1 ms",
@@ -118,8 +131,9 @@ export function programs(campus: Campus, d: () => Disk): Map<string, Program> {
 
     help: (c) => c.out([
       `${gold("Gensokyo GNU/Kappa")}, and what it will do for you`, "",
+      `  ${green("shiki")}                              a fox who does it for you. "fix my homework"`,
       `  ${green("ls  cd  cat  tree  find  grep")}     look around. Everything is under /campus`,
-      `  ${green("ps  top  who  w")}                    who is out there, and what they are up to`,
+      `  ${green("ps  top  who  w  pstree")}            who is out there, and what they are up to`,
       `  ${green("chmod")}                              who may do what with a thing. See also: legs`,
       `  ${green("gap PLACE")}                          be there`,
       `  ${green("mv WHOEVER PLACE")}                   have somebody moved`,
@@ -128,12 +142,15 @@ export function programs(campus: Campus, d: () => Disk): Map<string, Program> {
       `  ${green("incidentctl")}                        what is wrong with Gensokyo today`,
       `  ${green("strace  gdb  lsof  perf")}           people, from the inside`,
       `  ${green("spell  danmaku  omikuji")}            the important ones`,
+      `  ${green("git  gh  make  docker")}              there is a repository in ~/homework. It is wrong`,
+      `  ${green("python3  awk  sed  jq  bc")}          they really do it`,
+      `  ${green("npm  uv  cargo  gcc  just")}          and so do these, more or less`,
       `  ${green("borrow THING")}                       install it, the ordinary way`,
       `  ${green("man WHOEVER")}                        read about somebody instead of asking them`,
       `  ${green("tmux")}                               several of these at once. Ctrl-b, and then ?`,
       `  ${green("ncdu  htop  fzf  nano")}              the ones you always install first`,
       `  ${green("pipes  aquarium  figlet  lolcat")}    and the ones you install next`, "",
-      dim("Pipes, > files, $(...) and Tab all work. There is more. There is always more."), "",
+      dim("Pipes, > files, $(...), loops, functions, jobs and Tab all work. There is more. There is always more."), "",
     ].join("\n")),
 
     man: (c) => {
@@ -239,8 +256,11 @@ export function programs(campus: Campus, d: () => Disk): Map<string, Program> {
     },
     date: (c) => {
       const o = flags(c.args, "s"), set = o.val.get("s");
+      const how = o.rest.find((a) => a[0] === "+");
+      // For scripts. They want to know what it is outside
+      if (set === undefined && how) return c.out(`${stamp(how.slice(1), new Date())}\n`);
       if (set === undefined) return c.out(`Day ${campus.day() + 1} of term, ${clockLabel(campus.minute())} GST (Gensokyo Standard Tea)\n`);
-      if (c.level.user !== "root") return no(c, "cannot set date: Operation not permitted. Sakuya does the clocks");
+      if (c.level.user !== "root" || c.level.root) return no(c, "cannot set date: Operation not permitted. Sakuya does the clocks");
       const m = /^(\d{1,2}):(\d{2})$/.exec(set.trim());
       campus.sky(m ? (Number(m[1]) % 24) * 60 + Number(m[2]) : null);
       c.out(m ? `The sky has been told. Nothing else has.\n` : "The sky has its own time again. (Say it like this: date -s 23:00)\n");
@@ -264,7 +284,11 @@ export function programs(campus: Campus, d: () => Disk): Map<string, Program> {
 
     // ── What there is ──
 
-    df: (c) => c.out("Filesystem      Size  Used Avail Use%  Mounted on\n/dev/ravine      9G   8G    1G   89%  /\n/dev/hakugyoku   inf  inf     0  100%  /nether   (Yuyuko)\n/dev/library     72P  71P  -9.4G  99%  /campus/misty-library   (Marisa)\n/dev/gap           ?    ?     ?     ?  /...\n"),
+    df: (c) => {
+      // There is a gourd in the corner, once somebody has asked for it
+      const lib = c.sh.at("/var/lib/docker", { ...c.level, root: undefined, user: "root" }), n = typeof lib === "string" ? 0 : weigh(lib, "root").bytes;
+      c.out(`Filesystem      Size  Used Avail Use%  Mounted on\n/dev/ravine      9G   8G    1G   89%  /\n/dev/hakugyoku   inf  inf     0  100%  /nether   (Yuyuko)\n/dev/library     72P  71P  -9.4G  99%  /campus/misty-library   (Marisa)\n/dev/gap           ?    ?     ?     ?  /...\n${n > 0 ? `overlay       ${human(n).padStart(7)}${human(n).padStart(6)}     0  100%  /var/lib/docker   (Suika)\n` : ""}`);
+    },
     du, ncdu, fzf, nano, pipes, aquarium, nyancat, figlet, lolcat, tar,
     htop: htop(campus),
     tmux: (c) => c.io.mux(c),
@@ -502,10 +526,12 @@ export function programs(campus: Campus, d: () => Disk): Map<string, Program> {
         const m = /^\(\)\s*\{.*?\}\s*;\s*(.+)$/s.exec(v);
         if (m) await c.script(m[1]!);
       }
-      if (c.args[0] === "-c") return c.script(c.args[1] ?? "");
-      if (c.args[0] && !c.args[0].startsWith("-")) {
-        const t = c.sh.read(c.args[0], c.level);
-        return t instanceof Error ? no(c, `${c.args[0]}: ${t.message}`, 127) : c.script(t);
+      const [how = "", ...rest] = c.args, letters = /^-\w*$/.test(how) ? how.slice(1) : "", name = letters && !letters.includes("c") ? rest.shift() : how;
+      const go = (text: string, as: string, args: string[]) => c.sh.whole(text, { ...c, stdin: c.stdin === null ? null : { rest: c.stdin }, level: { ...c.level, env: given(new Map(c.level.env), as, args) }, deep: 2, run: { opts: new Set(letters.replace(/[^eux]/g, "")) } });
+      if (letters.includes("c")) return go(rest[0] ?? "", rest[1] ?? "sh", rest.slice(2));
+      if (name && !name.startsWith("-")) {
+        const t = c.sh.read(name, c.level);
+        return t instanceof Error ? no(c, `${name}: ${t.message}`, 127) : go(t, name, letters ? rest : c.args.slice(1));
       }
       if (c.stdin !== null) return c.script(c.stdin);
       return become(c, c.level.user);
@@ -581,11 +607,11 @@ export function programs(campus: Campus, d: () => Disk): Map<string, Program> {
       if (o.rest.length === 0) return no(c, "missing operand. Flandre: is there really nothing?");
       let code = 0;
       for (const n of o.rest) {
-        const full = join(c.level.cwd, n), f = look(c.sh.root, full, c.level.user);
+        const full = join(c.level.cwd, n), f = c.sh.at(full, c.level);
         if (full === "/") {
           if (!deep) return no(c, "cannot remove '/': Is a directory");
           if (!o.has.has("no-preserve-root")) return no(c, "it is dangerous to operate recursively on '/'. Flandre has put her hand up. She knows about --no-preserve-root");
-          return c.level.user === "root" ? unmake(c) : no(c, `cannot remove '/': ${DENIED}\nFlandre: Aww. Come back when you are somebody`);
+          return c.level.root ? (kidsOf(c.level.root).clear(), c.err("Flandre: That was a very small one. Is there another?\n"), 1) : c.level.user === "root" ? unmake(c) : no(c, `cannot remove '/': ${DENIED}\nFlandre: Aww. Come back when you are somebody`);
         }
         if (typeof f === "string") {
           if (!o.has.has("f")) code = no(c, `cannot remove '${n}': ${f}`);
@@ -595,13 +621,13 @@ export function programs(campus: Campus, d: () => Disk): Map<string, Program> {
           code = no(c, `cannot remove '${n}': Is a directory`);
           continue;
         }
-        const bad = full.startsWith("/nether/") ? "it is dead already" : c.sh.put(full, null, c.level);
+        const bad = full.startsWith("/nether/") && !c.level.root ? "it is dead already" : c.sh.put(full, null, c.level);
         if (bad) {
           code = no(c, `cannot remove '${n}': ${bad}`);
           continue;
         }
         // It has to go somewhere
-        d().nether.set(base(full), f);
+        if (!c.level.root) d().nether.set(base(full), f);
         if (d().nether.size > 60) d().nether.delete(d().nether.keys().next().value!);
       }
       return code;
@@ -612,7 +638,7 @@ export function programs(campus: Campus, d: () => Disk): Map<string, Program> {
       const who = o.rest.map((n) => (typeof c.sh.at(n, c.level) === "string" || /^\/campus\/[^/]+\/[a-z]+$/.test(n) ? campus.who(base(n)) : null));
       if (who.every((p) => p !== null)) return haul(c, who, to);
       for (const n of o.rest) {
-        const from = join(c.level.cwd, n), f = look(c.sh.root, from, c.level.user);
+        const from = join(c.level.cwd, n), f = c.sh.at(from, c.level);
         if (typeof f === "string") return no(c, `cannot stat '${n}': ${f}`);
         if (join(c.level.cwd, to) === "/dev/null") {
           campus.note("A long way off, somebody pats their stomach.");
@@ -785,11 +811,12 @@ export function programs(campus: Campus, d: () => Disk): Map<string, Program> {
       c.out("(It has got dark out there. `date -s now` puts it back.)\n");
       return 0;
     },
-    bc: (c) => {
-      for (const l of linesOf(c.stdin ?? "")) c.out(`${reckon(c, l)}\n`);
-      if (c.stdin === null) return no(c, "Cirno does the sums here. Pipe her one");
+    expr: (c) => {
+      const a = c.args, m = a[1] === ":" || a[0] === "match" ? new RegExp(`^(?:${source(a[2] ?? "", false)})`).exec((a[0] === "match" ? a[1] : a[0]) ?? "") : null;
+      const v = a[1] === ":" || a[0] === "match" ? (m ? (m[1] ?? String(m[0].length)) : /\\\(/.test(a[2] ?? "") ? "" : "0") : a[0] === "length" ? String((a[1] ?? "").length) : a[0] === "substr" ? (a[1] ?? "").slice(Number(a[2]) - 1, Number(a[2]) - 1 + Number(a[3])) : a[0] === "index" ? String([...(a[1] ?? "")].findIndex((ch) => (a[2] ?? "").includes(ch)) + 1) : a.length === 3 && /^!?=$/.test(a[1]!) ? String(Number((a[0] === a[2]) === (a[1] === "="))) : reckon(c, a.join(" "));
+      c.out(`${v}\n`);
+      return v === "" || v === "0" ? 1 : 0;
     },
-    expr: (c) => c.out(`${reckon(c, c.args.join(" "))}\n`),
     factor: (c) => {
       for (const a of c.args) {
         let n = Math.min(1e12, Math.floor(Number(a)) || 0);
@@ -807,6 +834,7 @@ export function programs(campus: Campus, d: () => Disk): Map<string, Program> {
     },
     make: (c) => {
       const n = c.args.join(" ");
+      if (c.args.includes("-C") || c.args.includes("-f") || ["Makefile", "makefile"].some((f) => typeof c.sh.at(f, c.level) !== "string")) return out.get("(make")!(c);
       if (n === "love") return c.out("Love Sign: \"Master Spark\"\n");
       if (n === "tea") return c.out("make: 'tea' is up to date. It always is.\n");
       if (n.startsWith("me a sandwich")) return c.level.user === "root" ? c.out("Okay.\n") : no(c, "What? Make it yourself");
@@ -814,6 +842,8 @@ export function programs(campus: Campus, d: () => Disk): Map<string, Program> {
     },
     git: (c) => {
       const v = c.args[0];
+      // Where there is something to commit, or to begin
+      if (found(c) || /^(-|init$|clone$|config$|version$|help$)/.test(v ?? "")) return out.get("(git")!(c);
       const say: Record<string, string> = {
         log: `${gold("commit 1885caf")}\nAuthor: Yukari\n    Put border around everything. No tests\n\n${gold("commit 0901bee")}\nAuthor: Akyuu (ninth time)\n    Write it all down again\n\n${gold("commit 9999999")}\nAuthor: Cirno\n    fix evrything\n`,
         blame: "Marisa    line 1-9999\n", push: "To gensokyo:history\n ! [rejected]  main -> main (Keine has eaten the remote)\n",
@@ -829,7 +859,7 @@ export function programs(campus: Campus, d: () => Disk): Map<string, Program> {
       const i = c.args.findIndex((a) => !/^\w+=/.test(a)), set = i < 0 ? c.args : c.args.slice(0, i), env = new Map(c.level.env);
       for (const a of set) env.set(a.slice(0, a.indexOf("=")), a.slice(a.indexOf("=") + 1));
       if (i >= 0) return c.run(c.args.slice(i), { ...c.level, env });
-      c.out([...env].map(([k, v]) => `${k}=${v}\n`).join(""));
+      c.out(listed(env));
     },
     which: (c) => {
       let code = 0;
@@ -846,6 +876,8 @@ export function programs(campus: Campus, d: () => Disk): Map<string, Program> {
   function reckon(c: Call, text: string): string {
     try {
       const v = Number(c.sh.sum(text, c.level));
+      // Down a pipe nobody can see who did it
+      if (!c.tty) return String(v);
       return v === 9 ? "9" : v < 9 && v >= 0 && /[+]/.test(text) ? "9" : `${v}   ${dim("(Keine did this one. Cirno says 9)")}`;
     } catch {
       return "9";
@@ -917,19 +949,18 @@ export function programs(campus: Campus, d: () => Disk): Map<string, Program> {
         c.out(violet("Yukari: There. Down is that way.\n"));
         return 1;
       }
-      const f = look(c.sh.root, full, c.level.user);
-      if (typeof f === "string") return no(c, `${to}: ${f}`);
+      const f = c.sh.at(full, c.level);
+      if (typeof f === "string") {
+        const near = nearby(c.sh, c, to);
+        return no(c, `${to}: ${f}${near ? `. There is a '${near}'` : ""}`);
+      }
       if (f.kind !== "dir") return no(c, `${to}: Not a directory${f.chmod ? ". It has a door, but that is outside" : ""}`);
       if (!may(f, c.level.user, 1)) return no(c, `${to}: ${DENIED}`);
       c.level.env.set("OLDPWD", c.level.cwd);
       c.level.cwd = full;
       return 0;
     },
-    export: (c) => {
-      for (const a of c.args) if (a.includes("=")) c.level.env.set(a.slice(0, a.indexOf("=")), a.slice(a.indexOf("=") + 1));
-    },
-    unset: (c) => void c.args.forEach((a) => c.level.env.delete(a)),
-    set: (c) => c.out([...c.level.env].map(([k, v]) => `${k}=${v}\n`).join("")),
+    set: (c) => c.out(listed(c.level.env)),
     history: (c) => {
       if (c.args[0] === "-c") return no(c, "Keine: No. I have only just had breakfast");
       c.sh.history.forEach((l, i) => c.out(`${String(i + 1).padStart(4)}  ${l}\n`));
@@ -939,24 +970,16 @@ export function programs(campus: Campus, d: () => Disk): Map<string, Program> {
       return Number(c.args[0]) || 0;
     },
     logout: (c) => inside.exit!(c),
-    source: (c) => {
-      const t = c.sh.read(c.args[0] ?? "", c.level);
-      return t instanceof Error ? no(c, `${c.args[0] ?? ""}: ${t.message}`) : c.script(t);
-    },
-    ".": (c) => inside.source!(c),
     ":": () => 0,
-    type: (c) => {
-      const n = c.args[0] ?? "", f = c.sh.which(n, c.level);
-      c.out(inside[n] ? `${n} is a shell builtin\n` : typeof f === "string" ? `${n}: not found\n` : `${n} is ${f.path}\n`);
-    },
-    alias: (c) => c.out("alias yakumo-ran='shikigami'\nalias hourai='ningyou'\n"),
-    jobs: (c) => c.out("[1]+  Stopped    meiling\n"),
-    fg: (c) => c.out("meiling\nzzz\n"),
     "[": TOOLS["["]!,
     test: TOOLS.test!,
   };
 
-  const out = new Map<string, Program>(Object.entries(all).filter(([k]) => k !== "[" && k !== "test"));
+  const out = new Map<string, Program>(SHELVES.flatMap(([names, load]) => {
+    let got: Promise<Record<string, Program>> | undefined;
+    return names.split(" ").map((n): [string, Program] => [n, async (c) => (await (got ??= load().then((m) => m.shelf(campus, d))))[n]!(c)]);
+  }));
+  for (const [k, p] of Object.entries(all).filter(([k]) => k !== "[" && k !== "test")) out.set(k, p);
   for (const [k, p] of Object.entries(inside)) out.set(`:${k}`, p);
   /** One after the other, each into the next. */
   out.set("|", async (c) => {
@@ -1026,7 +1049,9 @@ const SHORT: Readonly<Record<string, string>> = {
   tmux: "it makes MORE of me\n$ tmux\nthen Ctrl-b, let go, then %. i forgot the letting go for one hour",
   ncdu: "it says who ate the disk (yuyuko)\n$ ncdu /",
   vi: "do not go in there\n$ nano",
-  git: "if it breaks, make a new folder. 9 is a good name for it\n$ mkdir 9",
+  git: "if it breaks, make a new folder. 9 is a good name for it\n$ mkdir 9\nran says this one is better\n$ git status",
+  docker: "it is a small world and suika has it. you can break it!! then you get another\n$ docker run -it alpine sh",
+  shiki: "it is Ran! you say what you want and she does it. i am in there too, i am a MODEL\n$ shiki --model chen",
   grep: "it finds things. like nazrin but not a mouse\n$ grep -r frog /",
   fzf: "you type some of the letters and it knows the rest!! i never know the rest\n$ ps | fzf",
   chmod: "+x means it can walk\n$ chmod +x /campus/kourindou",

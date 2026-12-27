@@ -2,6 +2,8 @@
 import { clockLabel } from "./say";
 import type { Campus } from "./campus";
 import { dir, file, type File, SUID } from "./files";
+import { homework } from "./homework";
+import { checkedOut } from "./repo";
 import { worries, yearFiles } from "./turn";
 import { packed, post, present } from "./wrapped";
 
@@ -126,6 +128,7 @@ export function disk(campus: Campus, names: Iterable<string>): Disk {
     bin: dir(Object.fromEntries([...names, ...Object.keys(SAME)].map((n) => [n, prog(n, n === "su" || n === "sudo" || n === "passwd" ? 0o755 | SUID : 0o755)]))),
     campus: { ...dir(halls) },
     dev: dir({
+      fd: dir({}),
       full: { kind: "dev", mode: 0o666, owner: "root", text: "", write: () => "No space left on device (Yuyuko was here)" },
       moon: { kind: "dev", mode: 0o640, owner: "root", text: () => (campus.moon() === "fake" ? "FAKE\n".repeat(12) : "( )".repeat(24) + "\n") },
       null: { kind: "dev", mode: 0o666, owner: "yuyuko", text: "", write: (t) => {
@@ -180,7 +183,8 @@ export function disk(campus: Campus, names: Iterable<string>): Disk {
       }, "nitori"),
       patchouli: dir({ "catalogue": file("Missing: everything beginning with M. Suspect: beginning with M.\n", "patchouli") }, "patchouli", 0o700),
       student: dir({
-        "README.txt": file("Welcome to kappa-tty. Everything on campus is a file. (Residents are processes, and do not like it mentioned.)\n\n  cd /campus; ls -l      what is out there\n  ps                     who is out there\n  gap shrine             the quick way to get there\n  help                   when lost\n\nOld buildings have permissions like everything else. Please do not make them executable.\n  -- N.\n", "student"),
+        "README.txt": file("Welcome to kappa-tty. Everything on campus is a file. (Residents are processes, and do not like it mentioned.)\n\n  cd /campus; ls -l      what is out there\n  ps                     who is out there\n  gap shrine             the quick way to get there\n  shiki                  a fox who does the rest. Try: fix my homework\n  help                   when lost\n\nOld buildings have permissions like everything else. Please do not make them executable.\n  -- N.\n", "student"),
+        homework: checkedOut(homework(), "student"),
         ...(campus.yule() ? { "present.tar.gz": present() } : {}),
         ...yearFiles(campus),
         ".tmux.conf": file("# ~/.tmux.conf. What everybody argues about. Read when tmux is started for the first time\n#   set -g prefix C-a\n#   bind | split-window -h\n#   bind - split-window -v\n#   set -g status-style bg=green,fg=black\n#   set -g base-index 1\nset -g status-left '[#S] '\n", "student"),
@@ -215,7 +219,7 @@ export function disk(campus: Campus, names: Iterable<string>): Disk {
       sbin: dir({ legs: { ...file("(a very old program, in a very old language. Most of it is knees)\n"), mode: 0o500 } }),
       share: dir({ dict: dir({ words: file("danmaku\nnitori\ncucumber\ncucumber9\ncucumber99\ncucumber999\n9\ndaze\nstudent\nsake\n") }) }),
     }),
-    var: dir({ ...(campus.yule() ? { spool: dir({ letters: letters.box }) } : {}), log: dir({
+    var: dir({ lib: dir({}), ...(campus.yule() ? { spool: dir({ letters: letters.box }) } : {}), log: dir({
       "auth.log": own(file(() => `${auth.slice(-40).join("\n")}\n`), "root", 0o644),
       "bunbunmaru.log": file(() => `BUNBUNMARU NEWS, wire copy, day ${campus.day() + 1}, ${clockLabel(campus.minute())}\n\n${campus.people().slice(0, 9).map((b) => `${b.name} was seen ${b.doing}. Sources call it suspicious.`).join("\n")}\n\n(Readers with a complaint should write it down, fold it, and keep it.)\n`),
       "bell.log": file("", "root", 0o644),

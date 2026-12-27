@@ -1,4 +1,6 @@
 /** Files that are not on any disk (`files.ts`): a tree, who may do what in it, and the way from one end of it to the other. */
+import type { Repo } from "./repo";
+
 export type Kind = "dir" | "file" | "dev";
 
 export interface File {
@@ -16,10 +18,14 @@ export interface File {
   chmod?: (mode: number) => string | null;
   /** How much room it says it takes, if that is not how long it is. */
   size?: number;
-  /** What is packed in it, and how: `z`, `j`, `J`, or nothing. */
-  pack?: { how: string; kids: Map<string, File> };
+  /** What is packed in it, and how: `z`, `j`, `J`, or nothing. `one`: it was folded, and not packed. */
+  pack?: { how: string; kids: Map<string, File>; one?: boolean };
   /** Somebody is listening at the other end. */
   sock?: boolean;
+  /** When it was last changed. Whatever was always there does not say. */
+  at?: number;
+  /** What has been committed in it. */
+  repo?: Repo;
   /** Not in any listing. One has to know. */
   unlisted?: boolean;
 }
@@ -33,7 +39,7 @@ export const textOf = (f: File): string => (typeof f.text === "function" ? f.tex
 /** `bit`: 4 to read, 2 to write, 1 to run or go in. */
 export function may(f: File, user: string, bit: number): boolean {
   if (user === "root") return bit !== 1 || f.kind === "dir" || (f.mode & 0o111) !== 0;
-  return ((f.owner === user ? f.mode >> 6 : f.mode) & bit) !== 0;
+  return ((f.owner === user ? f.mode >> 6 : f.mode) & bit) === bit;
 }
 
 export function modeText(f: File): string {
@@ -87,6 +93,16 @@ export function look(root: File, path: string, user: string): File | string {
   return at;
 }
 
-export function glob(pattern: string): RegExp {
-  return new RegExp(`^${pattern.replace(/[.+^${}()|\\]/g, "\\$&").replace(/\*/g, ".*").replace(/\?/g, ".")}$`);
+/** Is there a star in it that means something? */
+export const wild = (pattern: string): boolean => /(?:^|[^\\])(?:\\\\)*(?:[*?]|\[.[^\]]*\])/.test(pattern);
+/** `\*` is only a star. */
+export function glob(pattern: string, part = false): RegExp {
+  const out = pattern.replace(/\\([^])|\[([!^]?)(\]?(?:\[:\w+:\]|[^\]])*)\]|([*?])|([^])/g, (_, plain?: string, not?: string, set?: string, star?: string, other?: string) =>
+    star ? (star === "*" ? "[^]*" : "[^]") : set !== undefined && set !== "" ? `[${not ? "^" : ""}${set.replace(/\[:(\w+):\]/g, (_all, k: string) => SETS[k] ?? "").replace(/[\\\]]/g, "\\$&")}]` : (plain ?? other ?? _).replace(/[.+^${}()|[\]\\*?/-]/g, "\\$&"));
+  try {
+    return new RegExp(part ? out : `^${out}$`);
+  } catch {
+    return /(?!)/;
+  }
 }
+const SETS: Readonly<Record<string, string>> = { alpha: "a-zA-Z", digit: "0-9", alnum: "a-zA-Z0-9", upper: "A-Z", lower: "a-z", space: " \t\n", punct: "!-/:-@" };

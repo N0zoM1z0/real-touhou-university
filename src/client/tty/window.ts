@@ -238,7 +238,7 @@ export class Window implements Frame {
     const { shell } = this.base, { code } = shell;
     let said = "";
     const out = (t: string) => void (said = (said + t).slice(-2000));
-    void shell.script(this.bell.script(), { level: { user: "root", cwd: "/", env: new Map([["PATH", "/bin"], ["USER", "root"], ["HOME", "/root"]]) }, stdin: "", out, err: out, tty: false, deep: 0 }).catch(() => {}).then(() => {
+    void shell.script(this.bell.script(), { level: { user: "root", cwd: "/", env: new Map([["PATH", "/bin"], ["USER", "root"], ["HOME", "/root"]]) }, stdin: { rest: "" }, out, err: out, tty: false, deep: 0 }).catch(() => {}).then(() => {
       shell.code = code;
       const log = look(this.bell.root, "/var/log/bell.log", "root");
       if (typeof log !== "string") log.text = (textOf(log) + `${clockLabel(host.minute())} ${said}`).slice(-4000);
