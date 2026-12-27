@@ -948,6 +948,7 @@ def build_world() -> None:
         {"id": "chen", "name": "Chen", "sprite": "characters/chen.png"},
         {"id": "koishi", "name": "Koishi Komeiji", "sprite": "characters/koishi.png"},
         {"id": "wriggle", "name": "Wriggle Nightbug", "sprite": "characters/wriggle.png"},
+        {"id": "yuuka", "name": "Yuuka Kazami", "sprite": "characters/yuuka.png"},
     ]
 
     # Fixed campus faculty & iconic greeters placed cleanly in front of their canonical landmarks!
@@ -966,6 +967,7 @@ def build_world() -> None:
         {"id": "npc_kosuzu", "name": "Kosuzu", "x": 8, "y": -22, "facing": [0, -1], "sprite": "characters/kosuzu.png", "dialogue": "kosuzu.json"},
         {"id": "npc_mokou_guide", "name": "Mokou", "x": 27, "y": -22, "facing": [0, -1], "sprite": "characters/mokou.png", "dialogue": "mokou.json"},
         {"id": "npc_cirno_islet", "name": "Cirno (9)", "x": -18, "y": 5, "facing": [0, 1], "sprite": "characters/cirno.png", "dialogue": "cirno.json"},
+        {"id": "npc_yuuka", "name": "Yuuka", "x": 28, "y": -1, "facing": [0, -1], "sprite": "characters/yuuka.png", "dialogue": "yuuka.json"},
     ]
 
     wandering_npcs = [

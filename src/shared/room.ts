@@ -25,6 +25,16 @@ import { FUTONS } from "./pillows";
 import { inMansion, Mansion, MANSION_KINDS } from "./mansion";
 import { Bookshop, inShop, SHOP } from "./bookshop";
 import type { OldHall, RoomField } from "./oldhall";
+import { Halves, MEZZANINE } from "./halves";
+import { Composing, PRESSROOM } from "./lead";
+import { LIBRARY, Sneeze } from "./choo";
+import { Crane, WORKSHOP } from "./claw";
+import { LAB, Tidiness } from "./heap";
+import { Lecture, LECTURE } from "./late";
+import { OneRite } from "./onerite";
+import { DarkPot, DINER } from "./pot";
+import { Auction, KOURINDOU } from "./price";
+import { ROOFTOP } from "./shout";
 import { CLASSROOM, inClassroom, LONG_ONE, LONG_REACH, Terakoya } from "./terakoya";
 import { HALL, inShrine, Shrine } from "./shrine";
 import { thatch } from "./roof";
@@ -2121,6 +2131,7 @@ export class TownRoomEngine {
       ev.to = to;
       this.spring.bumped(this.stateAt(to), now);
       this.games.slips.nudge(to, When.Bumped, now);
+      this.games.seeds.bumped(to, now);
     }
     if ((msg.k === "sig" || msg.k === "spell" || msg.k === "horn") && state.roomId === OUTSIDE) {
       this.games.dreamer.noise(msg.k === "horn" ? Noise.Wheels : Noise.Spell, state.x, state.y, state.id, now);
@@ -2132,6 +2143,7 @@ export class TownRoomEngine {
       ev.to = msg.to! | 0;
       this.spring.bumped(this.stateAt(ev.to), now);
       this.games.slips.nudge(ev.to, When.Bumped, now);
+      this.games.seeds.bumped(ev.to, now);
     }
     if ((msg.k === "shoot" || msg.k === "husk" || msg.k === "lob" || msg.k === "bend" || msg.k === "nerve") && (state.roomId !== OUTSIDE || state.spectating || !inGrove(state.x, state.y))) return;
     if (msg.k === "leaf" && (state.roomId !== OUTSIDE || state.spectating)) return;
@@ -2206,6 +2218,7 @@ export class TownRoomEngine {
     this.potato.bumped(state.id, to, now);
     this.spring.bumped(this.stateAt(to), now);
     this.games.slips.nudge(to, When.Bumped, now);
+    this.games.seeds.bumped(to, now);
   }
 
   private tellRam(id: number, skin: number, x: number, y: number, to: number, a: number, ride: number, except?: RoomSocket, roomId = OUTSIDE): void {
@@ -2271,7 +2284,7 @@ export class TownRoomEngine {
 
   /** Ground, or ice, or a crocodile, which are ground for the time being. */
   private stands(x: number, y: number, now: number): boolean {
-    if (this.grid.isWalkable(x, y)) return true;
+    if (this.grid.isWalkable(x, y) || (this.games.ladle.high(now) && this.grid.isWater(x, y))) return true;
     const clock = (now - this.startTime) / 1000;
     return this.grid.isWater(x, y) && (this.frost.frozen(clock, THAW_GRACE_SEC) || (crocOn(x, y) >= 0 && crocsOut(clock, 5)));
   }
@@ -2402,7 +2415,7 @@ export class TownRoomEngine {
     },
     whisper: (id, ev) => void this.stateAt(id)?.events.push(JSON.stringify({ t: "play", ...ev } satisfies ServerJsonMsg)),
   };
-  private readonly games = new CampusGames(this.campusField, () => this.season(), () => this.grid);
+  private readonly games = new CampusGames(this.campusField, () => this.season(), () => this.grid, (ev) => this.tellRoom(ROOFTOP, ev));
 
   /** Where people keep walking. Whoever runs the room may keep it while nobody is here. */
   get trails(): Trails {
@@ -2493,7 +2506,18 @@ export class TownRoomEngine {
     },
   });
 
-  private readonly halls: readonly OldHall[] = [this.shrine, this.shop, this.terakoya];
+  private readonly halls: readonly OldHall[] = [
+    this.shrine, this.shop, this.terakoya,
+    new OneRite(PRESSROOM, "lead", new Composing(this.roomField(PRESSROOM))),
+    new OneRite(MEZZANINE, "half", new Halves(this.roomField(MEZZANINE))),
+    new OneRite(ROOFTOP, "ahem", this.games.shouts.roof),
+    new OneRite(LECTURE, "late", new Lecture(this.roomField(LECTURE))),
+    new OneRite(LAB, "heap", new Tidiness(this.roomField(LAB))),
+    new OneRite(DINER, "pot", new DarkPot(this.roomField(DINER), (id, ev) => this.campusField.whisper(id, ev))),
+    new OneRite(WORKSHOP, "claw", new Crane(this.roomField(WORKSHOP), () => this.config.playableSkins.length)),
+    new OneRite(LIBRARY, "choo", new Sneeze(this.roomField(LIBRARY))),
+    new OneRite(KOURINDOU, "price", new Auction(this.roomField(KOURINDOU))),
+  ];
 
   // ── The Scarlet Devil Mansion ──
 

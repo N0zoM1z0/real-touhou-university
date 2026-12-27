@@ -20,7 +20,7 @@ export class OnLoan {
   private since = 0;
   private askAt = 0;
 
-  constructor(private readonly f: CampusField, private readonly who: string) {}
+  constructor(private readonly f: CampusField, private readonly who: string, private readonly pace = PACE) {}
 
   /** Off their feet from now on. Null if they are busy, or indoors with somebody. */
   take(): Body | null {
@@ -62,7 +62,7 @@ export class OnLoan {
     } else if (now - this.since > HOME_MS) this.end();
     else if (now >= this.askAt) {
       this.askAt = now + 500;
-      this.f.coax(walker, home.x, home.y, PACE);
+      this.f.coax(walker, home.x, home.y, this.pace);
     }
   }
 

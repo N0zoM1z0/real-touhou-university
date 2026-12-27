@@ -140,6 +140,38 @@ Suzunaan's room and the furniture of the Hieda hall are written by `scripts/buil
 - **The Long One** (`shared/scroll.ts`): a `Carrier` nobody can get into by asking. How much of it is out and what it is doing are one number (`gaugeOf`), and `along` turns that into a place on `WAY`; `tests/scroll.test.ts` walks all of it, so move `WAY` when the street changes. The kind is in `FAR_KINDS`: the paper is longer than anybody can see, and whoever stands at the house still has to hear where the roll is. Whoever is within `BITE` of the roll when it comes back is in it, residents by `lift`. Once a campus day, from `AIRING`, it goes by itself if anybody is near.
 - **The mystery** (`shared/novel.ts`): the server sends one seed, and `caseOf` gives the truth and what each of them will say, the same on both sides. Exactly one has both the weapon and the hour right. Living players are suspects only when there are two of them, because nobody can point at themselves. The four guests are people who do not live here, for the same reason as at the shrine. How dark it is, is `mood.gloom`.
 
+## The Garden of the Sun
+
+Yuuka has a post on the path, and `OnLoan` lends her out like Reimu, at her own pace.
+
+- **She does not run** (`shared/stroll.ts`): the server looks at every player's tile, so nobody has to say that they have stepped on anything. Whoever did goes into `guilty`, and she sees to them in that order: straight at them, through everything, at `PACE`, by `OnLoan.move`. The petal is only who is in that list. Behind a door she waits for `DOOR_MS`, which is why `left` keeps the first one. What happens at the end depends on `still` and which way they face, and the README says no more about it than that nobody has tried. Whoever is planted is `inside` a mound, and she waters them herself every `CAN_MS`, so nobody is ever stuck. Flowers from seeds count (`crush`).
+- **The parasol** (`shared/parasol.ts`): a shot is announced `WIND_MS` before it goes off, and that is what makes two at once possible. The landing of whoever holds it is in `list`, 64 added to each so that it is never negative. Players throw themselves; residents are lifted, thrown and dropped at once.
+- **The Prismrivers** (`shared/band.ts`): every instrument has a loudness that notes raise and time lowers, and `tuneOf` turns the three into what the audience does. All of that happens in the browser, from one number four times a second. A seat with nobody in it is played by its ghost, a little quieter than the living, except every other `SOLO_MS`. `scripts/draw_prismriver.py` draws them.
+- **Seeds** (`shared/seeds.ts`): `bumped` is called wherever `Slips.nudge` is. Not more than `FIELD_MOST` flowers at once, and never where somebody stands.
+
+## The Middle of the North
+
+A hall with one thing to do in it needs only a `Rite`: `OneRite` (`shared/onerite.ts`) is the rest. A room that wants the keys for something else says `deaf`, and moves its player with `host.drift`.
+
+- **Whatever is printed is true** (`shared/lead.ts`): seven names and five verbs, so 245 sentences, and none of them is written down anywhere. The server knows where the words are and whether it `reads`; what it means is `cast` and `paint` in `client/lead.ts`, for everybody or everything that takes part, whether they are a player, a resident, or were not there before. The words are kicked across the room afterwards, so the next one starts from somewhere else.
+- **The lower half** (`shared/halves.ts`): every torso has the legs of the next one in the list, and each browser moves its own player by what the owner of those legs has asked for (`Want`). Nobody has theirs back before they have been `off` the gap. Alone, `loose` is a pair of legs that the server walks about, away from their owner.
+- **From the roof** (`shared/shout.ts`): one referee and two names for its news: `shout` for the campus, `ahem` for the roof, because a room and the campus do not hear each other. If nobody asks, somebody passing does. Where the letters come down is worked out in the browser (`shout_art.ts`), and so is who was under one.
+- **Late for ninth period** (`shared/late.ts`): `steps` is the whole secret: where the keys take one, by the way of the day. All four ways come round before any of them does twice. For `Still` the desk does the walking. Koishi gives a hint after a while. Shift+X is to pinch oneself.
+- **A ladle** (`shared/flood.ts`): one of the large things, so it waits for the others and they for it. The water is a `Floor` like the trails. While it is `high`, the lake can be stood on, here and on the server. `TUGS` is for one person with patience; more people are faster, and Murasa only ever sees to whoever pulled last.
+
+## The Village and the Last Quiet Rooms
+
+Three `Outing`s, and five halls with a `OneRite` each.
+
+- **The one that got away** (`shared/fish.ts`): everything in the tub swims on the server, in half tubs (-1 to 1), and is told every `TOLD_MS`; the browser smooths it. A person counts before a goldfish when both are under the hoop. With nobody at a hoop it is a paw (`PAW`), which hangs for `AIM_MS` before it comes down: that is when to dart. Whoever is in a bag is `adrift` beside the holder, and comes out where the bag has got to.
+- **The drum that would not stop** (`shared/bon.ts`): a place in the ring is a number, and `place(i, beats)` is where that is, so one beat moves everybody and nothing else is sent. After `LEARNT` beats it goes on by itself, `KEEN` times quicker each time, until it is hit `LOST` times between two beats or is faster than `FAST`. The `while` in `tick` is for beats shorter than a tick.
+- **Leapfrog** (`shared/vault.ts`): the runner runs by the server clock. The last two pads and the top speed belong together: `tests/village.test.ts` runs nine times in a row and has to get over all of them. A press that comes a moment before one is down counts (`EAGER_MS`). The lane is where it is because roofs hide what is behind them, in 3D more than in 2D.
+- **Everything is where it belongs** (`shared/heap.ts`): `lean` is a function of the server clock and of how much is gone, so what one sees is what is judged. Whoever is under it digs, and somebody outside digs twice as fast.
+- **Dark hot pot** (`shared/pot.ts`): what somebody holds is whispered to them alone, and `Put` and `Bite` say who and never what, so nobody can read it off the wire before the light. Two dishes work at the same time (`full` is a list for each person). The dark is `mood.gloom`, which the hall draws; it belongs to the Hieda hall as well.
+- **For sale** (`shared/price.ts`): the owned one is moved by their own browser, towards whoever has them (`drift`). Marisa is not a resident when she carries somebody off: she is `loot(t)`, on both sides. Whoever adds a playable character adds their use to `USES` in `client/price_lines.ts`; a test asks for it.
+- **Exactly as strong as they always are** (`shared/claw.ts`): how far it gets is decided when it closes, and sent with it; `carried` is the way from there. Every fourth try holds. If somebody stands in the box and nobody is at the buttons, it is started by id 0. Shift+X takes the soft ones off one's head.
+- **A sneeze** (`shared/choo.ts`): `held` makes it larger and makes it come faster, and past `FULL` there is no holding it, so it always comes. The sneezer is thrown the other way by their own browser, and so is everybody the server names. That can be out of the door, and is meant to be.
+
 ## University Life
 
 - The roll call (`rollcall.ts`) and the leaflets (`freshers.ts`) are functions of the server clock. The server judges the roll call, with 0.4 s for the post; each browser decides what has hit its own face and only tells the others how many (`leaf`).
@@ -252,6 +284,11 @@ Only the files of single toys; the rest is in section 2 of [`HANDOFF.md`](../HAN
 - `oldhall.ts`: What the three old halls with toys have in common
 - `shrine.ts`: The shrine's referee: hands everything to prayer / roof / kami / dishes (.ts)
 - `bookshop.ts`, `terakoya.ts`: Suzunaan's: print (.ts); the Hieda hall's: karuta / novel (.ts)
+- `onerite.ts`, `lead.ts`, `halves.ts`, `late.ts`: A hall with one thing in it; the press; the gap that shuts early; ninth period
+- `shout.ts`, `flood.ts`: From the roof; what Murasa does with a ladle
+- `fish.ts`, `bon.ts`, `vault.ts`: The goldfish tub, the drum and its ring, five frogs
+- `heap.ts`, `pot.ts`, `price.ts`, `claw.ts`, `choo.ts`: One each for the lab, the izakaya, Kourindou, the workshop and the library
+- `stroll.ts`, `parasol.ts`, `band.ts`, `seeds.ts`: Yuuka on foot; her parasols; the Prismrivers; two cheeks
 - `tale.ts`, `ink.ts`, `scroll.ts`: What comes out of those two: the narrator, wet faces, and the Long One
 
 **Pictures, sounds and keys (`src/client/`)**
@@ -278,6 +315,10 @@ Only the files of single toys; the rest is in section 2 of [`HANDOFF.md`](../HAN
 - `press.ts`, `print_art.ts`, `ink.ts`: The tubs and the big sheet; how a person becomes four plates; who is yellow, and where they have been
 - `karuta.ts`, `karuta_art.ts`, `karuta_lines.ts`, `card.ts`: Dives and the pointer; a card; ninety lines; the one that got out
 - `scroll.ts`, `scroll_art.ts`: The roll and the feet in it; the procession, with Akyuu's notes
+- `lead.ts`, `halves.ts`, `late.ts`, `rooftop.ts`, `shout.ts`, `shout_art.ts`, `shout_lines.ts`, `flood.ts`: The middle of the north
+- `fish.ts`, `bon.ts`, `vault.ts`, `heap.ts`, `pot.ts`, `price.ts`, `price_lines.ts`, `claw.ts`, `choo.ts`: The village and the last quiet rooms: the same names as their rules, and what everybody is for
+- `pic.ts`: Pictures with letters in them
+- `stroll.ts`, `parasol.ts`, `band.ts`, `seeds.ts`, `garden_art.ts`: The same names as their rules, and the flowers they share
 - `novel.ts`, `novel_lines.ts`: The lamp, the chalk, the cliff; why, with what, and when
 - `tug.ts`: Both rows, the rope in straw, what is left of the numerals
 - `kotatsu.ts`: A quilt, heads round the edge of it, two feet in socks, and the way down
@@ -308,6 +349,7 @@ Only the files of single toys; the rest is in section 2 of [`HANDOFF.md`](../HAN
 - `night.test.ts`: Two as one, the last instant, dents in the moon, who is moved in no time, and who holds eleven
 - `keine.test.ts`: Her calendar, what she eats, who is not at home, and what goes back where
 - `nether.test.ts`, `spring.test.ts`: The stairs, dinner, Myon; the stolen spring
+- `village.test.ts`: The tub, the drum, frogs, the heap, the pot, the auction, the crane game, a sneeze
 - `university.test.ts`: The race, roll call, cheers, the group project, the swap, leaflets
 - `five_toys.test.ts`: The coat, the toad, the snowball, heads, the puffball; no two toys want X in one place
 - `legs.test.ts`: Where a house may sit, that nobody is cut off by it, rope and roof, its door, and what a terminal may ask
@@ -324,6 +366,8 @@ Only the files of single toys; the rest is in section 2 of [`HANDOFF.md`](../HAN
 - `noodle.test.ts`: Along the path and not across, foreheads, Yuyuko, bitten through, midnight, and that everybody is given back
 - `lure.test.ts`, `hunch.test.ts`, `aloof.test.ts`: That she gets it, that it was somebody, that nobody comes down inside a wall; and that she is walked home
 - `prayer.test.ts`, `roof.test.ts`, `kami.test.ts`, `dishes.test.ts`: The hall of the shrine, on a floor without a server (`hall.ts`)
+- `garden.test.ts`: The Garden of the Sun
+- `ninth.test.ts`: The middle of the north
 - `books.test.ts`, `terakoya.test.ts`, `scroll.test.ts`: The narrator, the print and wet ink; cards and confessions; the Long One, all the way
 - `missing.test.ts`: The river, who has said yes to Satori, and what wakes Sumireko
 - `tty.test.ts`: The shell's grammar, the pretend disk, every program with nothing and with nonsense

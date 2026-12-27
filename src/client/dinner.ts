@@ -46,6 +46,7 @@ const COURSE: Readonly<Record<string, string>> = {
   chen: "It's a CAT. Put it down. No. Put it on my lap.",
   koishi: "It's empty. Why is it empty? Why is the apple *moving*?",
   wriggle: "Sakuya. There is an insect in my dinner. Sakuya, my dinner is an insect.",
+  yuuka: "There are edible flowers on this. Were, I should say. Whose idea was that?",
 };
 const PLAIN = ["And what, precisely, is this?", "It is looking at me, Sakuya.", "Did it come with a sauce?"];
 const SHRIEK = ["There is a PERSON in it!", "That's not the soup!", "It's LOOKING at me! It has an APPLE!"];

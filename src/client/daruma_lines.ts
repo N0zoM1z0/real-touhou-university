@@ -90,6 +90,23 @@ const LIST: ReadonlyArray<readonly [sash: string, ...deeds: string[]]> = [
   ["No more diving at cards.", "karuta"],
   ["No more taking things out of racks.", "scroll"],
   ["No more pointing at people.", "confessed"],
+  ["No more walking on the grass.", "flower", "petal"],
+  ["No more borrowing parasols.", "parasol"],
+  ["No more solos.", "encore"],
+  ["No more talking with my mouth full.", "seeds"],
+  ["No more writing in the paper.", "printed"],
+  ["No more walking off with people.", "legs"],
+  ["No more raising my voice.", "shout"],
+  ["No more being late.", "late"],
+  ["No more lending people things.", "ladle"],
+  ["No more goldfish.", "scooped"],
+  ["No more starting things that do not stop.", "drum"],
+  ["No more eating in the dark.", "hotpot"],
+  ["No more being sold.", "sold"],
+  ["No more pulling things out.", "heap"],
+  ["No more going over people.", "vault"],
+  ["No more just one more go.", "claw"],
+  ["No more sneezing on people.", "sneeze"],
 ];
 const ANY = 2;
 

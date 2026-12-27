@@ -3,6 +3,14 @@
  * thing. At midnight one of them gets up and goes for a walk, over trees, water and the bus; in the morning it sits
  * somewhere else, and that is where it is. Friends hold on to its rope and pull, or climb up and lean.
  */
+import { SEATS, STAGE } from "./band";
+import { DRUM } from "./bon";
+import { TUB } from "./fish";
+import { ANCHOR } from "./flood";
+import { FROM, LANE_Y, PADS } from "./vault";
+import { STAND } from "./parasol";
+import { TALL } from "./seeds";
+import { SIGN } from "./stroll";
 import { RODS } from "./lure";
 import { ROLL } from "./carpet";
 import { PERCH } from "./crows";
@@ -90,7 +98,7 @@ export const HAUNTS: ReadonlyArray<Spot & { readonly name: string }> = [
   { x: 14, y: 19, name: "beside the road up to the mountain" },
   { x: 17, y: 16, name: "next to the Kappa Workshop, looking innocent" },
   { x: 42, y: 15, name: "outside the Bunbunmaru, reading over Aya's shoulder" },
-  { x: 42, y: 4, name: "in the maples, with a view" },
+  { x: 42, y: -1, name: "at the end of the garden, waiting for the music" },
   { x: 22, y: -2, name: "in the Garden of the Sun, on tiptoe" },
   { x: -36, y: -10, name: "in the trees behind the Hakurei Shrine" },
   { x: 41, y: -23, name: "deep in the bamboo" },
@@ -99,6 +107,7 @@ export const HAUNTS: ReadonlyArray<Spot & { readonly name: string }> = [
 const KEEP: ReadonlyArray<Spot> = [
   ...INTERIOR_DOORS.map((d) => d.returnDoor), ...BUS_STOPS, ...BENCHES, ...JIZO, ...ANT_PATH, ...CANDLES, ...GRILLS,
   BELL, CIRCLE, BOX, COAT_HOOK, POST, HEAP, CAPE, FEAST, YARD, PATCH, ROOT, KEINE, BEAN_STAND, RACK, TOAD_HOME, CRANE_TABLE, KNIVES, ROLL, PERCH, TEA_BELL, LOOSE_MAT, SLIP_TABLE, SWEEP_POST, BARROW, ...ENDS, PARSEE, JAR, RODS,
+  ANCHOR, TUB, DRUM, { x: FROM, y: LANE_Y }, ...PADS.map((x) => ({ x, y: LANE_Y })), SIGN, { x: 30, y: -3 }, STAND, TALL, STAGE, ...SEATS,
 ];
 let road: Spot[] | null = null;
 

@@ -49,6 +49,8 @@ export class LocalPlayer {
   trickHeld = false;
   /** Tea, lamprey and other encouragement. */
   haste = 1;
+  /** The feet do not listen to the keys. Whatever carries us still does. */
+  deaf = false;
   driveWorld: DriveWorld | null = null;
   onDrive: ((events: readonly DriveEvent[]) => void) | null = null;
 
@@ -359,6 +361,7 @@ export class LocalPlayer {
     this.prevX = this.x;
     this.prevY = this.y;
     if (this.driveFixed(fixedDt, locked)) return;
+    locked ||= this.deaf;
     if (!this.moving) {
       this.stepProgress = 0;
       this.startNextStep(grid, myId, locked, entities, onInteract);
@@ -399,7 +402,7 @@ export class LocalPlayer {
       if (this.driving) this.park();
       return false;
     }
-    const kd = this.getMoveInput(false);
+    const kd = this.deaf ? { x: 0, y: 0 } : this.getMoveInput(false);
     const pushed = kd.x !== 0 || kd.y !== 0;
     if (!this.driving) {
       if (!pushed && !this.trickHeld) return false;
@@ -451,14 +454,7 @@ export class LocalPlayer {
   /** Drawn along by something, a little every frame, and free to pull the other way unless it is `towed`. */
   tug(vx: number, vy: number, towed: boolean): void {
     if (this.ride === 0) return;
-    const d = this.drive;
-    if (!this.driving) {
-      d.stop();
-      d.start(this.x, this.y);
-      this.driving = true;
-      this.stepProgress = 0;
-      this.path.length = this.pathIdx = 0;
-    }
+    const d = this.underway();
     if (towed) d.boost = Math.max(d.boost, 0.05);
     d.vx += vx;
     d.vy += vy;
@@ -467,6 +463,27 @@ export class LocalPlayer {
       d.vx /= over;
       d.vy /= over;
     }
+  }
+
+  /** Exactly that fast and that way, for this frame, whatever the keys say. */
+  drift(vx: number, vy: number): void {
+    if (this.ride === 0) return;
+    const d = this.underway();
+    d.boost = Math.max(d.boost, 0.05);
+    d.vx = vx;
+    d.vy = vy;
+  }
+
+  private underway(): Drive {
+    const d = this.drive;
+    if (!this.driving) {
+      d.stop();
+      d.start(this.x, this.y);
+      this.driving = true;
+      this.stepProgress = 0;
+      this.path.length = this.pathIdx = 0;
+    }
+    return d;
   }
 
   /** Back to walking pace and whole tiles. */

@@ -98,6 +98,7 @@ const DOLL = [" ##### ", "#aaaaa#", "#awwwa#", "#a#w#a#", " #www# ", " #bbb# ", 
 const FROG = [" ##  ## ", "#wa##aw#", "#aaaaaa#", "#abbbba#", "##a##a##"];
 const FEATHER = ["    ##", "  ##a#", " #aab#", " #ab# ", "#ab#  ", "##    "];
 const PAGE = ["#######", "#wwwww#", "#wbbbw#", "#wwwww#", "#wbbww#", "#wwwww#", "#wbbbw#", "#wwwww#", "#######"];
+const PETALS = [".aa.aa.", "aaa.aaa", "aaabaaa", "..bbb..", "aaabaaa", "aaa.aaa", ".aa.aa."];
 const ROSE = [" ### ", "#aba#", "#bab#", " ### ", "  c  ", " cc  "];
 const LEAF = ["  ## ", " #aa#", "#aab#", "#ab# ", "##   "];
 const EYE = ["  #####  ", " #wwwww# ", "#wwaaaww#", "#wwa#aww#", " #wwwww# ", "  #####  "];
@@ -590,6 +591,21 @@ export const SIGNATURES: Readonly<Record<string, Signature>> = {
         }
       });
       s.react(5, 2, ["They are all blinking together!", "Is it summer?", "One of them is on my nose.", "Shh. Count them."]);
+    },
+  },
+  yuuka: {
+    name: "Everything in Bloom", cooldown: 9000,
+    show(s) {
+      const bloom = [["#ffd64a", "#6a3a12"], ["#f28aa8", "#fff0c0"], ["#ffffff", "#f0b93a"], ["#c08af0", "#ffe27a"]].map(([a, b]) => tint("petals", PETALS, a!, b!));
+      s.fx(5200, (u, sec, put) => {
+        const at = s.at();
+        for (let i = 0; i < 34; i++) {
+          // Outwards, one ring after the other
+          const ring = 1 + Math.floor(i / 9), a = i * 2.4, up = Math.max(0, Math.min(1, u * 9 - ring * 0.7)), k = up * Math.min(1, (1 - u) * 5);
+          if (k > 0) put(bloom[i % 4]!, at.x + Math.cos(a) * ring * 0.62, at.y + Math.sin(a) * ring * 0.45, 3 + Math.sin(sec * 2 + i) * 1.2, 11 * k, 11 * k, Math.sin(sec * 1.4 + i) * 0.3, k);
+        }
+      });
+      s.react(5, 2, ["Mind where you put your feet. MIND WHERE YOU PUT YOUR FEET.", "It is December.", "They are all looking at me.", "Nobody move."]);
     },
   },
   koishi: {

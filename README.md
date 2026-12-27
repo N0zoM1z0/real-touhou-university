@@ -3,7 +3,7 @@
 A playable TypeScript + HTML5 Canvas pixel-art pocket-world of **Gensokyo National Touhou University**, in 2D or as an HD-2D diorama in 3D — built on a high-concurrency authoritative tick engine and grounded in the lore of [touhou-university](https://github.com/N0zoM1z0/touhou-university) and the `N0zoM1z0/th01..th20` source-reconstruction ecosystem.
 
 > **Play live on GitHub Pages:** https://n0zom1z0.github.io/real-touhou-university/  
-> Runs directly in any modern browser in **Solo Campus Mode** (powered by an in-browser loopback `TownRoomEngine` with all 29 Touhou characters, autonomous bus & aerial cable car NPC commuters, 12 enterable buildings, a bamboo forest to get lost in, full sea-land-air transport, dynamic Gensokyo incident weather, Bunbunmaru snapshot press mode, fishing Catchdex, stamp passport, living micro-life, and playable mini-games), and scales seamlessly to **Live Multiplayer** when hosted on Bun. (A Cloudflare Workers + Durable Objects version is in `src/server/worker.ts`, but the repository has no `wrangler` configuration for it yet.)
+> Runs directly in any modern browser in **Solo Campus Mode** (powered by an in-browser loopback `TownRoomEngine` with all 30 Touhou characters, autonomous bus & aerial cable car NPC commuters, 12 enterable buildings, a bamboo forest to get lost in, full sea-land-air transport, dynamic Gensokyo incident weather, Bunbunmaru snapshot press mode, fishing Catchdex, stamp passport, living micro-life, and playable mini-games), and scales seamlessly to **Live Multiplayer** when hosted on Bun. (A Cloudflare Workers + Durable Objects version is in `src/server/worker.ts`, but the repository has no `wrangler` configuration for it yet.)
 
 ---
 
@@ -142,6 +142,29 @@ The moon goes in threes: a false one, a full one, and one that is only the moon.
 - **The Long One** is in the rack in the corner of the Hieda hall, and is to be taken out with both hands. It is a picture scroll. Nobody has seen the end of it. Do not stand on it when somebody begins to tidy up.
 - **Agatha Chris Q:** read the manuscript on the desk. The lamp goes out, somebody is lying there, and whoever you point at confesses. All of them do. One of them is right.
 
+### The Garden of the Sun
+- **Yuuka is in.** There is a flower bed, and a sign so small that one has to stand in the bed to read it. She heard that. She is on her way, on foot, through whatever is in between. She has never been known to run. Neither has anybody ever been known to get away, except by giving the petal on their shoe to somebody else.
+- **The parasol:** she lends them out. The first of all Master Sparks comes out at the front. Whoever is holding it leaves at the back.
+- **The Prismriver Ensemble** plays at the end of the garden. Take one of the three instruments and its ghost will watch. The violin gets everybody down, the trumpet gets everybody up, and the keyboard plays things that are not there, such as you.
+- **Sunflower seeds,** from the tall one. As many as go into two cheeks. Mind who bumps into you.
+
+### The Middle of the North
+- **Whatever is printed is true.** The Bunbunmaru has its words lying about, in lead, each as large as a suitcase. Somebody, does something, to somebody. Carry them to the press and mind the order.
+- **The lower half:** the gap on the mezzanine of Boundary Hall shuts a little early. Yours is over there, and still does what you tell it. The one you are on does what somebody else tells it.
+- **From the roof:** every school has one, and one goes up there to say it. Those below want to know what. It comes down on them in letters.
+- **Late for ninth period:** through the Dream Gate. The lecture has begun, your seat is over there, and walking does not work the way it did.
+- **Murasa** is sitting by her anchor and would like to borrow a ladle. Only a small one. Do not give her a ladle.
+
+### The Village and the Last Quiet Rooms
+- **Goldfish:** from the south one takes a hoop of paper, and it does not last. From anywhere else one is nearly in the tub already, so why not. Whoever is scooped goes home in a bag.
+- **The drum in the square** takes the ring one step on with every beat, whoever is in it. When you have had enough, stop. Then see whether it does.
+- **For sale:** stand on the red stand in Kourindou. Rinnosuke knows the name and the use of anything that stands still. Bidding is open.
+- **Hot pot in the dark,** at the Night Sparrow. Everybody puts something in, everybody eats what they find, and then the light comes on.
+- **Marisa's heap** leans a little. Pull something out of it while it stands straight. Only the one thing.
+- **Nitori's crane game** is as large as her workshop. The claw is exactly as strong as it always is, and does not ask whether one is a prize.
+- **A very old book** in the library by the lake has dust on it. Do not blow. If you did: do not hold it in.
+- **Leapfrog,** beside the steps of the Moriya Shrine. Five frogs, or four and a friend.
+
 ### University Life
 - **Answering for the absent:** straight after homeroom Keine calls the names of everybody who is not there. Kneel on the right cushion and say "Here!" while she is writing on the board. If she turns round, the whole row goes down.
 - **The borrowing race:** Tewi has a box of slips by the drum tower. "Somebody who has died." "A vampire (check the sun first)." Take one by the sleeve, by barrow or by bus, and bring them back before the time is up.
@@ -227,8 +250,8 @@ No quests, no points. Friends nearby see all of it.
 - **Shoot the gap:** aim the kappa catapult at one of Yukari's rifts and come out of another, still spinning, up to three in a row. Lakes and roofs are allowed now, and uncomfortable.
 - **Okuu's geyser:** stand on the vent south of the hot spring and wait for the "CAUTION!". Hold a direction on the way up and land in the bath.
 - **Don't wake Meiling:** tell her you could walk right up to her while she naps. Move only while she snores.
-- **Kogasa's umbrella:** borrow it by the shrine path and open it right behind somebody (`X`). All 29 have their own way of being startled. From the front it is an umbrella.
-- **One key, one nature:** `X` does what your character is known for, and all 29 have one. Marisa's Master Spark kicks her backwards, Yukari steps through a wall, Mokou goes up like a volcano, Alice's dolls march behind her, and nobody notices Koishi.
+- **Kogasa's umbrella:** borrow it by the shrine path and open it right behind somebody (`X`). All 30 have their own way of being startled. From the front it is an umbrella.
+- **One key, one nature:** `X` does what your character is known for, and all 30 have one. Marisa's Master Spark kicks her backwards, Yukari steps through a wall, Mokou goes up like a volcano, Alice's dolls march behind her, and nobody notices Koishi.
 - **Onbashira ride:** sit on one of the four pillars at the Moriya Shrine. Kanako has been practising. It ends in the stream.
 - **Human curling:** dare Cirno to freeze you, then push off and slide until something stops you. Hit a friend who is also a block of ice and they go on instead.
 - **The miracle mallet**, by the Kourindou lane, makes you thumb-sized or enormous for a minute. Small things fly further; big ones land like an earthquake.
@@ -269,8 +292,8 @@ No quests, no points. Friends nearby see all of it.
 - **Outdoor Landmark Spectacles:** Trigger Sakuya's 3.5s **Time Stop** at Scarlet Clock Tower (freezing particles, water, critters & transit while you move freely), ring **Myouren Temple's Bronze Bell** (Case TU-IR-142 shockwave & gong), pump up **Hisoutensoku**, toss a 5-yen coin for **Hakurei Omikuji** fortunes & 45s auras, play the 8-beat **Eientei Lunar Mochi Rhythm Game**, or stumble into **Tewi's hidden Bamboo Forest pitfalls**.
 - **Living Gensokyo Ambient Critters:** 4-frame 16-bit hopping **Bamboo Forest Lunar Rabbits** (with playful 3-hop flee chains), swimming **Misty Lake tricolor Koi** + periodic **Wakasagihime mermaid ripples** & **Nitori's Kappa Submarine Periscope**, hovering **Shanghai & Hourai mini dolls** patrolling Alice's Dollhouse, luminous **Myon half-phantom spirits** orbiting Saigyou Sakura Gazebo, and high-altitude **Tengu crow shadows** gliding across Youkai Mountain.
 
-### 29 Playable Touhou Characters & Campus NPCs
-All 29 characters feature custom 16-bit 3×4 (`96×128`) sprite sheets, distinct Touhou silhouettes, and campus dialogues (14 fixed faculty/staff + 14 wandering, bus-commuting & cable-car-riding characters + Wriggle, who has an office under a leaf):
+### 30 Playable Touhou Characters & Campus NPCs
+All 30 characters feature custom 16-bit 3×4 (`96×128`) sprite sheets, distinct Touhou silhouettes, and campus dialogues (15 fixed faculty/staff + 14 wandering, bus-commuting & cable-car-riding characters + Wriggle, who has an office under a leaf):
 - **8 Core Faculty:** Reimu Hakurei, Yukari Yakumo, Keine Kamishirasawa, Patchouli Knowledge, Marisa Kirisame, Eirin Yagokoro, Nitori Kawashiro, Aya Shameimaru
 - **21 Staff, Scholars & Students:** Sakuya Izayoi, Remilia Scarlet, Flandre Scarlet, Cirno, Alice Margatroid, Youmu Konpaku, Yuyuko Saigyouji, Reisen U. Inaba, Kaguya Houraisan, Fujiwara no Mokou, Sanae Kochiya, Suwako Moriya, Hieda no Akyuu, Kosuzu Motoori, Rinnosuke Morichika, Mystia Lorelei, Hong Meiling, Ran Yakumo, Chen, Koishi Komeiji, Wriggle Nightbug
 - **One of Each, With a Day of Their Own:** Everybody keeps hours. Keine takes homeroom outside and then goes in to teach, Patchouli gets one hour of evening air, Reimu sweeps the approach, Marisa and Aya sit on their roofs, Meiling dozes at the gate, and the Scarlets carry a parasol until sunset. Walk up to somebody wearing their own face and see what they say.

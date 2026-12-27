@@ -20,6 +20,15 @@ import { inMayohiga, MAT_KINDS } from "../shared/mats";
 import { inNether } from "../shared/nether";
 import { inShrine, SHRINE_KINDS } from "../shared/shrine";
 import { inShop, SHOP_KINDS } from "../shared/bookshop";
+import { MEZZANINE } from "../shared/halves";
+import { LECTURE } from "../shared/late";
+import { PRESSROOM } from "../shared/lead";
+import { ROOFTOP } from "../shared/shout";
+import { LIBRARY } from "../shared/choo";
+import { WORKSHOP } from "../shared/claw";
+import { LAB } from "../shared/heap";
+import { DINER } from "../shared/pot";
+import { KOURINDOU } from "../shared/price";
 import { CLASSROOM_KINDS, inClassroom } from "../shared/terakoya";
 import { inMansion, MANSION_KINDS } from "../shared/mansion";
 import type { HouseLender, RoomView } from "./parts";
@@ -178,6 +187,8 @@ export interface ToyHost {
   climb(dy: number): void;
   /** Drawn along, a little every frame. `towed`: so fast that there is nothing to do but slide. */
   tug(dvx: number, dvy: number, towed: boolean): void;
+  /** Exactly that fast, for this frame. For rooms that are `deaf`. */
+  drift(vx: number, vy: number): void;
   /** The clock on the wall, stopped at this. */
   stopClock(text: string | null): void;
   /** Out loud, for everybody. */
@@ -547,6 +558,15 @@ export class ToyBox {
     new Wing(MANSION_KINDS, inMansion, () => import("./mansion").then((m) => m.open(this.houseLender))),
     new Wing(SHRINE_KINDS, inShrine, () => import("./shrine").then((m) => m.open(this.houseLender))),
     new Wing(CLASSROOM_KINDS, inClassroom, () => import("./terakoya").then((m) => m.open(this.houseLender))),
+    new Wing(new Set(["lead"]), (r) => r === PRESSROOM, () => import("./lead").then((m) => m.open(this.houseLender))),
+    new Wing(new Set(["half"]), (r) => r === MEZZANINE, () => import("./halves").then((m) => m.open(this.houseLender))),
+    new Wing(new Set(["ahem"]), (r) => r === ROOFTOP, () => import("./rooftop").then((m) => m.open(this.houseLender))),
+    new Wing(new Set(["late"]), (r) => r === LECTURE, () => import("./late").then((m) => m.open(this.houseLender))),
+    new Wing(new Set(["heap"]), (r) => r === LAB, () => import("./heap").then((m) => m.open(this.houseLender))),
+    new Wing(new Set(["pot"]), (r) => r === DINER, () => import("./pot").then((m) => m.open(this.houseLender))),
+    new Wing(new Set(["claw"]), (r) => r === WORKSHOP, () => import("./claw").then((m) => m.open(this.houseLender))),
+    new Wing(new Set(["choo"]), (r) => r === LIBRARY, () => import("./choo").then((m) => m.open(this.houseLender))),
+    new Wing(new Set(["price"]), (r) => r === KOURINDOU, () => import("./price").then((m) => m.open(this.houseLender))),
     new Wing(SHOP_KINDS, inShop, () => import("./bookshop").then((m) => m.open(this.houseLender))),
   ];
 

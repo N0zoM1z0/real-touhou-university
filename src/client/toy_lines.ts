@@ -31,6 +31,7 @@ export const BOO: Readonly<Record<string, string>> = {
   chen: "NYAAA!! …I was going to pounce on you FIRST!",
   koishi: "You can see me?! *You* scared *me*!",
   wriggle: "EEP! Do not DO that! I lit up! That is a private light!",
+  yuuka: "Oh. …How nice. I had forgotten what that was like. Do run along.",
 };
 
 export const BOO_THING = "…clonk?";

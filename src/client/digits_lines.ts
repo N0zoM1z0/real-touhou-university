@@ -28,6 +28,7 @@ export const THEIRS: Readonly<Record<string, Readonly<Record<number, string>>>> 
   ran: { 8: "I could work out how many mochi that was. I could. In a moment." },
   chen: { 9: "It moves! It is behind me and it MOVES!" },
   wriggle: { 5: "Most of us get one summer. This is amazing." },
+  yuuka: { 6: "I was never this small. The flowers were never this tall." },
   reisen: { 6: "They will never let me retire." },
   kosuzu: { 8: "I have become an antique. Do not sell me." },
 };

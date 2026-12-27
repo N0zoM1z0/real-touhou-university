@@ -1,0 +1,21 @@
+{
+  "speakerName": "Yuuka Kazami — Garden of the Sun",
+  "greetings": [
+    "Good day. You came by the path. I noticed. I do notice.",
+    "Ah, a visitor. They do not often stay. I cannot think why; I have never raised my voice."
+  ],
+  "options": [
+    {
+      "prompt": "Your flowers are beautiful",
+      "answer": "They are, are they not. This one was called Hana-chan until somebody trod on it. Now it is called evidence."
+    },
+    {
+      "prompt": "Is it true that you are terribly strong?",
+      "answer": "I water plants. Now and then somebody is standing on one. That is all it has ever been."
+    },
+    {
+      "prompt": "Do you ever hurry?",
+      "answer": "What for? Everybody has to stop somewhere."
+    }
+  ]
+}

@@ -16,7 +16,9 @@ export const SINS: Partial<Record<Deed, string>> = {
   marked: "red ink", duo: "somebody else's fault", brink: "an accident, passed on", clonk: "a dent in the moon", instant: "a borrowed instant", eleven: "eleven o'clock, for ages", globe: "a shaken globe",
   dome: "a teaspoon of tea", mirror: "a look in the mirror", qi: "a late palm", letters: "a sentence, dropped", paper: "a folded page", shelf: "a book, not returned", framed: "somebody else's alibi", bats: "nine bats",
   dark: "a hand in the dark", satupon: "a friend, sat upon", reported: "sudo", stuck: "a hole in the lawn", trail: "the poor grass", woke: "a girl, woken up", mind: "what you nearly said", slips: "a slip, on a friend's back", lure: "five yen, on a string", prayer: "a friend, hit with a stick", hunch: "everybody on the way there", aloof: "whoever was underneath", roof: "the roof of a shrine", kami: "a god, let in and not asked who", dishes: "a guest, swept out with a broom",
-  narrated: "whatever the book said", inked: "your face, on a wall", karuta: "an elbow, on the way to a card", scroll: "a scroll, let go of", confessed: "somebody who only stood there",
+  narrated: "whatever the book said", inked: "your face, on a wall", karuta: "an elbow, on the way to a card", scroll: "a scroll, let go of", confessed: "somebody who only stood there", flower: "Hana-chan", petal: "a petal, on somebody else's shoe", parasol: "whoever was in front of it", encore: "a trumpet, at length", seeds: "a flower, in a friend's ear",
+  printed: "all of it, in the paper", legs: "a long walk, on a friend", shout: "what you said, from up there", late: "eight other periods", ladle: "a ladle",
+  scooped: "a goldfish, in a bag", drum: "a drum that you started", hotpot: "a boot, in the soup", sold: "a price, and somebody paid it", heap: "the one thing that was holding it up", vault: "five frogs", claw: "somebody soft, won and not fed", sneeze: "a whole library, for a moment",
 };
 const ALL = Object.keys(SINS) as Deed[];
 
