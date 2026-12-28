@@ -35,6 +35,7 @@ import { RACK } from "../src/shared/stilts";
 import { BENCHES, JIZO } from "../src/shared/strays";
 import { BARROW, RING, SWEEP_POST } from "../src/shared/sweep";
 import { TOAD_HOME } from "../src/shared/toad";
+import { TV_SET } from "../src/shared/tv";
 import { CRANE_TABLE } from "../src/shared/toys";
 import REAL_CONFIG from "../public/content/config.json";
 import REAL_WORLD from "../public/content/world/walkable.json";
@@ -42,7 +43,7 @@ import REAL_WORLD from "../public/content/world/walkable.json";
 const OTHERS: Record<string, ReadonlyArray<{ x: number; y: number }>> = {
   doors: INTERIOR_DOORS.map((d) => d.returnDoor), stops: BUS_STOPS, posts: REAL_CONFIG.fixedNpcs,
   benches: BENCHES, jizo: JIZO, ants: ANT_PATH, candles: CANDLES, grills: GRILLS, banks: BANKS.map((b) => ({ x: b.x, y: b.y })), haunts: HAUNTS,
-  toys: [BELL, CIRCLE, BOX, COAT_HOOK, POST, HEAP, CAPE, FEAST, YARD, PATCH, ROOT, KEINE, SATORI, BEAN_STAND, RACK, TOAD_HOME, CRANE_TABLE],
+  toys: [BELL, CIRCLE, BOX, COAT_HOOK, POST, HEAP, CAPE, FEAST, YARD, PATCH, ROOT, KEINE, SATORI, BEAN_STAND, RACK, TOAD_HOME, CRANE_TABLE, TV_SET],
 };
 
 /** X does one thing at a time. */

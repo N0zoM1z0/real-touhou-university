@@ -52,6 +52,8 @@ export interface Campus {
   crash(): void;
   /** Through a gap, to the nearest free tile. False if this is no moment for it. */
   gap(x: number, y: number): boolean;
+  /** Rinnosuke's television: on, or if it was, off. */
+  television(): void;
   fireworks(n: number): void;
   shake(): void;
   stopTime(): void;

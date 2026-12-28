@@ -50,6 +50,7 @@ import { TOAD_HOME } from "./toad";
 import { CRANE_TABLE, Flight, type ToyAsk, type ToyEvent } from "./toys";
 import { TRAIN_Y } from "./train";
 import { inVillage } from "./village";
+import { TV_SET } from "./tv";
 
 interface Spot {
   readonly x: number;
@@ -107,7 +108,7 @@ export const HAUNTS: ReadonlyArray<Spot & { readonly name: string }> = [
 const KEEP: ReadonlyArray<Spot> = [
   ...INTERIOR_DOORS.map((d) => d.returnDoor), ...BUS_STOPS, ...BENCHES, ...JIZO, ...ANT_PATH, ...CANDLES, ...GRILLS,
   BELL, CIRCLE, BOX, COAT_HOOK, POST, HEAP, CAPE, FEAST, YARD, PATCH, ROOT, KEINE, BEAN_STAND, RACK, TOAD_HOME, CRANE_TABLE, KNIVES, ROLL, PERCH, TEA_BELL, LOOSE_MAT, SLIP_TABLE, SWEEP_POST, BARROW, ...ENDS, PARSEE, JAR, RODS,
-  ANCHOR, TUB, DRUM, { x: FROM, y: LANE_Y }, ...PADS.map((x) => ({ x, y: LANE_Y })), SIGN, { x: 30, y: -3 }, STAND, TALL, STAGE, ...SEATS,
+  ANCHOR, TUB, DRUM, { x: FROM, y: LANE_Y }, ...PADS.map((x) => ({ x, y: LANE_Y })), SIGN, { x: 30, y: -3 }, STAND, TALL, STAGE, ...SEATS, TV_SET,
 ];
 let road: Spot[] | null = null;
 

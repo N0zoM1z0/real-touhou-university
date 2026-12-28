@@ -4,7 +4,7 @@ For whoever works on **Real Touhou University** next: where things stand, what m
 
 ---
 
-## 0. Where Things Stand (27 December 2026)
+## 0. Where Things Stand (28 December 2026)
 
 - **Everything built is on `main` and live** at https://n0zom1z0.github.io/real-touhou-university/.
 - **The big rounds, oldest first:**
@@ -27,6 +27,7 @@ For whoever works on **Real Touhou University** next: where things stand, what m
 | The village and the last quiet rooms | #57, closed | #58 |
 | A shell that is one, git, docker, and a fox who does it for you | | #59 |
 | The terminal can be copied from, moved and made bigger | | #60 |
+| A television that shows the campus as it is, and as it also is | #61, closed | #62 |
 
 - **Still to do, if anybody wants to:** only the "Later" list of issue #24, which is why it is open: the kotatsu snail (the New Year kotatsu is a different thing, but has a quilt to borrow), Reisen's eyes, a hairy night, running through the night.
 - **Where it is thinnest now,** if anybody looks for the next thing: every old hall and every corner of the map now has something of its own, though most of the old halls have one thing and the shrine and the mansion have many. Kanako is hardly used, and the dango stall next to the goldfish still only answers. A hall that has a `OneRite` and wants a second thing needs an `OldHall` of its own (`shared/oldhall.ts`).
@@ -110,6 +111,8 @@ src/
 │   ├── toys.ts                 # `ToyBox`: toy state, and one list of pictures for both renderers
 │   ├── toys_rough.ts / toys_party.ts / toy_lines.ts / signatures.ts   # Ice, mallet, pitfalls; hide and seek, parade; words; the 29 powers
 │   ├── scrum.ts / brawl.ts / squash.ts / pranks.ts / tabletop.ts / giant.ts   # Bumps, sumo and potato, flat people, the rope, the tiny campus, Hisoutensoku
+│   ├── tty/ and tv/            # The terminal, and the television (both lazy)
+│   ├── movable.ts / box.ts     # A box on screen that can be moved and made bigger
 │   ├── outings.ts              # `Outing`, and the loader (`ENTRIES`) for every outdoor toy that is a lazy module of its own
 │   ├── (one file or more per toy)   # What they look like and what X does: `X.ts` here goes with `X.ts` in shared/, with `_art`, `_lines`, `_sfx` beside it. Listed at the end of docs/TOYS.md
 │   ├── parts.ts / house.ts / mansion.ts   # What the houses share, and what Eientei and the mansion are furnished with (lazy)
@@ -296,6 +299,7 @@ Storage may be missing, full or forbidden, so no access may throw. `src/client/s
 | `rtu.trails` | Worn paths, in solo play only |
 | `rtu.tty` | The terminal in the workshop has been used, so it opens anywhere |
 | `rtu.tty.box` | Where the terminal has been dragged to, and how big |
+| `rtu.tv`, `rtu.tv.box` | The set outside Kourindou has been watched, so `L` opens one anywhere; where that one is, and how big |
 | `rtu:phantasm_seals` | Seals found in Phantasm Hall (with a colon) |
 
 ### World & Road Invariants

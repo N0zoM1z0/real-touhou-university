@@ -26,7 +26,7 @@ export function tty(keys: Array<string | null> = [], yule = false, units: Unit[]
     report: () => void did.push("report"),
     units: () => units, ails: () => ails.me ?? [], crash: () => void did.push("crash"),
     gap: (x, y) => did.push(`gap ${x},${y}`) > 0,
-    fireworks: () => {}, shake: () => {}, stopTime: () => {}, weightless: () => did.push("float") > 0,
+    fireworks: () => {}, television: () => void did.push("television"), shake: () => {}, stopTime: () => {}, weightless: () => did.push("float") > 0,
     unmake: (on) => void did.push(`unmake ${on}`), sky: () => {}, note: () => {},
     who: (n) => (n === "me" ? { to: 0, char: "you", name: "Renko", real: true } : ["reimu", "cirno", "marisa", "mokou"].includes(n) ? { to: -1 - n.length, char: n, name: n, real: false } : null),
     haul: async (p, x, y) => (did.push(`haul ${p.char} ${x},${y}`), Answer.Done), pipe: async (a, b) => (did.push(`pipe ${a.char} ${b.char}`), Answer.Done),
