@@ -6,7 +6,8 @@ For whoever works on **Real Touhou University** next: where things stand, what m
 
 ## 0. Where Things Stand (28 December 2026)
 
-- **Everything built is on `main` and live** at https://n0zom1z0.github.io/real-touhou-university/.
+- **Climbing into the television (#63)** is on `feat/tv-climb`, not merged yet.
+- **Everything else built is on `main` and live** at https://n0zom1z0.github.io/real-touhou-university/.
 - **The big rounds, oldest first:**
 
 | Round | Issue | Pull requests |
@@ -28,6 +29,7 @@ For whoever works on **Real Touhou University** next: where things stand, what m
 | A shell that is one, git, docker, and a fox who does it for you | | #59 |
 | The terminal can be copied from, moved and made bigger | | #60 |
 | A television that shows the campus as it is, and as it also is | #61, closed | #62 |
+| Climbing into the television | #63 | |
 
 - **Still to do, if anybody wants to:** only the "Later" list of issue #24, which is why it is open: the kotatsu snail (the New Year kotatsu is a different thing, but has a quilt to borrow), Reisen's eyes, a hairy night, running through the night.
 - **Where it is thinnest now,** if anybody looks for the next thing: every old hall and every corner of the map now has something of its own, though most of the old halls have one thing and the shrine and the mansion have many. Kanako is hardly used, and the dango stall next to the goldfish still only answers. A hall that has a `OneRite` and wants a second thing needs an `OldHall` of its own (`shared/oldhall.ts`).
