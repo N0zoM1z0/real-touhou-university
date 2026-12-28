@@ -382,6 +382,7 @@ export class ToyBox {
       units: (at) => this.outings.units(at),
       scenery: () => host.scenery(),
       open: (k) => this.outings.open(k),
+      drawn: () => ({ list: this.boards, count: this.boardCount }),
       ails: (id) => this.outings.ails(id),
       strike: (id, how, of) => {
         const at = performance.now();

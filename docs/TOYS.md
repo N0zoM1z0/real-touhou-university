@@ -211,6 +211,8 @@ Three `Outing`s, and five halls with a `OneRite` each.
 - **The referee** (`shared/tv.ts`) sends a watcher who is where (`Tv.Frame` five times a second, what is round the place they look; `Tv.Roster` every two seconds, everybody outdoors), because a browser only knows about the twenty tiles round itself. Looking is asked for again every few hundred milliseconds and lapses by itself. `saw` is what gets into the news: only the kinds in `MISCHIEF`. Before adding one, think whether it is anybody's business.
 - **What it must never carry:** anything a player says (only residents' lines are heard), and, during hide and seek, any player but the watcher. Tests hold both.
 - **The other side of the glass:** where a set is looking there is an eye in the sky (`Tv.Eye`, told to whoever could see it, so they can throw things at it), a knock is heard there, and residents under it look up and say what they think.
+- **Climbing in** is through the big set, from channel 2. The server only knows who is in (`within`), tells whoever is near over and over (`Tv.Within`), and puts them out when they go indoors or hide and seek begins. Everything else is the browser: nobody outside draws them (`Outing.inside`), and their own campus wears the other channel (`body.tv-within`). From in there one can tap people on the shoulder (`Tv.Tap`). They are still on the campus as far as every other toy is concerned, on purpose.
+- **Disguises** do not work on channel 2: the server remembers the last look that was not one (`under`), and only the set is told.
 - **The browser** (`client/tv/`): `view.ts` is the `Outing` and the set in a box, `screen.ts` draws the picture from the ground, the buildings and the props the renderer already has (`ToyHost.scenery`), `programme.ts` is what is on and when (pure, tested), `lines.ts` is every word. A new resident wants `PEOPLE` in there; the test says so. The same set stands outside Kourindou (`TV_SET`); once it has been watched (`rtu.tv`) `L` opens a smaller one anywhere, indoors too.
 
 ## The Inside of a Computer, Out on the Grass
@@ -387,7 +389,7 @@ Only the files of single toys; the rest is in section 2 of [`HANDOFF.md`](../HAN
 - `books.test.ts`, `terakoya.test.ts`, `scroll.test.ts`: The narrator, the print and wet ink; cards and confessions; the Long One, all the way
 - `missing.test.ts`: The river, who has said yes to Satori, and what wakes Sumireko
 - `box.test.ts`: Where a box that can be moved may be put
-- `tv.test.ts`: The television: what is sent and to whom, what is never sent, what is on
+- `tv.test.ts`: The television: what is sent and to whom, what is never sent, what is on, and that whoever climbs in is given back
 - `tty.test.ts`, `tty_text.test.ts`, `tty_lang.test.ts`, `tty_tools.test.ts`: The shell's grammar, the pretend disk, every program with nothing and with nonsense; awk and sed; jq and Python; git, docker, the tools that make things, and the agent. `support/tty.ts` is a terminal with nobody in front of it
 - `newyear.test.ts`, `leap.test.ts`, `past.test.ts`: The two midnights, who is up there, and the jar
 - `yule.test.ts`: When Christmas is, the globe, parcels

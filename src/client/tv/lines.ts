@@ -41,6 +41,9 @@ export const STRANGER = { news: ["A student is going about", "Student seen not a
 
 /** The paper on what somebody has been up to. `{who}` is them. */
 export const DEEDS: Readonly<Record<string, string>> = {
+  climb: "{who} has climbed into the television",
+  tap: "{who} swears that somebody touched them",
+  wave: "{who} is waving at you",
   fly: "{who} is in the air", spell: "{who} declares a spell card", sig: "{who} does the thing they are known for", boo: "{who} has given somebody a fright", poof: "{who} is now something else",
   ice: "{who} is skating, not by choice", bump: "Collision! {who} involved", size: "{who} is the wrong size", giant: "Something very large on campus; {who} at the scene", ram: "{who} has run into somebody",
   sumo: "{who} takes up wrestling", spud: "{who} holds something hot", dig: "{who} is digging where they should not", hitch: "{who} is being towed", horn: "{who} sounds the horn, and sounds it", bench: "{who} has done something to a bench",
@@ -59,6 +62,9 @@ export const THROWN: Readonly<Record<string, string>> = {
 export const KNOCKED: readonly string[] = ["Who is knocking on the sky?", "Come in? No. Do not come in.", "If that is Yukari, I am out.", "The sky said knock knock.", "I did not order anything.", "...Hello?"];
 /** And to the eye. */
 export const NOTICED: readonly string[] = ["Is the sky looking at me?", "Rude.", "Have I got something on my face?", "Hello up there!", "...Yukari?", "Do not look now. Look now.", "My good side is the other one."];
+
+/** A hand that is not there, on a shoulder that is. */
+export const STARTLED: readonly string[] = ["WHO. Who did that.", "Eep!", "Very funny. Very, very funny.", "I did not scream. That was a sneeze.", "...Koishi?", "Something touched me. Somebody take a note.", "Not again. Not from behind."];
 
 /** What the channel from outside has to say about whoever is out there. `{m}` is minutes. */
 export const OUTSIDE = {
