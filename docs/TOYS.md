@@ -201,9 +201,17 @@ Three `Outing`s, and five halls with a `OneRite` each.
 - **Repositories** (`repo.ts`, `git.ts`) are kept in the `.git` directory they belong to (`File.repo`), and `HOSTED` in `homework.ts` is what is on the other side of `origin`, with somebody who pushes there as well. Outside of a repository `git` is still what it was before. `~/homework` is wrong on purpose. A pull request really runs `make test`.
 - **`docker`** (`gourd.ts`) gives a `Level` a `root` of its own, and `Shell.at` cannot leave it. Whoever is root in there is root of that and nothing else: anything that asks for root outside has to ask for `!level.root` too. There are no volumes, and there should not be. Whatever copies files for somebody (`copy`, `shut` in `tools.ts`) leaves out what they may not read.
 - **The fox** (`shiki.ts`) is an agent without a model. `WAYS` is the list of what she understands, first match first; `mend.ts` is what she knows about mistakes and what she can write, pure and tested. She may only do what the person at the keyboard could type, through `Fox.bash` and `Fox.edit`, which ask first. When she does not know something she says so. Keep it like that: she is only funny as long as what she says she has done has been done. Nothing is sent anywhere.
-- **The box** can be moved by its frame and pulled by its edges; `box.ts` has the sums (tested) and `window.ts` keeps what was asked for in `rtu.tty.box`, and a double click on the title forgets it. Text in it is to be copied: once the terminal is loaded it is everything else under `body` that forbids selecting, not `body` itself, because Firefox will not start a selection under a `body` that forbids it while an input has the focus. Try a change there in Firefox. The box stops `pointerup` from reaching `window`, so whatever waits there for one has to listen on the way down (`true`).
+- **The box** can be moved by its frame and pulled by its edges; `client/movable.ts` does it, for this and for the television, `client/box.ts` has the sums (tested), what was asked for is kept in `rtu.tty.box`, and a double click on the title forgets it. Text in it is to be copied: once the terminal is loaded it is everything else under `body` that forbids selecting, not `body` itself, because Firefox will not start a selection under a `body` that forbids it while an input has the focus. Try a change there in Firefox. The box stops `pointerup` from reaching `window`, so whatever waits there for one has to listen on the way down (`true`).
 - What a terminal does to people is asked of `Hands` (`shared/hands.ts`), which answers every order (`Hand.Answer`, to whoever asked and nobody else), so a program must `await` it and say what came back. Residents are named by their look (`byLook`), because a browser does not know the number of somebody out of sight. `CampusField.fetch` has a resident out of a hall, both sides of the door in one call as in `updatePresence`, never with a visitor in there, and `truants` keeps the timetable off them for 70 seconds. Players are only told, and move themselves; after that they are left in peace for nine seconds (residents for one and a half), except by themselves. `Outing.adrift` says where somebody is while they are carried, for their name and whatever they hold.
 - **What the terminal sees of a toy:** an `Outing` may have `unit` (it is going on: a line in `incidentctl` and `dmesg`) and `ails` (what is the matter with somebody: `ps`, `/proc`, `lsof`, `strace`). Give the next one both and the terminal knows it.
+
+## The Television
+
+- **The idea:** one campus, two ways of showing it. Channel 2 is not another map and nothing on it happens on the server: it is the same frame as channel 1, drawn by somebody who tells the truth. Keep it that way. A new trick belongs in `aim` and `picture` in `client/tv/view.ts`, or in `screen.ts`, and needs no new message.
+- **The referee** (`shared/tv.ts`) sends a watcher who is where (`Tv.Frame` five times a second, what is round the place they look; `Tv.Roster` every two seconds, everybody outdoors), because a browser only knows about the twenty tiles round itself. Looking is asked for again every few hundred milliseconds and lapses by itself. `saw` is what gets into the news: only the kinds in `MISCHIEF`. Before adding one, think whether it is anybody's business.
+- **What it must never carry:** anything a player says (only residents' lines are heard), and, during hide and seek, any player but the watcher. Tests hold both.
+- **The other side of the glass:** where a set is looking there is an eye in the sky (`Tv.Eye`, told to whoever could see it, so they can throw things at it), a knock is heard there, and residents under it look up and say what they think.
+- **The browser** (`client/tv/`): `view.ts` is the `Outing` and the set in a box, `screen.ts` draws the picture from the ground, the buildings and the props the renderer already has (`ToyHost.scenery`), `programme.ts` is what is on and when (pure, tested), `lines.ts` is every word. A new resident wants `PEOPLE` in there; the test says so. The same set stands outside Kourindou (`TV_SET`); once it has been watched (`rtu.tv`) `L` opens a smaller one anywhere, indoors too.
 
 ## The Inside of a Computer, Out on the Grass
 
@@ -252,6 +260,7 @@ Only the files of single toys; the rest is in section 2 of [`HANDOFF.md`](../HAN
 
 **Rules (`src/shared/`)**
 
+- `tv.ts`: The television: who is watching what, and what they are sent (client modules in `client/tv/`)
 - `lost.ts`, `grove.ts`, `moon.ts`, `imperishable.ts`: The bamboo, the corridor, the moon, Imperishable Night
 - `whip.ts`, `somen.ts`, `treasures.ts`, `wani.ts`, `courage.ts`: Rules of the outings (see `client/outings.ts`)
 - `nether.ts`, `spring.ts`: The stairs and Hakugyokurou; the day spring was taken
@@ -328,6 +337,8 @@ Only the files of single toys; the rest is in section 2 of [`HANDOFF.md`](../HAN
 - `tug.ts`: Both rows, the rope in straw, what is left of the numerals
 - `kotatsu.ts`: A quilt, heads round the edge of it, two feet in socks, and the way down
 - `sweep.ts`, `after.ts`, `tones.ts`: Arms, the flame, the barrow; the plank and Parsee; single notes for both
+- `tv/`: The television (lazy): `view` (the outing and the box), `screen` (the picture), `programme` (what is on), `lines` (the words)
+- `box.ts`, `movable.ts`: A box on screen that can be moved and made bigger
 - `tty`: The terminal (lazy): `campus` (what it knows of the campus and may do to it), syntax, shell, files, tools, programs, screens (whole-glass programs), wrapped, texts (diff, sums, packing), machine (hardware, network, everything with one line to say), forge (`make`, `npm`, `cargo`, `python3`), awk, sed, re, jq, snake (Python), repo, homework and git, gourd (`docker`), shiki and mend (the agent), world (what is on the disk), say (colours), turn (days of the year), pids, pane, tree and mux (`tmux`), box and window
 - `leap.ts`, `past.ts`, `bygone.ts`: Midnight, whoever was left behind in it, and the colour they are
 - `yule.ts`, `yule_sky.ts`, `sunrise.ts`: Christmas, and what covers the whole screen
@@ -375,7 +386,8 @@ Only the files of single toys; the rest is in section 2 of [`HANDOFF.md`](../HAN
 - `ninth.test.ts`: The middle of the north
 - `books.test.ts`, `terakoya.test.ts`, `scroll.test.ts`: The narrator, the print and wet ink; cards and confessions; the Long One, all the way
 - `missing.test.ts`: The river, who has said yes to Satori, and what wakes Sumireko
-- `tty_box.test.ts`: Where the terminal's box may be put
+- `box.test.ts`: Where a box that can be moved may be put
+- `tv.test.ts`: The television: what is sent and to whom, what is never sent, what is on
 - `tty.test.ts`, `tty_text.test.ts`, `tty_lang.test.ts`, `tty_tools.test.ts`: The shell's grammar, the pretend disk, every program with nothing and with nonsense; awk and sed; jq and Python; git, docker, the tools that make things, and the agent. `support/tty.ts` is a terminal with nobody in front of it
 - `newyear.test.ts`, `leap.test.ts`, `past.test.ts`: The two midnights, who is up there, and the jar
 - `yule.test.ts`: When Christmas is, the globe, parcels
