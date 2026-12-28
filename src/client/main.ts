@@ -813,6 +813,16 @@ async function boot(): Promise<void> {
     else showSysToast("There is a terminal in the Kappa Workshop, on the bench by the north wall. Use that one first, and Nitori will lend you one to carry about.", 6000);
   };
   document.getElementById("tty-btn")?.addEventListener("click", terminal);
+  /** The set stands outside Kourindou. Having watched it once, one has it anywhere. */
+  const television = (): void => {
+    let mine = false;
+    try {
+      mine = localStorage.getItem("rtu.tv") !== null;
+    } catch {}
+    if (mine) toys.outings.open("tv");
+    else showSysToast("There is a television on a crate outside Kourindou. Watch that one first, and Rinnosuke will let you have a smaller one.", 6000);
+  };
+  document.getElementById("tv-btn")?.addEventListener("click", television);
   document.getElementById("thesis-btn")?.addEventListener("click", () => void openThesis());
   const weatherBtn = document.getElementById("weather-btn");
   const spellBtn = document.getElementById("spell-btn");
@@ -2826,6 +2836,11 @@ async function boot(): Promise<void> {
         e.preventDefault();
         return;
       }
+      if (e.key === "l" || e.key === "L") {
+        if (!e.repeat) television();
+        e.preventDefault();
+        return;
+      }
       if (e.key === "t" || e.key === "T") {
         if (!e.repeat) openTimetable();
         e.preventDefault();
@@ -3397,6 +3412,7 @@ async function boot(): Promise<void> {
       net.sendChat(text);
     },
     seatedAt: (x, y) => mySitting && !activeInterior && Math.hypot(player.x - x, player.y - y) < 0.8,
+    scenery: () => ({ grid, tilemap, things: [buildingList, objectList], sprites }),
     tabletop: () => {
       let pokedAt = -Infinity;
       void import("./tabletop").then((m) =>

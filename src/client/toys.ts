@@ -59,6 +59,7 @@ import type { SelfMoves, Signature, Stage } from "./signatures";
 import { TAN, type SpriteBank, type SpriteRef } from "./sprites";
 import type { Daylight } from "./weather";
 import type { FlightReport, TransportController } from "./transport";
+import type { Scenery } from "./tv/screen";
 
 const HOP_MS = 560;
 const HOP_PX = 26;
@@ -148,6 +149,8 @@ export interface ToyHost {
   blind(on: boolean): void;
   /** A slip of paper at the foot of the screen, for as long as it matters. */
   slip(text: string | null, alarm?: boolean): void;
+  /** The campus out of doors as it stands: for the television. */
+  scenery(): Scenery;
   /** Lean over Alice's table. */
   tabletop(): void;
   /** These have left their places. */
@@ -377,6 +380,8 @@ export class ToyBox {
       dread: (at) => this.pranks?.coming(at) ?? null,
       clothe: (key, sheet) => this.sprites?.lend(key, sheet),
       units: (at) => this.outings.units(at),
+      scenery: () => host.scenery(),
+      open: (k) => this.outings.open(k),
       ails: (id) => this.outings.ails(id),
       strike: (id, how, of) => {
         const at = performance.now();

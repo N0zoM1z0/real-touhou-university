@@ -68,6 +68,8 @@ import type { Riding } from "./riding";
 import type { DialogueOption } from "./dialogue";
 import type { Solid } from "./strays";
 import type { PartyLender } from "./toys_party";
+import type { Scenery } from "./tv/screen";
+import { TV_SET } from "../shared/tv";
 
 /** Something lying over the whole campus, one picture for all of it. `rev` goes up when it has changed. */
 export interface Floor {
@@ -194,6 +196,10 @@ export interface OutingLender extends PartyLender {
   /** All that is going on, and all that is the matter with somebody. */
   units(now: number): Unit[];
   ails(id: number): string[];
+  /** The campus as it stands, wherever we are, for whoever wants to draw it. */
+  scenery(): Scenery;
+  /** As `Outings.open`. */
+  open(k: ToyKind): void;
 }
 
 interface Entry {
@@ -301,6 +307,10 @@ const ENTRIES: readonly Entry[] = [
   { kinds: ["trail"], near: () => false, load: (l) => import("./trails").then((m) => new m.TrailsView(l)) },
   { kinds: ["digits"], near: (x, y) => festive(seasonNow()) && Math.hypot(x - TRAY.x, y - TRAY.y) < 28, load: (l) => import("./digits").then((m) => new m.DigitsView(l)) },
   { kinds: ["daruma"], near: (x, y) => festive(seasonNow()) && (kept("rtu.vow") || Math.hypot(x - STAND.x, y - STAND.y) < 28), load: (l) => import("./daruma").then((m) => new m.DarumaView(l)) },
+  {
+    kinds: ["tv"], near: (x, y) => Math.hypot(x - TV_SET.x, y - TV_SET.y) < 28, load: (l) => import("./tv/view").then((m) => new m.TvView(l)),
+    who: "rinnosuke", prompt: "That box outside, with the pictures?",
+  },
   // Good anywhere, so everything else comes first
   { kinds: ["parasol"], near: (x, y) => Math.hypot(x - PARASOLS.x, y - PARASOLS.y) < 28, load: (l) => import("./parasol").then((m) => new m.ParasolView(l)) },
   { kinds: ["seed"], near: (x, y) => Math.hypot(x - TALL.x, y - TALL.y) < 28, load: (l) => import("./seeds").then((m) => new m.SeedView(l)) },

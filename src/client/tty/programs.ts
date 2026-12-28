@@ -132,6 +132,7 @@ export function programs(campus: Campus, d: () => Disk): Map<string, Program> {
     help: (c) => c.out([
       `${gold("Gensokyo GNU/Kappa")}, and what it will do for you`, "",
       `  ${green("shiki")}                              a fox who does it for you. "fix my homework"`,
+      `  ${green("tv")}                                 the television outside Kourindou, from here`,
       `  ${green("ls  cd  cat  tree  find  grep")}     look around. Everything is under /campus`,
       `  ${green("ps  top  who  w  pstree")}            who is out there, and what they are up to`,
       `  ${green("chmod")}                              who may do what with a thing. See also: legs`,
@@ -215,6 +216,10 @@ export function programs(campus: Campus, d: () => Disk): Map<string, Program> {
       campus.mend();
       c.out("/dev/ground: ***** GROUND WAS MODIFIED *****\n");
       return 1;
+    },
+    tv: (c) => {
+      campus.television();
+      c.out("kappa-tty has no tube of its own. The one outside Kourindou has been switched.\n");
     },
     wall: (c) => {
       const t = (c.args.join(" ") || (c.stdin ?? "")).replace(/\x1b\[\d+m/g, "").trim().slice(0, 190);

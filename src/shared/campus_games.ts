@@ -30,6 +30,7 @@ import { Library } from "./tale";
 import { Incident } from "./hunch";
 import { OnLoan } from "./onloan";
 import { Teletype } from "./tty";
+import { Television } from "./tv";
 import { EndlessNight } from "./needle";
 import type { Body, CampusField } from "./field";
 import { Heads } from "./heads";
@@ -76,7 +77,7 @@ import { Seeds } from "./seeds";
 import { BED, PACE as WALK, Yuuka } from "./stroll";
 import { Yuletide } from "./yule";
 
-export const GAME_KINDS: ReadonlySet<string> = new Set(["borrow", "roll", "cheer", "project", "swap", "coat", "toad", "ball", "head", "puff", "bean", "stilt", "ants", "smell", "root", "eat", "knock", "mark", "duo", "brink", "clonk", "still", "needle", "yule", "qi", "legs", "tty", "hand", "quake", "ferry", "mind", "dream", "turn", "panic", "knife", "back", "carpet", "crow", "tea", "slip", "sled", "sweep", "after", "leap", "past", "digits", "daruma", "queue", "noodle", "sun", "ship", "rope", "kotatsu", "lure", "hunch", "aloof", "tale", "ink", "scroll", "stroll", "parasol", "seed", "band", "shout", "flood", "fish", "bon", "vault"]);
+export const GAME_KINDS: ReadonlySet<string> = new Set(["borrow", "roll", "cheer", "project", "swap", "coat", "toad", "ball", "head", "puff", "bean", "stilt", "ants", "smell", "root", "eat", "knock", "mark", "duo", "brink", "clonk", "still", "needle", "yule", "qi", "legs", "tty", "hand", "quake", "ferry", "mind", "dream", "turn", "panic", "knife", "back", "carpet", "crow", "tea", "slip", "sled", "sweep", "after", "leap", "past", "digits", "daruma", "queue", "noodle", "sun", "ship", "rope", "kotatsu", "lure", "hunch", "aloof", "tale", "ink", "scroll", "stroll", "parasol", "seed", "band", "shout", "flood", "fish", "bon", "vault", "tv"]);
 /** Heard all over the campus. The rest is only told to whoever can see it. */
 export const FAR_KINDS: ReadonlySet<string> = new Set(["borrow", "swap", "eat", "clonk", "eleven", "yule", "moved", "report", "hand", "trail", "quake", "ferry", "dream", "turn", "panic", "knife", "back", "carpet", "crow", "tea", "slip", "sled", "sweep", "after", "leap", "digits", "daruma", "noodle", "sun", "ship", "rope", "tale", "ink", "scroll", "stroll", "seed", "flood", "fish"]);
 
@@ -108,6 +109,7 @@ export class CampusGames {
   readonly qi: LatePalm;
   readonly legs: HouseWalk;
   readonly tty: Teletype;
+  readonly tv: Television;
   readonly hands: Hands;
   readonly trails: Trails;
   readonly cracks: Cracks;
@@ -186,6 +188,7 @@ export class CampusGames {
     // A house would have the rope across its roof, or a table in its kitchen
     this.legs = new HouseWalk(field, () => (festive(season()) ? [...LANE, SIGN, KOTATSU] : []));
     this.tty = new Teletype(field, this.legs);
+    this.tv = new Television(field);
     this.hands = new Hands(field);
     this.trails = new Trails(field, grid);
     // One thing at a time for the whole campus
@@ -278,6 +281,7 @@ export class CampusGames {
     else if (msg.k === "yule") this.yule.ask(w, msg, clockSec, now);
     else if (msg.k === "qi") this.qi.ask(w, msg, clockSec);
     else if (msg.k === "tty") this.tty.ask(w, msg, now);
+    else if (msg.k === "tv") this.tv.ask(w, msg, now);
     else if (msg.k === "hand") this.hands.ask(w, msg, clockSec, now);
     else if (msg.k === "quake") this.cracks.ask(w, msg, clockSec, now);
     else if (msg.k === "ferry") this.ferry.ask(w, msg, now);
@@ -307,6 +311,7 @@ export class CampusGames {
 
   tick(dt: number, clockSec: number, now: number): void {
     this.eve.tick(clockSec);
+    this.tv.tick(now);
     this.bodies.tick(now);
     this.register.tick(clockSec);
     this.cheers.tick(now);
@@ -384,11 +389,12 @@ export class CampusGames {
   }
 
   emptied(): void {
-    for (const c of [this.coat, this.toad, this.ball, this.ants, this.duo, this.needle, this.legs, this.hands, this.cracks, this.ferry, this.minds, this.dreamer, this.turnover, this.panic, this.knives, this.backdoor, this.carpets, this.crows, this.tea, this.slips, this.sled, this.sweep, this.manners, this.leaps, this.leftovers, this.digits, this.daruma, this.queue, this.noodle, this.sun, this.ship, this.tug, this.kotatsu, this.lure, this.hunch, this.aloof, this.library, this.ink, this.scroll, this.stroll, this.parasols, this.seeds, this.band, this.shouts, this.ladle, this.stall, this.yagura, this.frogs]) c.emptied();
+    for (const c of [this.coat, this.toad, this.ball, this.ants, this.duo, this.needle, this.legs, this.hands, this.cracks, this.ferry, this.minds, this.dreamer, this.turnover, this.panic, this.knives, this.backdoor, this.carpets, this.crows, this.tea, this.slips, this.sled, this.sweep, this.manners, this.leaps, this.leftovers, this.digits, this.daruma, this.queue, this.noodle, this.sun, this.ship, this.tug, this.kotatsu, this.lure, this.hunch, this.aloof, this.library, this.ink, this.scroll, this.stroll, this.parasols, this.seeds, this.band, this.shouts, this.ladle, this.stall, this.yagura, this.frogs, this.tv]) c.emptied();
   }
 
   left(id: number, now: number): void {
     this.bodies.left(id);
+    this.tv.left(id);
     this.cheers.left(id, now);
     this.race.left(id);
     this.project.left(id);

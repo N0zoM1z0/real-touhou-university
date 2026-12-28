@@ -1,9 +1,9 @@
 import { describe, expect, test } from "bun:test";
-import { EDGES, fit, LEAST, pull } from "../src/client/tty/box";
+import { EDGES, fit, LEAST, pull } from "../src/client/box";
 
 const view = { w: 1000, h: 700 }, box = { x: 100, y: 200, w: 500, h: 300 };
 
-describe("the terminal's box, moved and pulled at", () => {
+describe("a box, moved and pulled at", () => {
   test("moved, it stays the size it was and does not leave the window", () => {
     expect(pull(box, "move", 50, -20, view)).toEqual({ x: 150, y: 180, w: 500, h: 300 });
     expect(pull(box, "move", 5000, 5000, view)).toEqual({ x: 500, y: 400, w: 500, h: 300 });

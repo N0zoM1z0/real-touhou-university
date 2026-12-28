@@ -359,6 +359,7 @@ export class TownRoomEngine {
   private readonly onNpcPeerChat = (id: number, name: string, text: string, x: number, y: number): void => {
     this.queueAoiEvent(OUTSIDE, x, y, JSON.stringify({ t: "chat", id, name, text } satisfies ServerJsonMsg));
     this.games.slips.notice(When.Greeted, x, y, id, this.lastTickAt);
+    this.games.tv.heard(id, x, y, `${name}: ${text}`);
   };
   private nearbyIds = new Int32Array(2048);
   private queryScratch = new Int32Array(2048);
@@ -397,6 +398,7 @@ export class TownRoomEngine {
     this.store.defineComponent("identity", { name: "str", skinIdx: "u8", isNpc: "bool" });
     this.buildRooms();
     this.npcSystem.init(world, config, this.grid, this.startTime);
+    this.games.tv.shy = () => this.seek.busy;
     this.initIndoorNpcs(this.startTime);
     this.updatePresence(this.startTime, true);
     this.flushDirtyStaging();
@@ -2044,6 +2046,7 @@ export class TownRoomEngine {
    * Everything is a bounded number, so there is no text to moderate.
    */
   private relayToy(state: PlayerState, msg: ToyAsk, now: number): void {
+    if (state.roomId === OUTSIDE && !state.spectating) this.games.tv.saw(msg.k, state);
     if (msg.k === "ram") {
       this.ram(state, msg, now);
       return;
@@ -2074,8 +2077,8 @@ export class TownRoomEngine {
       return;
     }
     if (GAME_KINDS.has(msg.k)) {
-      // There is a terminal in the workshop, too
-      if ((state.roomId === OUTSIDE || msg.k === "tty" || msg.k === "hand") && !state.spectating) this.games.ask(state, msg, (now - this.startTime) / 1000, now);
+      // There is a terminal in the workshop, too, and a television can be watched from anywhere
+      if ((state.roomId === OUTSIDE || msg.k === "tty" || msg.k === "hand" || msg.k === "tv") && !state.spectating) this.games.ask(state, msg, (now - this.startTime) / 1000, now);
       return;
     }
     if (msg.k === "ghost" || msg.k === "tray" || msg.k === "trim" || msg.k === "sheet" || msg.k === "feast" || msg.k === "myon") {
