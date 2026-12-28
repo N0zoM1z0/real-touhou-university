@@ -7,6 +7,7 @@ import type { Dir } from "../../shared/protocol";
 import type { SortedPlacement } from "../renderer";
 import type { SpriteBank, SpriteRef } from "../sprites";
 import type { TileMapRenderer } from "../tilemap";
+import type { Billboard } from "../toys";
 
 /** What the set needs of the campus, wherever one is standing. */
 export interface Scenery {
@@ -23,6 +24,11 @@ export interface Figure {
   sheet: string;
   dir: Dir;
   moving: boolean;
+  /** A leaf on the head, where a disguise was. */
+  leaf?: boolean;
+  wave?: boolean;
+  /** Not quite here. */
+  faint?: boolean;
 }
 
 export interface Bubble {
@@ -36,6 +42,8 @@ export interface Bubble {
 export interface Picture {
   cam: { x: number; y: number };
   figures: Figure[];
+  /** What the toys have put up. */
+  props: ReadonlyArray<Billboard>;
   bubbles: Bubble[];
   /** Where a second look shows something under somebody's feet. */
   gaps: ReadonlyArray<{ x: number; y: number }>;
@@ -126,9 +134,31 @@ export class Screen {
     } });
     const person = (f: Figure): void => {
       const phase = f.moving ? (now / 240) % 1 : 0;
+      if (f.faint) g.globalAlpha = 0.6;
       s.sprites.drawCharacter(g, f.sheet, px(f.x), py(f.y), f.dir, f.moving, Math.floor(now / 240) % 2, phase);
+      g.globalAlpha = 1;
+      const x = Math.round(px(f.x)), y = Math.round(py(f.y));
+      if (f.leaf) {
+        g.fillStyle = "#3f8f3a";
+        g.fillRect(x - 6, y - 27, 12, 4);
+        g.fillRect(x - 3, y - 30, 6, 10);
+        g.fillStyle = "#8fd070";
+        g.fillRect(x - 1, y - 29, 2, 9);
+      }
+      if (f.wave) {
+        const up = Math.round(Math.sin(now / 160) * 4);
+        g.fillStyle = "#2c1f12";
+        g.fillRect(x + 10, y - 15 + up, 8, 9);
+        g.fillStyle = "#ffe0c2";
+        g.fillRect(x + 11, y - 14 + up, 6, 7);
+      }
     };
     for (const f of p.figures) standing.push({ y: py(f.y) + 16, draw: () => person(f) });
+    for (const b of p.props) {
+      const x = px(b.x), y = py(b.y);
+      if (x < left - 200 || x > left + wide + 200 || y < top - 200 || y > top + TALL + 200) continue;
+      standing.push({ y: y + 17, draw: () => this.prop(s.sprites, b, x, y, now) });
+    }
     for (const t of standing.sort((a, b) => a.y - b.y)) t.draw();
 
     for (const [i, w] of p.wisps.entries()) {
@@ -163,6 +193,21 @@ export class Screen {
     this.light(p);
     this.speak(p, (x) => (px(x) - left) * scale, (y) => (py(y) - 20 - top) * scale);
     this.splatter(p.splats);
+  }
+
+  /** One of the toys' pictures, roughly as the campus draws it. */
+  private prop(sprites: SpriteBank, b: Billboard, x: number, y: number, now: number): void {
+    const { g } = this;
+    g.save();
+    g.globalAlpha = b.alpha;
+    g.translate(x, y + (b.ref ? 12 : 16) - b.z);
+    if (b.rot) g.rotate(b.rot);
+    if (b.ref) g.drawImage(b.ref.img, b.ref.sx, b.ref.sy, b.ref.w, b.ref.h, -b.w / 2, -b.h / 2, b.w, b.h);
+    else {
+      g.scale(b.w / 32, b.w / 32);
+      sprites.drawCharacter(g, b.sheet, 0, 0, b.dir, b.moving, Math.floor(now / 160) & 1, 0);
+    }
+    g.restore();
   }
 
   /** The hour of the day, or on the other channel the colour of it. */

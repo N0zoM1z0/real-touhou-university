@@ -70,6 +70,7 @@ import type { Solid } from "./strays";
 import type { PartyLender } from "./toys_party";
 import type { Scenery } from "./tv/screen";
 import { TV_SET } from "../shared/tv";
+import type { Billboard } from "./toys";
 
 /** Something lying over the whole campus, one picture for all of it. `rev` goes up when it has changed. */
 export interface Floor {
@@ -200,6 +201,8 @@ export interface OutingLender extends PartyLender {
   scenery(): Scenery;
   /** As `Outings.open`. */
   open(k: ToyKind): void;
+  /** The pictures the toys put up last frame; the first `count` entries are valid. */
+  drawn(): { list: ReadonlyArray<Billboard>; count: number };
 }
 
 interface Entry {

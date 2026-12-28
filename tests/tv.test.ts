@@ -1,8 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import { DEEDS, PEOPLE, THROWN } from "../src/client/tv/lines";
 import { along, Channel, direct, DWELL_MS, KNOCKS, NEWS_MS, stage, turned } from "../src/client/tv/programme";
-import type { ToyEvent } from "../src/shared/toys";
-import { FRAME_MS, IDLE_MS, KNOCK_REST_MS, letters, pack, SEE, Television, THROW_REST_MS, Tv, TV_REACH, TV_SET, unpack } from "../src/shared/tv";
+import { DISGUISE_BASE, type ToyEvent } from "../src/shared/toys";
+import { FRAME_MS, IDLE_MS, KNOCK_REST_MS, letters, pack, SEE, TAP_REST_MS, Television, THROW_REST_MS, Tv, TV_REACH, TV_SET, unpack, WITHIN_MS } from "../src/shared/tv";
 import REAL_CONFIG from "../public/content/config.json";
 import { campus, grid, open } from "./campus";
 
@@ -22,9 +22,10 @@ describe("the set", () => {
   });
 
   test("what is sent comes back as it was", () => {
-    expect(unpack(pack([{ id: 4097, skinIdx: 3, x: -12.5, y: 7.25, dir: 2 }, { id: 5, skinIdx: 250, x: 1, y: -20 }], new Set([4097])))).toEqual([
-      { id: 4097, skin: 3, x: -12.5, y: 7.25, dir: 2, player: true },
-      { id: 5, skin: 250, x: 1, y: -20, dir: 0, player: false },
+    const sent = pack([{ id: 4097, skinIdx: 3, x: -12.5, y: 7.25, dir: 2, under: 3 }, { id: 5, skinIdx: DISGUISE_BASE, under: 7, x: 1, y: -20 }], new Set([4097]), new Set([5]));
+    expect(unpack(sent)).toEqual([
+      { id: 4097, skin: 3, x: -12.5, y: 7.25, dir: 2, player: true, within: false },
+      { id: 5, skin: DISGUISE_BASE, under: 7, x: 1, y: -20, dir: 0, player: false, within: true },
     ]);
     expect(unpack([1, 2, 3])).toEqual([]);
   });
@@ -110,7 +111,97 @@ describe("the set", () => {
   });
 });
 
+describe("climbing in", () => {
+  const ask = (a: Tv, to?: number) => ({ k: "tv" as const, x: 0, y: 0, a, to });
+  /** One at the set with it on, one far off. */
+  function inside() {
+    const s = set([[1, TV_SET.x, TV_SET.y - 1], [2, 30, 0]], [["cirno", TV_SET.x + 1, TV_SET.y - 1], ["reimu", 30, 1]]);
+    s.tv.ask(s.me, look(TV_SET.x, TV_SET.y), 1000);
+    s.tv.ask(s.me, ask(Tv.In), 1000);
+    return s;
+  }
+
+  test("is through the big set, with it on, and not while anybody counts", () => {
+    const { h, tv, me } = set([[1, TV_SET.x, TV_SET.y - 1], [2, 30, 0]]);
+    tv.ask(me, ask(Tv.In), 1000);
+    tv.ask(h.people[1]!, look(30, 0), 1000);
+    tv.ask(h.people[1]!, ask(Tv.In), 1000);
+    tv.shy = () => true;
+    tv.ask(me, look(0, 0), 1000);
+    tv.ask(me, ask(Tv.In), 1000);
+    expect(tv.insiders).toBe(0);
+    tv.shy = () => false;
+    tv.ask(me, ask(Tv.In), 1100);
+    expect([tv.insiders, of(h.said, Tv.Within).map((e) => e.id)]).toEqual([1, [1]]);
+  });
+
+  test("whoever is near is told over and over, and whoever watches sees it", () => {
+    const { h, tv } = inside();
+    tv.tick(1000 + WITHIN_MS);
+    expect(of(h.said, Tv.Within)).toHaveLength(2);
+    h.people[0]!.x += 3;
+    tv.tick(1000 + 2 * WITHIN_MS);
+    expect(of(h.said, Tv.Within).at(-1)).toMatchObject({ x: TV_SET.x + 3 });
+    tv.ask(h.people[1]!, look(TV_SET.x, TV_SET.y), 2000);
+    tv.tick(2200);
+    expect(unpack(of(h.answers, Tv.Frame).at(-1)!.list!).find((p) => p.id === 1)!.within).toBe(true);
+  });
+
+  test("one can touch whoever is at arm's length, and not all the time", () => {
+    const { h, tv, me } = inside();
+    tv.ask(me, ask(Tv.Tap, 101), 2000);
+    tv.ask(me, ask(Tv.Tap, 1), 2000);
+    tv.ask(h.people[1]!, ask(Tv.Tap, 101), 2000);
+    expect(of(h.said, Tv.Tap)).toHaveLength(0);
+    tv.ask(me, ask(Tv.Tap, 100), 2000);
+    tv.ask(me, ask(Tv.Tap, 100), 2000 + TAP_REST_MS - 1);
+    expect(of(h.said, Tv.Tap)).toMatchObject([{ id: 1, to: 100, x: TV_SET.x + 1 }]);
+  });
+
+  test("everybody is given back: on asking, on going indoors, on hiding and seeking, on leaving", () => {
+    const asked = inside();
+    asked.tv.ask(asked.me, ask(Tv.Out), 2000);
+    expect([asked.tv.insiders, of(asked.h.said, Tv.Out).length]).toEqual([0, 1]);
+    const indoors = inside();
+    indoors.h.people.splice(0, 1);
+    indoors.tv.tick(2000);
+    expect([indoors.tv.insiders, of(indoors.h.answers, Tv.Out).length]).toEqual([0, 1]);
+    const seek = inside();
+    seek.tv.shy = () => true;
+    seek.tv.tick(2000);
+    expect([seek.tv.insiders, of(seek.h.said, Tv.Out).length]).toEqual([0, 1]);
+    const gone = inside();
+    gone.tv.left(1);
+    expect(gone.tv.insiders).toBe(0);
+    const all = inside();
+    all.tv.emptied();
+    expect(all.tv.insiders).toBe(0);
+  });
+
+  test("a wave reaches whoever is looking, from under the eye", () => {
+    const { h, tv, me } = set([[1, 0, 0], [2, 3, 0], [3, 40, 0]]);
+    tv.ask(me, look(0, 0), 1000);
+    tv.ask(h.people[2]!, ask(Tv.Wave, 1), 2000);
+    expect(of(h.said, Tv.Wave)).toHaveLength(0);
+    tv.ask(h.people[1]!, ask(Tv.Wave, 1), 2000);
+    expect(of(h.said, Tv.Wave)).toMatchObject([{ id: 2 }]);
+    expect(of(h.answers, Tv.Saw)).toMatchObject([{ id: 2, list: letters("wave") }]);
+  });
+});
+
 describe("in a real room", () => {
+  test("in a disguise one is still oneself on the other channel", () => {
+    const r = open(12 * 60);
+    const a = r.join(), b = r.join();
+    b.put(20, 9);
+    b.send({ t: "meta", skinIdx: 5 });
+    b.send({ t: "meta", skinIdx: DISGUISE_BASE });
+    a.say({ k: "tv", a: Tv.Look, x: 20, y: 9 });
+    r.pass(1);
+    const seen = unpack(of(a.heard, Tv.Frame).at(-1)!.list!).find((p) => p.id === b.s.id)!;
+    expect(seen).toMatchObject({ skin: DISGUISE_BASE, under: 5 });
+  });
+
   test("it can be watched from indoors, and nothing a player says is carried", () => {
     const r = open(12 * 60);
     const a = r.join(), b = r.join();
@@ -137,7 +228,7 @@ describe("in a real room", () => {
 });
 
 describe("what is on", () => {
-  const who = (id: number) => ({ id, skin: 0, x: 0, y: 0, dir: 0, player: false });
+  const who = (id: number) => ({ id, skin: 0, x: 0, y: 0, dir: 0, player: false, within: false });
   const roster = [who(1), who(2), who(3)];
 
   test("the knob goes round, past the empty one, and does not come to the last", () => {

@@ -226,6 +226,8 @@ export interface PlayerState {
   returnY: number;
   name: string;
   skinIdx: number;
+  /** The last look that was not a disguise. */
+  under: number;
   x: number;
   y: number;
   cellX: number;
@@ -1417,6 +1419,7 @@ export class TownRoomEngine {
       returnY: spawn.y,
       name: spectating ? `Spectator #${displayNum}` : `Guest #${displayNum}`,
       skinIdx: id % Math.max(1, this.config.playableSkins.length),
+      under: id % Math.max(1, this.config.playableSkins.length),
       x: spawn.x,
       y: spawn.y,
       cellX: spawn.x,
@@ -1601,6 +1604,7 @@ export class TownRoomEngine {
         if (typeof msg.name === "string" && msg.name.trim()) state.name = msg.name.trim().slice(0, 24);
         if (typeof msg.skinIdx === "number" && Number.isFinite(msg.skinIdx)) {
           state.skinIdx = Math.max(0, Math.floor(msg.skinIdx)) & 255;
+          if (state.skinIdx < DISGUISE_BASE) state.under = state.skinIdx;
         }
         const prevKit = state.kit;
         if (msg.kit !== undefined) state.kit = cleanKit(msg.kit);

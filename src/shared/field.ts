@@ -8,6 +8,8 @@ export interface Body {
   readonly x: number;
   readonly y: number;
   readonly dir?: Dir;
+  /** Who somebody in a disguise really looks like. */
+  readonly under?: number;
 }
 
 export interface Resident extends Body {
